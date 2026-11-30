@@ -186,6 +186,8 @@
   let profilePlayerId = '';
   let matchDetailId = '';
   let matchTeamFilter = '';
+  let calendarMonth = new Date().toLocaleDateString('sv-SE').slice(0, 7);
+  let rankingMetric = 'vmi';
   const sessionFilters = { q: '', type: '', month: '', status: '' };
   let messageTimer;
 
@@ -244,7 +246,7 @@
   };
   const wellnessTone = (value) => (value >= 77 ? 'green' : value >= 62 ? 'lime' : value >= 48 ? 'yellow' : 'red');
   const toneBadge = (tone, text, title = '') => `<span class="tone-badge tone-${tone}"${title ? ` title="${html(title)}"` : ''}>${text}</span>`;
-  const playerLink = (player) => `<button class="secure-player-link" type="button" data-action="view-player" data-id="${html(player.id)}" title="Ouvrir la fiche de ${html(player.display_name)}">${html(player.display_name)}</button>`;
+  const playerLink = (player) => `<button class="secure-player-link" type="button" data-action="view-player" data-id="${html(player.id)}" title="Ouvrir la fiche de ${html(player.display_name)}">${html(shortName(player.display_name))}</button>`;
   css.textContent += '\n    .secure-player-link{border:0;background:none;padding:0;font:inherit;font-weight:700;color:#1d2c26;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:#c9d1ca;text-underline-offset:3px}.secure-player-link:hover,.secure-player-link:focus-visible{color:#8e1b2c;text-decoration-color:currentColor}.profile-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.reminder-panel{border-left:4px solid #e3b505}.reminder-panel textarea{font:13px/1.5 \'Inter\',\'Segoe UI\',system-ui,sans-serif}.reminder-done{border-left-color:#3f9a55}.reminder-done p:last-child{margin:6px 0 0;font-size:12px;color:#3f7d4e}.reminder-lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:4px}.reminder-lists strong{display:block;margin-bottom:7px;font-size:12px}.reminder-chip{display:inline-block;margin:0 5px 5px 0;padding:4px 8px;background:#fcf1bf;color:#7f6400;font-size:11px}@media(max-width:700px){.reminder-lists{grid-template-columns:1fr}}.secure-stat .tone-badge,.secure-stat .wb,.secure-stat .load-state{display:inline-block}.secure-stat small{display:block;margin-top:7px;color:#839087;font:11px \'Inter\',\'Segoe UI\',system-ui,sans-serif}@media(max-width:700px){.profile-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}\n  ';
   css.textContent += `
     #secure-admin [hidden]{display:none!important}
@@ -315,6 +317,15 @@
     .compo-chip{display:inline-flex;align-items:baseline;gap:6px;padding:6px 10px;border-radius:10px;background:#f7f9f6;font-size:13px}.compo-chip em{font-style:normal;font-size:11px;font-weight:700;color:#8e1b2c}.compo-chip small{color:#6b7a72;font-size:11px}
     .subs-list{list-style:none;margin:0;padding:0}.subs-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #edf1ec}.subs-list li:first-child{border-top:0}.subs-list strong{min-width:36px;font-variant-numeric:tabular-nums}.sub-out{color:#a1281a}.sub-in{color:#2a7a41}
     .team-minutes{grid-template-columns:repeat(5,minmax(0,1fr))}
+    .cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.cal-head h2{margin:0;font-size:20px;font-weight:800;text-align:center}.cal-head p{margin:2px 0 0;color:#6b7a72;font-size:12px;text-align:center}.cal-head .btn{min-width:40px;font-size:18px}
+    .cal-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}.cal-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;color:#5d6b64;font-size:12px}.cal-legend i{display:inline-block;width:10px;height:10px;margin-right:-6px;border-radius:3px}
+    .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.cal-weekday{padding:4px;color:#6b7a72;font-size:11px;font-weight:700;text-align:center;text-transform:uppercase}
+    .cal-day{min-height:86px;padding:5px;border-radius:10px;background:#f7f9f6;display:flex;flex-direction:column;gap:3px;min-width:0}.cal-out{background:transparent}.cal-today{box-shadow:inset 0 0 0 2px #8e1b2c}.cal-num{font-size:12px;font-weight:700;color:#4b5a53}.cal-today .cal-num{color:#8e1b2c}
+    .cal-event{display:block;width:100%;overflow:hidden;padding:3px 6px;border:0;border-radius:6px;font:inherit;font-size:11px;font-weight:700;text-align:left;white-space:nowrap;text-overflow:ellipsis;cursor:pointer}.cal-event span{margin-left:4px;font-weight:500}
+    .cal-training{background:#d9efdc;color:#2a7a41}.cal-match-session{background:#f8d7d0;color:#a1281a}.cal-game{background:#e8f1ff;color:#1760a8}.cal-legend .cal-game{background:#1760a8}.cal-legend .cal-training{background:#3f9a55}.cal-legend .cal-match-session{background:#c65343}
+    @media(max-width:700px){.cal-day{min-height:54px;padding:3px}.cal-event{padding:2px 3px;font-size:9px}.cal-event span{display:none}.cal-weekday{font-size:9px;padding:2px}}
+    .shortage-box{margin-top:12px;padding:12px 14px;border-radius:12px;background:#fdf0d5;border-left:4px solid #e8892b}.shortage-none{background:#e6f0e5;border-left-color:#3f9a55}.shortage-box p{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 8px}.shortage-box p strong{font-size:14px}.shortage-box p span{color:#6b7a72;font-size:12px}.shortage-box>div{display:flex;flex-wrap:wrap;gap:6px}
+    .shortage-chip{display:inline-flex;align-items:baseline;gap:6px;padding:5px 10px;border-radius:999px;background:#fff;font-size:13px;font-variant-numeric:tabular-nums}.shortage-chip em{font-style:normal;color:#a1281a;font-size:12px;font-weight:700}
     .pitch-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.pitch-toolbar label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}.pitch-toolbar select{min-height:36px;border:1px solid #e2e8e1;border-radius:8px;padding:0 10px;font:inherit;font-weight:700}
     .pitch{position:relative;width:100%;max-width:520px;aspect-ratio:4/5;margin:0 auto 12px;border-radius:14px;overflow:hidden;background:repeating-linear-gradient(180deg,#3c9a4b 0 10%,#36904a 10% 20%);box-shadow:inset 0 0 0 3px #ffffffb3}
     .pitch::before{content:'';position:absolute;left:3px;right:3px;top:50%;border-top:2px solid #ffffffb3}
@@ -497,9 +508,13 @@
 
   function attendanceChoices(session) {
     return isMatch(session)
-      ? [['present', 'Convoqué'], ['absent', 'Absent'], ['not_called', 'Non convoqué'], ['injured', 'Blessé'], ['called_u15', 'Convoqué U15D2']]
-      : [['present', 'Présent'], ['absent', 'Absent'], ['injured', 'Blessé']];
+      ? [['present', 'Convoqué'], ['absent', 'Absent'], ['not_called', 'Non convoqué'], ['injured', 'Blessé'], ['called_u15', 'Convoqué U15D2'], ['called_u15r1', 'Convoqué U15R1']]
+      : [['present', 'Présent'], ['absent', 'Absent'], ['called_u15', 'U15D2'], ['called_u15r1', 'U15R1'], ['not_called', 'Non convoqué'], ['injured', 'Blessé']];
   }
+  // Entraînement : U15D2 et U15R1 comptent comme une présence ; « non convoqué » n’entre pas dans le total (comme l’Excel).
+  const PRESENT_STATUSES = new Set(['present', 'called_u15', 'called_u15r1']);
+  const isPresentStatus = (status) => PRESENT_STATUSES.has(status);
+  const countsInTotal = (status) => status !== 'not_called';
 
   function attendanceLabel(session, status) {
     return attendanceChoices(session).find(([value]) => value === status)?.[1] || 'À confirmer';
@@ -663,7 +678,7 @@
 
   // Joueurs attendus qui n’ont pas encore répondu, et message prêt à coller dans le groupe.
   function renderReminders(session) {
-    const notExpected = new Set(['absent', 'not_called', 'injured', 'called_u15']);
+    const notExpected = new Set(['absent', 'not_called', 'injured', 'called_u15', 'called_u15r1']);
     const statusByPlayer = new Map(admin.attendance.filter((item) => item.session_id === session.id).map((item) => [item.player_id, item.status]));
     const wellnessDone = new Set(admin.responses.filter((item) => item.session_id === session.id).map((item) => item.player_id));
     const workloadDone = new Set(admin.workloadResponses.filter((item) => item.session_id === session.id).map((item) => item.player_id));
@@ -686,7 +701,7 @@
       link ? `Lien : ${link}` : '',
     ].filter(Boolean);
     const chips = (list) => list.length
-      ? list.map((player) => `<span class="reminder-chip">${html(player.display_name)}</span>`).join('')
+      ? list.map((player) => `<span class="reminder-chip">${html(shortName(player.display_name))}</span>`).join('')
       : '<span class="secure-muted">Tout le monde a répondu.</span>';
     return `<section class="secure-panel reminder-panel"><div class="secure-title"><div><p class="eyebrow">RELANCES</p><h2>${new Set([...missingWellness, ...missingWorkload]).size} joueur${new Set([...missingWellness, ...missingWorkload]).size === 1 ? '' : 's'} à relancer</h2></div></div><div class="reminder-lists"><div><strong>Wellness · ${missingWellness.length}</strong><div>${chips(missingWellness)}</div></div><div><strong>Charge · ${missingWorkload.length}</strong><div>${chips(missingWorkload)}</div></div></div><label class="secure-field">Message pour le groupe<textarea id="reminder-message" rows="${lines.length + 1}">${html(lines.join('\n'))}</textarea></label><div class="secure-actions"><button class="btn secure-small" type="button" data-action="copy-reminder">Copier le message</button><button class="btn button-secondary secure-small" type="button" data-action="open-whatsapp">Ouvrir dans WhatsApp</button></div></section>`;
   }
@@ -831,7 +846,8 @@
       const barHeight = measuredValue ? entry.value / chartMax * plotHeight : 0;
       const y = chartBottom - barHeight;
       const barWidth = Math.min(38, slot * 0.58);
-      const label = entry.name.length > 10 ? `${entry.name.slice(0, 9)}…` : entry.name;
+      const first = shortName(entry.name);
+      const label = first.length > 11 ? `${first.slice(0, 10)}…` : first;
       const valueLabel = measuredValue ? `${fr(entry.value, decimals)} ${unit}` : '—';
       return `<g><title>${html(entry.name)} · ${valueLabel}</title><rect x="${center - barWidth / 2}" y="${y}" width="${barWidth}" height="${barHeight}" rx="2" fill="${measuredValue ? (toneFor ? TONES[toneFor(entry.value)].bar : color) : '#a7b0aa'}"/><text x="${center}" y="${Math.max(chartTop + 10, y - 5)}" text-anchor="middle" fill="#1d2c26" font-size="9">${measuredValue ? fr(entry.value, decimals) : '—'}</text><text x="${center}" y="${chartBottom + 18}" text-anchor="middle" fill="#58665d" font-size="9">${html(label)}</text></g>`;
     }).join('');
@@ -943,7 +959,7 @@
       result.total += 1;
       if (record.status === 'present') result.called += 1;
       else if (record.status === 'injured') result.injured += 1;
-      else if (record.status === 'called_u15') result.u15 += 1;
+      else if (record.status === 'called_u15' || record.status === 'called_u15r1') result.u15 += 1;
       else if (record.status === 'absent') result.absent += 1;
       else result.notCalled += 1;
     }
@@ -962,7 +978,19 @@
     const total = series((value) => value.minutes);
     const u14u15 = series((value) => value.byTeam.U14R1 + value.byTeam.U15D2);
     const u14 = series((value) => value.byTeam.U14R1);
-    const chart = (title, subtitle, entries, color) => renderRankedSessionChart(title, subtitle, entries, 'min', color, null, 0, null, '', mean(entries));
+    // Joueurs en manque de temps de jeu : sous 70 % de la moyenne de l’effectif sur le graphique concerné.
+    const SHORTAGE_RATIO = 0.7;
+    const shortageBox = (entries, average) => {
+      if (!average) return '';
+      const threshold = average * SHORTAGE_RATIO;
+      const list = entries.filter((entry) => entry.value < threshold).sort((a, b) => a.value - b.value || a.name.localeCompare(b.name, 'fr'));
+      const chips = list.map((entry) => `<span class="shortage-chip"><strong>${html(shortName(entry.name))}</strong>${entry.value} min<em>−${fr(average - entry.value, 0)}</em></span>`).join('');
+      return `<div class="shortage-box ${list.length ? '' : 'shortage-none'}"><p><strong>En manque de temps de jeu</strong><span>sous ${fr(threshold, 0)} min (70 % de la moyenne)</span></p>${list.length ? `<div>${chips}</div>` : '<div class="secure-muted">Aucun joueur sous le seuil.</div>'}</div>`;
+    };
+    const chart = (title, subtitle, entries, color) => {
+      const average = mean(entries);
+      return renderRankedSessionChart(title, subtitle, entries, 'min', color, null, 0, null, shortageBox(entries, average), average);
+    };
     const rows = stats.sort((a, b) => b.stats.minutes - a.stats.minutes || a.player.display_name.localeCompare(b.player.display_name, 'fr'))
       .map(({ player, stats: value }) => `<tr><td>${playerLink(player)}</td><td>${value.matches}</td><td>${value.byTeam.U14R1}</td><td>${value.byTeam.U15D2}</td><td>${value.byTeam.U15R1}</td><td>${value.byTeam.Amical}</td><td>${value.byTeam.U14R1 + value.byTeam.U15D2}</td><td><strong>${value.minutes}</strong></td></tr>`).join('');
     const matchCount = admin.matches.filter((match) => matchResult(match)).length;
@@ -976,9 +1004,9 @@
     const rows = admin.players.filter((player) => player.active).map((player) => {
       const training = admin.attendance.filter((item) => {
         const session = sessionById.get(item.session_id);
-        return item.player_id === player.id && session && session.session_date <= today && !isMatch(session);
+        return item.player_id === player.id && session && session.session_date <= today && !isMatch(session) && countsInTotal(item.status);
       });
-      const trainingPresent = training.filter((item) => item.status === 'present').length;
+      const trainingPresent = training.filter((item) => isPresentStatus(item.status)).length;
       const trainingInjured = training.filter((item) => item.status === 'injured').length;
       const games = playerConvocations(player.id);
       return `<tr><td>${playerLink(player)}</td><td>${trainingPresent} / ${training.length}</td><td><strong>${percent(trainingPresent, training.length)}</strong></td><td>${trainingInjured}</td><td>${games.called} / ${games.total}</td><td><strong>${percent(games.called, games.total)}</strong></td><td>${games.absent}</td><td>${games.notCalled}</td><td>${games.injured}</td><td>${games.u15}</td></tr>`;
@@ -1066,7 +1094,7 @@
       .filter((record) => record.player_id === player.id)
       .map((record) => ({ record, session: sessionById.get(record.session_id) }))
       .filter(({ session }) => session && session.session_date <= today);
-    const training = records.filter(({ session }) => !isMatch(session));
+    const training = records.filter(({ session, record }) => !isMatch(session) && countsInTotal(record.status));
     const matches = records.filter(({ session }) => isMatch(session));
     const count = (list, status) => list.filter(({ record }) => record.status === status).length;
     const workloadBySession = new Map(admin.workloadResponses.filter((item) => item.player_id === player.id).map((item) => [item.session_id, item]));
@@ -1076,7 +1104,7 @@
       .reduce((sum, { record }) => sum + (Number(record.minutes_played) || 0), 0);
     const availableMinutes = admin.sessions.filter((session) => isMatch(session) && session.session_date <= today)
       .reduce((sum, session) => sum + (Number(session.duration_minutes) || 80), 0);
-    const trainingPresent = count(training, 'present');
+    const trainingPresent = training.filter(({ record }) => isPresentStatus(record.status)).length;
     const games = playerConvocations(player.id);
     return {
       trainingPresent,
@@ -1412,7 +1440,7 @@
       return `<button type="button" class="pitch-slot ${entry ? '' : 'pitch-empty'}" style="left:${slot.x}%;top:${slot.y}%" ${editable ? `data-action="pick-slot" data-slot="${index}"` : 'disabled'} aria-label="${html(label)}"><span class="pitch-avatar">${entry ? html(initials(entry.player.display_name)) : '+'}</span><span class="pitch-name">${entry ? html(shortName(entry.player.display_name)) : slot.code}</span>${entry ? `<span class="pitch-meta">${slot.code} · ${stat(entry.row)}</span>` : ''}</button>`;
     }).join('');
     const rows = sheetPlayers(match).map((player) => ({ player, row: matchRowFor(match.id, player.id) }));
-    const chip = ({ player, row }, extraText = '') => `<span class="compo-chip"><strong>${html(player.display_name)}</strong>${row.position ? `<em>${row.position}</em>` : ''}<small>${extraText || stat(row)}</small></span>`;
+    const chip = ({ player, row }, extraText = '') => `<span class="compo-chip"><strong>${html(shortName(player.display_name))}</strong>${row.position ? `<em>${row.position}</em>` : ''}<small>${extraText || stat(row)}</small></span>`;
     const bench = rows.filter(({ row }) => row.status === 'Remplaçant');
     const elsewhere = rows.filter(({ row }) => row.status === 'U15-D2' || row.status === 'U15-R1');
     const options = Object.keys(FORMATIONS).map((name) => `<option value="${name}" ${name === formation ? 'selected' : ''}>${name}</option>`).join('');
@@ -1509,7 +1537,7 @@
     const rows = sheetPlayers(match).map((player) => ({ player, row: matchRowFor(match.id, player.id) }));
     const placedSlot = new Map(assigned.map((entry, index) => (entry ? [entry.player.id, index] : null)).filter(Boolean));
     const unavailable = new Set(['Blessé', 'Suspendu', 'Absent', 'Muté', 'U15-D2', 'U15-R1']);
-    const group = (title, list) => (list.length ? `<p class="picker-title">${title}</p><div class="picker-list">${list.map(({ player, row }) => `<button type="button" class="picker-item ${current?.player.id === player.id ? 'picker-current' : ''}" data-pick-player="${html(player.id)}"><strong>${html(player.display_name)}</strong><small>${placedSlot.has(player.id) ? `sur le terrain · ${slots[placedSlot.get(player.id)].code}` : row.status}${row.position && !placedSlot.has(player.id) ? ` · ${row.position}` : ''}</small></button>`).join('')}</div>` : '');
+    const group = (title, list) => (list.length ? `<p class="picker-title">${title}</p><div class="picker-list">${list.map(({ player, row }) => `<button type="button" class="picker-item ${current?.player.id === player.id ? 'picker-current' : ''}" data-pick-player="${html(player.id)}"><strong>${html(shortName(player.display_name))}</strong><small>${placedSlot.has(player.id) ? `sur le terrain · ${slots[placedSlot.get(player.id)].code}` : row.status}${row.position && !placedSlot.has(player.id) ? ` · ${row.position}` : ''}</small></button>`).join('')}</div>` : '');
     const benchList = rows.filter(({ player, row }) => !placedSlot.has(player.id) && row.status === 'Remplaçant');
     const freeStarters = rows.filter(({ player, row }) => !placedSlot.has(player.id) && row.status === 'Titulaire');
     const others = rows.filter(({ player, row }) => !placedSlot.has(player.id) && !PLAYED_STATUSES.has(row.status) && !unavailable.has(row.status));
@@ -1562,9 +1590,9 @@
     const rows = sheetPlayers(match).map((player) => ({ player, row: matchRowFor(match.id, player.id) }));
     const unavailable = new Set(['Blessé', 'Suspendu', 'Absent', 'Muté', 'U15-D2', 'U15-R1']);
     const outOptions = rows.filter(({ row }) => PLAYED_STATUSES.has(row.status) && row.periods.some((period) => period.in !== null))
-      .map(({ player, row }) => `<option value="${html(player.id)}">${html(player.display_name)}${row.position ? ` · ${row.position}` : ''}</option>`).join('');
+      .map(({ player, row }) => `<option value="${html(player.id)}">${html(shortName(player.display_name))}${row.position ? ` · ${row.position}` : ''}</option>`).join('');
     const inOptions = rows.filter(({ row }) => !unavailable.has(row.status) && row.status !== 'Titulaire')
-      .map(({ player, row }) => `<option value="${html(player.id)}">${html(player.display_name)}${row.status === 'Remplaçant' ? '' : ` · ${row.status.toLowerCase()}`}</option>`).join('');
+      .map(({ player, row }) => `<option value="${html(player.id)}">${html(shortName(player.display_name))}${row.status === 'Remplaçant' ? '' : ` · ${row.status.toLowerCase()}`}</option>`).join('');
     const form = `<form class="sub-form" data-sub-form="${html(match.id)}"><label>Minute<input name="minute" type="number" min="1" max="${duration}" step="1" inputmode="numeric" required></label><label>Sortant<select name="out" required><option value="">Choisir</option>${outOptions}</select></label><label>Entrant<select name="in" required><option value="">Choisir</option>${inOptions}</select></label><button class="btn secure-small" type="submit">+ Ajouter</button></form>`;
     const list = substitutionsFor(match);
     const items = list.map((change) => `<li><strong>${change.minute}′</strong>${change.out ? `<span class="sub-out">↓ ${html(shortName(change.out.display_name))}</span>` : ''}${change.in ? `<span class="sub-in">↑ ${html(shortName(change.in.display_name))}</span>` : ''}<button type="button" class="sub-remove" data-action="remove-sub" data-minute="${change.minute}" data-out="${html(change.out?.id || '')}" data-in="${html(change.in?.id || '')}" aria-label="Supprimer le changement de la ${change.minute}e minute">Supprimer</button></li>`).join('');
@@ -1899,9 +1927,9 @@
     const past = sessions.filter((session) => session.session_date <= today);
     const pastRecords = (match) => past.filter((session) => isMatch(session) === match && attendanceBySession.has(session.id))
       .map((session) => attendanceBySession.get(session.id).status);
-    const trainingRecords = pastRecords(false);
+    const trainingRecords = pastRecords(false).filter(countsInTotal);
     const games = playerConvocations(player.id);
-    const trainingPresent = trainingRecords.filter((status) => status === 'present').length;
+    const trainingPresent = trainingRecords.filter((status) => isPresentStatus(status)).length;
 
     const wellnessTile = latestWellness
       ? `${toneBadge(wellnessTone(latestWellness.score), `${fr(latestWellness.score)} %`)}<small>${latestWellness.state && WELLNESS_STATES[latestWellness.state] ? `<span class="wb ${WELLNESS_STATES[latestWellness.state].css}">${WELLNESS_STATES[latestWellness.state].label}</span>` : `Référence en construction`} · ${dateText(latestWellness.date)}</small>`
@@ -1963,7 +1991,8 @@
       const barWidth = Math.min(38, slot * 0.58);
       const barHeight = player.load / rankingMax * rankingPlotHeight;
       const y = rankingBottom - barHeight;
-      const label = player.name.length > 10 ? `${player.name.slice(0, 9)}…` : player.name;
+      const first = shortName(player.name);
+      const label = first.length > 11 ? `${first.slice(0, 10)}…` : first;
       return `<g><title>${html(player.name)} · ${fr(player.load, 0)} UA · ${player.label}</title><rect x="${center - barWidth / 2}" y="${y}" width="${barWidth}" height="${barHeight}" rx="2" fill="${TONES[weekLoadTone(player.load)].bar}"/><text x="${center}" y="${Math.max(rankingTop + 10, y - 5)}" text-anchor="middle" fill="#1d2c26" font-size="9">${fr(player.load, 0)}</text><text x="${center}" y="${rankingBottom + 18}" text-anchor="middle" fill="#58665d" font-size="9">${html(label)}</text></g>`;
     }).join('');
     const chart = rankedPlayers.length
@@ -1982,12 +2011,38 @@
 
   // Nombre de joueurs attendus à une séance : actifs, hors absents, non convoqués, blessés et U15D2.
   function expectedPlayers(session) {
-    const notExpected = new Set(['absent', 'not_called', 'injured', 'called_u15']);
+    const notExpected = new Set(['absent', 'not_called', 'injured', 'called_u15', 'called_u15r1']);
     const statusByPlayer = new Map(admin.attendance.filter((item) => item.session_id === session.id).map((item) => [item.player_id, item.status]));
     return admin.players.filter((player) => player.active && !notExpected.has(statusByPlayer.get(player.id))).length;
   }
 
   const monthLabel = (key) => new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(new Date(`${key}-15T12:00:00`)).toUpperCase();
+
+  // Calendrier mensuel des séances et des matchs (feuilles de match), navigation mois par mois.
+  function renderCalendar() {
+    const [year, month] = calendarMonth.split('-').map(Number);
+    const first = new Date(year, month - 1, 1, 12);
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const offset = (first.getDay() + 6) % 7; // lundi en premier
+    const today = todayKey();
+    const key = (day) => `${calendarMonth}-${String(day).padStart(2, '0')}`;
+    const events = new Map();
+    const push = (date, html) => { if (date.startsWith(calendarMonth)) (events.get(date) || events.set(date, []).get(date)).push(html); };
+    admin.sessions.forEach((session) => push(session.session_date, `<button type="button" class="cal-event ${isMatch(session) ? 'cal-match-session' : 'cal-training'}" data-action="view-session" data-id="${html(session.id)}" title="${html(session.title)}">${isMatch(session) ? 'Match' : 'Entr.'}<span>${html(session.title)}</span></button>`));
+    (admin.matches || []).forEach((match) => push(match.match_date, `<button type="button" class="cal-event cal-game team-${html(match.team)}" data-action="view-match" data-id="${html(match.id)}" title="${html(`${match.team} · ${matchTitle(match)}`)}">${html(match.team)}<span>${html(match.opponent)}${matchResult(match) ? ` ${scoreText(match)}` : ''}</span></button>`));
+    const cells = [];
+    for (let index = 0; index < offset; index += 1) cells.push('<div class="cal-day cal-out"></div>');
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const date = key(day);
+      const list = events.get(date) || [];
+      cells.push(`<div class="cal-day ${date === today ? 'cal-today' : ''} ${list.length ? 'cal-busy' : ''}"><span class="cal-num">${day}</span>${list.join('')}</div>`);
+    }
+    while (cells.length % 7) cells.push('<div class="cal-day cal-out"></div>');
+    const title = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(first);
+    const count = admin.sessions.filter((session) => session.session_date.startsWith(calendarMonth)).length;
+    const games = (admin.matches || []).filter((match) => match.match_date.startsWith(calendarMonth)).length;
+    return `<section class="secure-panel calendar"><div class="cal-head"><button class="btn button-secondary secure-small" data-action="cal-move" data-step="-1" aria-label="Mois précédent">‹</button><div><h2>${title.charAt(0).toUpperCase() + title.slice(1)}</h2><p>${count} séance${count === 1 ? '' : 's'} · ${games} match${games === 1 ? '' : 's'}</p></div><button class="btn button-secondary secure-small" data-action="cal-move" data-step="1" aria-label="Mois suivant">›</button></div><div class="cal-actions"><button class="btn button-secondary secure-small" data-action="cal-today">Aujourd’hui</button><span class="cal-legend"><i class="cal-training"></i>Entraînement <i class="cal-match-session"></i>Séance match <i class="cal-game"></i>Feuille de match</span></div><div class="cal-grid">${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((name) => `<div class="cal-weekday">${name}</div>`).join('')}${cells.join('')}</div></section>`;
+  }
 
   // Volet Séances : toutes les séances, regroupées par mois, avec recherche et filtres.
   function renderSessions() {
@@ -2014,7 +2069,7 @@
     }).join('');
     const option = (value, label, current) => `<option value="${html(value)}" ${current === value ? 'selected' : ''}>${html(label)}</option>`;
     const filters = `<div class="session-filters"><input type="search" data-session-filter="q" placeholder="Rechercher une séance" value="${html(sessionFilters.q)}" aria-label="Rechercher une séance"><select data-session-filter="type" aria-label="Type">${option('', 'Tous les types', sessionFilters.type)}${option('training', 'Entraînements', sessionFilters.type)}${option('match', 'Matchs', sessionFilters.type)}</select><select data-session-filter="month" aria-label="Mois">${option('', 'Tous les mois', sessionFilters.month)}${months.map((month) => option(month, monthLabel(month).toLowerCase(), sessionFilters.month)).join('')}</select><select data-session-filter="status" aria-label="Statut">${option('', 'Tous les statuts', sessionFilters.status)}${option('open', 'Ouvertes', sessionFilters.status)}${option('closed', 'Clôturées', sessionFilters.status)}</select></div>`;
-    return `<div class="secure-title"><div><h1>Séances</h1><p><span id="session-visible-count">${sessions.length}</span> séance${sessions.length === 1 ? '' : 's'}</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="export-period">Exporter</button><button class="btn" data-action="new-session">+ Nouvelle séance</button></div></div><section class="secure-panel">${filters}<div class="tablewrap"><table class="secure-table sessions-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>TYPE</th><th>WELLNESS</th><th>CHARGE</th><th>STATUT</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="secure-muted">Aucune séance enregistrée.</td></tr>'}<tr class="session-empty" hidden><td colspan="7" class="secure-muted">Aucune séance ne correspond.</td></tr></tbody></table></div></section>`;
+    return `<div class="secure-title"><div><h1>Séances</h1><p><span id="session-visible-count">${sessions.length}</span> séance${sessions.length === 1 ? '' : 's'}</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="export-period">Exporter</button><button class="btn" data-action="new-session">+ Nouvelle séance</button></div></div>${renderCalendar()}<section class="secure-panel">${filters}<div class="tablewrap"><table class="secure-table sessions-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>TYPE</th><th>WELLNESS</th><th>CHARGE</th><th>STATUT</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="secure-muted">Aucune séance enregistrée.</td></tr>'}<tr class="session-empty" hidden><td colspan="7" class="secure-muted">Aucune séance ne correspond.</td></tr></tbody></table></div></section>`;
   }
 
   // Filtre les lignes déjà affichées, sans re-rendre la page (le champ de recherche garde le focus).
@@ -2060,19 +2115,28 @@
         return `<td>${games.matches}</td><td>${games.byTeam.U14R1}</td><td>${games.byTeam.U15D2 + games.byTeam.U15R1}</td><td>${games.byTeam.Amical}</td><td><strong>${games.minutes}</strong></td><td>${games.goals}</td><td>${games.assists}</td>`;
       })() : `<td>${stats.matchCalled}</td><td>${stats.matchNotCalled}</td><td>${stats.u14Minutes}</td><td>${stats.u15Minutes}</td><td><strong>${stats.totalMinutes}</strong></td>`}<td><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-player" data-id="${html(player.id)}">Modifier</button><button class="btn button-secondary secure-small" data-action="${player.active ? 'archive-player' : 'restore-player'}" data-id="${html(player.id)}">${player.active ? 'Retirer' : 'Réintégrer'}</button></div></td></tr>`;
     }).join('');
-    // Classement du test VMI (30-15 IFT) : dernière VMI connue de chaque joueur, vitesse en m/s.
-    const ranking = players
-      .map((player) => {
-        const rows = measurementsFor(player.id).filter((row) => numberOrNull(row.vmi) !== null);
-        const last = rows.at(-1);
-        return last ? { player, vmi: Number(last.vmi), date: last.measured_on } : null;
-      })
-      .filter(Boolean)
-      .sort((a, b) => b.vmi - a.vmi || a.player.display_name.localeCompare(b.player.display_name, 'fr'));
-    const rankingRows = ranking.map((entry, index) => `<tr><td>${index + 1}</td><td>${playerLink(entry.player)}</td><td>${dateText(entry.date)}</td><td><strong>${fr(entry.vmi)}</strong></td><td>${fr(entry.vmi / 3.6, 2)}</td></tr>`).join('');
-    const rankingPanel = admin.profileSchemaReady
-      ? `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">TEST 30-15 IFT</p><h2>Classement VMI</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>#</th><th>JOUEUR</th><th>DATE DU TEST</th><th>VMI (KM/H)</th><th>VITESSE (M/S)</th></tr></thead><tbody>${rankingRows || '<tr><td colspan="5" class="secure-muted">Aucune VMI enregistrée.</td></tr>'}</tbody></table></div></section>`
-      : '';
+    // Classement au choix : VMI, évolution de VMI, poids, taille, taux de présence aux entraînements, temps de jeu.
+    const lastMeasure = (player, field) => {
+      const row = measurementsFor(player.id).filter((item) => numberOrNull(item[field]) !== null).at(-1);
+      return row ? { value: Number(row[field]), detail: dateText(row.measured_on) } : null;
+    };
+    const RANKINGS = {
+      vmi: { label: 'VMI', unit: 'km/h', digits: 1, extra: 'VITESSE (M/S)', needs: 'profile', get: (player) => { const m = lastMeasure(player, 'vmi'); return m && { ...m, extra: fr(m.value / 3.6, 2) }; } },
+      vmiDelta: { label: 'Évolution VMI', unit: 'km/h', digits: 1, signed: true, needs: 'profile', get: (player) => { const value = latestMetrics(player.id).vmiDelta; return value === null ? null : { value, detail: 'depuis le test précédent' }; } },
+      weight: { label: 'Poids', unit: 'kg', digits: 1, needs: 'profile', get: (player) => lastMeasure(player, 'weight_kg') },
+      height: { label: 'Taille', unit: 'cm', digits: 0, needs: 'profile', get: (player) => lastMeasure(player, 'height_cm') },
+      presence: { label: 'Présence entraînements', unit: '%', digits: 0, get: (player) => { const stats = playerSeasonStats(player); return stats.trainingRate === null ? null : { value: stats.trainingRate, detail: `${stats.trainingPresent} / ${stats.trainingTotal} séances` }; } },
+      minutes: { label: 'Temps de jeu', unit: 'min', digits: 0, needs: 'matches', get: (player) => { const stats = playerMatchStats(player.id); return { value: stats.minutes, detail: `${stats.matches} match${stats.matches <= 1 ? '' : 's'}` }; } },
+    };
+    const available = Object.entries(RANKINGS).filter(([, config]) => (config.needs === 'profile' ? admin.profileSchemaReady : config.needs === 'matches' ? admin.matchesSchemaReady : true));
+    if (!available.some(([key]) => key === rankingMetric)) rankingMetric = available[0]?.[0] || 'presence';
+    const metric = RANKINGS[rankingMetric];
+    const ranking = players.map((player) => ({ player, result: metric.get(player) })).filter(({ result }) => result && Number.isFinite(result.value))
+      .sort((a, b) => b.result.value - a.result.value || a.player.display_name.localeCompare(b.player.display_name, 'fr'));
+    const format = (value) => (metric.signed ? signed(value, metric.digits) : fr(value, metric.digits));
+    const rankingRows = ranking.map(({ player, result }, index) => `<tr><td>${index + 1}</td><td>${playerLink(player)}</td><td><strong class="${metric.signed ? (result.value > 0 ? 'delta-up' : result.value < 0 ? 'delta-down' : '') : ''}">${format(result.value)} ${metric.unit}</strong></td><td class="secure-muted">${html(result.detail || '')}</td>${metric.extra ? `<td>${result.extra}</td>` : ''}</tr>`).join('');
+    const picker = `<div class="team-filter" role="group" aria-label="Type de classement">${available.map(([key, config]) => `<button class="btn ${key === rankingMetric ? '' : 'button-secondary'} secure-small" data-action="ranking-metric" data-metric="${key}">${config.label}</button>`).join('')}</div>`;
+    const rankingPanel = `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CLASSEMENT</p><h2>${metric.label}</h2></div></div>${picker}<div class="tablewrap"><table class="secure-table"><thead><tr><th>#</th><th>JOUEUR</th><th>${metric.label.toUpperCase()}</th><th>DÉTAIL</th>${metric.extra ? `<th>${metric.extra}</th>` : ''}</tr></thead><tbody>${rankingRows || `<tr><td colspan="5" class="secure-muted">Aucune donnée pour ce classement.</td></tr>`}</tbody></table></div></section>`;
     return `<div class="secure-title"><div><p class="eyebrow">EFFECTIF DU GROUPE</p><h1>Joueurs U14</h1></div><button class="btn" data-action="new-player">+ Ajouter un joueur</button></div><section class="secure-panel"><div class="secure-actions" style="margin-bottom:12px"><button class="btn ${!showArchivedPlayers?'':'button-secondary'} secure-small" data-action="show-active">Effectif actif</button><button class="btn ${showArchivedPlayers?'':'button-secondary'} secure-small" data-action="show-archived">Joueurs retirés</button></div><div class="tablewrap"><table class="secure-table roster-table"><thead><tr><th>JOUEUR</th><th>N°</th><th>POSTE</th><th>VMI</th><th>ÉVOL.</th><th>PRÉS.</th><th>ABS.</th><th>BLESS.</th><th>% PRÉS.</th>${admin.matchesSchemaReady ? '<th>MATCHS</th><th>MIN U14R1</th><th>MIN U15</th><th>MIN AMICAL</th><th>MIN TOTAL</th><th>BUTS</th><th>PASSES</th>' : '<th>CONVOQ.</th><th>NON CONV.</th><th>MIN U14R1</th><th>MIN U15D2</th><th>MIN TOTAL</th>'}<th></th></tr></thead><tbody>${rows || '<tr><td colspan="17" class="secure-muted">Aucun joueur dans cette liste.</td></tr>'}</tbody></table></div></section>${rankingPanel}`;
   }
 
@@ -2316,10 +2380,6 @@
           one('#dialog-error', dialog).textContent = 'Impossible de modifier la séance.';
           return;
         }
-        if (formData.get('session_type') !== 'match') {
-          await client.from('session_attendance').update({ status: 'absent', source: 'admin' })
-            .eq('session_id', session.id).in('status', ['not_called', 'called_u15']);
-        }
         dialog.close();
         await loadAdmin();
         renderAdmin();
@@ -2530,6 +2590,14 @@
         toast('Copie automatique impossible : le message est sélectionné, fais Ctrl+C.');
       }
     }
+    else if (action === 'cal-move') {
+      const [year, month] = calendarMonth.split('-').map(Number);
+      const next = new Date(year, month - 1 + Number(button.dataset.step), 1, 12);
+      calendarMonth = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+      renderAdmin();
+    }
+    else if (action === 'cal-today') { calendarMonth = todayKey().slice(0, 7); renderAdmin(); }
+    else if (action === 'ranking-metric') { rankingMetric = button.dataset.metric; renderAdmin(); }
     else if (action === 'new-match') openMatchDialog();
     else if (action === 'edit-match') openMatchDialog(admin.matches.find((item) => item.id === id));
     else if (action === 'delete-match') { const match = admin.matches.find((item) => item.id === id); if (match) openDeleteMatchDialog(match); }
