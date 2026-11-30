@@ -339,6 +339,11 @@
     .workload-table{min-width:0;width:max-content}.workload-table th,.workload-table td{padding:8px 14px;white-space:nowrap}.workload-table td:nth-last-child(2),.workload-table th:nth-last-child(2){min-width:90px}.workload-table th:first-child,.workload-table td:first-child{padding-right:18px}
     .workload-table select,.workload-table input{box-sizing:border-box;min-height:32px;border:1px solid #e2e8e1;border-radius:8px;background:#fff;padding:2px 6px;font:inherit;font-size:13px}.workload-table select{width:64px}.workload-table input[type="number"]{width:72px}.workload-table input[type="text"]{width:150px}
     .wl-entry{text-align:right}.wl-done{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#d9efdc;color:#2a7a41;font-weight:800}.wl-pending td{background:#fffaf0}.wl-away td{color:#8a948f}
+    .secure-account{border:0;cursor:pointer;font:inherit;font-size:11px;font-weight:700}.secure-account:hover,.secure-account:focus-visible{background:#8e1b2c;color:#fff}
+    .account-card{max-width:620px}.account-head{display:flex;align-items:center;gap:14px;margin-bottom:16px}.account-head>div{display:flex;flex-direction:column;gap:2px;min-width:0}.account-head strong{font-size:18px}.account-role{color:#8e1b2c;font-weight:700;font-size:13px}.account-access{margin-left:auto;align-self:flex-start}
+    .account-avatar{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:16px;background:#8e1b2c;color:#fff;font-size:20px;font-weight:800}
+    .account-form{display:grid;gap:2px}.account-form input[readonly]{background:#f7f9f6;color:#5d6b64}
+    @media(max-width:700px){.account-head{flex-wrap:wrap}.account-access{margin-left:0}}
     .shortage-box{margin-top:12px;padding:12px 14px;border-radius:12px;background:#fdf0d5;border-left:4px solid #e8892b}.shortage-none{background:#e6f0e5;border-left-color:#3f9a55}.shortage-box p{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 8px}.shortage-box p strong{font-size:14px}.shortage-box p span{color:#6b7a72;font-size:12px}.shortage-box>div{display:flex;flex-wrap:wrap;gap:6px}
     .shortage-chip{display:inline-flex;align-items:baseline;gap:6px;padding:5px 10px;border-radius:999px;background:#fff;font-size:13px;font-variant-numeric:tabular-nums}.shortage-chip em{font-style:normal;color:#a1281a;font-size:12px;font-weight:700}
     .pitch-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.pitch-toolbar label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}.pitch-toolbar select{min-height:36px;border:1px solid #e2e8e1;border-radius:8px;padding:0 10px;font:inherit;font-weight:700}
@@ -452,6 +457,17 @@
       matchesSchemaReady: !matches.error && !matchPlayers.error,
       lineupSchemaReady,
     };
+    // Compte connecté et son profil (nom, statut). Sans le script « 2026-12-01_profils.sql », seul l’e-mail est connu.
+    const { data: userData } = await client.auth.getUser();
+    const authUser = userData?.user || null;
+    let accountProfile = null;
+    let accountSchemaReady = false;
+    if (authUser) {
+      const profileResult = await client.from('user_profiles').select('user_id,full_name,role,updated_at').eq('user_id', authUser.id).maybeSingle();
+      accountSchemaReady = !profileResult.error;
+      accountProfile = Array.isArray(profileResult.data) ? profileResult.data[0] || null : profileResult.data || null;
+    }
+    admin.account = { id: authUser?.id || '', email: authUser?.email || '', lastSignIn: authUser?.last_sign_in_at || '', profile: accountProfile, schemaReady: accountSchemaReady };
     if (!selectedSessionId || !admin.sessions.some((session) => session.id === selectedSessionId)) {
       selectedSessionId = admin.sessions[0]?.id || '';
     }
@@ -462,7 +478,7 @@
     one('.shell').hidden = true;
     let root = one('#secure-admin');
     if (!root) {
-      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><span class="secure-tag">ADMIN</span><button class="btn button-secondary secure-small" id="secure-password" type="button">Mot de passe</button><button class="btn secure-small" id="secure-logout" type="button">Déconnexion</button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Dernière séance</button><button data-tab="players">Effectif</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge & RPE</button><button data-tab="wellness">Wellness</button><button data-tab="questions">Questionnaires</button></nav><main class="secure-content" id="secure-content"></main></div>`);
+      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-tag secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil">ADMIN</button><button class="btn secure-small" id="secure-logout" type="button">Déconnexion</button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Dernière séance</button><button data-tab="players">Effectif</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge & RPE</button><button data-tab="wellness">Wellness</button><button data-tab="questions">Questionnaires</button></nav><main class="secure-content" id="secure-content"></main></div>`);
       root = one('#secure-admin');
       root.addEventListener('click', handleAction);
       root.addEventListener('change', (event) => {
@@ -482,6 +498,11 @@
         }
       });
       root.addEventListener('submit', (event) => {
+        if (event.target.id === 'account-form') {
+          event.preventDefault();
+          saveAccountProfile(event.target);
+          return;
+        }
         const form = event.target.closest('[data-sub-form]');
         if (!form) return;
         event.preventDefault();
@@ -501,7 +522,14 @@
         matchDetailId = '';
         renderAdmin();
       }));
-      one('#secure-password').onclick = openPasswordDialog;
+      one('#secure-account').onclick = () => {
+        activeTab = 'account';
+        detailSessionId = '';
+        profilePlayerId = '';
+        matchDetailId = '';
+        renderAdmin();
+        window.scrollTo(0, 0);
+      };
       one('#secure-logout').onclick = async () => {
         await client.auth.signOut();
         location.reload();
@@ -522,6 +550,7 @@
     else if (activeTab === 'workload') content.innerHTML = renderWorkload();
     else if (activeTab === 'home') content.innerHTML = renderHome();
     else if (activeTab === 'playtime') content.innerHTML = renderPlayingTime();
+    else if (activeTab === 'account') content.innerHTML = renderAccount();
     else if (activeTab === 'matches') content.innerHTML = matchDetailId ? renderMatchSheet(matchDetailId) : renderMatches();
     else {
       content.innerHTML = detailSessionId ? renderSessionDetail(detailSessionId) : renderSessions();
@@ -2315,6 +2344,37 @@
     };
   }
 
+  // ——— Mon profil (compte connecté) ———
+  const ACCOUNT_ROLES = [['joueur', 'Joueur'], ['entraineur', 'Entraîneur'], ['preparateur_physique', 'Préparateur physique'], ['adjoint', 'Adjoint'], ['parent', 'Parent']];
+  const roleLabel = (role) => ACCOUNT_ROLES.find(([value]) => value === role)?.[1] || '—';
+
+  function renderAccount() {
+    const account = admin.account || {};
+    const profile = account.profile || {};
+    const name = profile.full_name || '';
+    const avatar = name ? initials(name) : (account.email || '?').slice(0, 2).toUpperCase();
+    const lastSignIn = account.lastSignIn ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(account.lastSignIn)) : '';
+    const form = account.schemaReady
+      ? `<form id="account-form" class="account-form"><label class="secure-field">Nom et prénom<input name="full_name" maxlength="80" autocomplete="name" value="${html(name)}" placeholder="Ex. Prénom NOM"></label><label class="secure-field">Statut<select name="role">${ACCOUNT_ROLES.map(([value, label]) => `<option value="${value}" ${value === (profile.role || 'entraineur') ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label class="secure-field">Adresse e-mail<input type="email" value="${html(account.email || '')}" readonly aria-readonly="true"></label><p class="secure-error" id="account-error" role="alert"></p><div class="secure-actions"><button class="btn" type="submit">Enregistrer le profil</button></div></form>`
+      : '<p class="secure-muted">Le nom et le statut seront disponibles après l’exécution du script Supabase « 2026-12-01_profils.sql ».</p>';
+    return `<div class="secure-title"><div><p class="eyebrow">MON PROFIL</p><h1>${html(name || 'Profil administrateur')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(avatar)}</span><div><strong>${html(name || 'Nom non renseigné')}</strong><span class="account-role">${html(account.schemaReady ? roleLabel(profile.role || 'entraineur') : '—')}</span><span class="secure-muted">${html(account.email || '')}</span></div><span class="secure-tag account-access">Accès administrateur</span></div>${form}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SÉCURITÉ</p><h2>Connexion</h2>${lastSignIn ? `<p>Dernière connexion : ${html(lastSignIn)}</p>` : ''}</div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div></section>`;
+  }
+
+  async function saveAccountProfile(form) {
+    const account = admin.account || {};
+    const error = one('#account-error', form);
+    const values = { user_id: account.id, full_name: form.elements.full_name.value.trim(), role: form.elements.role.value, updated_at: new Date().toISOString() };
+    if (!values.user_id) { error.textContent = 'Session expirée : reconnecte-toi puis réessaie.'; return; }
+    const submit = one('button[type="submit"]', form);
+    submit.disabled = true;
+    const { error: saveError } = await client.from('user_profiles').upsert(values, { onConflict: 'user_id' });
+    submit.disabled = false;
+    if (saveError) { error.textContent = 'Enregistrement impossible. Réessaie dans un instant.'; return; }
+    admin.account.profile = values;
+    renderAdmin();
+    toast('Profil enregistré.');
+  }
+
   // Changement du mot de passe admin : le mot de passe actuel est vérifié avant d’enregistrer le nouveau.
   function openPasswordDialog() {
     const dialog = openDialog(`<form id="password-form"><h2>Changer le mot de passe</h2><p>Compte administrateur de l’appli.</p><label class="secure-field">Mot de passe actuel<input name="current" type="password" autocomplete="current-password" required></label><label class="secure-field">Nouveau mot de passe<input name="next" type="password" autocomplete="new-password" minlength="10" required></label><label class="secure-field">Confirmer le nouveau mot de passe<input name="confirm" type="password" autocomplete="new-password" minlength="10" required></label><p class="secure-muted">10 caractères minimum, avec au moins une lettre et un chiffre.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
@@ -2738,6 +2798,7 @@
       renderAdmin();
     }
     else if (action === 'cal-today') { calendarMonth = todayKey().slice(0, 7); renderAdmin(); }
+    else if (action === 'change-password') openPasswordDialog();
     else if (action === 'leader-scope') { leaderScope = button.dataset.scope; renderAdmin(); }
     else if (action === 'ranking-metric') { rankingMetric = button.dataset.metric; renderAdmin(); }
     else if (action === 'new-match') openMatchDialog();
