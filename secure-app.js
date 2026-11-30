@@ -462,7 +462,7 @@
     one('.shell').hidden = true;
     let root = one('#secure-admin');
     if (!root) {
-      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><span class="secure-tag">ADMIN</span><button class="btn secure-small" id="secure-logout" type="button">Déconnexion</button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Dernière séance</button><button data-tab="players">Effectif</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge & RPE</button><button data-tab="wellness">Wellness</button><button data-tab="questions">Questionnaires</button></nav><main class="secure-content" id="secure-content"></main></div>`);
+      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><span class="secure-tag">ADMIN</span><button class="btn button-secondary secure-small" id="secure-password" type="button">Mot de passe</button><button class="btn secure-small" id="secure-logout" type="button">Déconnexion</button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Dernière séance</button><button data-tab="players">Effectif</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge & RPE</button><button data-tab="wellness">Wellness</button><button data-tab="questions">Questionnaires</button></nav><main class="secure-content" id="secure-content"></main></div>`);
       root = one('#secure-admin');
       root.addEventListener('click', handleAction);
       root.addEventListener('change', (event) => {
@@ -501,6 +501,7 @@
         matchDetailId = '';
         renderAdmin();
       }));
+      one('#secure-password').onclick = openPasswordDialog;
       one('#secure-logout').onclick = async () => {
         await client.auth.signOut();
         location.reload();
@@ -894,7 +895,7 @@
     const backOrNew = home
       ? '<button class="btn" data-action="new-session">+ Nouvelle séance</button>'
       : '<button class="btn button-secondary" data-action="back-sessions">Retour aux séances</button>';
-    return `<div class="secure-title"><div><p class="eyebrow">${home ? 'DERNIÈRE SÉANCE · ' : ''}${dateText(session.session_date)} · ${isMatch(session) ? 'MATCH' : 'ENTRAÎNEMENT'} · ${session.status === 'open' ? 'OUVERTE' : 'CLÔTURÉE'}</p><h1>${html(session.title)}</h1><p>${responses.length} réponse${responses.length === 1 ? '' : 's'} · ${summary}</p></div><div class="secure-actions">${link}<button class="btn button-secondary secure-small" data-action="export-session" data-id="${html(session.id)}">Exporter</button>${backOrNew}</div></div><div class="secure-stat-grid"><article class="secure-stat"><span>RÉPONSES</span><strong>${responses.length} / ${expectedPlayers(session)}</strong></article><article class="secure-stat"><span>WELLNESS MOYEN</span><strong>${scores.length ? toneBadge(wellnessTone(scores.reduce((sum, value) => sum + value, 0) / scores.length), average) : average}</strong></article><article class="secure-stat"><span>${isMatch(session) ? 'CONVOQUÉS' : 'PRÉSENTS'}</span><strong>${counts.present || 0}</strong></article></div>${renderAttendanceBoard(session)}${renderSessionLoadCharts(session)}${renderReminders(session)}${renderResults(session)}`;
+    return `<div class="secure-title"><div><p class="eyebrow">${home ? 'DERNIÈRE SÉANCE · ' : ''}${dateText(session.session_date)} · ${isMatch(session) ? 'MATCH' : 'ENTRAÎNEMENT'} · ${session.status === 'open' ? 'OUVERTE' : 'CLÔTURÉE'}</p><h1>${html(session.title)}</h1><p>${responses.length} réponse${responses.length === 1 ? '' : 's'} · ${summary}</p></div><div class="secure-actions">${link}<button class="btn button-secondary secure-small" data-action="export-session" data-id="${html(session.id)}">Exporter</button>${backOrNew}</div></div><div class="secure-stat-grid"><article class="secure-stat"><span>RÉPONSES</span><strong>${responses.length} / ${expectedPlayers(session)}</strong></article><article class="secure-stat"><span>WELLNESS MOYEN</span><strong>${scores.length ? toneBadge(wellnessTone(scores.reduce((sum, value) => sum + value, 0) / scores.length), average) : average}</strong></article><article class="secure-stat"><span>${isMatch(session) ? 'CONVOQUÉS' : 'PRÉSENTS'}</span><strong>${isMatch(session) ? counts.present || 0 : (counts.present || 0) + (counts.called_u15 || 0) + (counts.called_u15r1 || 0)}</strong></article></div>${renderAttendanceBoard(session)}${renderSessionLoadCharts(session)}${renderReminders(session)}${renderResults(session)}`;
   }
 
   function renderRankedSessionChart(title, subtitle, entries, unit, color, maximum, decimals, toneFor, legend, average = null) {
@@ -2109,7 +2110,9 @@
   function expectedPlayers(session) {
     const notExpected = new Set(['absent', 'not_called', 'injured', 'called_u15', 'called_u15r1']);
     const statusByPlayer = new Map(admin.attendance.filter((item) => item.session_id === session.id).map((item) => [item.player_id, item.status]));
-    return admin.players.filter((player) => player.active && !notExpected.has(statusByPlayer.get(player.id))).length;
+    // Un joueur qui a répondu compte toujours parmi les attendus (ex. U15D2 qui remplit quand même le questionnaire).
+    const responded = new Set(admin.responses.filter((item) => item.session_id === session.id).map((item) => item.player_id));
+    return admin.players.filter((player) => responded.has(player.id) || (player.active && !notExpected.has(statusByPlayer.get(player.id)))).length;
   }
 
   const monthLabel = (key) => new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(new Date(`${key}-15T12:00:00`)).toUpperCase();
@@ -2309,6 +2312,43 @@
       dialog.close();
       await loadAdmin();
       renderAdmin();
+    };
+  }
+
+  // Changement du mot de passe admin : le mot de passe actuel est vérifié avant d’enregistrer le nouveau.
+  function openPasswordDialog() {
+    const dialog = openDialog(`<form id="password-form"><h2>Changer le mot de passe</h2><p>Compte administrateur de l’appli.</p><label class="secure-field">Mot de passe actuel<input name="current" type="password" autocomplete="current-password" required></label><label class="secure-field">Nouveau mot de passe<input name="next" type="password" autocomplete="new-password" minlength="10" required></label><label class="secure-field">Confirmer le nouveau mot de passe<input name="confirm" type="password" autocomplete="new-password" minlength="10" required></label><p class="secure-muted">10 caractères minimum, avec au moins une lettre et un chiffre.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    const form = one('#password-form', dialog);
+    const error = one('#dialog-error', dialog);
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const current = form.elements.current.value;
+      const next = form.elements.next.value;
+      error.textContent = '';
+      if (next !== form.elements.confirm.value) { error.textContent = 'Les deux nouveaux mots de passe ne sont pas identiques.'; return; }
+      if (next.length < 10 || !/[A-Za-zÀ-ÿ]/.test(next) || !/\d/.test(next)) { error.textContent = 'Le nouveau mot de passe doit faire au moins 10 caractères, avec une lettre et un chiffre.'; return; }
+      if (next === current) { error.textContent = 'Le nouveau mot de passe doit être différent de l’actuel.'; return; }
+      const submit = one('button[type="submit"]', form);
+      submit.disabled = true;
+      try {
+        const { data: userData, error: userError } = await client.auth.getUser();
+        const email = userData?.user?.email;
+        if (userError || !email) { error.textContent = 'Session expirée : reconnecte-toi puis réessaie.'; return; }
+        const check = await client.auth.signInWithPassword({ email, password: current });
+        if (check.error) { error.textContent = 'Mot de passe actuel incorrect.'; return; }
+        const update = await client.auth.updateUser({ password: next });
+        if (update.error) {
+          error.textContent = /reauth|nonce/i.test(update.error.message || '')
+            ? 'Supabase demande une confirmation par e-mail : utilise « Mot de passe oublié » depuis la page de connexion Supabase.'
+            : `Changement impossible : ${update.error.message || 'erreur inconnue'}.`;
+          return;
+        }
+        dialog.close();
+        toast('Mot de passe modifié. Utilise-le à ta prochaine connexion.');
+      } finally {
+        submit.disabled = false;
+        form.elements.current.value = '';
+      }
     };
   }
 
