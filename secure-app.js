@@ -339,10 +339,11 @@
     .workload-table{min-width:0;width:max-content}.workload-table th,.workload-table td{padding:8px 14px;white-space:nowrap}.workload-table td:nth-last-child(2),.workload-table th:nth-last-child(2){min-width:90px}.workload-table th:first-child,.workload-table td:first-child{padding-right:18px}
     .workload-table select,.workload-table input{box-sizing:border-box;min-height:32px;border:1px solid #e2e8e1;border-radius:8px;background:#fff;padding:2px 6px;font:inherit;font-size:13px}.workload-table select{width:64px}.workload-table input[type="number"]{width:72px}.workload-table input[type="text"]{width:150px}
     .wl-entry{text-align:right}.wl-done{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#d9efdc;color:#2a7a41;font-weight:800}.wl-pending td{background:#fffaf0}.wl-away td{color:#8a948f}
-    .secure-account{display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:#c8102e;color:#fff;font:800 14px 'Inter',system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;box-shadow:0 1px 3px #8e1b2c55;transition:transform .15s,box-shadow .15s}
-    .secure-account:hover,.secure-account:focus-visible{transform:scale(1.06);box-shadow:0 0 0 3px #c8102e33}.secure-account.active{box-shadow:0 0 0 3px #8e1b2c}
+    .secure-account{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:#8e1b2c;color:#fff;font:800 12px 'Inter',system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;box-shadow:0 1px 3px #8e1b2c55;transition:transform .15s,box-shadow .15s}
+    .secure-account:hover,.secure-account:focus-visible{transform:scale(1.06);box-shadow:0 0 0 3px #8e1b2c33}.secure-account.active{box-shadow:0 0 0 3px #8e1b2c55}
     .account-card{max-width:620px}.account-head{display:flex;align-items:center;gap:14px;margin-bottom:16px}.account-head>div{display:flex;flex-direction:column;gap:2px;min-width:0}.account-head strong{font-size:18px}.account-role{color:#8e1b2c;font-weight:700;font-size:13px}.account-access{margin-left:auto;align-self:flex-start}
     .account-avatar{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:16px;background:#8e1b2c;color:#fff;font-size:20px;font-weight:800}
+    .account-logout{display:flex;justify-content:flex-start}.account-logout .btn{min-width:180px}
     .account-form{display:grid;gap:2px}.account-form input[readonly]{background:#f7f9f6;color:#5d6b64}
     @media(max-width:700px){.account-head{flex-wrap:wrap}.account-access{margin-left:0}}
     .shortage-box{margin-top:12px;padding:12px 14px;border-radius:12px;background:#fdf0d5;border-left:4px solid #e8892b}.shortage-none{background:#e6f0e5;border-left-color:#3f9a55}.shortage-box p{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 8px}.shortage-box p strong{font-size:14px}.shortage-box p span{color:#6b7a72;font-size:12px}.shortage-box>div{display:flex;flex-wrap:wrap;gap:6px}
@@ -479,7 +480,7 @@
     one('.shell').hidden = true;
     let root = one('#secure-admin');
     if (!root) {
-      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button><button class="btn secure-small" id="secure-logout" type="button">Déconnexion</button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Dernière séance</button><button data-tab="players">Effectif</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge & RPE</button><button data-tab="wellness">Wellness</button><button data-tab="questions">Questionnaires</button></nav><main class="secure-content" id="secure-content"></main></div>`);
+      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Dernière séance</button><button data-tab="players">Effectif</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge & RPE</button><button data-tab="wellness">Wellness</button><button data-tab="questions">Questionnaires</button></nav><main class="secure-content" id="secure-content"></main></div>`);
       root = one('#secure-admin');
       root.addEventListener('click', handleAction);
       root.addEventListener('change', (event) => {
@@ -530,10 +531,6 @@
         matchDetailId = '';
         renderAdmin();
         window.scrollTo(0, 0);
-      };
-      one('#secure-logout').onclick = async () => {
-        await client.auth.signOut();
-        location.reload();
       };
     }
     renderAdmin();
@@ -2370,7 +2367,7 @@
     const form = account.schemaReady
       ? `<form id="account-form" class="account-form"><label class="secure-field">Nom et prénom<input name="full_name" maxlength="80" autocomplete="name" value="${html(name)}" placeholder="Ex. Prénom NOM"></label><label class="secure-field">Statut<select name="role">${ACCOUNT_ROLES.map(([value, label]) => `<option value="${value}" ${value === (profile.role || 'entraineur') ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label class="secure-field">Adresse e-mail<input type="email" value="${html(account.email || '')}" readonly aria-readonly="true"></label><p class="secure-error" id="account-error" role="alert"></p><div class="secure-actions"><button class="btn" type="submit">Enregistrer le profil</button></div></form>`
       : '<p class="secure-muted">Le nom et le statut seront disponibles après l’exécution du script Supabase « 2026-12-01_profils.sql ».</p>';
-    return `<div class="secure-title"><div><p class="eyebrow">MON PROFIL</p><h1>${html(name || 'Profil administrateur')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(avatar)}</span><div><strong>${html(name || 'Nom non renseigné')}</strong><span class="account-role">${html(account.schemaReady ? roleLabel(profile.role || 'entraineur') : '—')}</span><span class="secure-muted">${html(account.email || '')}</span></div><span class="secure-tag account-access">Accès administrateur</span></div>${form}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SÉCURITÉ</p><h2>Connexion</h2>${lastSignIn ? `<p>Dernière connexion : ${html(lastSignIn)}</p>` : ''}</div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div></section>`;
+    return `<div class="secure-title"><div><p class="eyebrow">MON PROFIL</p><h1>${html(name || 'Profil administrateur')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(avatar)}</span><div><strong>${html(name || 'Nom non renseigné')}</strong><span class="account-role">${html(account.schemaReady ? roleLabel(profile.role || 'entraineur') : '—')}</span><span class="secure-muted">${html(account.email || '')}</span></div><span class="secure-tag account-access">Accès administrateur</span></div>${form}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SÉCURITÉ</p><h2>Connexion</h2>${lastSignIn ? `<p>Dernière connexion : ${html(lastSignIn)}</p>` : ''}</div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div></section><section class="secure-panel account-logout"><button class="btn" type="button" data-action="logout">Déconnexion</button></section>`;
   }
 
   async function saveAccountProfile(form) {
@@ -2812,6 +2809,11 @@
     }
     else if (action === 'cal-today') { calendarMonth = todayKey().slice(0, 7); renderAdmin(); }
     else if (action === 'change-password') openPasswordDialog();
+    else if (action === 'logout') {
+      button.disabled = true;
+      await client.auth.signOut();
+      location.reload();
+    }
     else if (action === 'leader-scope') { leaderScope = button.dataset.scope; renderAdmin(); }
     else if (action === 'ranking-metric') { rankingMetric = button.dataset.metric; renderAdmin(); }
     else if (action === 'new-match') openMatchDialog();
