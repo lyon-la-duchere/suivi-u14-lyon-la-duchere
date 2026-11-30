@@ -206,18 +206,18 @@
 
   const css = document.createElement('style');
   css.textContent = `
-    #secure-admin{min-height:100vh;background:#f3f5ef;color:#1d2c26;font-family:'DM Sans','Segoe UI',sans-serif}
+    #secure-admin{min-height:100vh;background:#f3f5ef;color:#1d2c26;font-family:'Inter','Segoe UI',system-ui,sans-serif}
     .secure-header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 28px;background:#fff;border-bottom:1px solid #e2e8e1}
     .secure-brand{display:flex;align-items:center;gap:10px}.secure-brand img{width:38px;height:38px;object-fit:contain}.secure-brand strong{font-size:11px;letter-spacing:.7px;color:#8e1b2c}
     .secure-header-actions{display:flex;align-items:center;gap:8px}.secure-nav{display:flex;gap:4px;padding:0 28px;background:#fff;border-bottom:1px solid #e2e8e1}
     .secure-nav button{border:0;background:transparent;padding:13px 12px;color:#6d7971;font-size:12px;border-bottom:2px solid transparent}.secure-nav button.active{color:#8e1b2c;border-color:#8e1b2c;font-weight:600}
     .secure-content{max-width:1180px;margin:0 auto;padding:27px 24px 42px}.secure-title{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px}.secure-title h1{font-size:28px;margin:0}.secure-title p{margin:6px 0 0;color:#7d8981;font-size:12px}
-    .secure-panel{background:white;border:1px solid #e2e8e1;padding:18px;margin-bottom:14px}.secure-table{width:100%;border-collapse:collapse;text-align:left}.secure-table th{padding:10px 8px;border-bottom:1px solid #e2e8e1;color:#859087;font:9px 'Space Mono',monospace;text-transform:uppercase}.secure-table td{padding:11px 8px;border-bottom:1px solid #edf0ec;font-size:12px;vertical-align:middle}.secure-table tr:last-child td{border-bottom:0}.secure-actions{display:flex;gap:6px;flex-wrap:wrap}.secure-small{min-height:30px;padding:0 9px;font-size:10px}.secure-muted{color:#839087;font-size:11px}.secure-tag{display:inline-block;padding:4px 7px;background:#f5edcf;color:#756126;font-size:9px}.secure-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}.secure-stat{background:#fff;border:1px solid #e2e8e1;padding:14px}.secure-stat span{display:block;color:#839087;font:9px 'Space Mono',monospace}.secure-stat strong{display:block;margin-top:8px;font:22px 'Space Mono',monospace}
+    .secure-panel{background:white;border:1px solid #e2e8e1;padding:18px;margin-bottom:14px}.secure-table{width:100%;border-collapse:collapse;text-align:left}.secure-table th{padding:10px 8px;border-bottom:1px solid #e2e8e1;color:#859087;font:9px 'Inter',system-ui,sans-serif;text-transform:uppercase}.secure-table td{padding:11px 8px;border-bottom:1px solid #edf0ec;font-size:12px;vertical-align:middle}.secure-table tr:last-child td{border-bottom:0}.secure-actions{display:flex;gap:6px;flex-wrap:wrap}.secure-small{min-height:30px;padding:0 9px;font-size:10px}.secure-muted{color:#839087;font-size:11px}.secure-tag{display:inline-block;padding:4px 7px;background:#f5edcf;color:#756126;font-size:9px}.secure-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}.secure-stat{background:#fff;border:1px solid #e2e8e1;padding:14px}.secure-stat span{display:block;color:#839087;font:9px 'Inter',system-ui,sans-serif}.secure-stat strong{display:block;margin-top:8px;font:22px 'Inter',system-ui,sans-serif}
     .secure-content{max-width:1380px}.tablewrap{overflow:auto;border:1px solid #edf0ec}.secure-table{min-width:760px}.secure-table th{position:sticky;top:0;background:#f7f8f4;z-index:1;line-height:1.4}.secure-table td{line-height:1.45}.secure-results-table{min-width:1180px}.secure-table tbody tr:nth-child(even){background:#fbfcf9}
     .secure-attendance{min-height:30px;border:1px solid #e2e8e1;background:#fff;padding:4px 7px;font-size:11px}
     .secure-row-click{cursor:pointer}.secure-row-click:hover{background:#faf6ea}
     .wb{display:inline-block;padding:4px 8px;font-size:10px;font-weight:600;white-space:nowrap}.wb-green{background:#e6f0e5;color:#3f7d4e}.wb-orange{background:#fdf0d5;color:#a86400}.wb-red{background:#f9eae5;color:#a84433}.wb-pending{background:#edf0ed;color:#74817a}
-    .wb-score{font:600 12px 'Space Mono',monospace;padding:6px 9px}.wellness-alert{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;margin-bottom:14px;background:#fff0ec;border:1px solid #e4a397;border-left:4px solid #bf3d32;color:#702c27}.wellness-alert strong{display:block;margin-bottom:3px}.wellness-alert p{margin:0;color:#7e403a;font-size:12px}.wellness-alert .secure-small{margin-left:auto;flex:none}
+    .wb-score{font:600 12px 'Inter',system-ui,sans-serif;padding:6px 9px}.wellness-alert{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;margin-bottom:14px;background:#fff0ec;border:1px solid #e4a397;border-left:4px solid #bf3d32;color:#702c27}.wellness-alert strong{display:block;margin-bottom:3px}.wellness-alert p{margin:0;color:#7e403a;font-size:12px}.wellness-alert .secure-small{margin-left:auto;flex:none}
     .wellness-legend{display:grid;gap:8px;margin-top:6px}.wellness-legend div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:start;font-size:11px;color:#58665d}
     .secure-dialog{width:min(560px,calc(100vw - 28px));max-height:88vh;overflow:auto;border:0;padding:0;box-shadow:0 20px 70px #102f2833}.secure-dialog::backdrop{background:#102f2877}.secure-dialog form,.secure-dialog-content{padding:22px}.secure-dialog h2{margin:0 0 6px;font-size:20px}.secure-dialog p{color:#748177;font-size:12px}.secure-field{display:grid;gap:6px;margin:12px 0;color:#58665d;font-size:11px}.secure-field input,.secure-field select,.secure-field textarea{width:100%;min-height:38px;border:1px solid #e2e8e1;background:#fff;padding:8px 10px}.secure-field textarea{resize:vertical}.secure-check{display:flex;align-items:center;gap:8px;margin:12px 0;color:#59665d;font-size:11px}.secure-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.secure-error{color:#a84433!important;min-height:16px}.secure-toast{position:fixed;right:20px;bottom:20px;padding:12px 16px;background:#281d20;color:white;font-size:12px;opacity:0;pointer-events:none;transition:opacity .2s}.secure-toast.show{opacity:1}.invite-row{display:grid;grid-template-columns:145px minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #e2e8e1}.invite-row input{min-width:0;height:34px;border:1px solid #e2e8e1;padding:0 7px;font-size:10px}.invite-row button{height:34px;border:0;background:#8e1b2c;color:white;padding:0 10px;font-size:10px}
     @media(max-width:700px){.secure-header{padding:12px 14px}.secure-nav{padding:0 10px;overflow:auto}.secure-nav button{white-space:nowrap;padding:12px 9px}.secure-content{padding:20px 12px}.secure-title{align-items:flex-start;flex-direction:column}.secure-title h1{font-size:24px}.secure-stat-grid{gap:6px}.secure-stat{padding:10px}.secure-stat span{font-size:7px}.secure-stat strong{font-size:17px}.secure-panel{padding:12px 9px}.invite-row{grid-template-columns:1fr auto}.invite-row input{grid-column:1/-1;grid-row:2}.wellness-legend div{grid-template-columns:1fr}.wellness-alert{flex-wrap:wrap}.wellness-alert .secure-small{margin-left:0}}
@@ -231,7 +231,7 @@
     orange: { bg: '#fde3c4', fg: '#9a5200', bar: '#e8892b', label: 'Orange' },
     red: { bg: '#f8d7d0', fg: '#a1281a', bar: '#c65343', label: 'Rouge' },
   };
-  css.textContent += `\n    ${Object.entries(TONES).map(([name, tone]) => `.tone-${name}{background:${tone.bg};color:${tone.fg}}`).join('')}.tone-badge{display:inline-block;padding:4px 8px;font:600 12px 'Space Mono',monospace;white-space:nowrap}.tone-legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.tone-legend .tone-badge{font-size:10px}\n  `;
+  css.textContent += `\n    ${Object.entries(TONES).map(([name, tone]) => `.tone-${name}{background:${tone.bg};color:${tone.fg}}`).join('')}.tone-badge{display:inline-block;padding:4px 8px;font:600 12px 'Inter',system-ui,sans-serif;white-space:nowrap}.tone-legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.tone-legend .tone-badge{font-size:10px}\n  `;
   document.head.append(css);
 
   // Seuils de couleur : charge hebdomadaire, charge de séance (UA) et score wellness (%).
@@ -243,14 +243,14 @@
   const wellnessTone = (value) => (value >= 77 ? 'green' : value >= 62 ? 'lime' : value >= 48 ? 'yellow' : 'red');
   const toneBadge = (tone, text, title = '') => `<span class="tone-badge tone-${tone}"${title ? ` title="${html(title)}"` : ''}>${text}</span>`;
   const playerLink = (player) => `<button class="secure-player-link" type="button" data-action="view-player" data-id="${html(player.id)}" title="Ouvrir la fiche de ${html(player.display_name)}">${html(player.display_name)}</button>`;
-  css.textContent += '\n    .secure-player-link{border:0;background:none;padding:0;font:inherit;font-weight:700;color:#1d2c26;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:#c9d1ca;text-underline-offset:3px}.secure-player-link:hover,.secure-player-link:focus-visible{color:#8e1b2c;text-decoration-color:currentColor}.profile-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.reminder-panel{border-left:4px solid #e3b505}.reminder-panel textarea{font:13px/1.5 \'DM Sans\',\'Segoe UI\',sans-serif}.reminder-done{border-left-color:#3f9a55}.reminder-done p:last-child{margin:6px 0 0;font-size:12px;color:#3f7d4e}.reminder-lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:4px}.reminder-lists strong{display:block;margin-bottom:7px;font-size:12px}.reminder-chip{display:inline-block;margin:0 5px 5px 0;padding:4px 8px;background:#fcf1bf;color:#7f6400;font-size:11px}@media(max-width:700px){.reminder-lists{grid-template-columns:1fr}}.secure-stat .tone-badge,.secure-stat .wb,.secure-stat .load-state{display:inline-block}.secure-stat small{display:block;margin-top:7px;color:#839087;font:11px \'DM Sans\',\'Segoe UI\',sans-serif}@media(max-width:700px){.profile-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}\n  ';
+  css.textContent += '\n    .secure-player-link{border:0;background:none;padding:0;font:inherit;font-weight:700;color:#1d2c26;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:#c9d1ca;text-underline-offset:3px}.secure-player-link:hover,.secure-player-link:focus-visible{color:#8e1b2c;text-decoration-color:currentColor}.profile-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.reminder-panel{border-left:4px solid #e3b505}.reminder-panel textarea{font:13px/1.5 \'Inter\',\'Segoe UI\',system-ui,sans-serif}.reminder-done{border-left-color:#3f9a55}.reminder-done p:last-child{margin:6px 0 0;font-size:12px;color:#3f7d4e}.reminder-lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:4px}.reminder-lists strong{display:block;margin-bottom:7px;font-size:12px}.reminder-chip{display:inline-block;margin:0 5px 5px 0;padding:4px 8px;background:#fcf1bf;color:#7f6400;font-size:11px}@media(max-width:700px){.reminder-lists{grid-template-columns:1fr}}.secure-stat .tone-badge,.secure-stat .wb,.secure-stat .load-state{display:inline-block}.secure-stat small{display:block;margin-top:7px;color:#839087;font:11px \'Inter\',\'Segoe UI\',system-ui,sans-serif}@media(max-width:700px){.profile-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}\n  ';
   css.textContent += `
     #secure-admin [hidden]{display:none!important}
     .secure-field input,.secure-field select,.secure-field textarea{box-sizing:border-box;max-width:100%}
     .session-filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
     .session-filters input,.session-filters select{min-width:0;min-height:38px;border:1px solid #e2e8e1;background:#fff;padding:0 10px;font:inherit;font-size:12px}
-    .session-month td{background:#f3f5ef;color:#8e1b2c;font:600 10px 'Space Mono',monospace;letter-spacing:.6px;padding:8px}
-    .session-count{font:600 12px 'Space Mono',monospace;white-space:nowrap}.count-done{color:#3f7d4e}.count-partial{color:#a86400}.count-none{color:#a84433}
+    .session-month td{background:#f3f5ef;color:#8e1b2c;font:600 10px 'Inter',system-ui,sans-serif;letter-spacing:.6px;padding:8px}
+    .session-count{font:600 12px 'Inter',system-ui,sans-serif;white-space:nowrap}.count-done{color:#3f7d4e}.count-partial{color:#a86400}.count-none{color:#a84433}
     .tag-open{background:#e6f0e5;color:#3f7d4e}.session-actions .secure-actions{justify-content:flex-end;flex-wrap:nowrap}
     @media(max-width:700px){
       .secure-title{margin-bottom:12px;gap:10px}.secure-title h1{font-size:22px}.secure-title h2{font-size:17px;margin:2px 0 0}.secure-title p{margin-top:3px}
@@ -268,6 +268,42 @@
       .sessions-table td:nth-child(4)::before,.sessions-table td:nth-child(5)::before{content:attr(data-label) ' ';color:#839087;font-size:11px}
       .sessions-table td.session-actions{grid-area:actions}.session-actions .secure-actions{justify-content:flex-start;flex-wrap:wrap}
     }
+  `;
+  // Lisibilité : police Inter, cartes arrondies, textes plus grands, chiffres alignés, contrastes plus nets.
+  css.textContent += `
+    #secure-admin{font-family:'Inter','Segoe UI',system-ui,sans-serif;font-size:14px;color:#17231e;background:#f4f6f3;-webkit-font-smoothing:antialiased}
+    #secure-admin .eyebrow{margin:0 0 4px;color:#6b7a72;font:600 11px/1.3 'Inter',system-ui,sans-serif;letter-spacing:.06em}
+    .secure-header{padding:12px 24px;box-shadow:0 1px 0 #e3e8e2;border:0}.secure-brand strong{font-size:13px;letter-spacing:.02em}
+    .secure-nav{gap:2px;padding:0 20px;box-shadow:0 1px 0 #e3e8e2;border:0}.secure-nav button{padding:14px 12px;font:500 14px 'Inter',system-ui,sans-serif;color:#5d6b64;cursor:pointer}.secure-nav button.active{font-weight:700}
+    .secure-content{padding:24px 20px 48px}
+    .secure-title{margin-bottom:16px}.secure-title h1{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.15}.secure-title h2{margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em}.secure-title p{color:#6b7a72;font-size:13px}
+    .secure-panel{border:0;border-radius:14px;padding:20px;margin-bottom:14px;box-shadow:0 1px 2px #17231e0f,0 2px 10px #17231e0a}
+    .secure-stat-grid{gap:12px}.secure-stat{border:0;border-radius:14px;padding:16px;box-shadow:0 1px 2px #17231e0f,0 2px 10px #17231e0a}
+    .secure-stat span{color:#6b7a72;font:600 11px 'Inter',system-ui,sans-serif;letter-spacing:.06em}.secure-stat strong{margin-top:6px;font:800 26px/1.1 'Inter',system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+    .tablewrap{border:0;border-radius:10px}
+    .secure-table th{padding:10px;background:#f7f9f6;color:#6b7a72;font:600 11px 'Inter',system-ui,sans-serif;letter-spacing:.05em}
+    .secure-table td{padding:12px 10px;font-size:14px;font-variant-numeric:tabular-nums;border-bottom-color:#edf1ec}
+    .secure-table tbody tr:nth-child(even){background:transparent}.secure-row-click:hover,.secure-table tbody tr:hover{background:#f7f9f6}
+    #secure-admin .btn{border-radius:9px;font:600 14px 'Inter',system-ui,sans-serif;min-height:40px;cursor:pointer}#secure-admin .secure-small{min-height:32px;padding:0 11px;font-size:12px;border-radius:8px}
+    .secure-tag,.wb,.load-state,.tone-badge,.reminder-chip{border-radius:999px}.secure-tag{padding:4px 9px;font-size:11px;font-weight:600}
+    .wb,.load-state{padding:4px 10px;font-size:12px}.tone-badge{padding:4px 10px;font:700 13px 'Inter',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+    .tone-legend .tone-badge{font-size:11px;font-weight:600}
+    .secure-dialog{border-radius:16px}.secure-dialog h2{font-size:20px;font-weight:800}
+    .secure-field{font-size:13px;color:#4b5a53}.secure-field input,.secure-field select,.secure-field textarea,.session-filters input,.session-filters select,.secure-attendance,.secure-answer-edit,.secure-session-duration,.secure-player-duration{border-radius:8px;font-family:inherit;font-size:14px}
+    .secure-player-link{font-weight:600}
+    .session-count{font:700 13px 'Inter',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+    .session-month td{font:700 12px 'Inter',system-ui,sans-serif;letter-spacing:.06em}
+    .workload-chart text,.metric-chart text{font-family:'Inter',system-ui,sans-serif}
+    .metric-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:16px}
+    .metric-tile{padding:12px;border-radius:12px;background:#f7f9f6}.metric-tile span{display:block;color:#6b7a72;font-size:12px;font-weight:600}.metric-tile strong{display:block;margin-top:4px;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}.metric-tile small{font-size:12px;font-weight:600;color:#6b7a72}
+    .metric-charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}.metric-charts-1{grid-template-columns:minmax(0,420px)}.metric-charts-2{grid-template-columns:repeat(2,minmax(0,1fr))}.metric-chart{margin:0;padding:12px;border-radius:12px;background:#fbfcfa;border:1px solid #edf1ec}.metric-chart figcaption{font-size:13px;font-weight:700;margin-bottom:4px}.metric-chart svg{display:block;width:100%;height:auto}
+    .delta-up{color:#2a7a41;font-weight:700}.delta-down{color:#a1281a;font-weight:700}
+    .season-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.season-block{padding:14px;border-radius:12px;background:#f7f9f6}.season-block h3{margin:0 0 8px;font-size:14px;font-weight:700}.season-block div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #e8ede7;font-size:14px}.season-block div:first-of-type{border-top:0}.season-block span{color:#5d6b64}.season-block strong{font-variant-numeric:tabular-nums}
+    .measure-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+    .u15-minutes{display:inline-flex;align-items:center;gap:5px;margin-left:8px;font-size:12px;color:#5d6b64;white-space:nowrap}.u15-minutes input{width:64px;min-height:30px;border:1px solid #e2e8e1;border-radius:8px;padding:2px 6px;font:inherit}
+    @media(max-width:900px){.metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.metric-charts,.season-grid{grid-template-columns:1fr}}
+    .secure-toast{border-radius:10px;font-size:14px}
+    @media(max-width:700px){#secure-admin{font-size:15px}.secure-content{padding:16px 12px 40px}.secure-panel{padding:14px;border-radius:12px}.secure-stat{padding:12px;border-radius:12px}.secure-stat strong{font-size:22px}.secure-nav{padding:0 8px}.secure-nav button{padding:13px 10px;font-size:14px}.secure-title h1{font-size:23px}}
   `;
   const toneLegend = (items) => `<div class="tone-legend">${items.map(([tone, text]) => toneBadge(tone, text)).join('')}</div>`;
   const WEEK_LOAD_LEGEND = [['red', '> 2300 UA'], ['orange', '1900 – 2300 UA'], ['green', '1500 – 1899 UA'], ['blue', '< 1500 UA']];
@@ -309,9 +345,16 @@
       selectAll(() => client.from('sessions').select('id,title,session_date,session_type,status,shared_token,duration_minutes,form_snapshot,workload_snapshot,created_at').order('created_at', { ascending: false }).order('id')),
       selectAll(() => client.from('wellness_responses').select('id,session_id,player_id,answers,note,submitted_at').order('submitted_at', { ascending: false }).order('id')),
       selectAll(() => client.from('workload_responses').select('id,session_id,player_id,answers,duration_minutes,rpe,training_load,submitted_at').order('submitted_at', { ascending: false }).order('id')),
-      selectAll(() => client.from('session_attendance').select('session_id,player_id,status,source,updated_at').order('session_id').order('player_id')),
+      selectAll(() => client.from('session_attendance').select('session_id,player_id,status,source,updated_at,minutes_played').order('session_id').order('player_id')),
     ]);
-    const error = players.error || questions.error || workloadQuestions.error || sessions.error || responses.error || workloadResponses.error || attendance.error;
+    // Tant que le script SQL de la fiche joueur n’a pas été exécuté, la colonne minutes_played et la table
+    // player_measurements n’existent pas : l’admin continue de fonctionner sans ces données.
+    let attendanceResult = attendance;
+    if (attendance.error) {
+      attendanceResult = await selectAll(() => client.from('session_attendance').select('session_id,player_id,status,source,updated_at').order('session_id').order('player_id'));
+    }
+    const measurements = await selectAll(() => client.from('player_measurements').select('id,player_id,measured_on,weight_kg,height_cm,vma,vmi,note,created_at').order('measured_on').order('id'));
+    const error = players.error || questions.error || workloadQuestions.error || sessions.error || responses.error || workloadResponses.error || attendanceResult.error;
     if (error) throw error;
     admin = {
       players: players.data || [],
@@ -320,7 +363,9 @@
       sessions: sessions.data || [],
       responses: responses.data || [],
       workloadResponses: workloadResponses.data || [],
-      attendance: attendance.data || [],
+      attendance: attendanceResult.data || [],
+      measurements: measurements.data || [],
+      profileSchemaReady: !attendance.error && !measurements.error,
     };
     if (!selectedSessionId || !admin.sessions.some((session) => session.id === selectedSessionId)) {
       selectedSessionId = admin.sessions[0]?.id || '';
@@ -340,6 +385,7 @@
         else if (event.target.closest('.secure-answer-edit')) handleAnswerChange(event);
         else if (event.target.matches('.secure-session-duration')) handleSessionDurationChange(event);
         else if (event.target.matches('.secure-player-duration')) handlePlayerDurationChange(event);
+        else if (event.target.matches('.secure-u15-minutes')) handleU15MinutesChange(event);
         else if (event.target.matches('[data-workload-chart-player]')) {
           selectedWorkloadPlayerId = event.target.value;
           renderAdmin();
@@ -389,7 +435,7 @@
   function attendanceChoices(session) {
     return isMatch(session)
       ? [['present', 'Convoqué'], ['absent', 'Absent'], ['not_called', 'Non convoqué'], ['injured', 'Blessé'], ['called_u15', 'Convoqué U15D2']]
-      : [['present', 'Présent'], ['absent', 'Absent']];
+      : [['present', 'Présent'], ['absent', 'Absent'], ['injured', 'Blessé']];
   }
 
   function attendanceLabel(session, status) {
@@ -516,7 +562,7 @@
       const wellnessStatus = response
         ? '<span class="secure-tag">Répondu</span>'
         : `<span class="secure-tag">En attente</span><button class="btn button-secondary secure-small" data-action="enter-wellness" data-session-id="${html(session.id)}" data-player-id="${html(player.id)}">Saisir</button>`;
-      return `<tr><td>${playerLink(player)}${player.active ? '' : ' <span class="secure-muted">(retiré)</span>'}</td><td><select class="secure-attendance" data-attendance="true" data-session-id="${html(session.id)}" data-player-id="${html(player.id)}" aria-label="Présence de ${html(player.display_name)}">${options}</select></td><td><div class="secure-actions">${wellnessStatus}</div></td>${wellness}${answers}<td>${note}</td></tr>`;
+      return `<tr><td>${playerLink(player)}${player.active ? '' : ' <span class="secure-muted">(retiré)</span>'}</td><td><select class="secure-attendance" data-attendance="true" data-session-id="${html(session.id)}" data-player-id="${html(player.id)}" aria-label="Présence de ${html(player.display_name)}">${options}</select>${value === 'called_u15' && admin.profileSchemaReady ? `<label class="u15-minutes">U15D2 <input class="secure-u15-minutes" type="number" min="0" max="300" step="1" inputmode="numeric" data-session-id="${html(session.id)}" data-player-id="${html(player.id)}" value="${html(attendanceByPlayer.get(player.id)?.minutes_played ?? '')}" aria-label="Minutes jouées en U15D2 par ${html(player.display_name)}"> min</label>` : ''}</td><td><div class="secure-actions">${wellnessStatus}</div></td>${wellness}${answers}<td>${note}</td></tr>`;
     }).join('');
     return `${renderWellnessAlert(session)}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">WELLNESS</p><h2>Réponses et état de forme</h2></div></div><div class="tablewrap"><table class="secure-table secure-results-table"><thead><tr><th>JOUEUR</th><th>${isMatch(session) ? 'CONVOCATION' : 'PRÉSENCE'}</th><th>QUESTIONNAIRE</th><th>WELLNESS</th><th>ÉTAT</th>${headers}<th>NOTE AU STAFF</th></tr></thead><tbody>${rows || `<tr><td colspan="${6 + questions.length}" class="secure-muted">Aucun joueur dans l’effectif.</td></tr>`}</tbody></table></div></section>${renderWorkloadResults(session)}`;
   }
@@ -891,6 +937,184 @@
     return date.toLocaleDateString('sv-SE');
   };
 
+  // Bilan de saison d’un joueur, comme les feuilles « Présences aux séances » et « Temps de jeu matchs » de l’Excel.
+  function playerSeasonStats(player) {
+    const today = todayKey();
+    const sessionById = new Map(admin.sessions.map((session) => [session.id, session]));
+    const records = admin.attendance
+      .filter((record) => record.player_id === player.id)
+      .map((record) => ({ record, session: sessionById.get(record.session_id) }))
+      .filter(({ session }) => session && session.session_date <= today);
+    const training = records.filter(({ session }) => !isMatch(session));
+    const matches = records.filter(({ session }) => isMatch(session));
+    const count = (list, status) => list.filter(({ record }) => record.status === status).length;
+    const workloadBySession = new Map(admin.workloadResponses.filter((item) => item.player_id === player.id).map((item) => [item.session_id, item]));
+    const u14Minutes = matches.filter(({ record }) => record.status === 'present')
+      .reduce((sum, { session }) => sum + (Number(workloadBySession.get(session.id)?.duration_minutes) || 0), 0);
+    const u15Minutes = matches.filter(({ record }) => record.status === 'called_u15')
+      .reduce((sum, { record }) => sum + (Number(record.minutes_played) || 0), 0);
+    const availableMinutes = admin.sessions.filter((session) => isMatch(session) && session.session_date <= today)
+      .reduce((sum, session) => sum + (Number(session.duration_minutes) || 80), 0);
+    const trainingPresent = count(training, 'present');
+    return {
+      trainingPresent,
+      trainingAbsent: count(training, 'absent'),
+      trainingInjured: count(training, 'injured'),
+      trainingTotal: training.length,
+      trainingRate: training.length ? trainingPresent / training.length * 100 : null,
+      matchCalled: count(matches, 'present'),
+      matchNotCalled: matches.length - count(matches, 'present'),
+      matchInjured: count(matches, 'injured'),
+      matchU15: count(matches, 'called_u15'),
+      matchTotal: matches.length,
+      u14Minutes,
+      u15Minutes,
+      totalMinutes: u14Minutes + u15Minutes,
+      playRatio: availableMinutes ? (u14Minutes + u15Minutes) / availableMinutes * 100 : null,
+    };
+  }
+
+  // Suivi anthropométrique et tests (poids, taille, VMA, VMI) d’un joueur, du plus ancien au plus récent.
+  const numberOrNull = (value) => (value == null || value === '' || !Number.isFinite(Number(value)) ? null : Number(value));
+  const measurementsFor = (playerId) => (admin.measurements || [])
+    .filter((item) => item.player_id === playerId)
+    .sort((a, b) => a.measured_on.localeCompare(b.measured_on) || String(a.created_at).localeCompare(String(b.created_at)));
+  const bmi = (weight, height) => (weight && height ? weight / ((height / 100) ** 2) : null);
+
+  function latestMetrics(playerId) {
+    const rows = measurementsFor(playerId);
+    const last = (key) => {
+      for (let index = rows.length - 1; index >= 0; index -= 1) {
+        const value = numberOrNull(rows[index][key]);
+        if (value !== null) return value;
+      }
+      return null;
+    };
+    const vmis = rows.map((row) => numberOrNull(row.vmi)).filter((value) => value !== null);
+    const weight = last('weight_kg');
+    const height = last('height_cm');
+    return {
+      rows,
+      vmi: last('vmi'),
+      vma: last('vma'),
+      weight,
+      height,
+      imc: bmi(weight, height),
+      vmiDelta: vmis.length >= 2 ? vmis.at(-1) - vmis.at(-2) : null,
+    };
+  }
+
+  const signed = (value, digits = 1) => (value === null ? '—' : `${value > 0 ? '+' : ''}${fr(value, digits)}`);
+
+  // Petite courbe d’un indicateur (VMI, poids, taille) dans le temps : un seul axe, une seule série.
+  function renderMetricTrend(title, points, unit, decimals) {
+    const measured = points.filter((point) => point.value !== null);
+    if (!measured.length) return `<figure class="metric-chart"><figcaption>${html(title)}</figcaption><p class="workload-chart-empty">Aucune mesure.</p></figure>`;
+    const width = 320;
+    const height = 170;
+    const left = 40;
+    const right = 14;
+    const top = 16;
+    const bottom = 140;
+    const values = measured.map((point) => point.value);
+    const spread = Math.max(...values) - Math.min(...values);
+    const padding = Math.max(spread * 0.25, Math.abs(Math.max(...values)) * 0.03, 0.5);
+    const yMin = Math.min(...values) - padding;
+    const yMax = Math.max(...values) + padding;
+    const y = (value) => bottom - (value - yMin) / (yMax - yMin) * (bottom - top);
+    const x = (index) => (measured.length === 1 ? (left + width - right) / 2 : left + index * (width - left - right) / (measured.length - 1));
+    const guides = [...new Set([yMin + padding, yMax - padding])].map((value) => `<line x1="${left}" y1="${y(value)}" x2="${width - right}" y2="${y(value)}" stroke="#e3e8e2" stroke-dasharray="3 4"/><text x="${left - 6}" y="${y(value) + 4}" text-anchor="end" fill="#6b7a72" font-size="10">${fr(value, decimals)}</text>`).join('');
+    const path = measured.map((point, index) => `${index ? 'L' : 'M'}${x(index).toFixed(1)},${y(point.value).toFixed(1)}`).join('');
+    const marks = measured.map((point, index) => `<g><title>${html(`${dateText(point.date)} · ${fr(point.value, decimals)} ${unit}`)}</title><circle cx="${x(index)}" cy="${y(point.value)}" r="12" fill="transparent"/><circle cx="${x(index)}" cy="${y(point.value)}" r="5" fill="#8e1b2c" stroke="#fff" stroke-width="2"/>${index === measured.length - 1 ? `<text x="${x(index)}" y="${y(point.value) - 10}" text-anchor="${measured.length === 1 ? 'middle' : 'end'}" fill="#17231e" font-size="11" font-weight="700">${fr(point.value, decimals)}</text>` : ''}<text x="${x(index)}" y="${bottom + 18}" text-anchor="middle" fill="#6b7a72" font-size="10">${shortDate(point.date)}</text></g>`).join('');
+    return `<figure class="metric-chart"><figcaption>${html(title)}</figcaption><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${html(title)}"><title>${html(title)}</title>${guides}${measured.length > 1 ? `<path d="${path}" fill="none" stroke="#8e1b2c" stroke-width="2" stroke-linejoin="round"/>` : ''}${marks}</svg></figure>`;
+  }
+
+  function renderPlayerData(player) {
+    if (!admin.profileSchemaReady) {
+      return '<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">DONNÉES INDIVIDUELLES</p><h2>Suivi anthropométrique et tests</h2></div></div><p class="secure-muted">Disponible après l’exécution du script Supabase « 2026-11-30_fiche_joueur.sql ».</p></section>';
+    }
+    const metrics = latestMetrics(player.id);
+    const tile = (label, value, suffix = '') => `<div class="metric-tile"><span>${label}</span><strong>${value}${value !== '—' && suffix ? ` <small>${suffix}</small>` : ''}</strong></div>`;
+    const tiles = `<div class="metric-grid">${tile('VMI', metrics.vmi === null ? '—' : fr(metrics.vmi), 'km/h')}${tile('Évolution VMI', signed(metrics.vmiDelta), metrics.vmiDelta === null ? '' : 'km/h')}${tile('VMA', metrics.vma === null ? '—' : fr(metrics.vma), 'km/h')}${tile('Taille', metrics.height === null ? '—' : fr(metrics.height, 0), 'cm')}${tile('Poids', metrics.weight === null ? '—' : fr(metrics.weight), 'kg')}${tile('IMC', metrics.imc === null ? '—' : fr(metrics.imc))}</div>`;
+    let previousVmi = null;
+    const rows = metrics.rows.map((row) => {
+      const vmi = numberOrNull(row.vmi);
+      const delta = vmi !== null && previousVmi !== null ? vmi - previousVmi : null;
+      if (vmi !== null) previousVmi = vmi;
+      const value = (field, digits = 1) => (numberOrNull(row[field]) === null ? '—' : fr(row[field], digits));
+      const rowBmi = bmi(numberOrNull(row.weight_kg), numberOrNull(row.height_cm));
+      return `<tr><td>${dateText(row.measured_on)}</td><td>${value('weight_kg')}</td><td>${value('height_cm', 0)}</td><td>${rowBmi === null ? '—' : fr(rowBmi)}</td><td>${value('vma')}</td><td><strong>${value('vmi')}</strong></td><td>${delta === null ? '—' : `<span class="${delta > 0 ? 'delta-up' : delta < 0 ? 'delta-down' : ''}">${signed(delta)}</span>`}</td><td>${html(row.note || '') || '<span class="secure-muted">—</span>'}</td><td><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-measurement" data-id="${html(row.id)}">Modifier</button><button class="btn button-secondary secure-small" data-action="delete-measurement" data-id="${html(row.id)}">Supprimer</button></div></td></tr>`;
+    }).reverse().join('');
+    const series = (field) => metrics.rows.map((row) => ({ date: row.measured_on, value: numberOrNull(row[field]) }));
+    // Une courbe n’apparaît qu’à partir de 2 mesures : avec une seule, la valeur est déjà dans les cases.
+    const chartList = [['VMI (km/h)', 'vmi', 'km/h', 1], ['Poids (kg)', 'weight_kg', 'kg', 1], ['Taille (cm)', 'height_cm', 'cm', 0]]
+      .filter(([, field]) => series(field).filter((point) => point.value !== null).length >= 2)
+      .map(([title, field, unit, digits]) => renderMetricTrend(title, series(field), unit, digits));
+    const charts = chartList.length ? `<div class="metric-charts metric-charts-${chartList.length}">${chartList.join('')}</div>` : '';
+    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">DONNÉES INDIVIDUELLES</p><h2>Suivi anthropométrique et tests</h2></div><button class="btn" data-action="new-measurement" data-id="${html(player.id)}">+ Ajouter une mesure</button></div>${tiles}${charts}<div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>POIDS (KG)</th><th>TAILLE (CM)</th><th>IMC</th><th>VMA (KM/H)</th><th>VMI (KM/H)</th><th>ÉVOL. VMI</th><th>NOTE</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="9" class="secure-muted">Aucune mesure enregistrée.</td></tr>'}</tbody></table></div></section>`;
+  }
+
+  function renderPlayerSeason(player) {
+    const stats = playerSeasonStats(player);
+    const item = (label, value) => `<div><span>${label}</span><strong>${value}</strong></div>`;
+    const percent = (value) => (value === null ? '—' : `${fr(value, 0)} %`);
+    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SAISON</p><h2>Présences et temps de jeu</h2></div></div><div class="season-grid"><div class="season-block"><h3>Entraînements</h3>${item('Présences', stats.trainingPresent)}${item('Absences', stats.trainingAbsent)}${item('Blessures', stats.trainingInjured)}${item('Taux de présence', percent(stats.trainingRate))}</div><div class="season-block"><h3>Matchs</h3>${item('Convoqué', stats.matchCalled)}${item('Non convoqué', stats.matchNotCalled)}${item('dont U15D2', stats.matchU15)}${item('dont blessé', stats.matchInjured)}</div><div class="season-block"><h3>Temps de jeu</h3>${item('U14R1', `${stats.u14Minutes} min`)}${item('U15D2', `${stats.u15Minutes} min`)}${item('Total', `${stats.totalMinutes} min`)}${item('Ratio', percent(stats.playRatio))}</div></div></section>`;
+  }
+
+  function openMeasurementDialog(playerId, measurement) {
+    const player = admin.players.find((item) => item.id === playerId);
+    if (!player) return;
+    const editing = !!measurement;
+    const field = (name, label, value, attrs) => `<label class="secure-field">${label}<input name="${name}" type="number" inputmode="decimal" ${attrs} value="${html(value ?? '')}"></label>`;
+    const dialog = openDialog(`<form id="measurement-form"><h2>${editing ? 'Modifier la mesure' : 'Nouvelle mesure'}</h2><p>${html(player.display_name)}</p><label class="secure-field">Date<input name="measured_on" type="date" required value="${html(measurement?.measured_on || todayKey())}"></label><div class="measure-fields">${field('weight_kg', 'Poids (kg)', measurement?.weight_kg, 'min="20" max="150" step="0.1"')}${field('height_cm', 'Taille (cm)', measurement?.height_cm, 'min="100" max="220" step="0.5"')}${field('vma', 'VMA (km/h)', measurement?.vma, 'min="5" max="30" step="0.5"')}${field('vmi', 'VMI (km/h)', measurement?.vmi, 'min="5" max="30" step="0.5"')}</div><label class="secure-field">Note<input name="note" maxlength="240" value="${html(measurement?.note || '')}" placeholder="Ex. Test 30-15 IFT"></label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    one('#measurement-form', dialog).onsubmit = async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const read = (name) => (form.elements[name].value === '' ? null : Number(form.elements[name].value));
+      const values = {
+        player_id: player.id,
+        measured_on: form.elements.measured_on.value,
+        weight_kg: read('weight_kg'),
+        height_cm: read('height_cm'),
+        vma: read('vma'),
+        vmi: read('vmi'),
+        note: form.elements.note.value.trim(),
+      };
+      if ([values.weight_kg, values.height_cm, values.vma, values.vmi].every((value) => value === null)) {
+        one('#dialog-error', dialog).textContent = 'Renseigne au moins une valeur.';
+        return;
+      }
+      if (!form.reportValidity()) return;
+      const result = editing
+        ? await client.from('player_measurements').update(values).eq('id', measurement.id)
+        : await client.from('player_measurements').insert(values);
+      if (result.error) {
+        one('#dialog-error', dialog).textContent = 'Enregistrement impossible. Vérifie les valeurs.';
+        return;
+      }
+      dialog.close();
+      await loadAdmin();
+      renderAdmin();
+      toast(editing ? 'Mesure modifiée.' : 'Mesure ajoutée.');
+    };
+  }
+
+  function openDeleteMeasurementDialog(measurement) {
+    const dialog = openDialog(`<form id="delete-measurement-form"><h2>Supprimer cette mesure ?</h2><p>Mesure du ${dateText(measurement.measured_on)}. Cette suppression est définitive.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Supprimer</button></div></form>`);
+    one('#delete-measurement-form', dialog).onsubmit = async (event) => {
+      event.preventDefault();
+      const { error } = await client.from('player_measurements').delete().eq('id', measurement.id);
+      if (error) {
+        one('#dialog-error', dialog).textContent = 'Suppression impossible.';
+        return;
+      }
+      dialog.close();
+      await loadAdmin();
+      renderAdmin();
+      toast('Mesure supprimée.');
+    };
+  }
+
   // Courbe du score wellness séance après séance, avec la moyenne habituelle du joueur en pointillés.
   function renderWellnessTrend(points, mean) {
     if (points.length < 2) return '<p class="workload-chart-empty">Au moins 2 réponses wellness sont nécessaires pour tracer l’évolution.</p>';
@@ -1007,7 +1231,7 @@
     }).join('');
 
     const details = [player.shirt_number ? `N° ${player.shirt_number}` : '', player.position || '', player.active ? '' : 'RETIRÉ DE L’EFFECTIF'].filter(Boolean).map(html).join(' · ');
-    return `<div class="secure-title"><div><p class="eyebrow">FICHE JOUEUR${details ? ` · ${details}` : ''}</p><h1>${html(player.display_name)}</h1><p>${wellnessBySession.size} réponse${wellnessBySession.size === 1 ? '' : 's'} wellness · ${workloadBySession.size} saisie${workloadBySession.size === 1 ? '' : 's'} de charge</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn" data-action="close-profile">Retour</button></div></div>${tiles}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">WELLNESS · 30 DERNIÈRES RÉPONSES</p><h2>Évolution du score wellness</h2></div></div>${renderWellnessTrend(wellnessPoints, habitual)}${toneLegend(WELLNESS_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE · 12 SEMAINES</p><h2>Charge hebdomadaire</h2></div></div>${renderWeeklyLoadTrend(load.daily)}${toneLegend(WEEK_LOAD_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">HISTORIQUE</p><h2>Toutes ses séances</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>PRÉSENCE</th><th>WELLNESS</th><th>ÉTAT</th><th>RPE</th><th>DURÉE</th><th>CHARGE</th><th>NOTE AU STAFF</th></tr></thead><tbody>${historyRows || '<tr><td colspan="9" class="secure-muted">Aucune séance enregistrée pour ce joueur.</td></tr>'}</tbody></table></div></section>`;
+    return `<div class="secure-title"><div><p class="eyebrow">FICHE JOUEUR${details ? ` · ${details}` : ''}</p><h1>${html(player.display_name)}</h1><p>${wellnessBySession.size} réponse${wellnessBySession.size === 1 ? '' : 's'} wellness · ${workloadBySession.size} saisie${workloadBySession.size === 1 ? '' : 's'} de charge</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn" data-action="close-profile">Retour</button></div></div>${tiles}${renderPlayerData(player)}${renderPlayerSeason(player)}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">WELLNESS · 30 DERNIÈRES RÉPONSES</p><h2>Évolution du score wellness</h2></div></div>${renderWellnessTrend(wellnessPoints, habitual)}${toneLegend(WELLNESS_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE · 12 SEMAINES</p><h2>Charge hebdomadaire</h2></div></div>${renderWeeklyLoadTrend(load.daily)}${toneLegend(WEEK_LOAD_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">HISTORIQUE</p><h2>Toutes ses séances</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>PRÉSENCE</th><th>WELLNESS</th><th>ÉTAT</th><th>RPE</th><th>DURÉE</th><th>CHARGE</th><th>NOTE AU STAFF</th></tr></thead><tbody>${historyRows || '<tr><td colspan="9" class="secure-muted">Aucune séance enregistrée pour ce joueur.</td></tr>'}</tbody></table></div></section>`;
   }
 
   function renderWorkload() {
@@ -1138,8 +1362,28 @@
 
   function renderPlayers() {
     const players = admin.players.filter((player) => player.active !== showArchivedPlayers);
-    const rows = players.map((player) => `<tr><td>${playerLink(player)}</td><td>${html(player.shirt_number ?? '—')}</td><td>${html(player.position || '—')}</td><td><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn ${player.active ? 'button-secondary' : ''} secure-small" data-action="${player.active ? 'archive-player' : 'restore-player'}" data-id="${html(player.id)}">${player.active ? 'Retirer de l’effectif' : 'Réintégrer'}</button></div></td></tr>`).join('');
-    return `<div class="secure-title"><div><p class="eyebrow">EFFECTIF DU GROUPE</p><h1>Joueurs U14</h1></div><button class="btn" data-action="new-player">+ Ajouter un joueur</button></div><section class="secure-panel"><div class="secure-actions" style="margin-bottom:12px"><button class="btn ${!showArchivedPlayers?'':'button-secondary'} secure-small" data-action="show-active">Effectif actif</button><button class="btn ${showArchivedPlayers?'':'button-secondary'} secure-small" data-action="show-archived">Joueurs retirés</button></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>N°</th><th>POSTE</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="secure-muted">Aucun joueur dans cette liste.</td></tr>'}</tbody></table></div></section>`;
+    // Tableau récapitulatif, comme la feuille « Effectif » de l’Excel.
+    const percent = (value) => (value === null ? '—' : `${fr(value, 0)} %`);
+    const rows = players.map((player) => {
+      const metrics = latestMetrics(player.id);
+      const stats = playerSeasonStats(player);
+      const delta = metrics.vmiDelta === null ? '—' : `<span class="${metrics.vmiDelta > 0 ? 'delta-up' : metrics.vmiDelta < 0 ? 'delta-down' : ''}">${signed(metrics.vmiDelta)}</span>`;
+      return `<tr><td>${playerLink(player)}</td><td>${html(player.shirt_number ?? '—')}</td><td>${html(player.position || '—')}</td><td><strong>${metrics.vmi === null ? '—' : fr(metrics.vmi)}</strong></td><td>${delta}</td><td>${stats.trainingPresent}</td><td>${stats.trainingAbsent}</td><td>${stats.trainingInjured}</td><td><strong>${percent(stats.trainingRate)}</strong></td><td>${stats.matchCalled}</td><td>${stats.matchNotCalled}</td><td>${stats.u14Minutes}</td><td>${stats.u15Minutes}</td><td><strong>${stats.totalMinutes}</strong></td><td><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-player" data-id="${html(player.id)}">Modifier</button><button class="btn button-secondary secure-small" data-action="${player.active ? 'archive-player' : 'restore-player'}" data-id="${html(player.id)}">${player.active ? 'Retirer' : 'Réintégrer'}</button></div></td></tr>`;
+    }).join('');
+    // Classement du test VMI (30-15 IFT) : dernière VMI connue de chaque joueur, vitesse en m/s.
+    const ranking = players
+      .map((player) => {
+        const rows = measurementsFor(player.id).filter((row) => numberOrNull(row.vmi) !== null);
+        const last = rows.at(-1);
+        return last ? { player, vmi: Number(last.vmi), date: last.measured_on } : null;
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.vmi - a.vmi || a.player.display_name.localeCompare(b.player.display_name, 'fr'));
+    const rankingRows = ranking.map((entry, index) => `<tr><td>${index + 1}</td><td>${playerLink(entry.player)}</td><td>${dateText(entry.date)}</td><td><strong>${fr(entry.vmi)}</strong></td><td>${fr(entry.vmi / 3.6, 2)}</td></tr>`).join('');
+    const rankingPanel = admin.profileSchemaReady
+      ? `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">TEST 30-15 IFT</p><h2>Classement VMI</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>#</th><th>JOUEUR</th><th>DATE DU TEST</th><th>VMI (KM/H)</th><th>VITESSE (M/S)</th></tr></thead><tbody>${rankingRows || '<tr><td colspan="5" class="secure-muted">Aucune VMI enregistrée.</td></tr>'}</tbody></table></div></section>`
+      : '';
+    return `<div class="secure-title"><div><p class="eyebrow">EFFECTIF DU GROUPE</p><h1>Joueurs U14</h1></div><button class="btn" data-action="new-player">+ Ajouter un joueur</button></div><section class="secure-panel"><div class="secure-actions" style="margin-bottom:12px"><button class="btn ${!showArchivedPlayers?'':'button-secondary'} secure-small" data-action="show-active">Effectif actif</button><button class="btn ${showArchivedPlayers?'':'button-secondary'} secure-small" data-action="show-archived">Joueurs retirés</button></div><div class="tablewrap"><table class="secure-table roster-table"><thead><tr><th>JOUEUR</th><th>N°</th><th>POSTE</th><th>VMI</th><th>ÉVOL.</th><th>PRÉS.</th><th>ABS.</th><th>BLESS.</th><th>% PRÉS.</th><th>CONVOQ.</th><th>NON CONV.</th><th>MIN U14R1</th><th>MIN U15D2</th><th>MIN TOTAL</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="15" class="secure-muted">Aucun joueur dans cette liste.</td></tr>'}</tbody></table></div></section>${rankingPanel}`;
   }
 
   function openManualResponseDialog(sessionId, playerId, kind) {
@@ -1245,6 +1489,24 @@
     await loadAdmin();
     renderAdmin();
     toast('Présence mise à jour.');
+  }
+
+  async function handleU15MinutesChange(event) {
+    const field = event.target;
+    const minutes = field.value === '' ? null : Number(field.value);
+    if (minutes !== null && (!Number.isInteger(minutes) || minutes < 0 || minutes > 300)) {
+      toast('Le temps de jeu doit être compris entre 0 et 300 minutes.');
+      return;
+    }
+    const { error } = await client.from('session_attendance').update({ minutes_played: minutes, updated_at: new Date().toISOString() })
+      .eq('session_id', field.dataset.sessionId).eq('player_id', field.dataset.playerId);
+    if (error) {
+      toast('Impossible d’enregistrer le temps de jeu U15D2.');
+      return;
+    }
+    await loadAdmin();
+    renderAdmin();
+    toast('Temps de jeu U15D2 enregistré.');
   }
 
   async function handleSessionDurationChange(event) {
@@ -1366,7 +1628,7 @@
         }
         if (formData.get('session_type') !== 'match') {
           await client.from('session_attendance').update({ status: 'absent', source: 'admin' })
-            .eq('session_id', session.id).in('status', ['not_called', 'injured', 'called_u15']);
+            .eq('session_id', session.id).in('status', ['not_called', 'called_u15']);
         }
         dialog.close();
         await loadAdmin();
@@ -1577,6 +1839,12 @@
         one('#reminder-message')?.select();
         toast('Copie automatique impossible : le message est sélectionné, fais Ctrl+C.');
       }
+    }
+    else if (action === 'new-measurement') openMeasurementDialog(id);
+    else if (action === 'edit-measurement' || action === 'delete-measurement') {
+      const measurement = (admin.measurements || []).find((item) => item.id === id);
+      if (measurement && action === 'edit-measurement') openMeasurementDialog(measurement.player_id, measurement);
+      else if (measurement) openDeleteMeasurementDialog(measurement);
     }
     else if (action === 'export-period') openExportDialog();
     else if (action === 'export-session') {
