@@ -1906,7 +1906,9 @@
     if (!admin.matchesSchemaReady) return '';
     const matchById = new Map(admin.matches.map((match) => [match.id, match]));
     const rows = admin.matchPlayers
-      .filter((row) => row.player_id === player.id && matchById.has(row.match_id) && (PLAYED_STATUSES.has(row.status) || row.minutes > 0 || row.status.startsWith('U15')))
+      // Seuls les matchs réellement joués : un statut « U15-D2 » / « U15-R1 » sur la feuille U14 n’apparaît pas
+      // (le match joué avec les U15 figure sur sa propre feuille U15D2 / U15R1).
+      .filter((row) => row.player_id === player.id && matchById.has(row.match_id) && !row.status.startsWith('U15') && (PLAYED_STATUSES.has(row.status) || row.minutes > 0))
       .map((row) => ({ row, match: matchById.get(row.match_id) }))
       .sort((a, b) => b.match.match_date.localeCompare(a.match.match_date));
     const stats = playerMatchStats(player.id);
