@@ -336,6 +336,9 @@
     .board-injured{background:#fdf0d5;border-color:#d9822b}.board-injured .board-chip{background:#d9822b;color:#fff}
     .board-not_called{background:#eef0ef;border-color:#8a948f}.board-not_called .board-chip{background:#8a948f;color:#fff}
     .board-pending{background:#fff;border-color:#c9d1ca;box-shadow:inset 0 0 0 1px #e3e8e2}.board-pending .board-chip{background:#f3f5f3;color:#4b5a53}
+    .workload-table{min-width:0;width:max-content}.workload-table th,.workload-table td{padding:8px 14px;white-space:nowrap}.workload-table td:nth-last-child(2),.workload-table th:nth-last-child(2){min-width:90px}.workload-table th:first-child,.workload-table td:first-child{padding-right:18px}
+    .workload-table select,.workload-table input{box-sizing:border-box;min-height:32px;border:1px solid #e2e8e1;border-radius:8px;background:#fff;padding:2px 6px;font:inherit;font-size:13px}.workload-table select{width:64px}.workload-table input[type="number"]{width:72px}.workload-table input[type="text"]{width:150px}
+    .wl-entry{text-align:right}.wl-done{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#d9efdc;color:#2a7a41;font-weight:800}.wl-pending td{background:#fffaf0}.wl-away td{color:#8a948f}
     .shortage-box{margin-top:12px;padding:12px 14px;border-radius:12px;background:#fdf0d5;border-left:4px solid #e8892b}.shortage-none{background:#e6f0e5;border-left-color:#3f9a55}.shortage-box p{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 8px}.shortage-box p strong{font-size:14px}.shortage-box p span{color:#6b7a72;font-size:12px}.shortage-box>div{display:flex;flex-wrap:wrap;gap:6px}
     .shortage-chip{display:inline-flex;align-items:baseline;gap:6px;padding:5px 10px;border-radius:999px;background:#fff;font-size:13px;font-variant-numeric:tabular-nums}.shortage-chip em{font-style:normal;color:#a1281a;font-size:12px;font-weight:700}
     .pitch-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.pitch-toolbar label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}.pitch-toolbar select{min-height:36px;border:1px solid #e2e8e1;border-radius:8px;padding:0 10px;font:inherit;font-weight:700}
@@ -662,11 +665,25 @@
       ? session.workload_snapshot.filter((question) => question.metricKey !== 'duration_minutes')
       : [];
     const responsesByPlayer = new Map(admin.workloadResponses.filter((item) => item.session_id === session.id).map((item) => [item.player_id, item]));
+    const statusByPlayer = new Map(admin.attendance.filter((item) => item.session_id === session.id).map((item) => [item.player_id, item.status]));
+    const notExpected = new Set(['absent', 'not_called', 'injured', 'called_u15', 'called_u15r1']);
     const players = admin.players.filter((player) => player.active || responsesByPlayer.has(player.id));
-    const headers = questions.map((question) => `<th>${html(question.prompt)}</th>`).join('');
+    const headers = questions.map((question) => `<th>${html(question.metricKey === 'rpe' ? 'RPE' : question.prompt)}</th>`).join('');
     const matchSession = isMatch(session);
-    const rows = players.map((player) => {
+    // Tri : réponses par charge décroissante, puis joueurs attendus sans réponse, puis joueurs non attendus.
+    const rank = (player) => {
       const response = responsesByPlayer.get(player.id);
+      if (response) return [0, -(Number(response.training_load) || 0)];
+      return [notExpected.has(statusByPlayer.get(player.id)) ? 2 : 1, 0];
+    };
+    const sorted = [...players].sort((a, b) => {
+      const [ga, la] = rank(a);
+      const [gb, lb] = rank(b);
+      return ga - gb || la - lb || shortName(a.display_name).localeCompare(shortName(b.display_name), 'fr');
+    });
+    const rows = sorted.map((player) => {
+      const response = responsesByPlayer.get(player.id);
+      const away = !response && notExpected.has(statusByPlayer.get(player.id));
       const values = questions.map((question) => {
         const value = question.metricKey === 'duration_minutes'
           ? response?.duration_minutes ?? ''
@@ -674,16 +691,26 @@
         return answerControl('workload', session, player, question, value);
       }).join('');
       const loadValue = response?.training_load == null ? null : Number(response.training_load);
-      const load = loadValue === null ? 'Durée à renseigner' : toneBadge(sessionLoadTone(loadValue, session), `${fr(loadValue, 0)} UA`);
-      const status = response ? '<span class="secure-tag">Répondu</span>' : `<span class="secure-tag">En attente</span><button class="btn button-secondary secure-small" data-action="enter-workload" data-session-id="${html(session.id)}" data-player-id="${html(player.id)}">Saisir</button>`;
-      const minutesCell = matchSession
+      const load = !response ? '<span class="secure-muted">—</span>' : loadValue === null ? '<span class="secure-muted">Durée ?</span>' : toneBadge(sessionLoadTone(loadValue, session), `${fr(loadValue, 0)} UA`);
+      const durationCell = matchSession
         ? (response
           ? `<td><input class="secure-player-duration" data-session-id="${html(session.id)}" data-player-id="${html(player.id)}" type="number" min="1" max="300" step="1" value="${html(response.duration_minutes ?? '')}" aria-label="Temps de jeu de ${html(player.display_name)} en minutes"></td>`
           : '<td class="secure-muted">—</td>')
-        : '';
-      return `<tr><td>${playerLink(player)}</td><td><div class="secure-actions">${status}</div></td>${values}${minutesCell}<td>${load}</td></tr>`;
+        : `<td>${!away && (response?.duration_minutes ?? session.duration_minutes) ? `${response?.duration_minutes ?? session.duration_minutes} min` : '<span class="secure-muted">—</span>'}</td>`;
+      const entry = response
+        ? '<span class="wl-done" title="Questionnaire rempli">✓</span>'
+        : away
+          ? `<span class="secure-muted">${html(attendanceLabel(session, statusByPlayer.get(player.id)))}</span>`
+          : `<button class="btn button-secondary secure-small" data-action="enter-workload" data-session-id="${html(session.id)}" data-player-id="${html(player.id)}">Saisir</button>`;
+      return `<tr class="${response ? '' : away ? 'wl-away' : 'wl-pending'}"><td>${playerLink(player)}</td>${values}${durationCell}<td>${load}</td><td class="wl-entry">${entry}</td></tr>`;
     }).join('');
-    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE DE TRAVAIL</p><h2>${matchSession ? 'Temps de jeu, RPE et charge' : 'Durée, RPE et charge'}</h2></div></div><div class="tablewrap"><table class="secure-table secure-results-table"><thead><tr><th>JOUEUR</th><th>QUESTIONNAIRE</th>${headers}${matchSession ? '<th>TEMPS DE JEU (MIN)</th>' : ''}<th>CHARGE</th></tr></thead><tbody>${rows || `<tr><td colspan="${3 + questions.length + (matchSession ? 1 : 0)}" class="secure-muted">Aucun joueur dans l’effectif.</td></tr>`}</tbody></table></div></section>`;
+    const answered = [...responsesByPlayer.values()];
+    const loads = answered.map((item) => item.training_load).filter((value) => value != null).map(Number);
+    const rpes = answered.map((item) => item.rpe).filter((value) => value != null).map(Number);
+    const average = (list) => (list.length ? list.reduce((sum, value) => sum + value, 0) / list.length : null);
+    const expectedCount = players.filter((player) => responsesByPlayer.has(player.id) || (player.active && !notExpected.has(statusByPlayer.get(player.id)))).length;
+    const summary = `${answered.length} / ${expectedCount} réponses${rpes.length ? ` · RPE moyen ${fr(average(rpes), 1)}` : ''}${loads.length ? ` · charge moyenne ${fr(average(loads), 0)} UA` : ''}`;
+    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE DE TRAVAIL</p><h2>${matchSession ? 'Temps de jeu, RPE et charge' : 'Durée, RPE et charge'}</h2><p>${summary}</p></div></div><div class="tablewrap"><table class="secure-table workload-table"><thead><tr><th>JOUEUR</th>${headers}<th>${matchSession ? 'TEMPS DE JEU' : 'DURÉE'}</th><th>CHARGE</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="${4 + questions.length}" class="secure-muted">Aucun joueur dans l’effectif.</td></tr>`}</tbody></table></div></section>`;
   }
 
   const sharedLink = (session) => (session?.shared_token ? `${location.origin}${location.pathname}?token=s-${session.shared_token}` : '');
