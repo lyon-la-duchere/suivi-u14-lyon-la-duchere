@@ -3,7 +3,8 @@
   if (!runtime?.configured || !runtime.client) return;
 
   const client = runtime.client;
-  const sharedToken = typeof runtime.token === 'string' && runtime.token.startsWith('s-') ? runtime.token.slice(2) : null;
+  const PLAYER_STORAGE_KEY = 'wellness-u14-player-id';
+  const sharedToken =typeof runtime.token === 'string' && runtime.token.startsWith('s-') ? runtime.token.slice(2) : null;
   const token = sharedToken ? null : runtime.token;
   const html = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -18,7 +19,7 @@
     const message = one('#player-message');
     const submit = one('.player-submit');
     const playerCss = document.createElement('style');
-    playerCss.textContent = `.shared-player-select{display:grid;gap:7px;margin:16px 0;color:#58665d;font-size:12px}.shared-player-select select,.player-answer-number,.player-answer-choice,.player-answer-text{box-sizing:border-box;width:100%;min-height:42px;border:1px solid #e2e8e1;background:#fff;padding:9px 11px;color:#1d2c26}.player-questionnaire-section{margin-top:22px;padding-top:18px;border-top:1px solid #e2e8e1}.player-questionnaire-section h2{margin:4px 0 6px;font-size:19px}.player-questionnaire-section>p{margin:0 0 14px;color:#748177;font-size:12px}.player-questionnaire-section .formbox{margin-top:10px}`;
+    playerCss.textContent = `.shared-player-select{display:grid;gap:7px;margin:16px 0;color:#58665d;font-size:12px}.shared-player-select select,.player-answer-number,.player-answer-choice,.player-answer-text{box-sizing:border-box;width:100%;min-height:42px;border:1px solid #e2e8e1;background:#fff;padding:9px 11px;color:#1d2c26}.player-questionnaire-section{margin-top:22px;padding-top:18px;border-top:1px solid #e2e8e1}.player-questionnaire-section h2{margin:4px 0 6px;font-size:19px}.player-questionnaire-section>p{margin:0 0 14px;color:#748177;font-size:12px}.player-questionnaire-section .formbox{margin-top:10px}.remembered-player{margin:-8px 0 14px;color:#748177;font-size:12px}`;
     document.head.append(playerCss);
     form.onsubmit = null;
     submit.disabled = true;
@@ -101,8 +102,19 @@
           one('#workload-questionnaire').querySelectorAll('.player-rating').forEach((button) => button.setAttribute('aria-pressed', 'false'));
           form.querySelectorAll('textarea,input,select').forEach((field) => { if (field.id !== 'shared-player') field.value = ''; });
           one('#workload-questionnaire').querySelectorAll('textarea,input,select').forEach((field) => { field.value = ''; });
+          try {
+            if (one('#shared-player').value) localStorage.setItem(PLAYER_STORAGE_KEY, one('#shared-player').value);
+          } catch { /* stockage indisponible (navigation privée) : on continue sans mémoriser */ }
+          one('#remembered-player')?.remove();
           syncPlayerState();
         });
+        // Le téléphone retient le dernier prénom choisi pour éviter de le chercher à chaque séance.
+        let rememberedId = '';
+        try { rememberedId = localStorage.getItem(PLAYER_STORAGE_KEY) || ''; } catch { rememberedId = ''; }
+        if (rememberedId && data.players.some((player) => player.id === rememberedId)) {
+          one('#shared-player').value = rememberedId;
+          one('.shared-player-select').insertAdjacentHTML('afterend', '<p class="remembered-player" id="remembered-player">Prénom retenu sur ce téléphone. Si ce n’est pas toi, choisis ton prénom dans la liste.</p>');
+        }
         syncPlayerState();
       } else {
         submit.disabled = false;
@@ -230,7 +242,7 @@
   const wellnessTone = (value) => (value >= 77 ? 'green' : value >= 62 ? 'lime' : value >= 48 ? 'yellow' : 'red');
   const toneBadge = (tone, text, title = '') => `<span class="tone-badge tone-${tone}"${title ? ` title="${html(title)}"` : ''}>${text}</span>`;
   const playerLink = (player) => `<button class="secure-player-link" type="button" data-action="view-player" data-id="${html(player.id)}" title="Ouvrir la fiche de ${html(player.display_name)}">${html(player.display_name)}</button>`;
-  css.textContent += '\n    .secure-player-link{border:0;background:none;padding:0;font:inherit;font-weight:700;color:#1d2c26;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:#c9d1ca;text-underline-offset:3px}.secure-player-link:hover,.secure-player-link:focus-visible{color:#8e1b2c;text-decoration-color:currentColor}.profile-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.secure-stat .tone-badge,.secure-stat .wb,.secure-stat .load-state{display:inline-block}.secure-stat small{display:block;margin-top:7px;color:#839087;font:11px \'DM Sans\',\'Segoe UI\',sans-serif}@media(max-width:700px){.profile-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}\n  ';
+  css.textContent += '\n    .secure-player-link{border:0;background:none;padding:0;font:inherit;font-weight:700;color:#1d2c26;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:#c9d1ca;text-underline-offset:3px}.secure-player-link:hover,.secure-player-link:focus-visible{color:#8e1b2c;text-decoration-color:currentColor}.profile-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.reminder-panel{border-left:4px solid #e3b505}.reminder-panel textarea{font:13px/1.5 'DM Sans','Segoe UI',sans-serif}.reminder-done{border-left-color:#3f9a55}.reminder-done p:last-child{margin:6px 0 0;font-size:12px;color:#3f7d4e}.reminder-lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:4px}.reminder-lists strong{display:block;margin-bottom:7px;font-size:12px}.reminder-chip{display:inline-block;margin:0 5px 5px 0;padding:4px 8px;background:#fcf1bf;color:#7f6400;font-size:11px}@media(max-width:700px){.reminder-lists{grid-template-columns:1fr}}.secure-stat .tone-badge,.secure-stat .wb,.secure-stat .load-state{display:inline-block}.secure-stat small{display:block;margin-top:7px;color:#839087;font:11px \'DM Sans\',\'Segoe UI\',sans-serif}@media(max-width:700px){.profile-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}\n  ';
   const toneLegend = (items) => `<div class="tone-legend">${items.map(([tone, text]) => toneBadge(tone, text)).join('')}</div>`;
   const WEEK_LOAD_LEGEND = [['red', '> 2300 UA'], ['orange', '1900 – 2300 UA'], ['green', '1500 – 1899 UA'], ['blue', '< 1500 UA']];
   const MATCH_LOAD_LEGEND = [['red', '> 700 UA'], ['orange', '550 – 700 UA'], ['green', '400 – 550 UA'], ['blue', '< 400 UA']];
@@ -333,11 +345,6 @@
     else if (activeTab === 'workload') content.innerHTML = renderWorkload();
     else {
       content.innerHTML = detailSessionId ? renderSessionDetail(detailSessionId) : renderSessions();
-      if (detailSessionId) {
-        const session = admin.sessions.find((item) => item.id === detailSessionId);
-        const firstPanel = content.querySelector(':scope > .secure-panel');
-        if (session && firstPanel) firstPanel.insertAdjacentHTML('beforebegin', renderSessionLoadCharts(session));
-      }
     }
   }
 
@@ -369,24 +376,49 @@
     return weight === 100 ? Math.round((total / 5) * 10) / 10 : null;
   }
 
-  function wellnessFor(session, response) {
-    const score = wellnessScore(session, response);
-    if (score === null) return { score: null };
+  // Cache des états wellness : chaque réponse est évaluée une seule fois par chargement.
+  // La clé est l’objet réponse lui-même, donc le cache se vide de lui-même à chaque loadAdmin().
+  const wellnessCache = new WeakMap();
+
+  function computePlayerWellness(playerId) {
     const sessionById = new Map(admin.sessions.map((item) => [item.id, item]));
     const order = (item) => `${item.session_date}|${item.created_at}`;
-    const history = admin.responses
-      .filter((item) => item.player_id === response.player_id && item.session_id !== session.id)
-      .map((item) => ({ item, other: sessionById.get(item.session_id) }))
-      .filter(({ other }) => other && order(other) < order(session))
-      .sort((a, b) => order(a.other).localeCompare(order(b.other)))
-      .map(({ item, other }) => wellnessScore(other, item))
-      .filter((value) => value !== null)
-      .slice(-30);
-    if (history.length < MIN_BASELINE) return { score, state: 'pending', count: history.length };
-    const mean = history.reduce((sum, value) => sum + value, 0) / history.length;
-    const deviation = Math.sqrt(history.reduce((sum, value) => sum + (value - mean) ** 2, 0) / history.length);
-    const z = (score - mean) / Math.max(deviation, 3);
-    return { score, mean, z, count: history.length, state: z <= -1 ? 'red' : z <= -0.5 ? 'orange' : 'green' };
+    const series = admin.responses
+      .filter((item) => item.player_id === playerId)
+      .map((item) => ({ item, session: sessionById.get(item.session_id) }))
+      .filter(({ session }) => session)
+      .map(({ item, session }) => ({ item, key: order(session), score: wellnessScore(session, item) }))
+      .sort((a, b) => a.key.localeCompare(b.key));
+    // Historique = scores des séances strictement antérieures (30 dernières), comme avant.
+    const previous = [];
+    let index = 0;
+    while (index < series.length) {
+      let end = index;
+      while (end < series.length && series[end].key === series[index].key) end += 1;
+      const history = previous.slice(-30);
+      for (let current = index; current < end; current += 1) {
+        const { item, score } = series[current];
+        let result;
+        if (score === null) result = { score: null };
+        else if (history.length < MIN_BASELINE) result = { score, state: 'pending', count: history.length };
+        else {
+          const mean = history.reduce((sum, value) => sum + value, 0) / history.length;
+          const deviation = Math.sqrt(history.reduce((sum, value) => sum + (value - mean) ** 2, 0) / history.length);
+          const z = (score - mean) / Math.max(deviation, 3);
+          result = { score, mean, z, count: history.length, state: z <= -1 ? 'red' : z <= -0.5 ? 'orange' : 'green' };
+        }
+        wellnessCache.set(item, result);
+      }
+      for (let current = index; current < end; current += 1) {
+        if (series[current].score !== null) previous.push(series[current].score);
+      }
+      index = end;
+    }
+  }
+
+  function wellnessFor(session, response) {
+    if (!wellnessCache.has(response)) computePlayerWellness(response.player_id);
+    return wellnessCache.get(response) || { score: wellnessScore(session, response) };
   }
 
   function wellnessCells(info) {
@@ -491,6 +523,120 @@
     return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE DE TRAVAIL</p><h2>${matchSession ? 'Temps de jeu, RPE et charge' : 'Durée, RPE et charge'}</h2><p>${intro}</p></div></div><div class="tablewrap"><table class="secure-table secure-results-table"><thead><tr><th>JOUEUR</th><th>QUESTIONNAIRE</th>${headers}${matchSession ? '<th>TEMPS DE JEU (MIN)</th>' : ''}<th>CHARGE</th></tr></thead><tbody>${rows || `<tr><td colspan="${3 + questions.length + (matchSession ? 1 : 0)}" class="secure-muted">Aucun joueur dans l’effectif.</td></tr>`}</tbody></table></div></section>`;
   }
 
+  const sharedLink = (session) => (session?.shared_token ? `${location.origin}${location.pathname}?token=s-${session.shared_token}` : '');
+
+  // Joueurs attendus qui n’ont pas encore répondu, et message prêt à coller dans le groupe.
+  function renderReminders(session) {
+    const notExpected = new Set(['absent', 'not_called', 'injured', 'called_u15']);
+    const statusByPlayer = new Map(admin.attendance.filter((item) => item.session_id === session.id).map((item) => [item.player_id, item.status]));
+    const wellnessDone = new Set(admin.responses.filter((item) => item.session_id === session.id).map((item) => item.player_id));
+    const workloadDone = new Set(admin.workloadResponses.filter((item) => item.session_id === session.id).map((item) => item.player_id));
+    const expected = admin.players.filter((player) => player.active && !notExpected.has(statusByPlayer.get(player.id)));
+    const missingWellness = expected.filter((player) => !wellnessDone.has(player.id));
+    const missingWorkload = expected.filter((player) => !workloadDone.has(player.id));
+    if (!missingWellness.length && !missingWorkload.length) {
+      return `<section class="secure-panel reminder-panel reminder-done"><p class="eyebrow">RELANCES</p><p>Tous les joueurs attendus ont rempli les deux questionnaires.</p></section>`;
+    }
+    // Prénom seul, sauf si deux joueurs actifs partagent le même prénom.
+    const firstName = (player) => player.display_name.trim().split(/\s+/)[0];
+    const firstNameCount = new Map();
+    admin.players.filter((player) => player.active).forEach((player) => firstNameCount.set(firstName(player), (firstNameCount.get(firstName(player)) || 0) + 1));
+    const names = (list) => list.map((player) => (firstNameCount.get(firstName(player)) > 1 ? player.display_name : firstName(player))).join(', ');
+    const link = sharedLink(session);
+    const lines = [
+      `Salut l’équipe ! Pensez à remplir le questionnaire de la séance « ${session.title} » du ${dateText(session.session_date)}.`,
+      missingWellness.length ? `Wellness manquant : ${names(missingWellness)}` : '',
+      missingWorkload.length ? `Charge manquante : ${names(missingWorkload)}` : '',
+      link ? `Lien : ${link}` : '',
+    ].filter(Boolean);
+    const chips = (list) => list.length
+      ? list.map((player) => `<span class="reminder-chip">${html(player.display_name)}</span>`).join('')
+      : '<span class="secure-muted">Tout le monde a répondu.</span>';
+    return `<section class="secure-panel reminder-panel"><div class="secure-title"><div><p class="eyebrow">RELANCES</p><h2>${new Set([...missingWellness, ...missingWorkload]).size} joueur${new Set([...missingWellness, ...missingWorkload]).size === 1 ? '' : 's'} à relancer</h2><p>Joueurs actifs sans réponse, hors absents, non convoqués, blessés et U15D2. Le message est modifiable avant la copie.</p></div></div><div class="reminder-lists"><div><strong>Wellness · ${missingWellness.length}</strong><div>${chips(missingWellness)}</div></div><div><strong>Charge · ${missingWorkload.length}</strong><div>${chips(missingWorkload)}</div></div></div><label class="secure-field">Message pour le groupe<textarea id="reminder-message" rows="${lines.length + 1}">${html(lines.join('\n'))}</textarea></label><div class="secure-actions"><button class="btn secure-small" type="button" data-action="copy-reminder">Copier le message</button><button class="btn button-secondary secure-small" type="button" data-action="open-whatsapp">Ouvrir dans WhatsApp</button></div></section>`;
+  }
+
+  // Export CSV lisible par Excel en français : séparateur « ; », virgule décimale, BOM UTF-8 pour les accents.
+  function exportSessionsCsv(sessions, filename) {
+    const ordered = [...sessions].sort((a, b) => `${a.session_date}|${a.created_at}`.localeCompare(`${b.session_date}|${b.created_at}`));
+    const questionPrompts = new Map();
+    ordered.forEach((session) => (Array.isArray(session.form_snapshot) ? session.form_snapshot : [])
+      .forEach((question) => { if (!questionPrompts.has(question.id)) questionPrompts.set(question.id, question.prompt); }));
+    const playerById = new Map(admin.players.map((player) => [player.id, player]));
+    const number = (value, digits = 1) => (value == null || !Number.isFinite(Number(value)) ? '' : Number(value).toFixed(digits).replace('.', ','));
+    const header = ['Date', 'Séance', 'Type', 'Joueur', 'Présence', 'Wellness (%)', 'État wellness', 'Wellness habituel (%)', ...questionPrompts.values(), 'Note au staff', 'RPE', 'Durée (min)', 'Charge (UA)'];
+    const rows = [];
+    for (const session of ordered) {
+      const wellness = new Map(admin.responses.filter((item) => item.session_id === session.id).map((item) => [item.player_id, item]));
+      const workload = new Map(admin.workloadResponses.filter((item) => item.session_id === session.id).map((item) => [item.player_id, item]));
+      const attendance = new Map(admin.attendance.filter((item) => item.session_id === session.id).map((item) => [item.player_id, item.status]));
+      const playerIds = [...new Set([...attendance.keys(), ...wellness.keys(), ...workload.keys()])]
+        .filter((id) => playerById.has(id))
+        .sort((a, b) => playerById.get(a).display_name.localeCompare(playerById.get(b).display_name, 'fr'));
+      for (const playerId of playerIds) {
+        const response = wellness.get(playerId);
+        const load = workload.get(playerId);
+        const info = response ? wellnessFor(session, response) : { score: null };
+        const status = attendance.get(playerId) || (response || load ? 'present' : '');
+        rows.push([
+          session.session_date,
+          session.title,
+          isMatch(session) ? 'Match' : 'Entraînement',
+          playerById.get(playerId).display_name,
+          status ? attendanceLabel(session, status) : '',
+          number(info.score),
+          info.state && WELLNESS_STATES[info.state] ? WELLNESS_STATES[info.state].label : info.state === 'pending' ? `Référence ${info.count}/${MIN_BASELINE}` : '',
+          number(info.mean),
+          ...[...questionPrompts.keys()].map((id) => {
+            const value = response?.answers?.[id];
+            return typeof value === 'number' ? String(value).replace('.', ',') : value ?? '';
+          }),
+          response?.note || '',
+          number(load?.rpe, 0),
+          load?.duration_minutes ?? (load ? session.duration_minutes ?? '' : ''),
+          number(load?.training_load, 0),
+        ]);
+      }
+    }
+    const cell = (value) => {
+      const text = String(value ?? '');
+      return /[;"\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    };
+    const csv = `﻿${[header, ...rows].map((row) => row.map(cell).join(';')).join('\r\n')}`;
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return rows.length;
+  }
+
+  const fileSafe = (text) => String(text).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase();
+
+  function openExportDialog() {
+    const today = todayKey();
+    const dialog = openDialog(`<form id="export-form"><h2>Exporter les réponses</h2><p>Un fichier CSV à ouvrir dans Excel : une ligne par joueur et par séance (présence, wellness, réponses détaillées, RPE, durée, charge).</p><label class="secure-field">Du<input name="from" type="date" required value="${shiftDays(today, -30)}"></label><label class="secure-field">Au<input name="to" type="date" required value="${today}"></label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Télécharger</button></div></form>`);
+    one('#export-form', dialog).onsubmit = (event) => {
+      event.preventDefault();
+      const from = event.currentTarget.elements.from.value;
+      const to = event.currentTarget.elements.to.value;
+      if (from > to) {
+        one('#dialog-error', dialog).textContent = 'La date de début doit précéder la date de fin.';
+        return;
+      }
+      const sessions = admin.sessions.filter((session) => session.session_date >= from && session.session_date <= to);
+      if (!sessions.length) {
+        one('#dialog-error', dialog).textContent = 'Aucune séance sur cette période.';
+        return;
+      }
+      const count = exportSessionsCsv(sessions, `suivi-u14_${from}_${to}.csv`);
+      dialog.close();
+      toast(`${count} ligne${count === 1 ? '' : 's'} exportée${count === 1 ? '' : 's'}.`);
+    };
+  }
+
   function renderSessionDetail(sessionId) {
     const session = admin.sessions.find((item) => item.id === sessionId);
     if (!session) {
@@ -506,7 +652,7 @@
     const scores = responses.map((item) => wellnessScore(session, item)).filter((value) => value !== null);
     const average = scores.length ? `${fr(scores.reduce((sum, value) => sum + value, 0) / scores.length)} %` : '—';
     const link = session.shared_token ? `<button class="btn secure-small" data-action="show-link" data-id="${html(session.id)}">Lien joueurs</button>` : '';
-    return `<div class="secure-title"><div><p class="eyebrow">${dateText(session.session_date)} · ${isMatch(session) ? 'MATCH' : 'ENTRAÎNEMENT'} · ${session.status === 'open' ? 'OUVERTE' : 'CLÔTURÉE'}</p><h1>${html(session.title)}</h1><p>${responses.length} réponse${responses.length === 1 ? '' : 's'} · ${summary}</p></div><div class="secure-actions">${link}<button class="btn button-secondary" data-action="back-sessions">Retour aux séances</button></div></div><div class="secure-stat-grid"><article class="secure-stat"><span>RÉPONSES</span><strong>${responses.length} / ${admin.players.filter((player) => player.active).length}</strong></article><article class="secure-stat"><span>WELLNESS MOYEN</span><strong>${scores.length ? toneBadge(wellnessTone(scores.reduce((sum, value) => sum + value, 0) / scores.length), average) : average}</strong></article><article class="secure-stat"><span>${isMatch(session) ? 'CONVOQUÉS' : 'PRÉSENTS'}</span><strong>${counts.present || 0}</strong></article></div><section class="secure-panel">${renderResults(session)}</section>${wellnessLegend()}`;
+    return `<div class="secure-title"><div><p class="eyebrow">${dateText(session.session_date)} · ${isMatch(session) ? 'MATCH' : 'ENTRAÎNEMENT'} · ${session.status === 'open' ? 'OUVERTE' : 'CLÔTURÉE'}</p><h1>${html(session.title)}</h1><p>${responses.length} réponse${responses.length === 1 ? '' : 's'} · ${summary}</p></div><div class="secure-actions">${link}<button class="btn button-secondary secure-small" data-action="export-session" data-id="${html(session.id)}">Exporter (Excel)</button><button class="btn button-secondary" data-action="back-sessions">Retour aux séances</button></div></div><div class="secure-stat-grid"><article class="secure-stat"><span>RÉPONSES</span><strong>${responses.length} / ${admin.players.filter((player) => player.active).length}</strong></article><article class="secure-stat"><span>WELLNESS MOYEN</span><strong>${scores.length ? toneBadge(wellnessTone(scores.reduce((sum, value) => sum + value, 0) / scores.length), average) : average}</strong></article><article class="secure-stat"><span>${isMatch(session) ? 'CONVOQUÉS' : 'PRÉSENTS'}</span><strong>${counts.present || 0}</strong></article></div>${renderReminders(session)}${renderSessionLoadCharts(session)}<section class="secure-panel">${renderResults(session)}</section>${wellnessLegend()}`;
   }
 
   function renderRankedSessionChart(title, subtitle, entries, unit, color, maximum, decimals, toneFor, legend) {
@@ -902,7 +1048,7 @@
     const results = selected
       ? `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">RÉSULTATS · ${dateText(selected.session_date)}</p><h2>${html(selected.title)} · ${responseCount} / ${playersActive} réponses</h2><p>Clique sur une séance de l’historique pour ouvrir son détail.</p></div></div>${renderResults(selected)}</section>`
       : '<section class="secure-panel secure-muted">Crée une séance pour afficher les résultats du questionnaire.</section>';
-    return `<div class="secure-title"><div><p class="eyebrow">SUIVI U14 · LYON - LA DUCHÈRE</p><h1>Séances & réponses</h1><p>Les réponses et synthèses ne sont visibles que par ton compte admin.</p></div><button class="btn" data-action="new-session">+ Nouvelle séance</button></div><div class="secure-stat-grid"><article class="secure-stat"><span>SÉANCES CONSERVÉES</span><strong>${admin.sessions.length}</strong></article><article class="secure-stat"><span>RÉPONSES · SÉANCE SÉLECTIONNÉE</span><strong>${responseCount} / ${playersActive}</strong></article><article class="secure-stat"><span>MOYENNES PAR ÉCHELLE</span><strong>${scaleQuestions.length || '—'}</strong></article></div>${selected ? `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SYNTHÈSE · ${dateText(selected.session_date)}</p><h2>${html(selected.title)}</h2></div></div><div class="secure-muted">${averages || 'Aucune question à échelle dans cette séance.'}</div></section>` : ''}${results}${wellnessLegend()}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">HISTORIQUE</p><h2>Séances précédentes</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>SÉANCE</th><th>DATE</th><th>TYPE</th><th>RÉPONSES</th><th>ÉTAT</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="secure-muted">Aucune séance enregistrée.</td></tr>'}</tbody></table></div></section>`;
+    return `<div class="secure-title"><div><p class="eyebrow">SUIVI U14 · LYON - LA DUCHÈRE</p><h1>Séances & réponses</h1><p>Les réponses et synthèses ne sont visibles que par ton compte admin.</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="export-period">Exporter (Excel)</button><button class="btn" data-action="new-session">+ Nouvelle séance</button></div></div><div class="secure-stat-grid"><article class="secure-stat"><span>SÉANCES CONSERVÉES</span><strong>${admin.sessions.length}</strong></article><article class="secure-stat"><span>RÉPONSES · SÉANCE SÉLECTIONNÉE</span><strong>${responseCount} / ${playersActive}</strong></article><article class="secure-stat"><span>MOYENNES PAR ÉCHELLE</span><strong>${scaleQuestions.length || '—'}</strong></article></div>${selected ? `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SYNTHÈSE · ${dateText(selected.session_date)}</p><h2>${html(selected.title)}</h2></div></div><div class="secure-muted">${averages || 'Aucune question à échelle dans cette séance.'}</div></section>` : ''}${results}${wellnessLegend()}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">HISTORIQUE</p><h2>Séances précédentes</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>SÉANCE</th><th>DATE</th><th>TYPE</th><th>RÉPONSES</th><th>ÉTAT</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="secure-muted">Aucune séance enregistrée.</td></tr>'}</tbody></table></div></section>`;
   }
 
   function renderQuestions() {
@@ -1342,6 +1488,28 @@
     }
     else if (action === 'new-player') openPlayerDialog();
     else if (action === 'edit-player') openPlayerDialog(admin.players.find((item) => item.id === id));
+    else if (action === 'copy-reminder') {
+      const text = one('#reminder-message')?.value || '';
+      try {
+        await navigator.clipboard.writeText(text);
+        toast('Message copié : colle-le dans le groupe.');
+      } catch {
+        one('#reminder-message')?.select();
+        toast('Copie automatique impossible : le message est sélectionné, fais Ctrl+C.');
+      }
+    }
+    else if (action === 'export-period') openExportDialog();
+    else if (action === 'export-session') {
+      const session = admin.sessions.find((item) => item.id === id);
+      if (session) {
+        const count = exportSessionsCsv([session], `${session.session_date}_${fileSafe(session.title) || 'seance'}.csv`);
+        toast(`${count} ligne${count === 1 ? '' : 's'} exportée${count === 1 ? '' : 's'}.`);
+      }
+    }
+    else if (action === 'open-whatsapp') {
+      const text = one('#reminder-message')?.value || '';
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    }
     else if (action === 'view-player') { profilePlayerId = id; renderAdmin(); window.scrollTo(0, 0); }
     else if (action === 'close-profile') { profilePlayerId = ''; renderAdmin(); window.scrollTo(0, 0); }
     else if (action === 'view-session') { profilePlayerId = ''; selectedSessionId = id; detailSessionId = id; activeTab = 'sessions'; renderAdmin(); window.scrollTo(0, 0); }
