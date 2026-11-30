@@ -339,7 +339,8 @@
     .workload-table{min-width:0;width:max-content}.workload-table th,.workload-table td{padding:8px 14px;white-space:nowrap}.workload-table td:nth-last-child(2),.workload-table th:nth-last-child(2){min-width:90px}.workload-table th:first-child,.workload-table td:first-child{padding-right:18px}
     .workload-table select,.workload-table input{box-sizing:border-box;min-height:32px;border:1px solid #e2e8e1;border-radius:8px;background:#fff;padding:2px 6px;font:inherit;font-size:13px}.workload-table select{width:64px}.workload-table input[type="number"]{width:72px}.workload-table input[type="text"]{width:150px}
     .wl-entry{text-align:right}.wl-done{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#d9efdc;color:#2a7a41;font-weight:800}.wl-pending td{background:#fffaf0}.wl-away td{color:#8a948f}
-    .secure-account{border:0;cursor:pointer;font:inherit;font-size:11px;font-weight:700}.secure-account:hover,.secure-account:focus-visible{background:#8e1b2c;color:#fff}
+    .secure-account{display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:#c8102e;color:#fff;font:800 14px 'Inter',system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;box-shadow:0 1px 3px #8e1b2c55;transition:transform .15s,box-shadow .15s}
+    .secure-account:hover,.secure-account:focus-visible{transform:scale(1.06);box-shadow:0 0 0 3px #c8102e33}.secure-account.active{box-shadow:0 0 0 3px #8e1b2c}
     .account-card{max-width:620px}.account-head{display:flex;align-items:center;gap:14px;margin-bottom:16px}.account-head>div{display:flex;flex-direction:column;gap:2px;min-width:0}.account-head strong{font-size:18px}.account-role{color:#8e1b2c;font-weight:700;font-size:13px}.account-access{margin-left:auto;align-self:flex-start}
     .account-avatar{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:16px;background:#8e1b2c;color:#fff;font-size:20px;font-weight:800}
     .account-form{display:grid;gap:2px}.account-form input[readonly]{background:#f7f9f6;color:#5d6b64}
@@ -478,7 +479,7 @@
     one('.shell').hidden = true;
     let root = one('#secure-admin');
     if (!root) {
-      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-tag secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil">ADMIN</button><button class="btn secure-small" id="secure-logout" type="button">Déconnexion</button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Dernière séance</button><button data-tab="players">Effectif</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge & RPE</button><button data-tab="wellness">Wellness</button><button data-tab="questions">Questionnaires</button></nav><main class="secure-content" id="secure-content"></main></div>`);
+      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button><button class="btn secure-small" id="secure-logout" type="button">Déconnexion</button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Dernière séance</button><button data-tab="players">Effectif</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge & RPE</button><button data-tab="wellness">Wellness</button><button data-tab="questions">Questionnaires</button></nav><main class="secure-content" id="secure-content"></main></div>`);
       root = one('#secure-admin');
       root.addEventListener('click', handleAction);
       root.addEventListener('change', (event) => {
@@ -538,7 +539,19 @@
     renderAdmin();
   }
 
+  // Rond du compte en haut à droite : initiales du nom et prénom du profil (sinon début de l’e-mail).
+  function updateAccountBadge() {
+    const badge = one('#secure-account');
+    if (!badge) return;
+    const name = admin.account?.profile?.full_name || '';
+    const email = admin.account?.email || '';
+    badge.textContent = name ? initials(name) : (email.slice(0, 2).toUpperCase() || '?');
+    badge.title = `Mon profil${name ? ` · ${name}` : email ? ` · ${email}` : ''}`;
+    badge.classList.toggle('active', activeTab === 'account');
+  }
+
   function renderAdmin() {
+    updateAccountBadge();
     many('.secure-nav button').forEach((button) => button.classList.toggle('active', button.dataset.tab === activeTab));
     const content = one('#secure-content');
     const profile = profilePlayerId ? renderPlayerProfile(profilePlayerId) : '';
