@@ -133,7 +133,7 @@
           }
           const selectedPlayer = sharedToken ? one('#shared-player').value : null;
           if (sharedToken && !selectedPlayer) {
-            message.textContent = 'Choisis ton prénom avant l’envoi.';
+            setup.message.textContent = 'Choisis ton prénom avant l’envoi.';
             return;
           }
           const buttonLabel = setup.button.textContent;
@@ -170,8 +170,8 @@
   let selectedSessionId = '';
   let detailSessionId = '';
   let selectedWorkloadPlayerId = '';
-  let workloadChartSection = '';
   let showArchivedPlayers = false;
+  let profilePlayerId = '';
   let messageTimer;
 
   // Pondérations McGahan et al. (2019), identifiées par l’id des questions wellness.
@@ -183,6 +183,7 @@
     '00000000-0000-4000-8000-0000000000a5': 14,
     '00000000-0000-4000-8000-0000000000a6': 14,
   };
+  const isScoredQuestion = (question) => !!(question && WELLNESS_WEIGHTS[question.id]);
   const MIN_BASELINE = 5;
   const WELLNESS_STATES = {
     green: { label: 'En forme', zone: 'Optimal', css: 'wb-green', action: 'Maintenir ou pousser : appliquer la séance prévue, intensité légèrement augmentable si l’athlète se sent excellent.' },
@@ -228,6 +229,8 @@
   };
   const wellnessTone = (value) => (value >= 77 ? 'green' : value >= 62 ? 'lime' : value >= 48 ? 'yellow' : 'red');
   const toneBadge = (tone, text, title = '') => `<span class="tone-badge tone-${tone}"${title ? ` title="${html(title)}"` : ''}>${text}</span>`;
+  const playerLink = (player) => `<button class="secure-player-link" type="button" data-action="view-player" data-id="${html(player.id)}" title="Ouvrir la fiche de ${html(player.display_name)}">${html(player.display_name)}</button>`;
+  css.textContent += '\n    .secure-player-link{border:0;background:none;padding:0;font:inherit;font-weight:700;color:#1d2c26;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:#c9d1ca;text-underline-offset:3px}.secure-player-link:hover,.secure-player-link:focus-visible{color:#8e1b2c;text-decoration-color:currentColor}.profile-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.secure-stat .tone-badge,.secure-stat .wb,.secure-stat .load-state{display:inline-block}.secure-stat small{display:block;margin-top:7px;color:#839087;font:11px \'DM Sans\',\'Segoe UI\',sans-serif}@media(max-width:700px){.profile-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}\n  ';
   const toneLegend = (items) => `<div class="tone-legend">${items.map(([tone, text]) => toneBadge(tone, text)).join('')}</div>`;
   const WEEK_LOAD_LEGEND = [['red', '> 2300 UA'], ['orange', '1900 – 2300 UA'], ['green', '1500 – 1899 UA'], ['blue', '< 1500 UA']];
   const MATCH_LOAD_LEGEND = [['red', '> 700 UA'], ['orange', '550 – 700 UA'], ['green', '400 – 550 UA'], ['blue', '< 400 UA']];
@@ -247,15 +250,28 @@
     messageTimer = setTimeout(() => node.classList.remove('show'), 2600);
   }
 
+  // Supabase renvoie au plus 1000 lignes par requête : on lit chaque table par pages
+  // pour ne jamais perdre silencieusement les plus anciennes réponses en cours de saison.
+  const PAGE_SIZE = 1000;
+  async function selectAll(buildQuery) {
+    const rows = [];
+    for (let from = 0; ; from += PAGE_SIZE) {
+      const { data, error } = await buildQuery().range(from, from + PAGE_SIZE - 1);
+      if (error) return { data: null, error };
+      rows.push(...(data || []));
+      if (!data || data.length < PAGE_SIZE) return { data: rows, error: null };
+    }
+  }
+
   async function loadAdmin() {
     const [players, questions, workloadQuestions, sessions, responses, workloadResponses, attendance] = await Promise.all([
-      client.from('players').select('id,display_name,position,shirt_number,active,created_at').order('display_name'),
-      client.from('questionnaire_questions').select('id,prompt,help_text,question_type,required,scale_min,scale_max,min_label,max_label,options,sort_order,active').order('sort_order'),
-      client.from('workload_questions').select('id,prompt,help_text,question_type,metric_key,required,scale_min,scale_max,min_label,max_label,options,sort_order,active').order('sort_order'),
-      client.from('sessions').select('id,title,session_date,session_type,status,shared_token,duration_minutes,form_snapshot,workload_snapshot,created_at').order('created_at', { ascending: false }),
-      client.from('wellness_responses').select('id,session_id,player_id,answers,note,submitted_at').order('submitted_at', { ascending: false }),
-      client.from('workload_responses').select('id,session_id,player_id,answers,duration_minutes,rpe,training_load,submitted_at').order('submitted_at', { ascending: false }),
-      client.from('session_attendance').select('session_id,player_id,status,source,updated_at'),
+      selectAll(() => client.from('players').select('id,display_name,position,shirt_number,active,created_at').order('display_name').order('id')),
+      selectAll(() => client.from('questionnaire_questions').select('id,prompt,help_text,question_type,required,scale_min,scale_max,min_label,max_label,options,sort_order,active').order('sort_order').order('id')),
+      selectAll(() => client.from('workload_questions').select('id,prompt,help_text,question_type,metric_key,required,scale_min,scale_max,min_label,max_label,options,sort_order,active').order('sort_order').order('id')),
+      selectAll(() => client.from('sessions').select('id,title,session_date,session_type,status,shared_token,duration_minutes,form_snapshot,workload_snapshot,created_at').order('created_at', { ascending: false }).order('id')),
+      selectAll(() => client.from('wellness_responses').select('id,session_id,player_id,answers,note,submitted_at').order('submitted_at', { ascending: false }).order('id')),
+      selectAll(() => client.from('workload_responses').select('id,session_id,player_id,answers,duration_minutes,rpe,training_load,submitted_at').order('submitted_at', { ascending: false }).order('id')),
+      selectAll(() => client.from('session_attendance').select('session_id,player_id,status,source,updated_at').order('session_id').order('player_id')),
     ]);
     const error = players.error || questions.error || workloadQuestions.error || sessions.error || responses.error || workloadResponses.error || attendance.error;
     if (error) throw error;
@@ -294,6 +310,7 @@
       many('.secure-nav button', root).forEach((button) => button.addEventListener('click', () => {
         activeTab = button.dataset.tab;
         detailSessionId = '';
+        profilePlayerId = '';
         renderAdmin();
       }));
       one('#secure-logout').onclick = async () => {
@@ -307,36 +324,13 @@
   function renderAdmin() {
     many('.secure-nav button').forEach((button) => button.classList.toggle('active', button.dataset.tab === activeTab));
     const content = one('#secure-content');
-    if (activeTab === 'questions') {
-      content.innerHTML = renderQuestions();
-      content.querySelectorAll('.secure-panel').forEach((panel) => {
-        if (panel.querySelector('.eyebrow')?.textContent.includes('QUESTIONS RETIRÉES')) panel.remove();
-      });
-      const workloadContent = document.createElement('div');
-      workloadContent.innerHTML = renderWorkload();
-      [...workloadContent.querySelectorAll('.secure-panel')]
-        .filter((panel) => {
-          const label = panel.querySelector('.eyebrow')?.textContent || '';
-          return label.includes('MODÈLE DES PROCHAINES SÉANCES') || label.includes('QUESTIONS RETIRÉES');
-        })
-        .forEach((panel) => content.append(panel));
-    }
+    const profile = profilePlayerId ? renderPlayerProfile(profilePlayerId) : '';
+    if (profile) content.innerHTML = profile;
+    else if (activeTab === 'questions') content.innerHTML = renderQuestions() + renderWorkloadQuestions();
     else if (activeTab === 'players') content.innerHTML = renderPlayers();
     else if (activeTab === 'attendance') content.innerHTML = renderAttendance();
     else if (activeTab === 'wellness') content.innerHTML = renderWellness();
-    else if (activeTab === 'workload') {
-      content.innerHTML = renderWorkload()
-        .replace('<th>JOUEUR</th><th>CHARGE · 7 J</th><th>MONOTONIE · 7 J</th><th>FITNESS · 28 J</th><th>DERNIER RPE</th><th>SÉANCES SAISIES</th>', '<th>JOUEUR</th><th>CHARGE · 7 J</th><th>MOYENNE / SEMAINE</th><th>ZONE</th><th>MONOTONIE · 7 J</th><th>DERNIER RPE</th><th>SÉANCES SAISIES</th>')
-        .replace('<td colspan="6" class="secure-muted">Aucune donnée de charge pour le moment.', '<td colspan="7" class="secure-muted">Aucune donnée de charge pour le moment.')
-        .replace('<th>SÉANCE</th><th>TYPE</th><th>RÉPONSES</th><th>RPE MOYEN</th><th>CHARGE MOYENNE</th><th></th>', '<th>SÉANCE</th><th>TYPE</th><th>DURÉE · STAFF</th><th>RÉPONSES</th><th>RPE MOYEN</th><th>CHARGE MOYENNE</th><th></th>')
-        .replace('<td colspan="6" class="secure-muted">Aucune séance créée.', '<td colspan="7" class="secure-muted">Aucune séance créée.')
-        .replace('<p>Monotonie = moyenne des charges quotidiennes / écart-type sur 7 jours. Fitness = moyenne hebdomadaire des charges sur 28 jours.</p>', '<p>Charge hebdomadaire comparée à la moyenne individuelle des 4 semaines précédentes : bleu sous 0,8×, vert de 0,8× à 1,3×, rouge au-dessus de 1,3×. Une durée manquante ou moins de 3 semaines mesurées laisse la zone neutre. Monotonie = moyenne des charges quotidiennes / écart-type sur 7 jours.</p>');
-      content.querySelectorAll('.secure-panel').forEach((panel) => {
-        const label = panel.querySelector('.eyebrow')?.textContent || '';
-        if (label.includes('MODÈLE DES PROCHAINES SÉANCES') || label.includes('QUESTIONS RETIRÉES')) panel.remove();
-      });
-      content.insertAdjacentHTML('afterbegin', workloadChartSection);
-    }
+    else if (activeTab === 'workload') content.innerHTML = renderWorkload();
     else {
       content.innerHTML = detailSessionId ? renderSessionDetail(detailSessionId) : renderSessions();
       if (detailSessionId) {
@@ -437,7 +431,7 @@
     }
     if (question.type === 'number') {
       const duration = question.metricKey === 'duration_minutes';
-      return `<td><input ${data} type="number" min="${duration ? 1 : 0}" max="${duration ? 300 : 10}" step="1" value="${html(value ?? '')}" aria-label="${html(question.prompt)}"></td>`;
+      return `<td><input ${data} type="number" min="${duration ? 1 : 0}" max="${duration ? 300 : 1000}" step="1" value="${html(value ?? '')}" aria-label="${html(question.prompt)}"></td>`;
     }
     return `<td><input ${data} type="text" maxlength="500" value="${html(value)}" aria-label="${html(question.prompt)}"></td>`;
   }
@@ -460,9 +454,9 @@
       const wellnessStatus = response
         ? '<span class="secure-tag">Répondu</span>'
         : `<span class="secure-tag">En attente</span><button class="btn button-secondary secure-small" data-action="enter-wellness" data-session-id="${html(session.id)}" data-player-id="${html(player.id)}">Saisir</button>`;
-      return `<tr><td><strong>${html(player.display_name)}</strong>${player.active ? '' : ' <span class="secure-muted">(retiré)</span>'}</td><td><select class="secure-attendance" data-attendance="true" data-session-id="${html(session.id)}" data-player-id="${html(player.id)}" aria-label="Présence de ${html(player.display_name)}">${options}</select></td><td><div class="secure-actions">${wellnessStatus}</div></td>${wellness}${answers}<td>${note}</td></tr>`;
+      return `<tr><td>${playerLink(player)}${player.active ? '' : ' <span class="secure-muted">(retiré)</span>'}</td><td><select class="secure-attendance" data-attendance="true" data-session-id="${html(session.id)}" data-player-id="${html(player.id)}" aria-label="Présence de ${html(player.display_name)}">${options}</select></td><td><div class="secure-actions">${wellnessStatus}</div></td>${wellness}${answers}<td>${note}</td></tr>`;
     }).join('');
-    return `${renderWellnessAlert(session)}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">WELLNESS</p><h2>Réponses et état de forme</h2><p>Modifie une réponse directement dans sa cellule.</p></div></div><div class="tablewrap"><table class="secure-table secure-results-table"><thead><tr><th>JOUEUR</th><th>${isMatch(session) ? 'CONVOCATION' : 'PRÉSENCE'}</th><th>QUESTIONNAIRE</th><th>WELLNESS</th><th>ÉTAT</th>${headers}<th>NOTE AU STAFF</th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="secure-muted">Aucun joueur dans l’effectif.</td></tr>'}</tbody></table></div></section>${renderWorkloadResults(session)}`;
+    return `${renderWellnessAlert(session)}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">WELLNESS</p><h2>Réponses et état de forme</h2><p>Modifie une réponse directement dans sa cellule.</p></div></div><div class="tablewrap"><table class="secure-table secure-results-table"><thead><tr><th>JOUEUR</th><th>${isMatch(session) ? 'CONVOCATION' : 'PRÉSENCE'}</th><th>QUESTIONNAIRE</th><th>WELLNESS</th><th>ÉTAT</th>${headers}<th>NOTE AU STAFF</th></tr></thead><tbody>${rows || `<tr><td colspan="${6 + questions.length}" class="secure-muted">Aucun joueur dans l’effectif.</td></tr>`}</tbody></table></div></section>${renderWorkloadResults(session)}`;
   }
 
   function renderWorkloadResults(session) {
@@ -489,12 +483,12 @@
           ? `<td><input class="secure-player-duration" data-session-id="${html(session.id)}" data-player-id="${html(player.id)}" type="number" min="1" max="300" step="1" value="${html(response.duration_minutes ?? '')}" aria-label="Temps de jeu de ${html(player.display_name)} en minutes"></td>`
           : '<td class="secure-muted">—</td>')
         : '';
-      return `<tr><td><strong>${html(player.display_name)}</strong></td><td><div class="secure-actions">${status}</div></td>${values}${minutesCell}<td>${load}</td></tr>`;
+      return `<tr><td>${playerLink(player)}</td><td><div class="secure-actions">${status}</div></td>${values}${minutesCell}<td>${load}</td></tr>`;
     }).join('');
     const intro = matchSession
       ? 'Charge de séance = temps de jeu (minutes) × RPE. Renseigne le temps de jeu de chaque joueur : il remplace la durée commune du match.'
       : 'Charge de séance = durée (minutes) × RPE. Modifie les valeurs directement dans le tableau.';
-    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE DE TRAVAIL</p><h2>${matchSession ? 'Temps de jeu, RPE et charge' : 'Durée, RPE et charge'}</h2><p>${intro}</p></div></div><div class="tablewrap"><table class="secure-table secure-results-table"><thead><tr><th>JOUEUR</th><th>QUESTIONNAIRE</th>${headers}${matchSession ? '<th>TEMPS DE JEU (MIN)</th>' : ''}<th>CHARGE</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="secure-muted">Aucun joueur dans l’effectif.</td></tr>'}</tbody></table></div></section>`;
+    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE DE TRAVAIL</p><h2>${matchSession ? 'Temps de jeu, RPE et charge' : 'Durée, RPE et charge'}</h2><p>${intro}</p></div></div><div class="tablewrap"><table class="secure-table secure-results-table"><thead><tr><th>JOUEUR</th><th>QUESTIONNAIRE</th>${headers}${matchSession ? '<th>TEMPS DE JEU (MIN)</th>' : ''}<th>CHARGE</th></tr></thead><tbody>${rows || `<tr><td colspan="${3 + questions.length + (matchSession ? 1 : 0)}" class="secure-muted">Aucun joueur dans l’effectif.</td></tr>`}</tbody></table></div></section>`;
   }
 
   function renderSessionDetail(sessionId) {
@@ -605,7 +599,7 @@
       chartEntries.push({ name: player.display_name, value: latestScore });
       const answers = questions.map((question) => `<td>${html(latest?.response.answers?.[question.id] ?? '—')}</td>`).join('');
       const scoreCells = latest ? wellnessCells(wellnessFor(latest.session, latest.response)) : '<td class="secure-muted">—</td><td class="secure-muted">—</td>';
-      return `<tr><td><strong>${html(player.display_name)}</strong></td>${scoreCells}<td>${weekAverage === null ? '—' : toneBadge(wellnessTone(weekAverage), `${fr(weekAverage)} %`)}</td>${answers}<td>${latest ? dateText(latest.session.session_date) : '—'}</td><td>${entries.length}</td></tr>`;
+      return `<tr><td>${playerLink(player)}</td>${scoreCells}<td>${weekAverage === null ? '—' : toneBadge(wellnessTone(weekAverage), `${fr(weekAverage)} %`)}</td>${answers}<td>${latest ? dateText(latest.session.session_date) : '—'}</td><td>${entries.length}</td></tr>`;
     }).join('');
     const sessionRows = [...admin.sessions].sort((a, b) => order(b).localeCompare(order(a))).map((session) => {
       const responses = admin.responses.filter((response) => response.session_id === session.id);
@@ -635,16 +629,15 @@
       const count = (list, status) => list.filter((item) => item.status === status).length;
       const trainingPresent = count(training, 'present');
       const matchPresent = count(matches, 'present');
-      return `<tr><td><strong>${html(player.display_name)}</strong></td><td>${trainingPresent} / ${training.length}</td><td><strong>${percent(trainingPresent, training.length)}</strong></td><td>${matchPresent} / ${matches.length}</td><td><strong>${percent(matchPresent, matches.length)}</strong></td><td>${count(matches, 'absent')}</td><td>${count(matches, 'not_called')}</td><td>${count(matches, 'injured')}</td><td>${count(matches, 'called_u15')}</td></tr>`;
+      return `<tr><td>${playerLink(player)}</td><td>${trainingPresent} / ${training.length}</td><td><strong>${percent(trainingPresent, training.length)}</strong></td><td>${matchPresent} / ${matches.length}</td><td><strong>${percent(matchPresent, matches.length)}</strong></td><td>${count(matches, 'absent')}</td><td>${count(matches, 'not_called')}</td><td>${count(matches, 'injured')}</td><td>${count(matches, 'called_u15')}</td></tr>`;
     }).join('');
     return `<div class="secure-title"><div><p class="eyebrow">SUIVI DE LA PRÉSENCE</p><h1>Taux de présence</h1><p>Séances passées uniquement. Pour les matchs, le taux compte les joueurs convoqués sur tous les matchs enregistrés.</p></div></div><section class="secure-panel"><div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>ENTRAÎNEMENTS</th><th>TAUX</th><th>MATCHS CONVOQUÉ</th><th>TAUX</th><th>ABSENT</th><th>NON CONVOQUÉ</th><th>BLESSÉ</th><th>U15D2</th></tr></thead><tbody>${rows || '<tr><td colspan="9" class="secure-muted">Aucun joueur actif dans l’effectif.</td></tr>'}</tbody></table></div></section>`;
   }
 
-  function renderWorkload() {
-    const sessionsById = new Map(admin.sessions.map((session) => [session.id, session]));
-    const today = todayKey();
-    const playerMetrics = [];
-    const playerRows = admin.players.filter((player) => player.active).map((player) => {
+  // Indicateurs de charge d’un joueur, partagés par l’onglet Charge et la fiche joueur.
+  function playerLoadMetrics(player) {
+      const sessionsById = new Map(admin.sessions.map((session) => [session.id, session]));
+      const today = todayKey();
       const entries = admin.workloadResponses
         .filter((response) => response.player_id === player.id)
         .map((response) => ({ response, session: sessionsById.get(response.session_id) }))
@@ -703,8 +696,141 @@
         : ratio < 0.8 ? 'load-under' : ratio > 1.3 ? 'load-over' : 'load-normal';
       const loadLabel = { 'load-pending': 'À compléter', 'load-under': 'Sous-charge', 'load-normal': 'Dans la moyenne', 'load-over': 'Surcharge' }[loadState];
       const latest = entries.at(-1)?.response;
+      return { entries, daily, weeklyLoad, weeklyAverage, monotony, loadState, loadLabel, latest };
+  }
+
+  const shortDate = (key) => new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit' }).format(new Date(`${key}T12:00:00`));
+  const shiftDays = (key, days) => {
+    const date = new Date(`${key}T12:00:00`);
+    date.setDate(date.getDate() + days);
+    return date.toLocaleDateString('sv-SE');
+  };
+
+  // Courbe du score wellness séance après séance, avec la moyenne habituelle du joueur en pointillés.
+  function renderWellnessTrend(points, mean) {
+    if (points.length < 2) return '<p class="workload-chart-empty">Au moins 2 réponses wellness sont nécessaires pour tracer l’évolution.</p>';
+    const width = Math.max(640, points.length * 22 + 112);
+    const height = 240;
+    const left = 42;
+    const right = 70;
+    const top = 16;
+    const bottom = 196;
+    const yMin = 20;
+    const yMax = 100;
+    const y = (value) => bottom - (Math.min(yMax, Math.max(yMin, value)) - yMin) / (yMax - yMin) * (bottom - top);
+    const step = (width - left - right) / Math.max(1, points.length - 1);
+    const x = (index) => left + index * step;
+    const guides = [20, 48, 62, 77, 100].map((value) => `<line x1="${left}" y1="${y(value)}" x2="${width - right}" y2="${y(value)}" stroke="#e2e8e1"${value === 20 || value === 100 ? '' : ' stroke-dasharray="3 4"'}/><text x="${left - 7}" y="${y(value) + 4}" text-anchor="end" fill="#7d8981" font-size="10">${value}</text>`).join('');
+    const meanLine = Number.isFinite(mean)
+      ? `<line x1="${left}" y1="${y(mean)}" x2="${width - right}" y2="${y(mean)}" stroke="#58665d" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${width - right + 6}" y="${y(mean) + 4}" fill="#58665d" font-size="10">habituel ${fr(mean, 0)}</text>`
+      : '';
+    const path = points.map((point, index) => `${index ? 'L' : 'M'}${x(index).toFixed(1)},${y(point.score).toFixed(1)}`).join('');
+    const labelEvery = Math.ceil(points.length / 12);
+    const marks = points.map((point, index) => {
+      const state = WELLNESS_STATES[point.state];
+      const tip = `${dateText(point.date)} · ${point.title} · ${fr(point.score)} %${state ? ` · ${state.label}` : ''}`;
+      const label = index % labelEvery === 0 || index === points.length - 1
+        ? `<text x="${x(index)}" y="${bottom + 18}" text-anchor="middle" fill="#58665d" font-size="9">${shortDate(point.date)}</text>`
+        : '';
+      return `<g><title>${html(tip)}</title><circle cx="${x(index)}" cy="${y(point.score)}" r="12" fill="transparent"/><circle cx="${x(index)}" cy="${y(point.score)}" r="5" fill="${TONES[wellnessTone(point.score)].bar}" stroke="#fff" stroke-width="2"/>${label}</g>`;
+    }).join('');
+    return `<div class="workload-chart-wrap"><svg class="workload-chart" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Évolution du score wellness"><title>Évolution du score wellness</title>${guides}${meanLine}<path d="${path}" fill="none" stroke="#1d2c26" stroke-width="2" stroke-linejoin="round"/>${marks}</svg></div>`;
+  }
+
+  // Charge par blocs de 7 jours glissants (le dernier bloc se termine aujourd’hui), sur 12 semaines.
+  function renderWeeklyLoadTrend(daily) {
+    const today = todayKey();
+    const weeks = Array.from({ length: 12 }, (_, index) => {
+      const end = shiftDays(today, -7 * (11 - index));
+      const start = shiftDays(end, -6);
+      let load = 0;
+      for (let offset = 0; offset < 7; offset += 1) load += daily.get(shiftDays(start, offset)) || 0;
+      return { start, end, load };
+    });
+    if (!weeks.some((week) => week.load > 0)) return '<p class="workload-chart-empty">Aucune charge mesurée sur les 12 dernières semaines.</p>';
+    const width = 640;
+    const height = 250;
+    const left = 46;
+    const right = 16;
+    const top = 18;
+    const bottom = 200;
+    const maximum = Math.max(2500, Math.ceil(Math.max(...weeks.map((week) => week.load)) * 1.08 / 500) * 500);
+    const y = (value) => bottom - value / maximum * (bottom - top);
+    const slot = (width - left - right) / weeks.length;
+    const guides = [0, 1500, 1900, 2300].map((value) => `<line x1="${left}" y1="${y(value)}" x2="${width - right}" y2="${y(value)}" stroke="#e2e8e1"${value ? ' stroke-dasharray="3 4"' : ''}/><text x="${left - 7}" y="${y(value) + 4}" text-anchor="end" fill="#7d8981" font-size="10">${fr(value, 0)}</text>`).join('');
+    const bars = weeks.map((week, index) => {
+      const center = left + index * slot + slot / 2;
+      const barWidth = Math.min(30, slot * 0.6);
+      const barTop = y(week.load);
+      const tip = `Du ${dateText(week.start)} au ${dateText(week.end)} · ${fr(week.load, 0)} UA`;
+      const bar = week.load > 0
+        ? `<rect x="${center - barWidth / 2}" y="${barTop}" width="${barWidth}" height="${bottom - barTop}" rx="2" fill="${TONES[weekLoadTone(week.load)].bar}"/><text x="${center}" y="${barTop - 5}" text-anchor="middle" fill="#1d2c26" font-size="9">${fr(week.load, 0)}</text>`
+        : '';
+      return `<g><title>${html(tip)}</title><rect x="${center - slot / 2}" y="${top}" width="${slot}" height="${bottom - top}" fill="transparent"/>${bar}<text x="${center}" y="${bottom + 18}" text-anchor="middle" fill="#58665d" font-size="9">${shortDate(week.end)}</text></g>`;
+    }).join('');
+    return `<div class="workload-chart-wrap"><svg class="workload-chart" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Charge hebdomadaire sur 12 semaines"><title>Charge hebdomadaire sur 12 semaines</title>${guides}${bars}</svg></div>`;
+  }
+
+  function renderPlayerProfile(playerId) {
+    const player = admin.players.find((item) => item.id === playerId);
+    if (!player) {
+      profilePlayerId = '';
+      return '';
+    }
+    const today = todayKey();
+    const order = (session) => `${session.session_date}|${session.created_at}`;
+    const wellnessBySession = new Map(admin.responses.filter((item) => item.player_id === player.id).map((item) => [item.session_id, item]));
+    const workloadBySession = new Map(admin.workloadResponses.filter((item) => item.player_id === player.id).map((item) => [item.session_id, item]));
+    const attendanceBySession = new Map(admin.attendance.filter((item) => item.player_id === player.id).map((item) => [item.session_id, item]));
+    const sessions = admin.sessions
+      .filter((session) => wellnessBySession.has(session.id) || workloadBySession.has(session.id) || attendanceBySession.has(session.id))
+      .sort((a, b) => order(a).localeCompare(order(b)));
+
+    const wellnessPoints = sessions
+      .filter((session) => session.session_date <= today && wellnessBySession.has(session.id))
+      .map((session) => {
+        const info = wellnessFor(session, wellnessBySession.get(session.id));
+        return { date: session.session_date, title: session.title, score: info.score, state: info.state, mean: info.mean };
+      })
+      .filter((point) => point.score !== null)
+      .slice(-30);
+    const latestWellness = wellnessPoints.at(-1);
+    const recentScores = wellnessPoints.slice(-30, -1).map((point) => point.score);
+    const habitual = latestWellness?.mean ?? (recentScores.length ? recentScores.reduce((sum, value) => sum + value, 0) / recentScores.length : null);
+
+    const load = playerLoadMetrics(player);
+    const past = sessions.filter((session) => session.session_date <= today);
+    const pastRecords = (match) => past.filter((session) => isMatch(session) === match && attendanceBySession.has(session.id))
+      .map((session) => attendanceBySession.get(session.id).status);
+    const trainingRecords = pastRecords(false);
+    const matchRecords = pastRecords(true);
+    const trainingPresent = trainingRecords.filter((status) => status === 'present').length;
+    const matchPresent = matchRecords.filter((status) => status === 'present').length;
+
+    const wellnessTile = latestWellness
+      ? `${toneBadge(wellnessTone(latestWellness.score), `${fr(latestWellness.score)} %`)}<small>${latestWellness.state && WELLNESS_STATES[latestWellness.state] ? `<span class="wb ${WELLNESS_STATES[latestWellness.state].css}">${WELLNESS_STATES[latestWellness.state].label}</span>` : `Référence en construction`} · ${dateText(latestWellness.date)}</small>`
+      : '—';
+    const tiles = `<div class="secure-stat-grid profile-stats"><article class="secure-stat"><span>DERNIER WELLNESS</span><strong>${wellnessTile}</strong></article><article class="secure-stat"><span>CHARGE · 7 J</span><strong>${toneBadge(weekLoadTone(load.weeklyLoad), `${fr(load.weeklyLoad, 0)} UA`)}<small><span class="load-state ${load.loadState}">${load.loadLabel}</span>${load.weeklyAverage ? ` · moyenne ${fr(load.weeklyAverage, 0)} UA` : ''}</small></strong></article><article class="secure-stat"><span>PRÉSENCE ENTRAÎNEMENTS</span><strong>${trainingRecords.length ? `${Math.round(trainingPresent / trainingRecords.length * 100)} %` : '—'}<small>${trainingPresent} / ${trainingRecords.length} séances</small></strong></article><article class="secure-stat"><span>MATCHS · CONVOQUÉ</span><strong>${matchPresent} / ${matchRecords.length}<small>${matchRecords.filter((status) => status === 'injured').length} blessé · ${matchRecords.filter((status) => status === 'called_u15').length} U15D2</small></strong></article></div>`;
+
+    const historyRows = [...sessions].reverse().map((session) => {
+      const wellness = wellnessBySession.get(session.id);
+      const workload = workloadBySession.get(session.id);
+      const status = attendanceBySession.get(session.id)?.status || (wellness || workload ? 'present' : '');
+      const loadValue = workload?.training_load == null ? null : Number(workload.training_load);
+      const duration = workload?.duration_minutes ?? session.duration_minutes;
+      return `<tr><td>${dateText(session.session_date)}</td><td><button class="secure-player-link" type="button" data-action="view-session" data-id="${html(session.id)}">${html(session.title)}</button><div class="secure-muted">${isMatch(session) ? 'Match' : 'Entraînement'}</div></td><td>${status ? attendanceLabel(session, status) : '—'}</td>${wellness ? wellnessCells(wellnessFor(session, wellness)) : '<td class="secure-muted">—</td><td class="secure-muted">—</td>'}<td>${workload?.rpe == null ? '—' : `${fr(workload.rpe, 0)} / 10`}</td><td>${duration ? `${duration} min` : '—'}</td><td>${loadValue === null ? '—' : toneBadge(sessionLoadTone(loadValue, session), `${fr(loadValue, 0)} UA`)}</td><td>${html(wellness?.note || '') || '<span class="secure-muted">—</span>'}</td></tr>`;
+    }).join('');
+
+    const details = [player.shirt_number ? `N° ${player.shirt_number}` : '', player.position || '', player.active ? '' : 'RETIRÉ DE L’EFFECTIF'].filter(Boolean).map(html).join(' · ');
+    return `<div class="secure-title"><div><p class="eyebrow">FICHE JOUEUR${details ? ` · ${details}` : ''}</p><h1>${html(player.display_name)}</h1><p>${wellnessBySession.size} réponse${wellnessBySession.size === 1 ? '' : 's'} wellness · ${workloadBySession.size} saisie${workloadBySession.size === 1 ? '' : 's'} de charge</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn" data-action="close-profile">Retour</button></div></div>${tiles}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">WELLNESS · 30 DERNIÈRES RÉPONSES</p><h2>Évolution du score wellness</h2><p>Chaque point est une séance, coloré selon le niveau de forme. Les pointillés horizontaux marquent les seuils 48, 62 et 77 %, la ligne foncée en tirets la moyenne habituelle du joueur.</p></div></div>${renderWellnessTrend(wellnessPoints, habitual)}${toneLegend(WELLNESS_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE · 12 SEMAINES</p><h2>Charge hebdomadaire</h2><p>Somme des charges sur 7 jours glissants ; la dernière barre se termine aujourd’hui. Survole une barre pour voir la période.</p></div></div>${renderWeeklyLoadTrend(load.daily)}${toneLegend(WEEK_LOAD_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">HISTORIQUE</p><h2>Toutes ses séances</h2><p>De la plus récente à la plus ancienne. Clique sur une séance pour ouvrir son détail.</p></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>PRÉSENCE</th><th>WELLNESS</th><th>ÉTAT</th><th>RPE</th><th>DURÉE</th><th>CHARGE</th><th>NOTE AU STAFF</th></tr></thead><tbody>${historyRows || '<tr><td colspan="9" class="secure-muted">Aucune séance enregistrée pour ce joueur.</td></tr>'}</tbody></table></div></section>`;
+  }
+
+  function renderWorkload() {
+    const playerMetrics = [];
+    const playerRows = admin.players.filter((player) => player.active).map((player) => {
+      const { entries, weeklyLoad, weeklyAverage, monotony, loadState, loadLabel, latest } = playerLoadMetrics(player);
       playerMetrics.push({ name: player.display_name, load: weeklyLoad, state: loadState, label: loadLabel });
-      return `<tr><td><strong>${html(player.display_name)}</strong></td><td>${toneBadge(weekLoadTone(weeklyLoad), `${fr(weeklyLoad, 0)} UA`)}</td><td>${fr(weeklyAverage, 0)} UA</td><td><span class="load-state ${loadState}">${loadLabel}</span></td><td>${monotony === null ? '—' : fr(monotony)}</td><td>${latest ? `${fr(latest.rpe, 1)} / 10` : '—'}</td><td>${entries.length}</td></tr>`;
+      return `<tr><td>${playerLink(player)}</td><td>${toneBadge(weekLoadTone(weeklyLoad), `${fr(weeklyLoad, 0)} UA`)}</td><td>${fr(weeklyAverage, 0)} UA</td><td><span class="load-state ${loadState}">${loadLabel}</span></td><td>${monotony === null ? '—' : fr(monotony)}</td><td>${latest ? `${fr(latest.rpe, 1)} / 10` : '—'}</td><td>${entries.length}</td></tr>`;
     }).join('');
     const workloadSessions = [...admin.sessions].sort((a, b) => b.session_date.localeCompare(a.session_date));
     const sessionRows = workloadSessions.map((session) => {
@@ -747,11 +873,15 @@
     const chart = rankedPlayers.length
       ? `<svg class="workload-chart" width="${rankingWidth}" height="${rankingHeight}" viewBox="0 0 ${rankingWidth} ${rankingHeight}" role="img" aria-label="Classement des charges d’entraînement des joueurs sur les 7 derniers jours"><title>Charge totale sur les 7 derniers jours, du plus élevé à gauche au plus faible à droite</title>${rankingGrid}${rankingBars}</svg>`
       : '<p class="workload-chart-empty">Aucun joueur actif dans l’effectif.</p>';
-    workloadChartSection = `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE D’ENTRAÎNEMENT · 7 JOURS</p><h2>Classement des joueurs</h2><p>Charge totale calculée sur les 7 derniers jours, de la plus élevée à la plus faible. Les joueurs sans charge calculable restent en bas du classement.</p></div></div><div class="workload-chart-wrap">${chart}</div>${toneLegend(WEEK_LOAD_LEGEND)}</section>`;
+    const chartSection = `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE D’ENTRAÎNEMENT · 7 JOURS</p><h2>Classement des joueurs</h2><p>Charge totale calculée sur les 7 derniers jours, de la plus élevée à la plus faible. Les joueurs sans charge calculable restent en bas du classement.</p></div></div><div class="workload-chart-wrap">${chart}</div>${toneLegend(WEEK_LOAD_LEGEND)}</section>`;
+    return `<div class="secure-title"><div><p class="eyebrow">CHARGE INTERNE · SUIVI U14</p><h1>Charge & RPE</h1><p>Charge séance = durée en minutes × RPE. UA = unités arbitraires.</p></div></div>${chartSection}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SUIVI SÉANCE PAR SÉANCE</p><h2>Charge et RPE par séance</h2><p>Chaque séance conserve ses réponses. Ouvre son détail pour consulter les valeurs individuelles et les joueurs en attente.</p></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>SÉANCE</th><th>TYPE</th><th>DURÉE · STAFF</th><th>RÉPONSES</th><th>RPE MOYEN</th><th>CHARGE MOYENNE</th><th></th></tr></thead><tbody>${sessionRows || '<tr><td colspan="7" class="secure-muted">Aucune séance créée.</td></tr>'}</tbody></table></div><p class="secure-muted" style="margin:10px 0 0">Entraînement</p>${toneLegend(TRAINING_LOAD_LEGEND)}<p class="secure-muted" style="margin:10px 0 0">Match</p>${toneLegend(MATCH_LOAD_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">INDICATEURS ATHLÈTE</p><h2>Zone de charge et monotonie</h2><p>Charge hebdomadaire comparée à la moyenne individuelle des 4 semaines précédentes : bleu sous 0,8×, vert de 0,8× à 1,3×, rouge au-dessus de 1,3×. Une durée manquante ou moins de 3 semaines mesurées laisse la zone neutre. Monotonie = moyenne des charges quotidiennes / écart-type sur 7 jours.</p></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>CHARGE · 7 J</th><th>MOYENNE / SEMAINE</th><th>ZONE</th><th>MONOTONIE · 7 J</th><th>DERNIER RPE</th><th>SÉANCES SAISIES</th></tr></thead><tbody>${playerRows || '<tr><td colspan="7" class="secure-muted">Aucune donnée de charge pour le moment.</td></tr>'}</tbody></table></div>${toneLegend(WEEK_LOAD_LEGEND)}</section>`;
+  }
+
+  function renderWorkloadQuestions() {
     const active = admin.workloadQuestions.filter((question) => question.active);
     const archived = admin.workloadQuestions.filter((question) => !question.active);
     const questionRow = (question) => `<tr><td><strong>${html(question.prompt)}</strong><div class="secure-muted">${html(question.help_text)}</div></td><td>${question.metric_key === 'duration_minutes' ? 'Durée · charge' : question.metric_key === 'rpe' ? 'RPE · charge' : question.question_type === 'scale' ? `Échelle ${question.scale_min}–${question.scale_max}` : question.question_type === 'number' ? 'Nombre' : question.question_type === 'short_text' ? 'Texte court' : 'Choix unique'}</td><td><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-workload-question" data-id="${html(question.id)}">Modifier</button>${question.metric_key ? '<span class="secure-muted">Indispensable au calcul</span>' : `<button class="btn button-secondary secure-small" data-action="${question.active ? 'archive-workload-question' : 'restore-workload-question'}" data-id="${html(question.id)}">${question.active ? 'Retirer' : 'Restaurer'}</button>`}</div></td></tr>`;
-    return `<div class="secure-title"><div><p class="eyebrow">CHARGE INTERNE · SUIVI U14</p><h1>Charge & RPE</h1><p>Charge séance = durée en minutes × RPE. UA = unités arbitraires.</p></div></div><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SUIVI SÉANCE PAR SÉANCE</p><h2>Charge et RPE par séance</h2><p>Chaque séance conserve ses réponses. Ouvre son détail pour consulter les valeurs individuelles et les joueurs en attente.</p></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>SÉANCE</th><th>TYPE</th><th>RÉPONSES</th><th>RPE MOYEN</th><th>CHARGE MOYENNE</th><th></th></tr></thead><tbody>${sessionRows || '<tr><td colspan="6" class="secure-muted">Aucune séance créée.</td></tr>'}</tbody></table></div><p class="secure-muted" style="margin:10px 0 0">Entraînement</p>${toneLegend(TRAINING_LOAD_LEGEND)}<p class="secure-muted" style="margin:10px 0 0">Match</p>${toneLegend(MATCH_LOAD_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">INDICATEURS ATHLÈTE</p><h2>Monotonie et fitness</h2><p>Monotonie = moyenne des charges quotidiennes / écart-type sur 7 jours. Fitness = moyenne hebdomadaire des charges sur 28 jours.</p></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>CHARGE · 7 J</th><th>MONOTONIE · 7 J</th><th>FITNESS · 28 J</th><th>DERNIER RPE</th><th>SÉANCES SAISIES</th></tr></thead><tbody>${playerRows || '<tr><td colspan="6" class="secure-muted">Aucune donnée de charge pour le moment.</td></tr>'}</tbody></table></div>${toneLegend(WEEK_LOAD_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">MODÈLE DES PROCHAINES SÉANCES</p><h2>Questionnaire de charge</h2><p>La durée et le RPE sont nécessaires au calcul. Les autres questions peuvent être ajoutées ou retirées.</p></div><button class="btn" data-action="new-workload-question">+ Ajouter une question</button></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>QUESTION</th><th>TYPE / INDICATEUR</th><th></th></tr></thead><tbody>${active.map(questionRow).join('') || '<tr><td colspan="3" class="secure-muted">Ajoute les questions du questionnaire de charge.</td></tr>'}</tbody></table></div></section>${archived.length ? `<section class="secure-panel"><p class="eyebrow">QUESTIONS RETIRÉES</p><div class="tablewrap"><table class="secure-table"><tbody>${archived.map(questionRow).join('')}</tbody></table></div></section>` : ''}`;
+    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">MODÈLE DES PROCHAINES SÉANCES</p><h2>Questionnaire de charge</h2><p>La durée et le RPE sont nécessaires au calcul. Les autres questions peuvent être ajoutées ou retirées.</p></div><button class="btn" data-action="new-workload-question">+ Ajouter une question</button></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>QUESTION</th><th>TYPE / INDICATEUR</th><th></th></tr></thead><tbody>${active.map(questionRow).join('') || '<tr><td colspan="3" class="secure-muted">Ajoute les questions du questionnaire de charge.</td></tr>'}</tbody></table></div></section>${archived.length ? `<section class="secure-panel"><p class="eyebrow">QUESTIONS RETIRÉES</p><div class="tablewrap"><table class="secure-table"><tbody>${archived.map(questionRow).join('')}</tbody></table></div></section>` : ''}`;
   }
 
   function renderSessions() {
@@ -778,13 +908,13 @@
   function renderQuestions() {
     const active = admin.questions.filter((question) => question.active);
     const archived = admin.questions.filter((question) => !question.active);
-    const row = (question, index, list) => `<tr><td>${index + 1}</td><td><strong>${html(question.prompt)}</strong><div class="secure-muted">${html(question.help_text)}</div></td><td>${question.question_type === 'scale' ? `Échelle ${question.scale_min}–${question.scale_max}` : question.question_type === 'short_text' ? 'Texte court' : 'Choix unique'}</td><td>${question.required ? 'Obligatoire' : 'Facultative'}</td><td><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-question" data-id="${html(question.id)}">Modifier</button>${question.active ? `<button class="btn button-secondary secure-small" data-action="move-question" data-id="${html(question.id)}" data-direction="-1" ${index===0?'disabled':''}>↑</button><button class="btn button-secondary secure-small" data-action="move-question" data-id="${html(question.id)}" data-direction="1" ${index===list.length-1?'disabled':''}>↓</button><button class="btn secure-small" data-action="archive-question" data-id="${html(question.id)}">Retirer</button>` : `<button class="btn secure-small" data-action="restore-question" data-id="${html(question.id)}">Restaurer</button>`}</div></td></tr>`;
+    const row = (question, index, list) => `<tr><td>${index + 1}</td><td><strong>${html(question.prompt)}</strong><div class="secure-muted">${html(question.help_text)}</div></td><td>${question.question_type === 'scale' ? `Échelle ${question.scale_min}–${question.scale_max}` : question.question_type === 'short_text' ? 'Texte court' : 'Choix unique'}</td><td>${question.required ? 'Obligatoire' : 'Facultative'}</td><td><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-question" data-id="${html(question.id)}">Modifier</button>${question.active ? `<button class="btn button-secondary secure-small" data-action="move-question" data-id="${html(question.id)}" data-direction="-1" ${index===0?'disabled':''}>↑</button><button class="btn button-secondary secure-small" data-action="move-question" data-id="${html(question.id)}" data-direction="1" ${index===list.length-1?'disabled':''}>↓</button>${isScoredQuestion(question) ? '<span class="secure-muted">Utilisée dans le score</span>' : `<button class="btn secure-small" data-action="archive-question" data-id="${html(question.id)}">Retirer</button>`}` : `<button class="btn secure-small" data-action="restore-question" data-id="${html(question.id)}">Restaurer</button>`}</div></td></tr>`;
     return `<div class="secure-title"><div><p class="eyebrow">MODÈLE DES PROCHAINES SÉANCES</p><h1>Questionnaire wellness</h1><p>Les séances déjà créées gardent leurs questions d’origine.</p></div><button class="btn" data-action="new-question">+ Ajouter une question</button></div><section class="secure-panel"><div class="tablewrap"><table class="secure-table"><thead><tr><th>#</th><th>QUESTION</th><th>TYPE</th><th>RÉPONSE</th><th></th></tr></thead><tbody>${active.map((question,index)=>row(question,index,active)).join('') || '<tr><td colspan="5" class="secure-muted">Ajoute au moins une question pour créer une séance.</td></tr>'}</tbody></table></div></section>${archived.length ? `<section class="secure-panel"><p class="eyebrow">QUESTIONS RETIRÉES · CONSERVÉES DANS LES ANCIENNES SÉANCES</p><div class="tablewrap"><table class="secure-table"><tbody>${archived.map((question,index)=>row(question,index,archived)).join('')}</tbody></table></div></section>` : ''}`;
   }
 
   function renderPlayers() {
     const players = admin.players.filter((player) => player.active !== showArchivedPlayers);
-    const rows = players.map((player) => `<tr><td><strong>${html(player.display_name)}</strong></td><td>${html(player.shirt_number ?? '—')}</td><td>${html(player.position || '—')}</td><td><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn ${player.active ? 'button-secondary' : ''} secure-small" data-action="${player.active ? 'archive-player' : 'restore-player'}" data-id="${html(player.id)}">${player.active ? 'Retirer de l’effectif' : 'Réintégrer'}</button></div></td></tr>`).join('');
+    const rows = players.map((player) => `<tr><td>${playerLink(player)}</td><td>${html(player.shirt_number ?? '—')}</td><td>${html(player.position || '—')}</td><td><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn ${player.active ? 'button-secondary' : ''} secure-small" data-action="${player.active ? 'archive-player' : 'restore-player'}" data-id="${html(player.id)}">${player.active ? 'Retirer de l’effectif' : 'Réintégrer'}</button></div></td></tr>`).join('');
     return `<div class="secure-title"><div><p class="eyebrow">EFFECTIF DU GROUPE</p><h1>Joueurs U14</h1><p>Retirer un joueur l’archive de l’effectif sans effacer ses anciennes réponses.</p></div><button class="btn" data-action="new-player">+ Ajouter un joueur</button></div><section class="secure-panel"><div class="secure-actions" style="margin-bottom:12px"><button class="btn ${!showArchivedPlayers?'':'button-secondary'} secure-small" data-action="show-active">Effectif actif</button><button class="btn ${showArchivedPlayers?'':'button-secondary'} secure-small" data-action="show-archived">Joueurs retirés</button></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>N°</th><th>POSTE</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="secure-muted">Aucun joueur dans cette liste.</td></tr>'}</tbody></table></div></section>`;
   }
 
@@ -935,25 +1065,38 @@
     const field = event.target.closest('.secure-answer-edit');
     if (!field) return;
     const { answerKind, sessionId, playerId, questionId } = field.dataset;
+    // Un champ vidé supprime la réponse au lieu d’enregistrer 0 (Number('') === 0).
+    const empty = field.value.trim() === '';
+    const numeric = field.type === 'number' || (field.tagName === 'SELECT' && !empty && !Number.isNaN(Number(field.value)));
+    const value = empty ? null : numeric ? Number(field.value) : field.value;
+    const withAnswer = (answers) => {
+      const next = { ...answers };
+      if (empty) delete next[questionId];
+      else next[questionId] = value;
+      return next;
+    };
     let result;
     if (answerKind === 'wellness') {
       const response = admin.responses.find((item) => item.session_id === sessionId && item.player_id === playerId);
       if (!response) return;
       const values = field.dataset.answerNote
         ? { note: field.value }
-        : { answers: { ...response.answers, [questionId]: field.type === 'number' ? Number(field.value) : field.tagName === 'SELECT' && field.value !== '' && !Number.isNaN(Number(field.value)) ? Number(field.value) : field.value } };
+        : { answers: withAnswer(response.answers) };
       result = await client.from('wellness_responses').update(values).eq('id', response.id);
     } else {
       const response = admin.workloadResponses.find((item) => item.session_id === sessionId && item.player_id === playerId);
       const session = admin.sessions.find((item) => item.id === sessionId);
       if (!response || !session) return;
       const question = session.workload_snapshot?.find((item) => item.id === questionId);
-      const value = field.type === 'number' ? Number(field.value) : field.tagName === 'SELECT' && field.value !== '' && !Number.isNaN(Number(field.value)) ? Number(field.value) : field.value;
-      const answers = { ...response.answers, [questionId]: value };
+      if (question?.metricKey === 'rpe' && (empty || !Number.isFinite(value) || value < 0 || value > 10)) {
+        toast('Le RPE doit être compris entre 0 et 10.');
+        renderAdmin();
+        return;
+      }
+      const answers = withAnswer(response.answers);
       const values = { answers };
       if (question?.metricKey === 'duration_minutes') {
-        if (field.value === '') {
-          delete answers[questionId];
+        if (empty) {
           values.duration_minutes = null;
         } else if (Number.isInteger(value) && value >= 1 && value <= 300) {
           values.duration_minutes = value;
@@ -1056,18 +1199,29 @@
       one('.choice-fields', form).hidden = type !== 'single_choice';
     };
     form.elements.question_type.onchange = toggleType;
+    // Les 6 questions pondérées alimentent le score wellness (échelle 1–5 obligatoire) :
+    // seul leur texte reste modifiable, sinon le score disparaîtrait des séances suivantes.
+    const scored = isScoredQuestion(question);
+    if (scored) {
+      form.elements.question_type.value = 'scale';
+      form.elements.scale_min.value = 1;
+      form.elements.scale_max.value = 5;
+      form.elements.required.checked = true;
+      [form.elements.question_type, form.elements.scale_min, form.elements.scale_max, form.elements.required].forEach((field) => { field.disabled = true; });
+      one('h2', form).insertAdjacentHTML('afterend', '<p class="secure-tag">Question du score wellness : type, échelle 1–5 et caractère obligatoire protégés. Garde 5 = meilleur état.</p>');
+    }
     toggleType();
     form.onsubmit = async (event) => {
       event.preventDefault();
-      const type = form.elements.question_type.value;
+      const type = scored ? 'scale' : form.elements.question_type.value;
       const options = type === 'single_choice' ? form.elements.options.value.split('\n').map((value) => value.trim()).filter(Boolean) : [];
       const values = {
         prompt: form.elements.prompt.value.trim(),
         help_text: form.elements.help_text.value.trim(),
         question_type: type,
-        required: form.elements.required.checked,
-        scale_min: type === 'scale' ? Number(form.elements.scale_min.value) : null,
-        scale_max: type === 'scale' ? Number(form.elements.scale_max.value) : null,
+        required: scored || form.elements.required.checked,
+        scale_min: type === 'scale' ? (scored ? 1 : Number(form.elements.scale_min.value)) : null,
+        scale_max: type === 'scale' ? (scored ? 5 : Number(form.elements.scale_max.value)) : null,
         min_label: type === 'scale' ? form.elements.min_label.value.trim() : '',
         max_label: type === 'scale' ? form.elements.max_label.value.trim() : '',
         options,
@@ -1188,7 +1342,9 @@
     }
     else if (action === 'new-player') openPlayerDialog();
     else if (action === 'edit-player') openPlayerDialog(admin.players.find((item) => item.id === id));
-    else if (action === 'view-session') { selectedSessionId = id; detailSessionId = id; activeTab = 'sessions'; renderAdmin(); window.scrollTo(0, 0); }
+    else if (action === 'view-player') { profilePlayerId = id; renderAdmin(); window.scrollTo(0, 0); }
+    else if (action === 'close-profile') { profilePlayerId = ''; renderAdmin(); window.scrollTo(0, 0); }
+    else if (action === 'view-session') { profilePlayerId = ''; selectedSessionId = id; detailSessionId = id; activeTab = 'sessions'; renderAdmin(); window.scrollTo(0, 0); }
     else if (action === 'show-link') {
       const target = admin.sessions.find((item) => item.id === id);
       if (target?.shared_token) openInviteDialog(`${location.origin}${location.pathname}?token=s-${target.shared_token}`, target.title);
@@ -1207,9 +1363,14 @@
       const index = active.findIndex((item) => item.id === id);
       const other = active[index + Number(button.dataset.direction)];
       if (!other) return;
-      const current = active[index];
-      await client.from('questionnaire_questions').update({ sort_order: other.sort_order }).eq('id', current.id);
-      await client.from('questionnaire_questions').update({ sort_order: current.sort_order }).eq('id', other.id);
+      // Renumérote toute la liste : un simple échange ne fait rien si deux questions ont le même ordre.
+      const reordered = [...active];
+      [reordered[index], reordered[index + Number(button.dataset.direction)]] = [other, reordered[index]];
+      const results = await Promise.all(reordered
+        .map((item, position) => ({ item, position: position + 1 }))
+        .filter(({ item, position }) => item.sort_order !== position)
+        .map(({ item, position }) => client.from('questionnaire_questions').update({ sort_order: position }).eq('id', item.id)));
+      if (results.some((result) => result.error)) toast('Impossible de déplacer la question.');
       await loadAdmin(); renderAdmin();
     } else if (action === 'archive-player' || action === 'restore-player') {
       const { error } = await client.from('players').update({ active: action === 'restore-player' }).eq('id', id);
