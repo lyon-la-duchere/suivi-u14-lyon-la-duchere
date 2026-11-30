@@ -1,4 +1,4 @@
-const CACHE = 'wellness-u14-v3';
+const CACHE = 'wellness-u14-v4';
 const SHELL = ['./', 'index.html', 'secure-app.js', 'manifest.webmanifest', 'Logo_Lyon_La_Duchère_-_2021 (1).svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', event => {
