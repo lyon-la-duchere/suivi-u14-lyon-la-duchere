@@ -315,6 +315,20 @@
     .compo-chip{display:inline-flex;align-items:baseline;gap:6px;padding:6px 10px;border-radius:10px;background:#f7f9f6;font-size:13px}.compo-chip em{font-style:normal;font-size:11px;font-weight:700;color:#8e1b2c}.compo-chip small{color:#6b7a72;font-size:11px}
     .subs-list{list-style:none;margin:0;padding:0}.subs-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #edf1ec}.subs-list li:first-child{border-top:0}.subs-list strong{min-width:36px;font-variant-numeric:tabular-nums}.sub-out{color:#a1281a}.sub-in{color:#2a7a41}
     .team-minutes{grid-template-columns:repeat(5,minmax(0,1fr))}
+    .pitch-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.pitch-toolbar label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}.pitch-toolbar select{min-height:36px;border:1px solid #e2e8e1;border-radius:8px;padding:0 10px;font:inherit;font-weight:700}
+    .pitch{position:relative;width:100%;max-width:520px;aspect-ratio:4/5;margin:0 auto 12px;border-radius:14px;overflow:hidden;background:repeating-linear-gradient(180deg,#3c9a4b 0 10%,#36904a 10% 20%);box-shadow:inset 0 0 0 3px #ffffffb3}
+    .pitch::before{content:'';position:absolute;left:3px;right:3px;top:50%;border-top:2px solid #ffffffb3}
+    .pitch-circle{position:absolute;left:50%;top:50%;width:26%;aspect-ratio:1;border:2px solid #ffffffb3;border-radius:50%;transform:translate(-50%,-50%)}
+    .pitch-box{position:absolute;left:24%;right:24%;height:15%;border:2px solid #ffffffb3}.pitch-box-top{top:-2px}.pitch-box-bottom{bottom:-2px}
+    .pitch-slot{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;width:84px;border:0;background:none;padding:0;color:#fff;cursor:pointer;font:inherit}.pitch-slot:disabled{cursor:default}
+    .pitch-avatar{display:grid;place-items:center;width:44px;height:44px;border:3px solid #c8102e;border-radius:12px;background:#8e1b2c;color:#fff;font-weight:800;font-size:15px;letter-spacing:.02em;box-shadow:0 2px 6px #0004;transition:transform .15s}.pitch-slot:not(:disabled):hover .pitch-avatar,.pitch-slot:focus-visible .pitch-avatar{transform:scale(1.08)}
+    .pitch-empty .pitch-avatar{border-style:dashed;border-color:#fff;background:#ffffff33;font-size:22px;font-weight:600}
+    .pitch-name{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:800;text-transform:uppercase;text-shadow:0 1px 3px #000a}.pitch-meta{font-size:10px;font-weight:600;text-shadow:0 1px 3px #000a;white-space:nowrap}
+    .pitch-formation{position:absolute;left:10px;bottom:8px;color:#fff;font-size:10px;font-weight:700;letter-spacing:.06em;text-shadow:0 1px 3px #000a}.pitch-formation strong{display:block;font-size:16px;letter-spacing:0}
+    .picker-title{margin:14px 0 6px;color:#6b7a72!important;font-size:11px!important;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.picker-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.picker-item{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 11px;border:1px solid #e2e8e1;border-radius:10px;background:#fff;text-align:left;cursor:pointer;font:inherit}.picker-item:hover{border-color:#8e1b2c}.picker-item small{color:#6b7a72;font-size:11px}.picker-current{border-color:#8e1b2c;background:#fbeff0}
+    .sub-form{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px;align-items:end;margin-bottom:12px;padding:12px;border-radius:12px;background:#f7f9f6}.sub-form label:nth-of-type(3),.sub-form button{grid-column:1/-1}.sub-form label{display:grid;gap:4px;font-size:12px;font-weight:600;color:#4b5a53}.sub-form input,.sub-form select{box-sizing:border-box;width:100%;min-height:36px;border:1px solid #e2e8e1;border-radius:8px;background:#fff;padding:0 8px;font:inherit;font-size:13px}
+    .sub-remove{margin-left:auto;border:0;background:none;color:#a1281a;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+    @media(max-width:700px){.pitch-slot{width:66px}.pitch-avatar{width:36px;height:36px;font-size:13px;border-width:2px;border-radius:10px}.pitch-name{max-width:66px;font-size:10px}.pitch-meta{font-size:9px}.picker-list{grid-template-columns:1fr}.sub-form{grid-template-columns:72px minmax(0,1fr)}}
     @media(max-width:900px){.metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.metric-charts,.season-grid{grid-template-columns:1fr}.leader-grid{grid-template-columns:1fr 1fr}.match-columns{grid-template-columns:1fr}.match-stats{grid-template-columns:1fr 1fr}}
     @media(max-width:700px){.match-hero{padding:14px;gap:8px}.match-hero div{font-size:13px}.match-hero>strong{font-size:26px}.leader-grid{grid-template-columns:1fr}.compo-line{grid-template-columns:1fr}.team-minutes{grid-template-columns:repeat(3,minmax(0,1fr))}}
     .secure-toast{border-radius:10px;font-size:14px}
@@ -368,11 +382,22 @@
     if (attendance.error) {
       attendanceResult = await selectAll(() => client.from('session_attendance').select('session_id,player_id,status,source,updated_at').order('session_id').order('player_id'));
     }
-    const [measurements, matches, matchPlayers] = await Promise.all([
+    const matchColumns = 'id,match_date,team,competition,label,opponent,home_away,score_for,score_against,venue,duration_minutes,video_url,notes,created_at';
+    const sheetColumns = 'match_id,player_id,status,position,periods,minutes,goals,assists,yellow_cards,red_cards,observation';
+    let [measurements, matches, matchPlayers] = await Promise.all([
       selectAll(() => client.from('player_measurements').select('id,player_id,measured_on,weight_kg,height_cm,vma,vmi,note,created_at').order('measured_on').order('id')),
-      selectAll(() => client.from('matches').select('id,match_date,team,competition,label,opponent,home_away,score_for,score_against,venue,duration_minutes,video_url,notes,created_at').order('match_date', { ascending: false }).order('id')),
-      selectAll(() => client.from('match_players').select('match_id,player_id,status,position,periods,minutes,goals,assists,yellow_cards,red_cards,observation').order('match_id').order('player_id')),
+      selectAll(() => client.from('matches').select(`${matchColumns},formation`).order('match_date', { ascending: false }).order('id')),
+      selectAll(() => client.from('match_players').select(`${sheetColumns},slot`).order('match_id').order('player_id')),
     ]);
+    // Avant le script « 2026-12-01_composition.sql », les colonnes formation et slot n’existent pas :
+    // on recharge sans elles et la composition sur le terrain reste en lecture seule.
+    const lineupSchemaReady = !matches.error && !matchPlayers.error;
+    if (!lineupSchemaReady) {
+      [matches, matchPlayers] = await Promise.all([
+        selectAll(() => client.from('matches').select(matchColumns).order('match_date', { ascending: false }).order('id')),
+        selectAll(() => client.from('match_players').select(sheetColumns).order('match_id').order('player_id')),
+      ]);
+    }
     const error = players.error || questions.error || workloadQuestions.error || sessions.error || responses.error || workloadResponses.error || attendanceResult.error;
     if (error) throw error;
     admin = {
@@ -388,6 +413,7 @@
       matches: matches.data || [],
       matchPlayers: matchPlayers.data || [],
       matchesSchemaReady: !matches.error && !matchPlayers.error,
+      lineupSchemaReady,
     };
     if (!selectedSessionId || !admin.sessions.some((session) => session.id === selectedSessionId)) {
       selectedSessionId = admin.sessions[0]?.id || '';
@@ -404,6 +430,10 @@
       root.addEventListener('click', handleAction);
       root.addEventListener('change', (event) => {
         if (event.target.closest('.ms-input')) handleMatchSheetChange(event);
+        else if (event.target.matches('[data-formation]')) {
+          const match = admin.matches.find((item) => item.id === event.target.dataset.formation);
+          if (match) changeFormation(match, event.target.value);
+        }
         else if (event.target.closest('select[data-attendance]')) handleAttendanceChange(event);
         else if (event.target.closest('.secure-answer-edit')) handleAnswerChange(event);
         else if (event.target.matches('.secure-session-duration')) handleSessionDurationChange(event);
@@ -413,6 +443,13 @@
           selectedWorkloadPlayerId = event.target.value;
           renderAdmin();
         }
+      });
+      root.addEventListener('submit', (event) => {
+        const form = event.target.closest('[data-sub-form]');
+        if (!form) return;
+        event.preventDefault();
+        const match = admin.matches.find((item) => item.id === form.dataset.subForm);
+        if (match) addSubstitution(match, Number(form.elements.minute.value), form.elements.out.value, form.elements.in.value);
       });
       root.addEventListener('input', (event) => {
         const filter = event.target.closest('[data-session-filter]');
@@ -1144,8 +1181,9 @@
   const TEAMS = ['U14R1', 'U15D2', 'U15R1', 'Amical'];
   const COMPETITIONS = ['Championnat', 'Coupe', 'Amical', 'Tournoi', 'Autre'];
   const MATCH_STATUSES = ['Titulaire', 'Remplaçant', 'Non convoqué', 'Blessé', 'Suspendu', 'Absent', 'Muté', 'U15-D2', 'U15-R1'];
-  const POSITIONS = ['GB', 'DD', 'DC', 'DG', 'MDC', 'MC', 'MOC', 'AD', 'AG', 'BU'];
-  const LINES = [['Gardien', ['GB']], ['Défense', ['DD', 'DC', 'DG']], ['Milieu', ['MDC', 'MC', 'MOC']], ['Attaque', ['AD', 'AG', 'BU']]];
+  const POSITIONS = ['GB', 'DD', 'DC', 'DG', 'MDC', 'MC', 'MOC', 'MG', 'MD', 'AD', 'AG', 'BU'];
+  // MG et MD ne sont acceptés par la base qu’après le script « 2026-12-01_composition.sql ».
+  const positionOptions = () => (admin.lineupSchemaReady ? POSITIONS : POSITIONS.filter((position) => position !== 'MG' && position !== 'MD'));
   const PLAYED_STATUSES = new Set(['Titulaire', 'Remplaçant']);
   const HOME_AWAY = { DOM: 'Domicile', EXT: 'Extérieur', NEUTRE: 'Terrain neutre' };
 
@@ -1245,35 +1283,287 @@
       .sort((a, b) => a.display_name.localeCompare(b.display_name, 'fr'));
   }
 
-  function renderComposition(match) {
-    const rows = sheetPlayers(match).map((player) => ({ player, row: matchRowFor(match.id, player.id) }));
-    const chip = ({ player, row }) => `<span class="compo-chip"><strong>${html(player.display_name)}</strong>${row.position ? `<em>${row.position}</em>` : ''}<small>${row.minutes}′${row.goals ? ` · ${row.goals} but${row.goals > 1 ? 's' : ''}` : ''}${row.assists ? ` · ${row.assists} passe${row.assists > 1 ? 's' : ''}` : ''}${row.yellow_cards ? ' · 🟨' : ''}${row.red_cards ? ' · 🟥' : ''}</small></span>`;
-    const starters = rows.filter(({ row }) => row.status === 'Titulaire');
-    const lines = LINES.map(([label, positions]) => {
-      const list = starters.filter(({ row }) => positions.includes(row.position));
-      return list.length ? `<div class="compo-line"><span>${label}</span><div>${list.map(chip).join('')}</div></div>` : '';
-    }).join('');
-    const unplaced = starters.filter(({ row }) => !row.position);
-    const bench = rows.filter(({ row }) => row.status === 'Remplaçant');
-    const elsewhere = rows.filter(({ row }) => row.status === 'U15-D2' || row.status === 'U15-R1');
-    return `${lines}${unplaced.length ? `<div class="compo-line"><span>Sans poste</span><div>${unplaced.map(chip).join('')}</div></div>` : ''}${bench.length ? `<div class="compo-line compo-bench"><span>Remplaçants</span><div>${bench.map(chip).join('')}</div></div>` : ''}${elsewhere.length ? `<div class="compo-line compo-bench"><span>En U15</span><div>${elsewhere.map(({ player, row }) => `<span class="compo-chip"><strong>${html(player.display_name)}</strong><em>${row.status}</em></span>`).join('')}</div></div>` : ''}${starters.length || bench.length ? '' : '<p class="secure-muted">Choisis le statut « Titulaire » ou « Remplaçant » dans la feuille de match.</p>'}`;
+  // ——— Composition sur le terrain ———
+  // Schémas à 11 : lignes de la défense vers l’attaque, chaque ligne de gauche à droite (le gardien est ajouté).
+  const FORMATIONS = {
+    '4-3-3': [['DG', 'DC', 'DC', 'DD'], ['MC', 'MDC', 'MC'], ['AG', 'BU', 'AD']],
+    '4-4-2': [['DG', 'DC', 'DC', 'DD'], ['MG', 'MC', 'MC', 'MD'], ['BU', 'BU']],
+    '4-2-3-1': [['DG', 'DC', 'DC', 'DD'], ['MDC', 'MDC'], ['AG', 'MOC', 'AD'], ['BU']],
+    '4-1-4-1': [['DG', 'DC', 'DC', 'DD'], ['MDC'], ['MG', 'MC', 'MC', 'MD'], ['BU']],
+    '4-3-1-2': [['DG', 'DC', 'DC', 'DD'], ['MC', 'MDC', 'MC'], ['MOC'], ['BU', 'BU']],
+    '4-4-1-1': [['DG', 'DC', 'DC', 'DD'], ['MG', 'MC', 'MC', 'MD'], ['MOC'], ['BU']],
+    '3-5-2': [['DC', 'DC', 'DC'], ['MG', 'MC', 'MDC', 'MC', 'MD'], ['BU', 'BU']],
+    '3-4-3': [['DC', 'DC', 'DC'], ['MG', 'MC', 'MC', 'MD'], ['AG', 'BU', 'AD']],
+    '3-4-1-2': [['DC', 'DC', 'DC'], ['MG', 'MC', 'MC', 'MD'], ['MOC'], ['BU', 'BU']],
+    '5-3-2': [['DG', 'DC', 'DC', 'DC', 'DD'], ['MC', 'MDC', 'MC'], ['BU', 'BU']],
+  };
+  const DEFAULT_FORMATION = '4-3-3';
+  const formationOf = (match) => (FORMATIONS[match.formation] ? match.formation : DEFAULT_FORMATION);
+  function formationSlots(name) {
+    const lines = FORMATIONS[name] || FORMATIONS[DEFAULT_FORMATION];
+    const slots = [{ code: 'GB', x: 50, y: 89 }];
+    lines.forEach((line, lineIndex) => {
+      const y = 71 - lineIndex * (57 / Math.max(1, lines.length - 1));
+      line.forEach((code, index) => slots.push({ code, x: ((index + 1) / (line.length + 1)) * 100, y }));
+    });
+    return slots;
+  }
+  // Prénom affiché sur le terrain : le mot qui n’est pas en majuscules (« MENDES Baguebna » → Baguebna), sinon le premier.
+  const shortName = (name) => {
+    const words = String(name).trim().split(/\s+/);
+    return words.find((word) => word !== word.toUpperCase()) || words[0];
+  };
+  const initials = (name) => String(name).trim().split(/\s+/).slice(0, 2).map((word) => word[0] || '').join('').toUpperCase();
+
+  // Place des titulaires : places enregistrées, puis même poste, puis premières places libres.
+  function lineupFor(match, ignoreSavedSlots = false) {
+    const slots = formationSlots(formationOf(match));
+    const starters = sheetPlayers(match).map((player) => ({ player, row: matchRowFor(match.id, player.id) })).filter(({ row }) => row.status === 'Titulaire');
+    const assigned = new Array(slots.length).fill(null);
+    const used = new Set();
+    const place = (index, entry) => { assigned[index] = entry; used.add(entry.player.id); };
+    if (!ignoreSavedSlots) {
+      starters.forEach((entry) => {
+        const slot = numberOrNull(entry.row.slot);
+        if (slot !== null && slot < slots.length && !assigned[slot]) place(slot, entry);
+      });
+    }
+    slots.forEach((slot, index) => {
+      if (assigned[index]) return;
+      const entry = starters.find((item) => !used.has(item.player.id) && item.row.position === slot.code);
+      if (entry) place(index, entry);
+    });
+    slots.forEach((slot, index) => {
+      if (assigned[index]) return;
+      const entry = starters.find((item) => !used.has(item.player.id));
+      if (entry) place(index, entry);
+    });
+    return { slots, assigned, extra: starters.filter((entry) => !used.has(entry.player.id)) };
   }
 
-  // Changements déduits des entrées et sorties saisies dans la feuille.
-  function renderSubstitutions(match) {
+  function renderComposition(match) {
+    const editable = admin.lineupSchemaReady;
+    const { slots, assigned, extra } = lineupFor(match);
+    const formation = formationOf(match);
+    const stat = (row) => `${row.minutes}′${row.goals ? ` ⚽${row.goals > 1 ? row.goals : ''}` : ''}${row.yellow_cards ? ' 🟨' : ''}${row.red_cards ? ' 🟥' : ''}`;
+    const slotButtons = slots.map((slot, index) => {
+      const entry = assigned[index];
+      const label = entry ? `${entry.player.display_name}, ${slot.code}` : `Poste ${slot.code} libre`;
+      return `<button type="button" class="pitch-slot ${entry ? '' : 'pitch-empty'}" style="left:${slot.x}%;top:${slot.y}%" ${editable ? `data-action="pick-slot" data-slot="${index}"` : 'disabled'} aria-label="${html(label)}"><span class="pitch-avatar">${entry ? html(initials(entry.player.display_name)) : '+'}</span><span class="pitch-name">${entry ? html(shortName(entry.player.display_name)) : slot.code}</span>${entry ? `<span class="pitch-meta">${slot.code} · ${stat(entry.row)}</span>` : ''}</button>`;
+    }).join('');
+    const rows = sheetPlayers(match).map((player) => ({ player, row: matchRowFor(match.id, player.id) }));
+    const chip = ({ player, row }, extraText = '') => `<span class="compo-chip"><strong>${html(player.display_name)}</strong>${row.position ? `<em>${row.position}</em>` : ''}<small>${extraText || stat(row)}</small></span>`;
+    const bench = rows.filter(({ row }) => row.status === 'Remplaçant');
+    const elsewhere = rows.filter(({ row }) => row.status === 'U15-D2' || row.status === 'U15-R1');
+    const options = Object.keys(FORMATIONS).map((name) => `<option value="${name}" ${name === formation ? 'selected' : ''}>${name}</option>`).join('');
+    return `<div class="pitch-toolbar"><label>Schéma de jeu <select data-formation="${html(match.id)}" ${editable ? '' : 'disabled'} aria-label="Schéma de jeu">${options}</select></label><span class="secure-muted">${assigned.filter(Boolean).length} / 11 titulaires placés</span></div>${editable ? '' : '<p class="secure-muted">Exécute le script Supabase « 2026-12-01_composition.sql » pour modifier la composition.</p>'}<div class="pitch" role="group" aria-label="Composition sur le terrain"><div class="pitch-box pitch-box-top"></div><div class="pitch-circle"></div><div class="pitch-box pitch-box-bottom"></div>${slotButtons}<span class="pitch-formation">SCHÉMA<strong>${formation}</strong></span></div>${extra.length ? `<div class="compo-line compo-bench"><span>Titulaires hors terrain</span><div>${extra.map((entry) => chip(entry)).join('')}</div></div>` : ''}<div class="compo-line compo-bench"><span>Remplaçants</span><div>${bench.length ? bench.map((entry) => chip(entry)).join('') : '<span class="secure-muted">Aucun</span>'}</div></div>${elsewhere.length ? `<div class="compo-line compo-bench"><span>En U15</span><div>${elsewhere.map((entry) => chip(entry, entry.row.status)).join('')}</div></div>` : ''}`;
+  }
+
+  // Enregistre plusieurs lignes de feuille de match ; minutes recalculées depuis les entrées/sorties.
+  async function saveMatchRows(match, rows) {
     const duration = Number(match.duration_minutes) || 80;
-    const events = new Map();
+    const payloads = rows.map((row) => {
+      const periods = normalizePeriods(row.periods);
+      const hasPeriods = periods.some((period) => period.in !== null);
+      const minutes = !PLAYED_STATUSES.has(row.status) ? 0 : hasPeriods ? periodMinutes(periods, duration) : Number(row.minutes) || 0;
+      const payload = {
+        match_id: match.id, player_id: row.player_id, status: row.status, position: row.position || '', periods, minutes,
+        goals: Number(row.goals) || 0, assists: Number(row.assists) || 0, yellow_cards: Number(row.yellow_cards) || 0, red_cards: Number(row.red_cards) || 0,
+        observation: row.observation || '', updated_at: new Date().toISOString(),
+      };
+      if (admin.lineupSchemaReady) payload.slot = numberOrNull(row.slot);
+      return payload;
+    });
+    if (!payloads.length) return true;
+    const { error } = await client.from('match_players').upsert(payloads, { onConflict: 'match_id,player_id' });
+    if (error) return false;
+    payloads.forEach((payload) => {
+      const index = admin.matchPlayers.findIndex((item) => item.match_id === payload.match_id && item.player_id === payload.player_id);
+      if (index >= 0) admin.matchPlayers[index] = { ...admin.matchPlayers[index], ...payload };
+      else admin.matchPlayers.push(payload);
+    });
+    return true;
+  }
+
+  const compactPeriods = (periods) => {
+    const filled = normalizePeriods(periods).filter((period) => period.in !== null).sort((a, b) => a.in - b.in);
+    return [...filled, ...emptyPeriods()].slice(0, 3);
+  };
+
+  // Place un joueur sur un poste du terrain (ou le libère) ; l’ancien occupant passe remplaçant.
+  async function assignSlot(match, slotIndex, playerId) {
+    const { slots, assigned } = lineupFor(match);
+    const updates = new Map();
+    const rowOf = (id) => updates.get(id) || matchRowFor(match.id, id);
+    assigned.forEach((entry, index) => {
+      if (!entry) return;
+      const row = rowOf(entry.player.id);
+      row.slot = index;
+      row.position = slots[index].code;
+      updates.set(entry.player.id, row);
+    });
+    const previous = assigned[slotIndex];
+    if (previous && previous.player.id !== playerId) {
+      const row = rowOf(previous.player.id);
+      row.slot = null;
+      row.status = 'Remplaçant';
+      row.periods = compactPeriods(row.periods.map((period) => (period.in === 0 ? { in: null, out: null } : period)));
+      if (row.periods.every((period) => period.in === null)) row.minutes = 0;
+      updates.set(previous.player.id, row);
+    }
+    if (playerId) {
+      const row = rowOf(playerId);
+      row.slot = slotIndex;
+      row.position = slots[slotIndex].code;
+      if (row.status !== 'Titulaire') {
+        row.status = 'Titulaire';
+        if (!row.periods.some((period) => period.in === 0)) row.periods = compactPeriods([{ in: 0, out: null }, ...row.periods]);
+      }
+      updates.set(playerId, row);
+    }
+    if (!(await saveMatchRows(match, [...updates.values()]))) toast('Impossible d’enregistrer la composition.');
+    renderAdmin();
+  }
+
+  async function changeFormation(match, formation) {
+    if (!FORMATIONS[formation]) return;
+    const { error } = await client.from('matches').update({ formation }).eq('id', match.id);
+    if (error) {
+      toast('Impossible de changer le schéma de jeu.');
+      renderAdmin();
+      return;
+    }
+    match.formation = formation;
+    // Nouveau schéma : chaque titulaire est replacé d’après son poste, puis sur les places restantes.
+    const { slots, assigned } = lineupFor(match, true);
+    const rows = assigned.map((entry, index) => (entry ? { ...entry.row, slot: index, position: slots[index].code } : null)).filter(Boolean);
+    if (!(await saveMatchRows(match, rows))) toast('Schéma enregistré, mais les places n’ont pas pu être mises à jour.');
+    else toast(`Schéma ${formation} appliqué.`);
+    renderAdmin();
+  }
+
+  function openSlotPicker(match, slotIndex) {
+    const { slots, assigned } = lineupFor(match);
+    const current = assigned[slotIndex];
+    const slot = slots[slotIndex];
+    const rows = sheetPlayers(match).map((player) => ({ player, row: matchRowFor(match.id, player.id) }));
+    const placedSlot = new Map(assigned.map((entry, index) => (entry ? [entry.player.id, index] : null)).filter(Boolean));
+    const unavailable = new Set(['Blessé', 'Suspendu', 'Absent', 'Muté', 'U15-D2', 'U15-R1']);
+    const group = (title, list) => (list.length ? `<p class="picker-title">${title}</p><div class="picker-list">${list.map(({ player, row }) => `<button type="button" class="picker-item ${current?.player.id === player.id ? 'picker-current' : ''}" data-pick-player="${html(player.id)}"><strong>${html(player.display_name)}</strong><small>${placedSlot.has(player.id) ? `sur le terrain · ${slots[placedSlot.get(player.id)].code}` : row.status}${row.position && !placedSlot.has(player.id) ? ` · ${row.position}` : ''}</small></button>`).join('')}</div>` : '');
+    const benchList = rows.filter(({ player, row }) => !placedSlot.has(player.id) && row.status === 'Remplaçant');
+    const freeStarters = rows.filter(({ player, row }) => !placedSlot.has(player.id) && row.status === 'Titulaire');
+    const others = rows.filter(({ player, row }) => !placedSlot.has(player.id) && !PLAYED_STATUSES.has(row.status) && !unavailable.has(row.status));
+    const onPitch = rows.filter(({ player }) => placedSlot.has(player.id) && placedSlot.get(player.id) !== slotIndex);
+    const dialog = openDialog(`<div class="secure-dialog-content"><h2>Poste ${slot.code}</h2><p>${current ? `Actuellement : ${html(current.player.display_name)}` : 'Poste libre'}</p>${group('Remplaçants', benchList)}${group('Titulaires sans place', freeStarters)}${group('Autres joueurs', others)}${group('Échanger de place avec', onPitch)}<div class="secure-dialog-actions">${current ? '<button class="btn button-secondary" type="button" data-pick-player="">Libérer le poste</button>' : ''}<button class="btn" type="button" data-action="close-dialog">Fermer</button></div></div>`);
+    dialog.addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-pick-player]');
+      if (!button) return;
+      const playerId = button.dataset.pickPlayer;
+      dialog.close();
+      if (playerId && placedSlot.has(playerId) && current) await swapSlots(match, slotIndex, placedSlot.get(playerId));
+      else await assignSlot(match, slotIndex, playerId);
+    });
+  }
+
+  async function swapSlots(match, first, second) {
+    const { slots, assigned } = lineupFor(match);
+    const rows = assigned.map((entry, index) => {
+      if (!entry) return null;
+      const target = index === first ? second : index === second ? first : index;
+      return { ...entry.row, slot: target, position: slots[target].code };
+    }).filter(Boolean);
+    if (!(await saveMatchRows(match, rows))) toast('Impossible d’échanger les joueurs.');
+    renderAdmin();
+  }
+
+  // ——— Changements : saisis ici, ils mettent à jour les entrées/sorties et les minutes de la feuille ———
+  function substitutionsFor(match) {
+    const duration = Number(match.duration_minutes) || 80;
+    const byMinute = new Map();
+    const entry = (minute) => byMinute.get(minute) || byMinute.set(minute, { out: [], in: [] }).get(minute);
     for (const player of sheetPlayers(match)) {
       const row = matchRowFor(match.id, player.id);
       if (!PLAYED_STATUSES.has(row.status)) continue;
       for (const period of row.periods) {
-        if (period.in !== null && period.in > 0) (events.get(period.in) || events.set(period.in, { in: [], out: [] }).get(period.in)).in.push(player.display_name);
-        if (period.in !== null && period.out !== null && period.out < duration) (events.get(period.out) || events.set(period.out, { in: [], out: [] }).get(period.out)).out.push(player.display_name);
+        if (period.in !== null && period.in > 0) entry(period.in).in.push(player);
+        if (period.in !== null && period.out !== null && period.out < duration) entry(period.out).out.push(player);
       }
     }
-    const list = [...events.entries()].sort((a, b) => a[0] - b[0]);
-    if (!list.length) return '<p class="secure-muted">Aucun changement.</p>';
-    return `<ul class="subs-list">${list.map(([minute, change]) => `<li><strong>${minute}′</strong>${change.out.map((name) => `<span class="sub-out">↓ ${html(name)}</span>`).join('')}${change.in.map((name) => `<span class="sub-in">↑ ${html(name)}</span>`).join('')}</li>`).join('')}</ul>`;
+    const list = [];
+    [...byMinute.entries()].sort((a, b) => a[0] - b[0]).forEach(([minute, change]) => {
+      const count = Math.max(change.out.length, change.in.length);
+      for (let index = 0; index < count; index += 1) list.push({ minute, out: change.out[index] || null, in: change.in[index] || null });
+    });
+    return list;
+  }
+
+  function renderSubstitutions(match) {
+    const duration = Number(match.duration_minutes) || 80;
+    const rows = sheetPlayers(match).map((player) => ({ player, row: matchRowFor(match.id, player.id) }));
+    const unavailable = new Set(['Blessé', 'Suspendu', 'Absent', 'Muté', 'U15-D2', 'U15-R1']);
+    const outOptions = rows.filter(({ row }) => PLAYED_STATUSES.has(row.status) && row.periods.some((period) => period.in !== null))
+      .map(({ player, row }) => `<option value="${html(player.id)}">${html(player.display_name)}${row.position ? ` · ${row.position}` : ''}</option>`).join('');
+    const inOptions = rows.filter(({ row }) => !unavailable.has(row.status) && row.status !== 'Titulaire')
+      .map(({ player, row }) => `<option value="${html(player.id)}">${html(player.display_name)}${row.status === 'Remplaçant' ? '' : ` · ${row.status.toLowerCase()}`}</option>`).join('');
+    const form = `<form class="sub-form" data-sub-form="${html(match.id)}"><label>Minute<input name="minute" type="number" min="1" max="${duration}" step="1" inputmode="numeric" required></label><label>Sortant<select name="out" required><option value="">Choisir</option>${outOptions}</select></label><label>Entrant<select name="in" required><option value="">Choisir</option>${inOptions}</select></label><button class="btn secure-small" type="submit">+ Ajouter</button></form>`;
+    const list = substitutionsFor(match);
+    const items = list.map((change) => `<li><strong>${change.minute}′</strong>${change.out ? `<span class="sub-out">↓ ${html(change.out.display_name)}</span>` : ''}${change.in ? `<span class="sub-in">↑ ${html(change.in.display_name)}</span>` : ''}<button type="button" class="sub-remove" data-action="remove-sub" data-minute="${change.minute}" data-out="${html(change.out?.id || '')}" data-in="${html(change.in?.id || '')}" aria-label="Supprimer le changement de la ${change.minute}e minute">Supprimer</button></li>`).join('');
+    return `${form}${items ? `<ul class="subs-list">${items}</ul>` : '<p class="secure-muted">Aucun changement.</p>'}`;
+  }
+
+  async function addSubstitution(match, minute, outId, inId) {
+    const duration = Number(match.duration_minutes) || 80;
+    if (!Number.isInteger(minute) || minute < 1 || minute > duration) return toast(`La minute doit être comprise entre 1 et ${duration}.`);
+    if (!outId || !inId || outId === inId) return toast('Choisis un joueur sortant et un joueur entrant différents.');
+    const outRow = matchRowFor(match.id, outId);
+    const inRow = matchRowFor(match.id, inId);
+    const name = (id) => admin.players.find((player) => player.id === id)?.display_name || 'Ce joueur';
+    const openPeriod = outRow.periods.find((period) => period.in !== null && period.in < minute && (period.out === null || period.out > minute));
+    if (!openPeriod) return toast(`${name(outId)} n’est pas sur le terrain à la ${minute}e minute.`);
+    if (openPeriod.out !== null) return toast(`${name(outId)} sort déjà à la ${openPeriod.out}e minute : supprime d’abord ce changement.`);
+    const onPitch = inRow.periods.some((period) => period.in !== null && period.in <= minute && (period.out === null || period.out > minute));
+    if (onPitch) return toast(`${name(inId)} est déjà sur le terrain à la ${minute}e minute.`);
+    const laterEntry = inRow.periods.find((period) => period.in !== null && period.in > minute);
+    if (laterEntry) return toast(`${name(inId)} entre déjà à la ${laterEntry.in}e minute : supprime d’abord ce changement.`);
+    const free = inRow.periods.findIndex((period) => period.in === null);
+    if (free < 0) return toast(`${name(inId)} a déjà 3 entrées dans ce match.`);
+    openPeriod.out = minute;
+    inRow.periods[free] = { in: minute, out: null };
+    inRow.periods = compactPeriods(inRow.periods);
+    if (!PLAYED_STATUSES.has(inRow.status)) inRow.status = 'Remplaçant';
+    if (!inRow.position) inRow.position = outRow.position;
+    if (!(await saveMatchRows(match, [outRow, inRow]))) toast('Impossible d’enregistrer le changement.');
+    else toast(`${minute}′ : ${name(outId)} ↓ · ${name(inId)} ↑`);
+    renderAdmin();
+  }
+
+  async function removeSubstitution(match, minute, outId, inId) {
+    const rows = [];
+    if (outId) {
+      const row = matchRowFor(match.id, outId);
+      const index = row.periods.findIndex((period) => period.out === minute);
+      if (index >= 0) {
+        // Si le joueur était revenu plus tard, ses deux passages sont fusionnés.
+        const later = row.periods.find((period, other) => other !== index && period.in !== null && period.in > minute);
+        row.periods[index].out = later ? later.out : null;
+        if (later) { later.in = null; later.out = null; }
+        row.periods = compactPeriods(row.periods);
+        rows.push(row);
+      }
+    }
+    if (inId) {
+      const row = matchRowFor(match.id, inId);
+      const index = row.periods.findIndex((period) => period.in === minute);
+      if (index >= 0) {
+        row.periods[index] = { in: null, out: null };
+        row.periods = compactPeriods(row.periods);
+        if (row.periods.every((period) => period.in === null)) row.minutes = 0;
+        rows.push(row);
+      }
+    }
+    if (!(await saveMatchRows(match, rows))) toast('Impossible de supprimer le changement.');
+    else toast('Changement supprimé.');
+    renderAdmin();
   }
 
   function matchTotals(match) {
@@ -1295,7 +1585,7 @@
       const row = matchRowFor(match.id, player.id);
       const playedRow = PLAYED_STATUSES.has(row.status);
       const periodCells = row.periods.map((period, index) => `<td>${num(row, `in${index + 1}`, period.in, duration)}</td><td>${num(row, `out${index + 1}`, period.out, duration)}</td>`).join('');
-      return `<tr class="ms-row ${playedRow ? 'ms-played' : 'ms-idle'}" data-player-row="${html(player.id)}"><td>${playerLink(player)}</td><td><select class="ms-input ms-status" data-player="${html(player.id)}" data-field="status" aria-label="Statut de ${html(player.display_name)}">${MATCH_STATUSES.map((status) => option(status, row.status)).join('')}</select></td><td><select class="ms-input ms-position" data-player="${html(player.id)}" data-field="position" aria-label="Poste de ${html(player.display_name)}">${option('', row.position, '—')}${POSITIONS.map((position) => option(position, row.position)).join('')}</select></td>${periodCells}<td>${num(row, 'minutes', row.minutes, 150).replace('ms-num', 'ms-num ms-minutes')}</td><td>${num(row, 'goals', row.goals, 20)}</td><td>${num(row, 'assists', row.assists, 20)}</td><td>${num(row, 'yellow_cards', row.yellow_cards, 2)}</td><td>${num(row, 'red_cards', row.red_cards, 1)}</td><td><input class="ms-input ms-text" type="text" maxlength="240" data-player="${html(player.id)}" data-field="observation" value="${html(row.observation)}" aria-label="Observation sur ${html(player.display_name)}"></td></tr>`;
+      return `<tr class="ms-row ${playedRow ? 'ms-played' : 'ms-idle'}" data-player-row="${html(player.id)}"><td>${playerLink(player)}</td><td><select class="ms-input ms-status" data-player="${html(player.id)}" data-field="status" aria-label="Statut de ${html(player.display_name)}">${MATCH_STATUSES.map((status) => option(status, row.status)).join('')}</select></td><td><select class="ms-input ms-position" data-player="${html(player.id)}" data-field="position" aria-label="Poste de ${html(player.display_name)}">${option('', row.position, '—')}${positionOptions().map((position) => option(position, row.position)).join('')}</select></td>${periodCells}<td>${num(row, 'minutes', row.minutes, 150).replace('ms-num', 'ms-num ms-minutes')}</td><td>${num(row, 'goals', row.goals, 20)}</td><td>${num(row, 'assists', row.assists, 20)}</td><td>${num(row, 'yellow_cards', row.yellow_cards, 2)}</td><td>${num(row, 'red_cards', row.red_cards, 1)}</td><td><input class="ms-input ms-text" type="text" maxlength="240" data-player="${html(player.id)}" data-field="observation" value="${html(row.observation)}" aria-label="Observation sur ${html(player.display_name)}"></td></tr>`;
     }).join('');
     const totals = matchTotals(match);
     const details = [dateText(match.match_date), match.competition, HOME_AWAY[match.home_away], match.venue].filter(Boolean).map(html).join(' · ');
@@ -1370,7 +1660,7 @@
     const { error } = await client.from('match_players').upsert(payload, { onConflict: 'match_id,player_id' });
     if (error) return revert('Impossible d’enregistrer cette ligne.');
     const index = admin.matchPlayers.findIndex((item) => item.match_id === match.id && item.player_id === playerId);
-    if (index >= 0) admin.matchPlayers[index] = payload;
+    if (index >= 0) admin.matchPlayers[index] = { ...admin.matchPlayers[index], ...payload };
     else admin.matchPlayers.push(payload);
     const statusField = one(`[data-player-row="${CSS.escape(playerId)}"] [data-field="status"]`);
     if (statusField) statusField.value = row.status;
@@ -2185,6 +2475,11 @@
     else if (action === 'edit-match') openMatchDialog(admin.matches.find((item) => item.id === id));
     else if (action === 'delete-match') { const match = admin.matches.find((item) => item.id === id); if (match) openDeleteMatchDialog(match); }
     else if (action === 'view-match') { activeTab = 'matches'; matchDetailId = id; profilePlayerId = ''; detailSessionId = ''; renderAdmin(); window.scrollTo(0, 0); }
+    else if (action === 'pick-slot' || action === 'remove-sub') {
+      const match = admin.matches.find((item) => item.id === matchDetailId);
+      if (match && action === 'pick-slot') openSlotPicker(match, Number(button.dataset.slot));
+      else if (match) await removeSubstitution(match, Number(button.dataset.minute), button.dataset.out, button.dataset.in);
+    }
     else if (action === 'back-matches') { matchDetailId = ''; renderAdmin(); window.scrollTo(0, 0); }
     else if (action === 'match-team-filter') { matchTeamFilter = button.dataset.team || ''; renderAdmin(); }
     else if (action === 'new-measurement') openMeasurementDialog(id);
