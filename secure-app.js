@@ -188,6 +188,7 @@
   let matchTeamFilter = '';
   let calendarMonth = new Date().toLocaleDateString('sv-SE').slice(0, 7);
   let rankingMetric = 'vmi';
+  let leaderScope = 'total';
   const sessionFilters = { q: '', type: '', month: '', status: '' };
   let messageTimer;
 
@@ -978,14 +979,14 @@
     const total = series((value) => value.minutes);
     const u14u15 = series((value) => value.byTeam.U14R1 + value.byTeam.U15D2);
     const u14 = series((value) => value.byTeam.U14R1);
-    // Joueurs en manque de temps de jeu : sous 70 % de la moyenne de l’effectif sur le graphique concerné.
-    const SHORTAGE_RATIO = 0.7;
+    // Joueurs en manque de temps de jeu : sous 85 % de la moyenne de l’effectif sur le graphique concerné.
+    const SHORTAGE_RATIO = 0.85;
     const shortageBox = (entries, average) => {
       if (!average) return '';
       const threshold = average * SHORTAGE_RATIO;
       const list = entries.filter((entry) => entry.value < threshold).sort((a, b) => a.value - b.value || a.name.localeCompare(b.name, 'fr'));
       const chips = list.map((entry) => `<span class="shortage-chip"><strong>${html(shortName(entry.name))}</strong>${entry.value} min<em>−${fr(average - entry.value, 0)}</em></span>`).join('');
-      return `<div class="shortage-box ${list.length ? '' : 'shortage-none'}"><p><strong>En manque de temps de jeu</strong><span>sous ${fr(threshold, 0)} min (70 % de la moyenne)</span></p>${list.length ? `<div>${chips}</div>` : '<div class="secure-muted">Aucun joueur sous le seuil.</div>'}</div>`;
+      return `<div class="shortage-box ${list.length ? '' : 'shortage-none'}"><p><strong>En manque de temps de jeu</strong><span>sous ${fr(threshold, 0)} min (85 % de la moyenne)</span></p>${list.length ? `<div>${chips}</div>` : '<div class="secure-muted">Aucun joueur sous le seuil.</div>'}</div>`;
     };
     const chart = (title, subtitle, entries, color) => {
       const average = mean(entries);
@@ -1001,6 +1002,7 @@
     const sessionById = new Map(admin.sessions.map((item) => [item.id, item]));
     const today = todayKey();
     const percent = (part, total) => (total ? `${Math.round((part / total) * 100)} %` : '—');
+    const ranking = [];
     const rows = admin.players.filter((player) => player.active).map((player) => {
       const training = admin.attendance.filter((item) => {
         const session = sessionById.get(item.session_id);
@@ -1009,9 +1011,20 @@
       const trainingPresent = training.filter((item) => isPresentStatus(item.status)).length;
       const trainingInjured = training.filter((item) => item.status === 'injured').length;
       const games = playerConvocations(player.id);
+      ranking.push({ player, present: trainingPresent, total: training.length, rate: training.length ? trainingPresent / training.length * 100 : null });
       return `<tr><td>${playerLink(player)}</td><td>${trainingPresent} / ${training.length}</td><td><strong>${percent(trainingPresent, training.length)}</strong></td><td>${trainingInjured}</td><td>${games.called} / ${games.total}</td><td><strong>${percent(games.called, games.total)}</strong></td><td>${games.absent}</td><td>${games.notCalled}</td><td>${games.injured}</td><td>${games.u15}</td></tr>`;
     }).join('');
-    return `<div class="secure-title"><div><p class="eyebrow">SUIVI DE LA PRÉSENCE</p><h1>Taux de présence</h1></div></div><section class="secure-panel"><div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>ENTRAÎNEMENTS</th><th>TAUX</th><th>BLESSÉ (ENTR.)</th><th>MATCHS CONVOQUÉ</th><th>TAUX</th><th>ABSENT</th><th>NON CONVOQUÉ</th><th>BLESSÉ</th><th>U15</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="secure-muted">Aucun joueur actif dans l’effectif.</td></tr>'}</tbody></table></div></section>`;
+    return `<div class="secure-title"><div><p class="eyebrow">SUIVI DE LA PRÉSENCE</p><h1>Taux de présence</h1></div></div><section class="secure-panel"><div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>ENTRAÎNEMENTS</th><th>TAUX</th><th>BLESSÉ (ENTR.)</th><th>MATCHS CONVOQUÉ</th><th>TAUX</th><th>ABSENT</th><th>NON CONVOQUÉ</th><th>BLESSÉ</th><th>U15</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="secure-muted">Aucun joueur actif dans l’effectif.</td></tr>'}</tbody></table></div></section>${renderTrainingRanking(ranking)}`;
+  }
+
+  // Classement du taux de présence aux entraînements (U15D2/U15R1 comptés présents, non convoqués hors total).
+  function renderTrainingRanking(ranking) {
+    const measured = ranking.filter((entry) => entry.rate !== null);
+    const average = measured.length ? measured.reduce((sum, entry) => sum + entry.rate, 0) / measured.length : null;
+    const chart = renderRankedSessionChart('Taux de présence aux entraînements', 'CLASSEMENT', ranking.map((entry) => ({ name: entry.player.display_name, value: entry.rate })), '%', '#3f9a55', 100, 0, null, '', average);
+    const sorted = [...measured].sort((a, b) => b.rate - a.rate || b.present - a.present || a.player.display_name.localeCompare(b.player.display_name, 'fr'));
+    const rows = sorted.map((entry, index) => `<tr><td>${index + 1}</td><td>${playerLink(entry.player)}</td><td><strong>${fr(entry.rate, 0)} %</strong></td><td>${entry.present} / ${entry.total}</td><td>${average === null ? '—' : `<span class="${entry.rate >= average ? 'delta-up' : 'delta-down'}">${signed(entry.rate - average, 0)} pt</span>`}</td></tr>`).join('');
+    return `${chart}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CLASSEMENT · ENTRAÎNEMENTS</p><h2>Taux de présence</h2><p>Moyenne de l’effectif : ${average === null ? '—' : `${fr(average, 0)} %`}</p></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>#</th><th>JOUEUR</th><th>TAUX</th><th>PRÉSENCES</th><th>ÉCART À LA MOYENNE</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="secure-muted">Aucune présence enregistrée.</td></tr>'}</tbody></table></div></section>`;
   }
 
   // Indicateurs de charge d’un joueur, partagés par l’onglet Charge et la fiche joueur.
@@ -1310,7 +1323,7 @@
     for (const row of admin.matchPlayers || []) {
       if (row.player_id !== playerId) continue;
       const match = matchById.get(row.match_id);
-      if (!match || (team && match.team !== team)) continue;
+      if (!match || (Array.isArray(team) ? !team.includes(match.team) : team && match.team !== team)) continue;
       const played = row.status === 'Titulaire' || (row.status === 'Remplaçant' && row.minutes > 0);
       if (!played && !row.minutes) continue;
       stats.matches += 1;
@@ -1353,8 +1366,12 @@
     const teamColumns = matchTeamFilter ? '' : TEAMS.map((team) => `<th>MIN ${team.toUpperCase()}</th>`).join('');
     const statTable = statRows.map(({ player, stats }) => `<tr><td>${playerLink(player)}</td><td>${stats.matches}</td><td>${stats.starts}</td><td>${stats.subs}</td><td><strong>${stats.minutes}</strong></td><td>${stats.matches ? fr(stats.minutes / stats.matches, 0) : '—'}</td><td>${stats.available ? `${fr(stats.minutes / stats.available * 100, 0)} %` : '—'}</td>${matchTeamFilter ? '' : TEAMS.map((team) => `<td>${stats.byTeam[team] || 0}</td>`).join('')}<td>${stats.goals}</td><td>${stats.assists}</td><td>${stats.yellow}</td><td>${stats.red}</td></tr>`).join('');
 
-    // Tableau de bord : meilleurs buteurs, passeurs, joueurs les plus et les moins utilisés.
-    const activeStats = statRows.filter(({ player }) => player.active);
+    // Tableau de bord : meilleurs buteurs, passeurs, joueurs les plus et les moins utilisés,
+    // au choix sur tous les matchs, sur U14R1 seul ou sur U14R1 + U15D2.
+    const LEADER_SCOPES = { total: ['Total', null], u14: ['U14R1', ['U14R1']], u14u15: ['U14R1 + U15D2', ['U14R1', 'U15D2']] };
+    const [scopeLabel, scopeTeams] = LEADER_SCOPES[leaderScope] || LEADER_SCOPES.total;
+    const activeStats = admin.players.filter((player) => player.active).map((player) => ({ player, stats: playerMatchStats(player.id, scopeTeams || '') }));
+    const scopePicker = `<div class="team-filter" role="group" aria-label="Statistiques du classement">${Object.entries(LEADER_SCOPES).map(([key, [label]]) => `<button class="btn ${key === leaderScope ? '' : 'button-secondary'} secure-small" data-action="leader-scope" data-scope="${key}">${label}</button>`).join('')}</div>`;
     const top = (key, direction = -1) => [...activeStats]
       .filter(({ stats }) => direction > 0 || stats[key] > 0)
       .sort((a, b) => (direction < 0 ? b.stats[key] - a.stats[key] : a.stats[key] - b.stats[key]) || a.player.display_name.localeCompare(b.player.display_name, 'fr'))
@@ -1362,7 +1379,7 @@
     const leader = (title, list, key, unit) => `<div class="leader-card"><h3>${title}</h3>${list.length ? `<ol>${list.map(({ player, stats }) => `<li>${playerLink(player)}<strong>${stats[key]}${unit}</strong></li>`).join('')}</ol>` : '<p class="secure-muted">—</p>'}</div>`;
     const leaders = `<div class="leader-grid">${leader('Buteurs', top('goals'), 'goals', '')}${leader('Passeurs', top('assists'), 'assists', '')}${leader('Plus utilisés', top('minutes'), 'minutes', ' min')}${leader('Moins utilisés', top('minutes', 1), 'minutes', ' min')}</div>`;
 
-    return `<div class="secure-title"><div><h1>Matchs</h1><p>${matches.length} match${matches.length === 1 ? '' : 's'}${matchTeamFilter ? ` · ${matchTeamFilter}` : ''}</p></div><button class="btn" data-action="new-match">+ Nouveau match</button></div>${filters}${tiles}<section class="secure-panel"><div class="tablewrap"><table class="secure-table matches-table"><thead><tr><th>DATE</th><th>ÉQUIPE</th><th>MATCH</th><th>SCORE</th><th>RÉSULTAT</th><th>FEUILLE</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="secure-muted">Aucun match enregistré.</td></tr>'}</tbody></table></div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">TABLEAU DE BORD${matchTeamFilter ? ` · ${matchTeamFilter}` : ''}</p><h2>Classements</h2></div></div>${leaders}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">STATISTIQUES INDIVIDUELLES${matchTeamFilter ? ` · ${matchTeamFilter}` : ''}</p><h2>Temps de jeu et statistiques</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>MATCHS</th><th>TITUL.</th><th>ENTRÉES</th><th>MINUTES</th><th>MOY./MATCH</th><th>% TEMPS</th>${teamColumns}<th>BUTS</th><th>PASSES</th><th>JAUNES</th><th>ROUGES</th></tr></thead><tbody>${statTable || '<tr><td colspan="11" class="secure-muted">Aucun joueur.</td></tr>'}</tbody></table></div></section>`;
+    return `<div class="secure-title"><div><h1>Matchs</h1><p>${matches.length} match${matches.length === 1 ? '' : 's'}${matchTeamFilter ? ` · ${matchTeamFilter}` : ''}</p></div><button class="btn" data-action="new-match">+ Nouveau match</button></div>${filters}${tiles}<section class="secure-panel"><div class="tablewrap"><table class="secure-table matches-table"><thead><tr><th>DATE</th><th>ÉQUIPE</th><th>MATCH</th><th>SCORE</th><th>RÉSULTAT</th><th>FEUILLE</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="secure-muted">Aucun match enregistré.</td></tr>'}</tbody></table></div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">TABLEAU DE BORD · ${scopeLabel.toUpperCase()}</p><h2>Classements</h2></div></div>${scopePicker}${leaders}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">STATISTIQUES INDIVIDUELLES${matchTeamFilter ? ` · ${matchTeamFilter}` : ''}</p><h2>Temps de jeu et statistiques</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>MATCHS</th><th>TITUL.</th><th>ENTRÉES</th><th>MINUTES</th><th>MOY./MATCH</th><th>% TEMPS</th>${teamColumns}<th>BUTS</th><th>PASSES</th><th>JAUNES</th><th>ROUGES</th></tr></thead><tbody>${statTable || '<tr><td colspan="11" class="secure-muted">Aucun joueur.</td></tr>'}</tbody></table></div></section>`;
   }
 
   function sheetPlayers(match) {
@@ -2597,6 +2614,7 @@
       renderAdmin();
     }
     else if (action === 'cal-today') { calendarMonth = todayKey().slice(0, 7); renderAdmin(); }
+    else if (action === 'leader-scope') { leaderScope = button.dataset.scope; renderAdmin(); }
     else if (action === 'ranking-metric') { rankingMetric = button.dataset.metric; renderAdmin(); }
     else if (action === 'new-match') openMatchDialog();
     else if (action === 'edit-match') openMatchDialog(admin.matches.find((item) => item.id === id));
