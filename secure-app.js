@@ -325,6 +325,15 @@
     .cal-event{display:block;width:100%;overflow:hidden;padding:3px 6px;border:0;border-radius:6px;font:inherit;font-size:11px;font-weight:700;text-align:left;white-space:nowrap;text-overflow:ellipsis;cursor:pointer}.cal-event span{margin-left:4px;font-weight:500}
     .cal-training{background:#d9efdc;color:#2a7a41}.cal-match-session{background:#f8d7d0;color:#a1281a}.cal-game{background:#e8f1ff;color:#1760a8}.cal-legend .cal-game{background:#1760a8}.cal-legend .cal-training{background:#3f9a55}.cal-legend .cal-match-session{background:#c65343}
     @media(max-width:700px){.cal-day{min-height:54px;padding:3px}.cal-event{padding:2px 3px;font-size:9px}.cal-event span{display:none}.cal-weekday{font-size:9px;padding:2px}}
+    .attendance-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+    .board-group{padding:12px;border-radius:12px;border-top:4px solid}.board-group h3{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px;font-size:14px}.board-group h3 span{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}.board-group>div{display:flex;flex-wrap:wrap;gap:6px}
+    .board-chip{display:inline-flex;align-items:baseline;gap:5px;padding:5px 10px;border:0;border-radius:999px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}.board-chip em{font-style:normal;font-size:10px;font-weight:800;opacity:.85}
+    .board-present{background:#e6f4e8;border-color:#2e9e4f}.board-present .board-chip{background:#2e9e4f;color:#fff}
+    .board-u15{background:#eef0dc;border-color:#7a8b3a}.board-u15 .board-chip{background:#7a8b3a;color:#fff}
+    .board-absent{background:#fbe6e3;border-color:#c0392b}.board-absent .board-chip{background:#c0392b;color:#fff}
+    .board-injured{background:#fdf0d5;border-color:#d9822b}.board-injured .board-chip{background:#d9822b;color:#fff}
+    .board-not_called{background:#eef0ef;border-color:#8a948f}.board-not_called .board-chip{background:#8a948f;color:#fff}
+    .board-pending{background:#fff;border-color:#c9d1ca;box-shadow:inset 0 0 0 1px #e3e8e2}.board-pending .board-chip{background:#f3f5f3;color:#4b5a53}
     .shortage-box{margin-top:12px;padding:12px 14px;border-radius:12px;background:#fdf0d5;border-left:4px solid #e8892b}.shortage-none{background:#e6f0e5;border-left-color:#3f9a55}.shortage-box p{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 8px}.shortage-box p strong{font-size:14px}.shortage-box p span{color:#6b7a72;font-size:12px}.shortage-box>div{display:flex;flex-wrap:wrap;gap:6px}
     .shortage-chip{display:inline-flex;align-items:baseline;gap:6px;padding:5px 10px;border-radius:999px;background:#fff;font-size:13px;font-variant-numeric:tabular-nums}.shortage-chip em{font-style:normal;color:#a1281a;font-size:12px;font-weight:700}
     .pitch-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.pitch-toolbar label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}.pitch-toolbar select{min-height:36px;border:1px solid #e2e8e1;border-radius:8px;padding:0 10px;font:inherit;font-weight:700}
@@ -789,6 +798,35 @@
     };
   }
 
+  // Tableau des présences de la séance en couleur : présent vert, U15D2/U15R1 kaki, absent rouge, non convoqué gris.
+  function renderAttendanceBoard(session) {
+    const responded = new Set(admin.responses.filter((item) => item.session_id === session.id).map((item) => item.player_id));
+    const statusByPlayer = new Map(admin.attendance.filter((item) => item.session_id === session.id).map((item) => [item.player_id, item.status]));
+    const players = admin.players.filter((player) => player.active || statusByPlayer.has(player.id))
+      .sort((a, b) => shortName(a.display_name).localeCompare(shortName(b.display_name), 'fr'));
+    const GROUPS = [
+      ['present', 'Présents', ['present']],
+      ['u15', 'U15D2 / U15R1', ['called_u15', 'called_u15r1']],
+      ['absent', 'Absents', ['absent']],
+      ['injured', 'Blessés', ['injured']],
+      ['not_called', 'Non convoqués', ['not_called']],
+      ['pending', 'À confirmer', ['']],
+    ];
+    const statusOf = (player) => statusByPlayer.get(player.id) || (responded.has(player.id) ? 'present' : '');
+    const chips = (statuses) => players.filter((player) => statuses.includes(statusOf(player))).map((player) => {
+      const status = statusOf(player);
+      const tag = status === 'called_u15' ? '<em>U15D2</em>' : status === 'called_u15r1' ? '<em>U15R1</em>' : '';
+      return `<button type="button" class="board-chip" data-action="view-player" data-id="${html(player.id)}" title="${html(player.display_name)}">${html(shortName(player.display_name))}${tag}</button>`;
+    }).join('');
+    const columns = GROUPS.map(([key, label, statuses]) => {
+      const list = chips(statuses);
+      const count = players.filter((player) => statuses.includes(statusOf(player))).length;
+      if (!count && (key === 'injured' || key === 'pending')) return '';
+      return `<div class="board-group board-${key}"><h3>${label}<span>${count}</span></h3><div>${list || '<span class="secure-muted">—</span>'}</div></div>`;
+    }).join('');
+    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">${isMatch(session) ? 'CONVOCATIONS' : 'PRÉSENCES'}</p><h2>${isMatch(session) ? 'Joueurs convoqués' : 'Présences de la séance'}</h2></div></div><div class="attendance-board">${columns}</div></section>`;
+  }
+
   // Page d’accueil : récapitulatif de la dernière séance créée (même contenu que son détail).
   function renderHome() {
     const latest = admin.sessions[0];
@@ -816,7 +854,7 @@
     const backOrNew = home
       ? '<button class="btn" data-action="new-session">+ Nouvelle séance</button>'
       : '<button class="btn button-secondary" data-action="back-sessions">Retour aux séances</button>';
-    return `<div class="secure-title"><div><p class="eyebrow">${home ? 'DERNIÈRE SÉANCE · ' : ''}${dateText(session.session_date)} · ${isMatch(session) ? 'MATCH' : 'ENTRAÎNEMENT'} · ${session.status === 'open' ? 'OUVERTE' : 'CLÔTURÉE'}</p><h1>${html(session.title)}</h1><p>${responses.length} réponse${responses.length === 1 ? '' : 's'} · ${summary}</p></div><div class="secure-actions">${link}<button class="btn button-secondary secure-small" data-action="export-session" data-id="${html(session.id)}">Exporter</button>${backOrNew}</div></div><div class="secure-stat-grid"><article class="secure-stat"><span>RÉPONSES</span><strong>${responses.length} / ${expectedPlayers(session)}</strong></article><article class="secure-stat"><span>WELLNESS MOYEN</span><strong>${scores.length ? toneBadge(wellnessTone(scores.reduce((sum, value) => sum + value, 0) / scores.length), average) : average}</strong></article><article class="secure-stat"><span>${isMatch(session) ? 'CONVOQUÉS' : 'PRÉSENTS'}</span><strong>${counts.present || 0}</strong></article></div>${renderSessionLoadCharts(session)}${renderReminders(session)}${renderResults(session)}`;
+    return `<div class="secure-title"><div><p class="eyebrow">${home ? 'DERNIÈRE SÉANCE · ' : ''}${dateText(session.session_date)} · ${isMatch(session) ? 'MATCH' : 'ENTRAÎNEMENT'} · ${session.status === 'open' ? 'OUVERTE' : 'CLÔTURÉE'}</p><h1>${html(session.title)}</h1><p>${responses.length} réponse${responses.length === 1 ? '' : 's'} · ${summary}</p></div><div class="secure-actions">${link}<button class="btn button-secondary secure-small" data-action="export-session" data-id="${html(session.id)}">Exporter</button>${backOrNew}</div></div><div class="secure-stat-grid"><article class="secure-stat"><span>RÉPONSES</span><strong>${responses.length} / ${expectedPlayers(session)}</strong></article><article class="secure-stat"><span>WELLNESS MOYEN</span><strong>${scores.length ? toneBadge(wellnessTone(scores.reduce((sum, value) => sum + value, 0) / scores.length), average) : average}</strong></article><article class="secure-stat"><span>${isMatch(session) ? 'CONVOQUÉS' : 'PRÉSENTS'}</span><strong>${counts.present || 0}</strong></article></div>${renderAttendanceBoard(session)}${renderSessionLoadCharts(session)}${renderReminders(session)}${renderResults(session)}`;
   }
 
   function renderRankedSessionChart(title, subtitle, entries, unit, color, maximum, decimals, toneFor, legend, average = null) {
