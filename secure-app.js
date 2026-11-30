@@ -178,7 +178,7 @@
   const login = one('#admin-login');
   if (!login) return;
   let admin = { players: [], questions: [], workloadQuestions: [], sessions: [], responses: [], workloadResponses: [], attendance: [] };
-  let activeTab = 'sessions';
+  let activeTab = 'home';
   let selectedSessionId = '';
   let detailSessionId = '';
   let selectedWorkloadPlayerId = '';
@@ -332,7 +332,7 @@
     one('.shell').hidden = true;
     let root = one('#secure-admin');
     if (!root) {
-      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><span class="secure-tag">ADMIN</span><button class="btn secure-small" id="secure-logout" type="button">Déconnexion</button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="sessions">Séances</button><button data-tab="attendance">Présences</button><button data-tab="wellness">Wellness</button><button data-tab="workload">Charge & RPE</button><button data-tab="questions">Questionnaires</button><button data-tab="players">Effectif</button></nav><main class="secure-content" id="secure-content"></main></div>`);
+      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><span class="secure-tag">ADMIN</span><button class="btn secure-small" id="secure-logout" type="button">Déconnexion</button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Dernière séance</button><button data-tab="sessions">Séances</button><button data-tab="attendance">Présences</button><button data-tab="wellness">Wellness</button><button data-tab="workload">Charge & RPE</button><button data-tab="questions">Questionnaires</button><button data-tab="players">Effectif</button></nav><main class="secure-content" id="secure-content"></main></div>`);
       root = one('#secure-admin');
       root.addEventListener('click', handleAction);
       root.addEventListener('change', (event) => {
@@ -375,6 +375,7 @@
     else if (activeTab === 'attendance') content.innerHTML = renderAttendance();
     else if (activeTab === 'wellness') content.innerHTML = renderWellness();
     else if (activeTab === 'workload') content.innerHTML = renderWorkload();
+    else if (activeTab === 'home') content.innerHTML = renderHome();
     else {
       content.innerHTML = detailSessionId ? renderSessionDetail(detailSessionId) : renderSessions();
       if (!detailSessionId) applySessionFilters();
@@ -663,7 +664,16 @@
     };
   }
 
-  function renderSessionDetail(sessionId) {
+  // Page d’accueil : récapitulatif de la dernière séance créée (même contenu que son détail).
+  function renderHome() {
+    const latest = admin.sessions[0];
+    if (!latest) {
+      return '<div class="secure-title"><div><h1>Dernière séance</h1><p>Aucune séance enregistrée.</p></div><button class="btn" data-action="new-session">+ Nouvelle séance</button></div>';
+    }
+    return renderSessionDetail(latest.id, { home: true });
+  }
+
+  function renderSessionDetail(sessionId, { home = false } = {}) {
     const session = admin.sessions.find((item) => item.id === sessionId);
     if (!session) {
       detailSessionId = '';
@@ -678,7 +688,10 @@
     const scores = responses.map((item) => wellnessScore(session, item)).filter((value) => value !== null);
     const average = scores.length ? `${fr(scores.reduce((sum, value) => sum + value, 0) / scores.length)} %` : '—';
     const link = session.shared_token ? `<button class="btn secure-small" data-action="show-link" data-id="${html(session.id)}">Lien joueurs</button>` : '';
-    return `<div class="secure-title"><div><p class="eyebrow">${dateText(session.session_date)} · ${isMatch(session) ? 'MATCH' : 'ENTRAÎNEMENT'} · ${session.status === 'open' ? 'OUVERTE' : 'CLÔTURÉE'}</p><h1>${html(session.title)}</h1><p>${responses.length} réponse${responses.length === 1 ? '' : 's'} · ${summary}</p></div><div class="secure-actions">${link}<button class="btn button-secondary secure-small" data-action="export-session" data-id="${html(session.id)}">Exporter</button><button class="btn button-secondary" data-action="back-sessions">Retour aux séances</button></div></div><div class="secure-stat-grid"><article class="secure-stat"><span>RÉPONSES</span><strong>${responses.length} / ${admin.players.filter((player) => player.active).length}</strong></article><article class="secure-stat"><span>WELLNESS MOYEN</span><strong>${scores.length ? toneBadge(wellnessTone(scores.reduce((sum, value) => sum + value, 0) / scores.length), average) : average}</strong></article><article class="secure-stat"><span>${isMatch(session) ? 'CONVOQUÉS' : 'PRÉSENTS'}</span><strong>${counts.present || 0}</strong></article></div>${renderReminders(session)}${renderSessionLoadCharts(session)}${renderResults(session)}`;
+    const backOrNew = home
+      ? '<button class="btn" data-action="new-session">+ Nouvelle séance</button>'
+      : '<button class="btn button-secondary" data-action="back-sessions">Retour aux séances</button>';
+    return `<div class="secure-title"><div><p class="eyebrow">${home ? 'DERNIÈRE SÉANCE · ' : ''}${dateText(session.session_date)} · ${isMatch(session) ? 'MATCH' : 'ENTRAÎNEMENT'} · ${session.status === 'open' ? 'OUVERTE' : 'CLÔTURÉE'}</p><h1>${html(session.title)}</h1><p>${responses.length} réponse${responses.length === 1 ? '' : 's'} · ${summary}</p></div><div class="secure-actions">${link}<button class="btn button-secondary secure-small" data-action="export-session" data-id="${html(session.id)}">Exporter</button>${backOrNew}</div></div><div class="secure-stat-grid"><article class="secure-stat"><span>RÉPONSES</span><strong>${responses.length} / ${expectedPlayers(session)}</strong></article><article class="secure-stat"><span>WELLNESS MOYEN</span><strong>${scores.length ? toneBadge(wellnessTone(scores.reduce((sum, value) => sum + value, 0) / scores.length), average) : average}</strong></article><article class="secure-stat"><span>${isMatch(session) ? 'CONVOQUÉS' : 'PRÉSENTS'}</span><strong>${counts.present || 0}</strong></article></div>${renderSessionLoadCharts(session)}${renderReminders(session)}${renderResults(session)}`;
   }
 
   function renderRankedSessionChart(title, subtitle, entries, unit, color, maximum, decimals, toneFor, legend) {
@@ -1367,7 +1380,9 @@
       }
       dialog.close();
       await loadAdmin();
-      activeTab = 'sessions';
+      activeTab = 'home';
+      detailSessionId = '';
+      profilePlayerId = '';
       renderAdmin();
       openInviteDialog(data.sharedUrl, data.session.title);
     };
