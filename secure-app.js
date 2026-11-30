@@ -184,6 +184,8 @@
   let selectedWorkloadPlayerId = '';
   let showArchivedPlayers = false;
   let profilePlayerId = '';
+  let matchDetailId = '';
+  let matchTeamFilter = '';
   const sessionFilters = { q: '', type: '', month: '', status: '' };
   let messageTimer;
 
@@ -301,7 +303,20 @@
     .season-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.season-block{padding:14px;border-radius:12px;background:#f7f9f6}.season-block h3{margin:0 0 8px;font-size:14px;font-weight:700}.season-block div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #e8ede7;font-size:14px}.season-block div:first-of-type{border-top:0}.season-block span{color:#5d6b64}.season-block strong{font-variant-numeric:tabular-nums}
     .measure-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
     .u15-minutes{display:inline-flex;align-items:center;gap:5px;margin-left:8px;font-size:12px;color:#5d6b64;white-space:nowrap}.u15-minutes input{width:64px;min-height:30px;border:1px solid #e2e8e1;border-radius:8px;padding:2px 6px;font:inherit}
-    @media(max-width:900px){.metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.metric-charts,.season-grid{grid-template-columns:1fr}}
+    .team-badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}.team-U14R1{background:#f8d7d0;color:#8e1b2c}.team-U15D2{background:#e8f1ff;color:#1760a8}.team-U15R1{background:#ece4fb;color:#5b3aa3}.team-Amical{background:#fcf1bf;color:#7f6400}
+    .result-badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}.result-V{background:#d9efdc;color:#2a7a41}.result-N{background:#edf0ed;color:#4b5a53}.result-D{background:#f8d7d0;color:#a1281a}
+    .match-score{font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}.team-filter{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.match-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .leader-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.leader-card{padding:14px;border-radius:12px;background:#f7f9f6}.leader-card h3{margin:0 0 8px;font-size:14px}.leader-card ol{margin:0;padding-left:20px}.leader-card li{display:flex;justify-content:space-between;gap:8px;padding:4px 0}.leader-card li strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+    .match-hero{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;margin-bottom:14px;padding:18px 20px;border-radius:14px;background:#fff;box-shadow:0 1px 2px #17231e0f,0 2px 10px #17231e0a}.match-hero div{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:16px}.match-hero div{align-items:flex-start}.match-hero div:last-child{align-items:flex-end;text-align:right}.match-hero>strong{font-size:34px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+    .match-link{margin:-4px 0 14px}.match-link a{color:#8e1b2c;font-weight:600}.match-notes{margin:4px 0 0;white-space:pre-wrap}
+    .match-sheet{min-width:1180px}.match-sheet td{padding:6px}.match-sheet select,.match-sheet input{box-sizing:border-box;min-height:34px;border:1px solid #e2e8e1;border-radius:8px;background:#fff;padding:2px 6px;font:inherit;font-size:13px}.match-sheet .ms-num{width:58px;text-align:center}.match-sheet .ms-minutes{font-weight:700;background:#f7f9f6}.match-sheet .ms-text{width:170px}.match-sheet .ms-status{width:128px}.match-sheet .ms-position{width:70px}
+    .ms-idle td{color:#7b8780}.ms-idle input,.ms-idle .ms-position{opacity:.55}.ms-played td:first-child{box-shadow:inset 3px 0 0 #3f9a55}.ms-total td{background:#f7f9f6;font-weight:700;text-align:center}.ms-total td:first-child{text-align:left}
+    .match-columns{display:grid;grid-template-columns:3fr 2fr;gap:14px}.compo-line{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:start;padding:8px 0;border-top:1px solid #edf1ec}.compo-line:first-child{border-top:0}.compo-line>span{color:#6b7a72;font-size:12px;font-weight:700;padding-top:6px}.compo-line>div{display:flex;flex-wrap:wrap;gap:6px}.compo-bench>span{color:#a86400}
+    .compo-chip{display:inline-flex;align-items:baseline;gap:6px;padding:6px 10px;border-radius:10px;background:#f7f9f6;font-size:13px}.compo-chip em{font-style:normal;font-size:11px;font-weight:700;color:#8e1b2c}.compo-chip small{color:#6b7a72;font-size:11px}
+    .subs-list{list-style:none;margin:0;padding:0}.subs-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #edf1ec}.subs-list li:first-child{border-top:0}.subs-list strong{min-width:36px;font-variant-numeric:tabular-nums}.sub-out{color:#a1281a}.sub-in{color:#2a7a41}
+    .team-minutes{grid-template-columns:repeat(5,minmax(0,1fr))}
+    @media(max-width:900px){.metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.metric-charts,.season-grid{grid-template-columns:1fr}.leader-grid{grid-template-columns:1fr 1fr}.match-columns{grid-template-columns:1fr}.match-stats{grid-template-columns:1fr 1fr}}
+    @media(max-width:700px){.match-hero{padding:14px;gap:8px}.match-hero div{font-size:13px}.match-hero>strong{font-size:26px}.leader-grid{grid-template-columns:1fr}.compo-line{grid-template-columns:1fr}.team-minutes{grid-template-columns:repeat(3,minmax(0,1fr))}}
     .secure-toast{border-radius:10px;font-size:14px}
     @media(max-width:700px){#secure-admin{font-size:15px}.secure-content{padding:16px 12px 40px}.secure-panel{padding:14px;border-radius:12px}.secure-stat{padding:12px;border-radius:12px}.secure-stat strong{font-size:22px}.secure-nav{padding:0 8px}.secure-nav button{padding:13px 10px;font-size:14px}.secure-title h1{font-size:23px}}
   `;
@@ -353,7 +368,11 @@
     if (attendance.error) {
       attendanceResult = await selectAll(() => client.from('session_attendance').select('session_id,player_id,status,source,updated_at').order('session_id').order('player_id'));
     }
-    const measurements = await selectAll(() => client.from('player_measurements').select('id,player_id,measured_on,weight_kg,height_cm,vma,vmi,note,created_at').order('measured_on').order('id'));
+    const [measurements, matches, matchPlayers] = await Promise.all([
+      selectAll(() => client.from('player_measurements').select('id,player_id,measured_on,weight_kg,height_cm,vma,vmi,note,created_at').order('measured_on').order('id')),
+      selectAll(() => client.from('matches').select('id,match_date,team,competition,label,opponent,home_away,score_for,score_against,venue,duration_minutes,video_url,notes,created_at').order('match_date', { ascending: false }).order('id')),
+      selectAll(() => client.from('match_players').select('match_id,player_id,status,position,periods,minutes,goals,assists,yellow_cards,red_cards,observation').order('match_id').order('player_id')),
+    ]);
     const error = players.error || questions.error || workloadQuestions.error || sessions.error || responses.error || workloadResponses.error || attendanceResult.error;
     if (error) throw error;
     admin = {
@@ -366,6 +385,9 @@
       attendance: attendanceResult.data || [],
       measurements: measurements.data || [],
       profileSchemaReady: !attendance.error && !measurements.error,
+      matches: matches.data || [],
+      matchPlayers: matchPlayers.data || [],
+      matchesSchemaReady: !matches.error && !matchPlayers.error,
     };
     if (!selectedSessionId || !admin.sessions.some((session) => session.id === selectedSessionId)) {
       selectedSessionId = admin.sessions[0]?.id || '';
@@ -377,11 +399,12 @@
     one('.shell').hidden = true;
     let root = one('#secure-admin');
     if (!root) {
-      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><span class="secure-tag">ADMIN</span><button class="btn secure-small" id="secure-logout" type="button">Déconnexion</button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Dernière séance</button><button data-tab="sessions">Séances</button><button data-tab="attendance">Présences</button><button data-tab="wellness">Wellness</button><button data-tab="workload">Charge & RPE</button><button data-tab="questions">Questionnaires</button><button data-tab="players">Effectif</button></nav><main class="secure-content" id="secure-content"></main></div>`);
+      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><span class="secure-tag">ADMIN</span><button class="btn secure-small" id="secure-logout" type="button">Déconnexion</button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Dernière séance</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="attendance">Présences</button><button data-tab="wellness">Wellness</button><button data-tab="workload">Charge & RPE</button><button data-tab="questions">Questionnaires</button><button data-tab="players">Effectif</button></nav><main class="secure-content" id="secure-content"></main></div>`);
       root = one('#secure-admin');
       root.addEventListener('click', handleAction);
       root.addEventListener('change', (event) => {
-        if (event.target.closest('select[data-attendance]')) handleAttendanceChange(event);
+        if (event.target.closest('.ms-input')) handleMatchSheetChange(event);
+        else if (event.target.closest('select[data-attendance]')) handleAttendanceChange(event);
         else if (event.target.closest('.secure-answer-edit')) handleAnswerChange(event);
         else if (event.target.matches('.secure-session-duration')) handleSessionDurationChange(event);
         else if (event.target.matches('.secure-player-duration')) handlePlayerDurationChange(event);
@@ -401,6 +424,7 @@
         activeTab = button.dataset.tab;
         detailSessionId = '';
         profilePlayerId = '';
+        matchDetailId = '';
         renderAdmin();
       }));
       one('#secure-logout').onclick = async () => {
@@ -422,6 +446,7 @@
     else if (activeTab === 'wellness') content.innerHTML = renderWellness();
     else if (activeTab === 'workload') content.innerHTML = renderWorkload();
     else if (activeTab === 'home') content.innerHTML = renderHome();
+    else if (activeTab === 'matches') content.innerHTML = matchDetailId ? renderMatchSheet(matchDetailId) : renderMatches();
     else {
       content.innerHTML = detailSessionId ? renderSessionDetail(detailSessionId) : renderSessions();
       if (!detailSessionId) applySessionFilters();
@@ -562,7 +587,7 @@
       const wellnessStatus = response
         ? '<span class="secure-tag">Répondu</span>'
         : `<span class="secure-tag">En attente</span><button class="btn button-secondary secure-small" data-action="enter-wellness" data-session-id="${html(session.id)}" data-player-id="${html(player.id)}">Saisir</button>`;
-      return `<tr><td>${playerLink(player)}${player.active ? '' : ' <span class="secure-muted">(retiré)</span>'}</td><td><select class="secure-attendance" data-attendance="true" data-session-id="${html(session.id)}" data-player-id="${html(player.id)}" aria-label="Présence de ${html(player.display_name)}">${options}</select>${value === 'called_u15' && admin.profileSchemaReady ? `<label class="u15-minutes">U15D2 <input class="secure-u15-minutes" type="number" min="0" max="300" step="1" inputmode="numeric" data-session-id="${html(session.id)}" data-player-id="${html(player.id)}" value="${html(attendanceByPlayer.get(player.id)?.minutes_played ?? '')}" aria-label="Minutes jouées en U15D2 par ${html(player.display_name)}"> min</label>` : ''}</td><td><div class="secure-actions">${wellnessStatus}</div></td>${wellness}${answers}<td>${note}</td></tr>`;
+      return `<tr><td>${playerLink(player)}${player.active ? '' : ' <span class="secure-muted">(retiré)</span>'}</td><td><select class="secure-attendance" data-attendance="true" data-session-id="${html(session.id)}" data-player-id="${html(player.id)}" aria-label="Présence de ${html(player.display_name)}">${options}</select>${value === 'called_u15' && admin.profileSchemaReady && !admin.matchesSchemaReady ? `<label class="u15-minutes">U15D2 <input class="secure-u15-minutes" type="number" min="0" max="300" step="1" inputmode="numeric" data-session-id="${html(session.id)}" data-player-id="${html(player.id)}" value="${html(attendanceByPlayer.get(player.id)?.minutes_played ?? '')}" aria-label="Minutes jouées en U15D2 par ${html(player.display_name)}"> min</label>` : ''}</td><td><div class="secure-actions">${wellnessStatus}</div></td>${wellness}${answers}<td>${note}</td></tr>`;
     }).join('');
     return `${renderWellnessAlert(session)}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">WELLNESS</p><h2>Réponses et état de forme</h2></div></div><div class="tablewrap"><table class="secure-table secure-results-table"><thead><tr><th>JOUEUR</th><th>${isMatch(session) ? 'CONVOCATION' : 'PRÉSENCE'}</th><th>QUESTIONNAIRE</th><th>WELLNESS</th><th>ÉTAT</th>${headers}<th>NOTE AU STAFF</th></tr></thead><tbody>${rows || `<tr><td colspan="${6 + questions.length}" class="secure-muted">Aucun joueur dans l’effectif.</td></tr>`}</tbody></table></div></section>${renderWorkloadResults(session)}`;
   }
@@ -1058,7 +1083,7 @@
     const stats = playerSeasonStats(player);
     const item = (label, value) => `<div><span>${label}</span><strong>${value}</strong></div>`;
     const percent = (value) => (value === null ? '—' : `${fr(value, 0)} %`);
-    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SAISON</p><h2>Présences et temps de jeu</h2></div></div><div class="season-grid"><div class="season-block"><h3>Entraînements</h3>${item('Présences', stats.trainingPresent)}${item('Absences', stats.trainingAbsent)}${item('Blessures', stats.trainingInjured)}${item('Taux de présence', percent(stats.trainingRate))}</div><div class="season-block"><h3>Matchs</h3>${item('Convoqué', stats.matchCalled)}${item('Non convoqué', stats.matchNotCalled)}${item('dont U15D2', stats.matchU15)}${item('dont blessé', stats.matchInjured)}</div><div class="season-block"><h3>Temps de jeu</h3>${item('U14R1', `${stats.u14Minutes} min`)}${item('U15D2', `${stats.u15Minutes} min`)}${item('Total', `${stats.totalMinutes} min`)}${item('Ratio', percent(stats.playRatio))}</div></div></section>`;
+    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SAISON</p><h2>Présences et temps de jeu</h2></div></div><div class="season-grid"><div class="season-block"><h3>Entraînements</h3>${item('Présences', stats.trainingPresent)}${item('Absences', stats.trainingAbsent)}${item('Blessures', stats.trainingInjured)}${item('Taux de présence', percent(stats.trainingRate))}</div><div class="season-block"><h3>Matchs</h3>${item('Convoqué', stats.matchCalled)}${item('Non convoqué', stats.matchNotCalled)}${item('dont U15D2', stats.matchU15)}${item('dont blessé', stats.matchInjured)}</div>${admin.matchesSchemaReady ? '' : `<div class="season-block"><h3>Temps de jeu</h3>${item('U14R1', `${stats.u14Minutes} min`)}${item('U15D2', `${stats.u15Minutes} min`)}${item('Total', `${stats.totalMinutes} min`)}${item('Ratio', percent(stats.playRatio))}</div>`}</div></section>`;
   }
 
   function openMeasurementDialog(playerId, measurement) {
@@ -1113,6 +1138,319 @@
       renderAdmin();
       toast('Mesure supprimée.');
     };
+  }
+
+  // ——— Matchs et feuilles de match (reprend le classeur « Statistiques U14R1 ») ———
+  const TEAMS = ['U14R1', 'U15D2', 'U15R1', 'Amical'];
+  const COMPETITIONS = ['Championnat', 'Coupe', 'Amical', 'Tournoi', 'Autre'];
+  const MATCH_STATUSES = ['Titulaire', 'Remplaçant', 'Non convoqué', 'Blessé', 'Suspendu', 'Absent', 'Muté', 'U15-D2', 'U15-R1'];
+  const POSITIONS = ['GB', 'DD', 'DC', 'DG', 'MDC', 'MC', 'MOC', 'AD', 'AG', 'BU'];
+  const LINES = [['Gardien', ['GB']], ['Défense', ['DD', 'DC', 'DG']], ['Milieu', ['MDC', 'MC', 'MOC']], ['Attaque', ['AD', 'AG', 'BU']]];
+  const PLAYED_STATUSES = new Set(['Titulaire', 'Remplaçant']);
+  const HOME_AWAY = { DOM: 'Domicile', EXT: 'Extérieur', NEUTRE: 'Terrain neutre' };
+
+  const emptyPeriods = () => [{ in: null, out: null }, { in: null, out: null }, { in: null, out: null }];
+  const normalizePeriods = (periods) => {
+    const list = Array.isArray(periods) ? periods : [];
+    return emptyPeriods().map((empty, index) => ({ in: numberOrNull(list[index]?.in), out: numberOrNull(list[index]?.out) }));
+  };
+  // Même calcul que l’Excel : pour chaque entrée, (sortie ou fin du match) − entrée.
+  const periodMinutes = (periods, duration) => normalizePeriods(periods)
+    .reduce((sum, period) => (period.in === null ? sum : sum + Math.max(0, (period.out === null ? duration : period.out) - period.in)), 0);
+  const matchResult = (match) => {
+    if (match.score_for == null || match.score_against == null) return null;
+    return match.score_for > match.score_against ? 'V' : match.score_for === match.score_against ? 'N' : 'D';
+  };
+  const RESULT_LABEL = { V: 'Victoire', N: 'Nul', D: 'Défaite' };
+  const teamBadge = (team) => `<span class="team-badge team-${html(team)}">${html(team)}</span>`;
+  const matchTitle = (match) => `${match.label ? `${match.label} · ` : ''}${match.opponent}`;
+  const scoreText = (match) => (match.score_for == null || match.score_against == null ? '— : —' : `${match.score_for} - ${match.score_against}`);
+  const resultBadge = (match) => {
+    const result = matchResult(match);
+    return result ? `<span class="result-badge result-${result}">${RESULT_LABEL[result]}</span>` : '<span class="secure-muted">À jouer</span>';
+  };
+
+  function matchRowFor(matchId, playerId) {
+    const row = (admin.matchPlayers || []).find((item) => item.match_id === matchId && item.player_id === playerId);
+    return row
+      ? { ...row, periods: normalizePeriods(row.periods) }
+      : { match_id: matchId, player_id: playerId, status: 'Non convoqué', position: '', periods: emptyPeriods(), minutes: 0, goals: 0, assists: 0, yellow_cards: 0, red_cards: 0, observation: '', isNew: true };
+  }
+
+  // Statistiques d’un joueur sur les feuilles de match (option : une seule équipe).
+  function playerMatchStats(playerId, team = '') {
+    const matchById = new Map((admin.matches || []).map((match) => [match.id, match]));
+    const stats = { matches: 0, starts: 0, subs: 0, minutes: 0, available: 0, goals: 0, assists: 0, yellow: 0, red: 0, byTeam: Object.fromEntries(TEAMS.map((name) => [name, 0])) };
+    for (const row of admin.matchPlayers || []) {
+      if (row.player_id !== playerId) continue;
+      const match = matchById.get(row.match_id);
+      if (!match || (team && match.team !== team)) continue;
+      const played = row.status === 'Titulaire' || (row.status === 'Remplaçant' && row.minutes > 0);
+      if (!played && !row.minutes) continue;
+      stats.matches += 1;
+      if (row.status === 'Titulaire') stats.starts += 1;
+      else stats.subs += 1;
+      stats.minutes += Number(row.minutes) || 0;
+      stats.available += Number(match.duration_minutes) || 80;
+      stats.goals += Number(row.goals) || 0;
+      stats.assists += Number(row.assists) || 0;
+      stats.yellow += Number(row.yellow_cards) || 0;
+      stats.red += Number(row.red_cards) || 0;
+      stats.byTeam[match.team] = (stats.byTeam[match.team] || 0) + (Number(row.minutes) || 0);
+    }
+    return stats;
+  }
+
+  function renderMatches() {
+    if (!admin.matchesSchemaReady) {
+      return '<div class="secure-title"><div><h1>Matchs</h1><p>Disponible après l’exécution du script Supabase « 2026-11-30_feuilles_de_match.sql ».</p></div></div>';
+    }
+    const matches = admin.matches.filter((match) => !matchTeamFilter || match.team === matchTeamFilter)
+      .sort((a, b) => b.match_date.localeCompare(a.match_date) || String(b.created_at).localeCompare(String(a.created_at)));
+    const played = matches.filter((match) => matchResult(match));
+    const count = (result) => played.filter((match) => matchResult(match) === result).length;
+    const goalsFor = played.reduce((sum, match) => sum + match.score_for, 0);
+    const goalsAgainst = played.reduce((sum, match) => sum + match.score_against, 0);
+    const cleanSheets = played.filter((match) => match.score_against === 0).length;
+    const filters = `<div class="team-filter" role="group" aria-label="Équipe">${['', ...TEAMS].map((team) => `<button class="btn ${matchTeamFilter === team ? '' : 'button-secondary'} secure-small" data-action="match-team-filter" data-team="${team}">${team || 'Toutes'}</button>`).join('')}</div>`;
+    const tiles = `<div class="secure-stat-grid match-stats"><article class="secure-stat"><span>MATCHS JOUÉS</span><strong>${played.length}</strong></article><article class="secure-stat"><span>V / N / D</span><strong>${count('V')} / ${count('N')} / ${count('D')}</strong></article><article class="secure-stat"><span>BUTS POUR / CONTRE</span><strong>${goalsFor} / ${goalsAgainst}</strong></article><article class="secure-stat"><span>CLEAN SHEETS</span><strong>${cleanSheets}</strong></article></div>`;
+    const months = [...new Set(matches.map((match) => match.match_date.slice(0, 7)))];
+    const rows = months.map((month) => `<tr class="session-month"><td colspan="7">${monthLabel(month)}</td></tr>${matches.filter((match) => match.match_date.startsWith(month)).map((match) => {
+      const sheetCount = admin.matchPlayers.filter((row) => row.match_id === match.id && (PLAYED_STATUSES.has(row.status) || row.minutes > 0)).length;
+      return `<tr class="secure-row-click" data-action="view-match" data-id="${html(match.id)}"><td>${dateText(match.match_date)}</td><td>${teamBadge(match.team)}</td><td><strong>${html(matchTitle(match))}</strong><div class="secure-muted">${html(match.competition)} · ${HOME_AWAY[match.home_away] || ''}</div></td><td><strong class="match-score">${scoreText(match)}</strong></td><td>${resultBadge(match)}</td><td>${sheetCount ? `${sheetCount} joueur${sheetCount === 1 ? '' : 's'}` : '<span class="secure-muted">Feuille vide</span>'}</td><td class="session-actions"><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-match" data-id="${html(match.id)}">Modifier</button></div></td></tr>`;
+    }).join('')}`).join('');
+
+    // Statistiques individuelles (feuille « Stats joueurs ») pour le filtre choisi.
+    const players = admin.players.filter((player) => player.active || admin.matchPlayers.some((row) => row.player_id === player.id));
+    const statRows = players.map((player) => ({ player, stats: playerMatchStats(player.id, matchTeamFilter) }))
+      .sort((a, b) => b.stats.minutes - a.stats.minutes || a.player.display_name.localeCompare(b.player.display_name, 'fr'));
+    const teamColumns = matchTeamFilter ? '' : TEAMS.map((team) => `<th>MIN ${team.toUpperCase()}</th>`).join('');
+    const statTable = statRows.map(({ player, stats }) => `<tr><td>${playerLink(player)}</td><td>${stats.matches}</td><td>${stats.starts}</td><td>${stats.subs}</td><td><strong>${stats.minutes}</strong></td><td>${stats.matches ? fr(stats.minutes / stats.matches, 0) : '—'}</td><td>${stats.available ? `${fr(stats.minutes / stats.available * 100, 0)} %` : '—'}</td>${matchTeamFilter ? '' : TEAMS.map((team) => `<td>${stats.byTeam[team] || 0}</td>`).join('')}<td>${stats.goals}</td><td>${stats.assists}</td><td>${stats.yellow}</td><td>${stats.red}</td></tr>`).join('');
+
+    // Tableau de bord : meilleurs buteurs, passeurs, joueurs les plus et les moins utilisés.
+    const activeStats = statRows.filter(({ player }) => player.active);
+    const top = (key, direction = -1) => [...activeStats]
+      .filter(({ stats }) => direction > 0 || stats[key] > 0)
+      .sort((a, b) => (direction < 0 ? b.stats[key] - a.stats[key] : a.stats[key] - b.stats[key]) || a.player.display_name.localeCompare(b.player.display_name, 'fr'))
+      .slice(0, 3);
+    const leader = (title, list, key, unit) => `<div class="leader-card"><h3>${title}</h3>${list.length ? `<ol>${list.map(({ player, stats }) => `<li>${playerLink(player)}<strong>${stats[key]}${unit}</strong></li>`).join('')}</ol>` : '<p class="secure-muted">—</p>'}</div>`;
+    const leaders = `<div class="leader-grid">${leader('Buteurs', top('goals'), 'goals', '')}${leader('Passeurs', top('assists'), 'assists', '')}${leader('Plus utilisés', top('minutes'), 'minutes', ' min')}${leader('Moins utilisés', top('minutes', 1), 'minutes', ' min')}</div>`;
+
+    return `<div class="secure-title"><div><h1>Matchs</h1><p>${matches.length} match${matches.length === 1 ? '' : 's'}${matchTeamFilter ? ` · ${matchTeamFilter}` : ''}</p></div><button class="btn" data-action="new-match">+ Nouveau match</button></div>${filters}${tiles}<section class="secure-panel"><div class="tablewrap"><table class="secure-table matches-table"><thead><tr><th>DATE</th><th>ÉQUIPE</th><th>MATCH</th><th>SCORE</th><th>RÉSULTAT</th><th>FEUILLE</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="secure-muted">Aucun match enregistré.</td></tr>'}</tbody></table></div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">TABLEAU DE BORD${matchTeamFilter ? ` · ${matchTeamFilter}` : ''}</p><h2>Classements</h2></div></div>${leaders}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">STATISTIQUES INDIVIDUELLES${matchTeamFilter ? ` · ${matchTeamFilter}` : ''}</p><h2>Temps de jeu et statistiques</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>MATCHS</th><th>TITUL.</th><th>ENTRÉES</th><th>MINUTES</th><th>MOY./MATCH</th><th>% TEMPS</th>${teamColumns}<th>BUTS</th><th>PASSES</th><th>JAUNES</th><th>ROUGES</th></tr></thead><tbody>${statTable || '<tr><td colspan="11" class="secure-muted">Aucun joueur.</td></tr>'}</tbody></table></div></section>`;
+  }
+
+  function sheetPlayers(match) {
+    const withRow = new Set(admin.matchPlayers.filter((row) => row.match_id === match.id).map((row) => row.player_id));
+    return admin.players.filter((player) => player.active || withRow.has(player.id))
+      .sort((a, b) => a.display_name.localeCompare(b.display_name, 'fr'));
+  }
+
+  function renderComposition(match) {
+    const rows = sheetPlayers(match).map((player) => ({ player, row: matchRowFor(match.id, player.id) }));
+    const chip = ({ player, row }) => `<span class="compo-chip"><strong>${html(player.display_name)}</strong>${row.position ? `<em>${row.position}</em>` : ''}<small>${row.minutes}′${row.goals ? ` · ${row.goals} but${row.goals > 1 ? 's' : ''}` : ''}${row.assists ? ` · ${row.assists} passe${row.assists > 1 ? 's' : ''}` : ''}${row.yellow_cards ? ' · 🟨' : ''}${row.red_cards ? ' · 🟥' : ''}</small></span>`;
+    const starters = rows.filter(({ row }) => row.status === 'Titulaire');
+    const lines = LINES.map(([label, positions]) => {
+      const list = starters.filter(({ row }) => positions.includes(row.position));
+      return list.length ? `<div class="compo-line"><span>${label}</span><div>${list.map(chip).join('')}</div></div>` : '';
+    }).join('');
+    const unplaced = starters.filter(({ row }) => !row.position);
+    const bench = rows.filter(({ row }) => row.status === 'Remplaçant');
+    const elsewhere = rows.filter(({ row }) => row.status === 'U15-D2' || row.status === 'U15-R1');
+    return `${lines}${unplaced.length ? `<div class="compo-line"><span>Sans poste</span><div>${unplaced.map(chip).join('')}</div></div>` : ''}${bench.length ? `<div class="compo-line compo-bench"><span>Remplaçants</span><div>${bench.map(chip).join('')}</div></div>` : ''}${elsewhere.length ? `<div class="compo-line compo-bench"><span>En U15</span><div>${elsewhere.map(({ player, row }) => `<span class="compo-chip"><strong>${html(player.display_name)}</strong><em>${row.status}</em></span>`).join('')}</div></div>` : ''}${starters.length || bench.length ? '' : '<p class="secure-muted">Choisis le statut « Titulaire » ou « Remplaçant » dans la feuille de match.</p>'}`;
+  }
+
+  // Changements déduits des entrées et sorties saisies dans la feuille.
+  function renderSubstitutions(match) {
+    const duration = Number(match.duration_minutes) || 80;
+    const events = new Map();
+    for (const player of sheetPlayers(match)) {
+      const row = matchRowFor(match.id, player.id);
+      if (!PLAYED_STATUSES.has(row.status)) continue;
+      for (const period of row.periods) {
+        if (period.in !== null && period.in > 0) (events.get(period.in) || events.set(period.in, { in: [], out: [] }).get(period.in)).in.push(player.display_name);
+        if (period.in !== null && period.out !== null && period.out < duration) (events.get(period.out) || events.set(period.out, { in: [], out: [] }).get(period.out)).out.push(player.display_name);
+      }
+    }
+    const list = [...events.entries()].sort((a, b) => a[0] - b[0]);
+    if (!list.length) return '<p class="secure-muted">Aucun changement.</p>';
+    return `<ul class="subs-list">${list.map(([minute, change]) => `<li><strong>${minute}′</strong>${change.out.map((name) => `<span class="sub-out">↓ ${html(name)}</span>`).join('')}${change.in.map((name) => `<span class="sub-in">↑ ${html(name)}</span>`).join('')}</li>`).join('')}</ul>`;
+  }
+
+  function matchTotals(match) {
+    const rows = admin.matchPlayers.filter((row) => row.match_id === match.id && PLAYED_STATUSES.has(row.status));
+    const sum = (key) => rows.reduce((total, row) => total + (Number(row[key]) || 0), 0);
+    return { minutes: sum('minutes'), goals: sum('goals'), assists: sum('assists'), yellow: sum('yellow_cards'), red: sum('red_cards'), players: rows.filter((row) => row.status === 'Titulaire' || row.minutes > 0).length };
+  }
+
+  function renderMatchSheet(matchId) {
+    const match = admin.matches.find((item) => item.id === matchId);
+    if (!match) {
+      matchDetailId = '';
+      return renderMatches();
+    }
+    const duration = Number(match.duration_minutes) || 80;
+    const option = (value, current, label = value) => `<option value="${html(value)}" ${value === current ? 'selected' : ''}>${html(label)}</option>`;
+    const num = (row, field, value, max) => `<input class="ms-input ms-num" type="number" inputmode="numeric" min="0" max="${max}" step="1" data-player="${html(row.player_id)}" data-field="${field}" value="${value ?? ''}" aria-label="${field}">`;
+    const rows = sheetPlayers(match).map((player) => {
+      const row = matchRowFor(match.id, player.id);
+      const playedRow = PLAYED_STATUSES.has(row.status);
+      const periodCells = row.periods.map((period, index) => `<td>${num(row, `in${index + 1}`, period.in, duration)}</td><td>${num(row, `out${index + 1}`, period.out, duration)}</td>`).join('');
+      return `<tr class="ms-row ${playedRow ? 'ms-played' : 'ms-idle'}" data-player-row="${html(player.id)}"><td>${playerLink(player)}</td><td><select class="ms-input ms-status" data-player="${html(player.id)}" data-field="status" aria-label="Statut de ${html(player.display_name)}">${MATCH_STATUSES.map((status) => option(status, row.status)).join('')}</select></td><td><select class="ms-input ms-position" data-player="${html(player.id)}" data-field="position" aria-label="Poste de ${html(player.display_name)}">${option('', row.position, '—')}${POSITIONS.map((position) => option(position, row.position)).join('')}</select></td>${periodCells}<td>${num(row, 'minutes', row.minutes, 150).replace('ms-num', 'ms-num ms-minutes')}</td><td>${num(row, 'goals', row.goals, 20)}</td><td>${num(row, 'assists', row.assists, 20)}</td><td>${num(row, 'yellow_cards', row.yellow_cards, 2)}</td><td>${num(row, 'red_cards', row.red_cards, 1)}</td><td><input class="ms-input ms-text" type="text" maxlength="240" data-player="${html(player.id)}" data-field="observation" value="${html(row.observation)}" aria-label="Observation sur ${html(player.display_name)}"></td></tr>`;
+    }).join('');
+    const totals = matchTotals(match);
+    const details = [dateText(match.match_date), match.competition, HOME_AWAY[match.home_away], match.venue].filter(Boolean).map(html).join(' · ');
+    return `<div class="secure-title"><div><p class="eyebrow">FEUILLE DE MATCH · ${html(match.team)}</p><h1>${html(matchTitle(match))}</h1><p>${details}</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="edit-match" data-id="${html(match.id)}">Modifier le match</button><button class="btn button-secondary" data-action="delete-match" data-id="${html(match.id)}">Supprimer</button><button class="btn" data-action="back-matches">Retour aux matchs</button></div></div><div class="match-hero"><div>${teamBadge(match.team)}<span>La Duchère</span></div><strong>${scoreText(match)}</strong><div><span>${html(match.opponent)}</span>${resultBadge(match)}</div></div>${match.video_url ? `<p class="match-link"><a href="${html(match.video_url)}" target="_blank" rel="noopener">Voir la vidéo du match</a></p>` : ''}${match.notes ? `<section class="secure-panel"><p class="eyebrow">NOTES</p><p class="match-notes">${html(match.notes)}</p></section>` : ''}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">FEUILLE DE MATCH · ${duration} MIN</p><h2>Joueurs</h2></div></div><div class="tablewrap"><table class="secure-table match-sheet"><thead><tr><th>JOUEUR</th><th>STATUT</th><th>POSTE</th><th>ENTRÉE 1</th><th>SORTIE 1</th><th>ENTRÉE 2</th><th>SORTIE 2</th><th>ENTRÉE 3</th><th>SORTIE 3</th><th>MINUTES</th><th>BUTS</th><th>PASSES</th><th>JAUNE</th><th>ROUGE</th><th>OBSERVATION</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="ms-total"><td colspan="9"><strong>Total équipe</strong> · <span data-total="players">${totals.players}</span> joueurs utilisés</td><td data-total="minutes">${totals.minutes}</td><td data-total="goals">${totals.goals}</td><td data-total="assists">${totals.assists}</td><td data-total="yellow">${totals.yellow}</td><td data-total="red">${totals.red}</td><td></td></tr></tfoot></table></div></section><div class="match-columns"><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">COMPOSITION</p><h2>Équipe alignée</h2></div></div><div id="match-composition">${renderComposition(match)}</div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHANGEMENTS</p><h2>Entrées et sorties</h2></div></div><div id="match-substitutions">${renderSubstitutions(match)}</div></section></div>`;
+  }
+
+  // Met à jour les valeurs calculées sans re-rendre la feuille (le focus et la saisie au clavier sont préservés).
+  function refreshMatchSheet(match, playerId) {
+    const row = matchRowFor(match.id, playerId);
+    const tr = one(`[data-player-row="${CSS.escape(playerId)}"]`);
+    if (tr) {
+      row.periods.forEach((period, index) => {
+        const inField = one(`[data-field="in${index + 1}"]`, tr);
+        const outField = one(`[data-field="out${index + 1}"]`, tr);
+        if (inField && document.activeElement !== inField) inField.value = period.in ?? '';
+        if (outField && document.activeElement !== outField) outField.value = period.out ?? '';
+      });
+      const minutes = one('[data-field="minutes"]', tr);
+      if (minutes) minutes.value = row.minutes;
+      tr.classList.toggle('ms-played', PLAYED_STATUSES.has(row.status));
+      tr.classList.toggle('ms-idle', !PLAYED_STATUSES.has(row.status));
+    }
+    const totals = matchTotals(match);
+    Object.entries(totals).forEach(([key, value]) => { const cell = one(`[data-total="${key}"]`); if (cell) cell.textContent = value; });
+    const composition = one('#match-composition');
+    if (composition) composition.innerHTML = renderComposition(match);
+    const substitutions = one('#match-substitutions');
+    if (substitutions) substitutions.innerHTML = renderSubstitutions(match);
+  }
+
+  async function handleMatchSheetChange(event) {
+    const field = event.target.closest('.ms-input');
+    const match = admin.matches.find((item) => item.id === matchDetailId);
+    if (!field || !match) return;
+    const duration = Number(match.duration_minutes) || 80;
+    const playerId = field.dataset.player;
+    const key = field.dataset.field;
+    const previous = matchRowFor(match.id, playerId);
+    const row = { ...previous, periods: previous.periods.map((period) => ({ ...period })) };
+    const raw = field.value.trim();
+    const revert = (message) => {
+      toast(message);
+      refreshMatchSheet(match, playerId);
+      const original = /^(in|out)[123]$/.test(key) ? previous.periods[Number(key.slice(-1)) - 1][key.replace(/\d/, '')] : previous[key];
+      field.value = original ?? '';
+    };
+    if (key === 'status') {
+      row.status = raw;
+      if (raw === 'Titulaire' && row.periods.every((period) => period.in === null)) row.periods[0].in = 0;
+    } else if (key === 'position' || key === 'observation') {
+      row[key] = raw;
+    } else if (/^(in|out)[123]$/.test(key)) {
+      const value = raw === '' ? null : Number(raw);
+      if (value !== null && (!Number.isInteger(value) || value < 0 || value > duration)) return revert(`Les minutes doivent être comprises entre 0 et ${duration}.`);
+      const period = row.periods[Number(key.slice(-1)) - 1];
+      period[key.startsWith('in') ? 'in' : 'out'] = value;
+      if (period.in !== null && period.out !== null && period.out <= period.in) return revert('La sortie doit être après l’entrée.');
+      if (period.in !== null && row.status !== 'Titulaire' && row.status !== 'Remplaçant') row.status = period.in === 0 ? 'Titulaire' : 'Remplaçant';
+    } else {
+      const limits = { minutes: 150, goals: 20, assists: 20, yellow_cards: 2, red_cards: 1 };
+      const value = raw === '' ? 0 : Number(raw);
+      if (!Number.isInteger(value) || value < 0 || value > limits[key]) return revert(`Valeur entre 0 et ${limits[key]}.`);
+      row[key] = value;
+    }
+    const hasPeriods = row.periods.some((period) => period.in !== null);
+    if (!PLAYED_STATUSES.has(row.status)) row.minutes = 0;
+    else if (hasPeriods && key !== 'minutes') row.minutes = periodMinutes(row.periods, duration);
+    const payload = {
+      match_id: match.id, player_id: playerId, status: row.status, position: row.position, periods: row.periods, minutes: row.minutes,
+      goals: row.goals, assists: row.assists, yellow_cards: row.yellow_cards, red_cards: row.red_cards, observation: row.observation, updated_at: new Date().toISOString(),
+    };
+    const { error } = await client.from('match_players').upsert(payload, { onConflict: 'match_id,player_id' });
+    if (error) return revert('Impossible d’enregistrer cette ligne.');
+    const index = admin.matchPlayers.findIndex((item) => item.match_id === match.id && item.player_id === playerId);
+    if (index >= 0) admin.matchPlayers[index] = payload;
+    else admin.matchPlayers.push(payload);
+    const statusField = one(`[data-player-row="${CSS.escape(playerId)}"] [data-field="status"]`);
+    if (statusField) statusField.value = row.status;
+    refreshMatchSheet(match, playerId);
+  }
+
+  function openMatchDialog(match) {
+    const editing = !!match;
+    const option = (value, current, label = value) => `<option value="${html(value)}" ${value === current ? 'selected' : ''}>${html(label)}</option>`;
+    const team = match?.team || matchTeamFilter || 'U14R1';
+    const dialog = openDialog(`<form id="match-form"><h2>${editing ? 'Modifier le match' : 'Nouveau match'}</h2><div class="measure-fields"><label class="secure-field">Date<input name="match_date" type="date" required value="${html(match?.match_date || todayKey())}"></label><label class="secure-field">Équipe<select name="team">${TEAMS.map((value) => option(value, team)).join('')}</select></label><label class="secure-field">Compétition<select name="competition">${COMPETITIONS.map((value) => option(value, match?.competition || (team === 'Amical' ? 'Amical' : 'Championnat'))).join('')}</select></label><label class="secure-field">Journée / nom<input name="label" maxlength="40" value="${html(match?.label || '')}" placeholder="Ex. J12"></label></div><label class="secure-field">Adversaire<input name="opponent" required maxlength="80" value="${html(match?.opponent || '')}"></label><div class="measure-fields"><label class="secure-field">Lieu du match<select name="home_away">${Object.entries(HOME_AWAY).map(([value, label]) => option(value, match?.home_away || 'DOM', label)).join('')}</select></label><label class="secure-field">Stade / ville<input name="venue" maxlength="80" value="${html(match?.venue || '')}"></label><label class="secure-field">Score La Duchère<input name="score_for" type="number" min="0" max="99" inputmode="numeric" value="${html(match?.score_for ?? '')}"></label><label class="secure-field">Score adversaire<input name="score_against" type="number" min="0" max="99" inputmode="numeric" value="${html(match?.score_against ?? '')}"></label><label class="secure-field">Durée (min)<input name="duration_minutes" type="number" min="10" max="150" required value="${html(match?.duration_minutes ?? 80)}"></label></div><label class="secure-field">Lien vidéo<input name="video_url" type="url" maxlength="300" value="${html(match?.video_url || '')}" placeholder="https://"></label><label class="secure-field">Notes<textarea name="notes" maxlength="1000" rows="3">${html(match?.notes || '')}</textarea></label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">${editing ? 'Enregistrer' : 'Créer la feuille de match'}</button></div></form>`);
+    one('#match-form', dialog).onsubmit = async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (!form.reportValidity()) return;
+      const score = (name) => (form.elements[name].value === '' ? null : Number(form.elements[name].value));
+      const values = {
+        match_date: form.elements.match_date.value,
+        team: form.elements.team.value,
+        competition: form.elements.competition.value,
+        label: form.elements.label.value.trim(),
+        opponent: form.elements.opponent.value.trim(),
+        home_away: form.elements.home_away.value,
+        venue: form.elements.venue.value.trim(),
+        score_for: score('score_for'),
+        score_against: score('score_against'),
+        duration_minutes: Number(form.elements.duration_minutes.value),
+        video_url: form.elements.video_url.value.trim(),
+        notes: form.elements.notes.value.trim(),
+      };
+      if ((values.score_for === null) !== (values.score_against === null)) {
+        one('#dialog-error', dialog).textContent = 'Renseigne les deux scores, ou aucun si le match n’est pas joué.';
+        return;
+      }
+      const result = editing
+        ? await client.from('matches').update(values).eq('id', match.id).select('id').single()
+        : await client.from('matches').insert(values).select('id').single();
+      if (result.error) {
+        one('#dialog-error', dialog).textContent = 'Enregistrement impossible. Vérifie les champs.';
+        return;
+      }
+      dialog.close();
+      await loadAdmin();
+      activeTab = 'matches';
+      matchDetailId = result.data?.id || match?.id || '';
+      renderAdmin();
+      window.scrollTo(0, 0);
+      toast(editing ? 'Match modifié.' : 'Match créé : complète la feuille de match.');
+    };
+  }
+
+  function openDeleteMatchDialog(match) {
+    const dialog = openDialog(`<form id="delete-match-form"><h2>Supprimer ce match ?</h2><p>« ${html(matchTitle(match))} » du ${dateText(match.match_date)} et toute sa feuille de match seront supprimés définitivement.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Supprimer le match</button></div></form>`);
+    one('#delete-match-form', dialog).onsubmit = async (event) => {
+      event.preventDefault();
+      const { error } = await client.from('matches').delete().eq('id', match.id);
+      if (error) {
+        one('#dialog-error', dialog).textContent = 'Suppression impossible.';
+        return;
+      }
+      dialog.close();
+      matchDetailId = '';
+      await loadAdmin();
+      renderAdmin();
+      toast('Match supprimé.');
+    };
+  }
+
+  // Matchs joués par un joueur, pour sa fiche.
+  function renderPlayerMatches(player) {
+    if (!admin.matchesSchemaReady) return '';
+    const matchById = new Map(admin.matches.map((match) => [match.id, match]));
+    const rows = admin.matchPlayers
+      .filter((row) => row.player_id === player.id && matchById.has(row.match_id) && (PLAYED_STATUSES.has(row.status) || row.minutes > 0 || row.status.startsWith('U15')))
+      .map((row) => ({ row, match: matchById.get(row.match_id) }))
+      .sort((a, b) => b.match.match_date.localeCompare(a.match.match_date));
+    const stats = playerMatchStats(player.id);
+    const chips = TEAMS.map((team) => `<div class="metric-tile"><span>${team}</span><strong>${stats.byTeam[team] || 0} <small>min</small></strong></div>`).join('');
+    const table = rows.map(({ row, match }) => `<tr><td>${dateText(match.match_date)}</td><td>${teamBadge(match.team)}</td><td><button class="secure-player-link" type="button" data-action="view-match" data-id="${html(match.id)}">${html(matchTitle(match))}</button></td><td>${scoreText(match)}</td><td>${html(row.status)}${row.position ? ` · ${row.position}` : ''}</td><td><strong>${row.minutes}</strong></td><td>${row.goals || '—'}</td><td>${row.assists || '—'}</td><td>${row.yellow_cards ? '🟨'.repeat(row.yellow_cards) : ''}${row.red_cards ? '🟥' : ''}${row.yellow_cards || row.red_cards ? '' : '—'}</td></tr>`).join('');
+    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">MATCHS</p><h2>Temps de jeu par équipe</h2><p>${stats.matches} match${stats.matches <= 1 ? '' : 's'} · ${stats.minutes} min · ${stats.goals} but${stats.goals <= 1 ? '' : 's'} · ${stats.assists} passe${stats.assists <= 1 ? '' : 's'}</p></div></div><div class="metric-grid team-minutes">${chips}<div class="metric-tile"><span>Total</span><strong>${stats.minutes} <small>min</small></strong></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>ÉQUIPE</th><th>MATCH</th><th>SCORE</th><th>STATUT</th><th>MIN</th><th>BUTS</th><th>PASSES</th><th>CARTONS</th></tr></thead><tbody>${table || '<tr><td colspan="9" class="secure-muted">Aucun match joué.</td></tr>'}</tbody></table></div></section>`;
   }
 
   // Courbe du score wellness séance après séance, avec la moyenne habituelle du joueur en pointillés.
@@ -1231,7 +1569,7 @@
     }).join('');
 
     const details = [player.shirt_number ? `N° ${player.shirt_number}` : '', player.position || '', player.active ? '' : 'RETIRÉ DE L’EFFECTIF'].filter(Boolean).map(html).join(' · ');
-    return `<div class="secure-title"><div><p class="eyebrow">FICHE JOUEUR${details ? ` · ${details}` : ''}</p><h1>${html(player.display_name)}</h1><p>${wellnessBySession.size} réponse${wellnessBySession.size === 1 ? '' : 's'} wellness · ${workloadBySession.size} saisie${workloadBySession.size === 1 ? '' : 's'} de charge</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn" data-action="close-profile">Retour</button></div></div>${tiles}${renderPlayerData(player)}${renderPlayerSeason(player)}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">WELLNESS · 30 DERNIÈRES RÉPONSES</p><h2>Évolution du score wellness</h2></div></div>${renderWellnessTrend(wellnessPoints, habitual)}${toneLegend(WELLNESS_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE · 12 SEMAINES</p><h2>Charge hebdomadaire</h2></div></div>${renderWeeklyLoadTrend(load.daily)}${toneLegend(WEEK_LOAD_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">HISTORIQUE</p><h2>Toutes ses séances</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>PRÉSENCE</th><th>WELLNESS</th><th>ÉTAT</th><th>RPE</th><th>DURÉE</th><th>CHARGE</th><th>NOTE AU STAFF</th></tr></thead><tbody>${historyRows || '<tr><td colspan="9" class="secure-muted">Aucune séance enregistrée pour ce joueur.</td></tr>'}</tbody></table></div></section>`;
+    return `<div class="secure-title"><div><p class="eyebrow">FICHE JOUEUR${details ? ` · ${details}` : ''}</p><h1>${html(player.display_name)}</h1><p>${wellnessBySession.size} réponse${wellnessBySession.size === 1 ? '' : 's'} wellness · ${workloadBySession.size} saisie${workloadBySession.size === 1 ? '' : 's'} de charge</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn" data-action="close-profile">Retour</button></div></div>${tiles}${renderPlayerData(player)}${renderPlayerSeason(player)}${renderPlayerMatches(player)}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">WELLNESS · 30 DERNIÈRES RÉPONSES</p><h2>Évolution du score wellness</h2></div></div>${renderWellnessTrend(wellnessPoints, habitual)}${toneLegend(WELLNESS_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE · 12 SEMAINES</p><h2>Charge hebdomadaire</h2></div></div>${renderWeeklyLoadTrend(load.daily)}${toneLegend(WEEK_LOAD_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">HISTORIQUE</p><h2>Toutes ses séances</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>PRÉSENCE</th><th>WELLNESS</th><th>ÉTAT</th><th>RPE</th><th>DURÉE</th><th>CHARGE</th><th>NOTE AU STAFF</th></tr></thead><tbody>${historyRows || '<tr><td colspan="9" class="secure-muted">Aucune séance enregistrée pour ce joueur.</td></tr>'}</tbody></table></div></section>`;
   }
 
   function renderWorkload() {
@@ -1368,7 +1706,10 @@
       const metrics = latestMetrics(player.id);
       const stats = playerSeasonStats(player);
       const delta = metrics.vmiDelta === null ? '—' : `<span class="${metrics.vmiDelta > 0 ? 'delta-up' : metrics.vmiDelta < 0 ? 'delta-down' : ''}">${signed(metrics.vmiDelta)}</span>`;
-      return `<tr><td>${playerLink(player)}</td><td>${html(player.shirt_number ?? '—')}</td><td>${html(player.position || '—')}</td><td><strong>${metrics.vmi === null ? '—' : fr(metrics.vmi)}</strong></td><td>${delta}</td><td>${stats.trainingPresent}</td><td>${stats.trainingAbsent}</td><td>${stats.trainingInjured}</td><td><strong>${percent(stats.trainingRate)}</strong></td><td>${stats.matchCalled}</td><td>${stats.matchNotCalled}</td><td>${stats.u14Minutes}</td><td>${stats.u15Minutes}</td><td><strong>${stats.totalMinutes}</strong></td><td><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-player" data-id="${html(player.id)}">Modifier</button><button class="btn button-secondary secure-small" data-action="${player.active ? 'archive-player' : 'restore-player'}" data-id="${html(player.id)}">${player.active ? 'Retirer' : 'Réintégrer'}</button></div></td></tr>`;
+      return `<tr><td>${playerLink(player)}</td><td>${html(player.shirt_number ?? '—')}</td><td>${html(player.position || '—')}</td><td><strong>${metrics.vmi === null ? '—' : fr(metrics.vmi)}</strong></td><td>${delta}</td><td>${stats.trainingPresent}</td><td>${stats.trainingAbsent}</td><td>${stats.trainingInjured}</td><td><strong>${percent(stats.trainingRate)}</strong></td>${admin.matchesSchemaReady ? (() => {
+        const games = playerMatchStats(player.id);
+        return `<td>${games.matches}</td><td>${games.byTeam.U14R1}</td><td>${games.byTeam.U15D2 + games.byTeam.U15R1}</td><td>${games.byTeam.Amical}</td><td><strong>${games.minutes}</strong></td><td>${games.goals}</td><td>${games.assists}</td>`;
+      })() : `<td>${stats.matchCalled}</td><td>${stats.matchNotCalled}</td><td>${stats.u14Minutes}</td><td>${stats.u15Minutes}</td><td><strong>${stats.totalMinutes}</strong></td>`}<td><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-player" data-id="${html(player.id)}">Modifier</button><button class="btn button-secondary secure-small" data-action="${player.active ? 'archive-player' : 'restore-player'}" data-id="${html(player.id)}">${player.active ? 'Retirer' : 'Réintégrer'}</button></div></td></tr>`;
     }).join('');
     // Classement du test VMI (30-15 IFT) : dernière VMI connue de chaque joueur, vitesse en m/s.
     const ranking = players
@@ -1383,7 +1724,7 @@
     const rankingPanel = admin.profileSchemaReady
       ? `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">TEST 30-15 IFT</p><h2>Classement VMI</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>#</th><th>JOUEUR</th><th>DATE DU TEST</th><th>VMI (KM/H)</th><th>VITESSE (M/S)</th></tr></thead><tbody>${rankingRows || '<tr><td colspan="5" class="secure-muted">Aucune VMI enregistrée.</td></tr>'}</tbody></table></div></section>`
       : '';
-    return `<div class="secure-title"><div><p class="eyebrow">EFFECTIF DU GROUPE</p><h1>Joueurs U14</h1></div><button class="btn" data-action="new-player">+ Ajouter un joueur</button></div><section class="secure-panel"><div class="secure-actions" style="margin-bottom:12px"><button class="btn ${!showArchivedPlayers?'':'button-secondary'} secure-small" data-action="show-active">Effectif actif</button><button class="btn ${showArchivedPlayers?'':'button-secondary'} secure-small" data-action="show-archived">Joueurs retirés</button></div><div class="tablewrap"><table class="secure-table roster-table"><thead><tr><th>JOUEUR</th><th>N°</th><th>POSTE</th><th>VMI</th><th>ÉVOL.</th><th>PRÉS.</th><th>ABS.</th><th>BLESS.</th><th>% PRÉS.</th><th>CONVOQ.</th><th>NON CONV.</th><th>MIN U14R1</th><th>MIN U15D2</th><th>MIN TOTAL</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="15" class="secure-muted">Aucun joueur dans cette liste.</td></tr>'}</tbody></table></div></section>${rankingPanel}`;
+    return `<div class="secure-title"><div><p class="eyebrow">EFFECTIF DU GROUPE</p><h1>Joueurs U14</h1></div><button class="btn" data-action="new-player">+ Ajouter un joueur</button></div><section class="secure-panel"><div class="secure-actions" style="margin-bottom:12px"><button class="btn ${!showArchivedPlayers?'':'button-secondary'} secure-small" data-action="show-active">Effectif actif</button><button class="btn ${showArchivedPlayers?'':'button-secondary'} secure-small" data-action="show-archived">Joueurs retirés</button></div><div class="tablewrap"><table class="secure-table roster-table"><thead><tr><th>JOUEUR</th><th>N°</th><th>POSTE</th><th>VMI</th><th>ÉVOL.</th><th>PRÉS.</th><th>ABS.</th><th>BLESS.</th><th>% PRÉS.</th>${admin.matchesSchemaReady ? '<th>MATCHS</th><th>MIN U14R1</th><th>MIN U15</th><th>MIN AMICAL</th><th>MIN TOTAL</th><th>BUTS</th><th>PASSES</th>' : '<th>CONVOQ.</th><th>NON CONV.</th><th>MIN U14R1</th><th>MIN U15D2</th><th>MIN TOTAL</th>'}<th></th></tr></thead><tbody>${rows || '<tr><td colspan="17" class="secure-muted">Aucun joueur dans cette liste.</td></tr>'}</tbody></table></div></section>${rankingPanel}`;
   }
 
   function openManualResponseDialog(sessionId, playerId, kind) {
@@ -1840,6 +2181,12 @@
         toast('Copie automatique impossible : le message est sélectionné, fais Ctrl+C.');
       }
     }
+    else if (action === 'new-match') openMatchDialog();
+    else if (action === 'edit-match') openMatchDialog(admin.matches.find((item) => item.id === id));
+    else if (action === 'delete-match') { const match = admin.matches.find((item) => item.id === id); if (match) openDeleteMatchDialog(match); }
+    else if (action === 'view-match') { activeTab = 'matches'; matchDetailId = id; profilePlayerId = ''; detailSessionId = ''; renderAdmin(); window.scrollTo(0, 0); }
+    else if (action === 'back-matches') { matchDetailId = ''; renderAdmin(); window.scrollTo(0, 0); }
+    else if (action === 'match-team-filter') { matchTeamFilter = button.dataset.team || ''; renderAdmin(); }
     else if (action === 'new-measurement') openMeasurementDialog(id);
     else if (action === 'edit-measurement' || action === 'delete-measurement') {
       const measurement = (admin.measurements || []).find((item) => item.id === id);
