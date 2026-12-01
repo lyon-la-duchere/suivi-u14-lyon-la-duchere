@@ -179,6 +179,16 @@
   if (!login) return;
   let admin = { players: [], questions: [], workloadQuestions: [], sessions: [], responses: [], workloadResponses: [], attendance: [] };
   let activeTab = 'home';
+  // Accès « staff » : toutes les données sont visibles, aucune ne peut être modifiée (la base refuse aussi les écritures).
+  let readOnly = false;
+  const STAFF_ROLES = new Set(['entraineur', 'preparateur_physique', 'adjoint']);
+  // Actions qui modifient des données (masquées et bloquées en lecture seule).
+  const WRITE_ACTIONS = ['new-session', 'edit-session', 'delete-session', 'close-session', 'reopen-session', 'new-player', 'edit-player', 'archive-player', 'restore-player',
+    'new-question', 'edit-question', 'archive-question', 'restore-question', 'move-question', 'new-workload-question', 'edit-workload-question', 'archive-workload-question',
+    'restore-workload-question', 'new-measurement', 'edit-measurement', 'delete-measurement', 'new-match', 'edit-match', 'delete-match', 'pick-slot', 'remove-sub',
+    'enter-wellness', 'enter-workload', 'copy-reminder', 'open-whatsapp', 'show-link', 'account-approve', 'account-reject', 'account-delete', 'open-accounts'];
+  // Champs modifiables directement dans les tableaux (désactivés en lecture seule).
+  const EDIT_FIELDS = '.ms-input, select[data-attendance], .secure-answer-edit, .secure-session-duration, .secure-player-duration, .secure-u15-minutes, [data-formation], .sub-form input, .sub-form select, .sub-form button, #account-form input, #account-form select, #account-form button';
   let selectedSessionId = '';
   let detailSessionId = '';
   let selectedWorkloadPlayerId = '';
@@ -369,6 +379,8 @@
     @media(max-width:700px){.portal-info{grid-template-columns:1fr}.portal-session{gap:10px;padding:12px}.ps-date{width:50px}.ps-date strong{font-size:20px}.account-choices{grid-template-columns:1fr}}
     .secure-table .sticky-col{position:sticky;left:0;z-index:2;background:#fff;box-shadow:1px 0 0 #edf0ec}.secure-table tbody tr:nth-child(even) .sticky-col{background:#fbfcf9}.secure-table th.sticky-col{z-index:3;background:#f7f8f4}.secure-table .ms-played .sticky-col{background:inherit}
     .account-banner{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:#fdf3d6;border-left:4px solid #e8b42b}.account-banner p{flex:1;margin:0;display:grid;gap:2px}.account-banner p strong{font-size:14px}.account-banner p span{color:#6b6440;font-size:12px}.account-banner-dot{display:grid;place-items:center;min-width:30px;height:30px;border-radius:999px;background:#8e1b2c;color:#fff;font-weight:800;font-size:13px}
+    .access-tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}.access-admin{background:#f6e3e6;color:#8e1b2c}.access-staff{background:#e7eef7;color:#2d5a8c}.access-choice span{display:grid;gap:3px}.access-choice small{color:#6b7a72;font-size:12px;line-height:1.4;font-weight:400}
+    #secure-admin.read-only .secure-header-actions::before{content:"Lecture seule";padding:4px 10px;border-radius:999px;background:#e7eef7;color:#2d5a8c;font-size:11px;font-weight:700;align-self:center}
     .nav-count{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:5px;padding:0 5px;border-radius:999px;background:#8e1b2c;color:#fff;font-size:10px;font-weight:800;vertical-align:1px}.account-delete{color:#a84433!important}
     .metric-chart-toolbar{display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-size:12px;color:#58665d}.metric-chart-toolbar select{min-height:34px;border:1px solid #e2e8e1;background:#fff;padding:0 10px;font:inherit;font-size:12px;font-weight:600}.metric-chart-single{max-width:560px}
     .portal-match .match-columns{margin-top:0}.player-match-row{cursor:pointer}
@@ -511,6 +523,18 @@
       ]);
       admin.accounts = accounts.data || [];
       admin.accountLinks = links.data || [];
+      // Comptes staff (après le script « 2026-12-01_comptes_staff.sql ») : niveaux d’accès et administrateur principal.
+      if (!readOnly) {
+        const [members, owner, ownerId] = await Promise.all([
+          selectAll(() => client.from('team_members').select('user_id,access').order('user_id')),
+          client.rpc('is_team_owner'),
+          client.rpc('team_owner_id'),
+        ]);
+        admin.staffSchemaReady = !members.error && !owner.error;
+        admin.teamMembers = members.data || [];
+        admin.isOwner = owner.data === true;
+        admin.ownerId = ownerId.data || null;
+      }
     }
     // Compte connecté et son profil (nom, statut). Sans le script « 2026-12-01_profils.sql », seul l’e-mail est connu.
     const { data: userData } = await client.auth.getUser();
@@ -537,6 +561,7 @@
       root = one('#secure-admin');
       root.addEventListener('click', handleAction);
       root.addEventListener('change', (event) => {
+        if (readOnly && event.target.matches(EDIT_FIELDS)) { renderAdmin(); return; }
         if (event.target.closest('.ms-input')) handleMatchSheetChange(event);
         else if (event.target.matches('[data-formation]')) {
           const match = admin.matches.find((item) => item.id === event.target.dataset.formation);
@@ -553,6 +578,7 @@
         }
       });
       root.addEventListener('submit', (event) => {
+        if (readOnly) { event.preventDefault(); toast('Accès en lecture seule.'); return; }
         if (event.target.id === 'account-form') {
           event.preventDefault();
           saveAccountProfile(event.target);
@@ -606,8 +632,8 @@
     const accountsTab = one('.secure-nav [data-tab="accounts"]');
     if (accountsTab) {
       const pending = pendingAccounts().length;
-      accountsTab.hidden = !admin.portalSchemaReady;
-      accountsTab.innerHTML = `Espace joueurs${pending ? ` <span class="nav-count" aria-label="${pending} demande${pending > 1 ? 's' : ''} en attente">${pending}</span>` : ''}`;
+      accountsTab.hidden = !admin.portalSchemaReady || readOnly;
+      accountsTab.innerHTML = `Comptes${pending ? ` <span class="nav-count" aria-label="${pending} demande${pending > 1 ? 's' : ''} en attente">${pending}</span>` : ''}`;
     }
     const content = one('#secure-content');
     const profile = profilePlayerId ? renderPlayerProfile(profilePlayerId) : '';
@@ -627,7 +653,18 @@
       if (!detailSessionId) applySessionFilters();
     }
     markStickyColumns(content);
+    one('#secure-admin')?.classList.toggle('read-only', readOnly);
+    if (readOnly) {
+      many(EDIT_FIELDS, content).forEach((field) => { field.disabled = true; });
+      many('.pitch-slot', content).forEach((slot) => { slot.disabled = true; });
+      // Message de relance (envoi au groupe) et bouton d’enregistrement du profil : inutiles en lecture seule.
+      [one('#reminder-message', content)?.closest('label'), one('#account-form button[type="submit"]', content)?.closest('.secure-actions')]
+        .forEach((element) => { if (element) element.hidden = true; });
+    }
   }
+
+  // Bouton masqué en lecture seule (voir WRITE_ACTIONS) : une règle CSS suffit, le clic est aussi bloqué.
+  document.head.insertAdjacentHTML('beforeend', `<style>${WRITE_ACTIONS.map((action) => `#secure-admin.read-only [data-action="${action}"]`).join(',')},#secure-admin.read-only .sub-form,#secure-admin.read-only .sub-remove,#secure-admin.read-only .account-banner{display:none!important}#secure-admin.read-only .secure-row-click[data-action]{display:table-row!important}</style>`);
 
   // Dans chaque tableau, seule la colonne « Joueur » reste fixe quand on fait défiler horizontalement.
   function markStickyColumns(root) {
@@ -2465,6 +2502,10 @@
     profile_not_found: 'Ce compte n’existe plus.',
     self_delete: 'Tu ne peux pas supprimer ton propre compte.',
     staff_account: 'Seuls les comptes joueurs et parents peuvent être supprimés ici.',
+    owner_only: 'Seul l’administrateur principal peut gérer les comptes staff.',
+    owner_account: 'Le compte de l’administrateur principal ne peut pas être modifié ici.',
+    self_review: 'Tu ne peux pas modifier ton propre accès.',
+    missing_access: 'Choisis un niveau d’accès.',
   };
   // Message lisible pour une erreur levée par une fonction serveur (ex. « no_player »).
   const rpcMessage = (error, messages, fallback) => {
@@ -2475,7 +2516,14 @@
 
   // Comptes joueurs/parents (le compte connecté et les comptes staff ne sont pas listés).
   const playerAccounts = () => (admin.accounts || []).filter((account) => account.user_id !== admin.account?.id && (account.role === 'joueur' || account.role === 'parent'));
-  const pendingAccounts = () => (admin.portalSchemaReady ? playerAccounts().filter((account) => account.status === 'pending') : []);
+  // Comptes staff (hors compte connecté et administrateur principal) : validés par l’administrateur principal.
+  const staffAccounts = () => (admin.staffSchemaReady ? (admin.accounts || []).filter((account) => STAFF_ROLES.has(account.role) && account.user_id !== admin.account?.id && account.user_id !== admin.ownerId) : []);
+  const accessOf = (userId) => (admin.teamMembers || []).find((member) => member.user_id === userId)?.access || '';
+  const ACCESS_LABEL = { admin: 'Administrateur', staff: 'Staff · lecture seule' };
+  // Demandes à traiter par le compte connecté (les comptes staff ne concernent que l’administrateur principal).
+  const pendingAccounts = () => (admin.portalSchemaReady
+    ? [...(admin.isOwner ? staffAccounts() : []), ...playerAccounts()].filter((account) => account.status === 'pending')
+    : []);
 
   // Bandeau de l’onglet Effectif : signale les demandes de compte à traiter.
   function renderAccountsBanner() {
@@ -2486,8 +2534,47 @@
   }
 
   function renderAccountsPage() {
-    if (!admin.portalSchemaReady) return '<div class="secure-title"><div><p class="eyebrow">ESPACE JOUEURS</p><h1>Comptes joueurs et parents</h1></div></div><section class="secure-panel"><p class="secure-muted">Disponible après l’exécution du script Supabase « 2026-12-01_espace_joueurs.sql ».</p></section>';
-    return `<div class="secure-title"><div><p class="eyebrow">ESPACE JOUEURS</p><h1>Comptes joueurs et parents</h1><p>Valide les demandes en reliant chaque compte à sa fiche joueur. Un parent peut suivre plusieurs enfants.</p></div></div>${renderAccountsPanel()}`;
+    if (!admin.portalSchemaReady) return '<div class="secure-title"><div><p class="eyebrow">COMPTES</p><h1>Staff, joueurs et parents</h1></div></div><section class="secure-panel"><p class="secure-muted">Disponible après l’exécution du script Supabase « 2026-12-01_espace_joueurs.sql ».</p></section>';
+    return `<div class="secure-title"><div><p class="eyebrow">COMPTES</p><h1>Staff, joueurs et parents</h1><p>Valide les demandes : niveau d’accès pour le staff, fiche joueur pour les joueurs et les parents (un parent peut suivre plusieurs enfants).</p></div></div>${renderStaffPanel()}${renderAccountsPanel()}`;
+  }
+
+  // Comptes staff : accès « Administrateur » (toutes les autorisations) ou « Staff » (lecture seule).
+  function renderStaffPanel() {
+    if (!admin.staffSchemaReady) return '';
+    const accounts = staffAccounts();
+    const order = { pending: 0, approved: 1, rejected: 2 };
+    const sorted = [...accounts].sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3) || String(b.created_at).localeCompare(String(a.created_at)));
+    const pending = accounts.filter((account) => account.status === 'pending').length;
+    const rows = sorted.map((account) => {
+      const access = account.status === 'approved' ? accessOf(account.user_id) : '';
+      const id = html(account.user_id);
+      const actions = !admin.isOwner
+        ? '<span class="secure-muted">Réservé à l’administrateur principal</span>'
+        : `${account.status === 'approved'
+          ? `<button class="btn button-secondary secure-small" data-action="account-approve" data-id="${id}">Modifier l’accès</button><button class="btn button-secondary secure-small" data-action="account-reject" data-id="${id}">Retirer l’accès</button>`
+          : `<button class="btn secure-small" data-action="account-approve" data-id="${id}">Valider</button>${account.status === 'pending' ? `<button class="btn button-secondary secure-small" data-action="account-reject" data-id="${id}">Refuser</button>` : ''}`}<button class="btn button-secondary secure-small account-delete" data-action="account-delete" data-id="${id}">Supprimer</button>`;
+      return `<tr class="${account.status === 'pending' ? 'account-pending' : ''}"><td><strong>${html(account.full_name || 'Sans nom')}</strong><div class="secure-muted">${html(account.email || '')}</div></td><td>${html(roleLabel(account.role))}</td><td>${access ? `<span class="access-tag access-${access}">${ACCESS_LABEL[access]}</span>` : '<span class="secure-muted">—</span>'}</td><td><span class="account-status status-${html(account.status)}">${ACCOUNT_STATUS[account.status] || account.status}</span></td><td><div class="secure-actions">${actions}</div></td></tr>`;
+    }).join('');
+    const intro = admin.isOwner ? '' : '<p class="secure-muted">Seul l’administrateur principal (qui a créé l’équipe) peut valider les comptes staff et choisir leur accès.</p>';
+    return `<section class="secure-panel accounts-panel"><div class="secure-title"><div><p class="eyebrow">STAFF</p><h2>Comptes staff${pending ? ` <span class="pending-count">${pending} en attente</span>` : ''}</h2></div></div>${intro}${rows ? `<div class="tablewrap"><table class="secure-table accounts-table"><thead><tr><th>COMPTE</th><th>STATUT</th><th>ACCÈS</th><th>ÉTAT</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="secure-muted">Aucun compte staff créé pour l’instant.</p>'}</section>`;
+  }
+
+  // Validation d’un compte staff par l’administrateur principal : choix du niveau d’accès.
+  function openStaffAccountDialog(account) {
+    const current = accessOf(account.user_id) || 'staff';
+    const choice = (value, title, text) => `<label class="account-choice access-choice"><input type="radio" name="access" value="${value}" ${value === current ? 'checked' : ''}><span><strong>${title}</strong><small>${text}</small></span></label>`;
+    const dialog = openDialog(`<form id="staff-review-form"><h2>${account.status === 'approved' ? 'Modifier l’accès' : 'Valider le compte staff'}</h2><p><strong>${html(account.full_name || 'Sans nom')}</strong> · ${html(roleLabel(account.role))}<br>${html(account.email || '')}</p><p class="picker-title">Niveau d’accès</p><div class="account-choices">${choice('admin', 'Administrateur', 'Toutes les autorisations : créer et modifier les séances, les joueurs, les matchs, les questionnaires et valider les comptes joueurs.')}${choice('staff', 'Staff', 'Consultation de toutes les données, sans pouvoir les modifier.')}</div><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Valider l’accès</button></div></form>`);
+    one('#staff-review-form', dialog).onsubmit = async (event) => {
+      event.preventDefault();
+      const access = one('input[name="access"]:checked', dialog)?.value;
+      if (!access) { one('#dialog-error', dialog).textContent = 'Choisis un niveau d’accès.'; return; }
+      const { error } = await client.rpc('admin_review_account', { p_user_id: account.user_id, p_status: 'approved', p_player_ids: [], p_access: access });
+      if (error) { one('#dialog-error', dialog).textContent = rpcMessage(error, ACCOUNT_ERRORS, 'Validation impossible. Réessaie.'); return; }
+      dialog.close();
+      await loadAdmin();
+      renderAdmin();
+      toast(access === 'admin' ? 'Accès administrateur donné.' : 'Accès staff (lecture seule) donné.');
+    };
   }
 
   function renderAccountsPanel() {
@@ -2535,7 +2622,7 @@
 
   function openRejectAccountDialog(account) {
     const approved = account.status === 'approved';
-    const dialog = openDialog(`<form id="account-reject-form"><h2>${approved ? 'Retirer l’accès ?' : 'Refuser ce compte ?'}</h2><p><strong>${html(account.full_name || 'Sans nom')}</strong> (${html(account.email || '')}) ${approved ? 'n’aura plus accès à son espace joueur.' : 'n’aura pas accès à l’espace joueur.'} Tu pourras le valider plus tard.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">${approved ? 'Retirer l’accès' : 'Refuser'}</button></div></form>`);
+    const dialog = openDialog(`<form id="account-reject-form"><h2>${approved ? 'Retirer l’accès ?' : 'Refuser ce compte ?'}</h2><p><strong>${html(account.full_name || 'Sans nom')}</strong> (${html(account.email || '')}) ${STAFF_ROLES.has(account.role) ? (approved ? 'n’aura plus accès aux données de l’équipe.' : 'n’aura pas accès aux données de l’équipe.') : approved ? 'n’aura plus accès à son espace joueur.' : 'n’aura pas accès à l’espace joueur.'} Tu pourras le valider plus tard.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">${approved ? 'Retirer l’accès' : 'Refuser'}</button></div></form>`);
     one('#account-reject-form', dialog).onsubmit = async (event) => {
       event.preventDefault();
       const { error } = await client.rpc('admin_review_account', { p_user_id: account.user_id, p_status: 'rejected', p_player_ids: [] });
@@ -2549,7 +2636,7 @@
 
   // Suppression définitive du compte de connexion : l’adresse e-mail peut ensuite servir à une nouvelle inscription.
   function openDeleteAccountDialog(account) {
-    const dialog = openDialog(`<form id="account-delete-form"><h2>Supprimer ce compte ?</h2><p><strong>${html(account.full_name || 'Sans nom')}</strong> (${html(account.email || '')}) ne pourra plus se connecter. Son adresse e-mail est effacée de la base : elle pourra servir à créer un nouveau compte.</p><p class="secure-muted">La fiche joueur et les réponses aux questionnaires sont conservées. Cette suppression est définitive.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Supprimer le compte</button></div></form>`);
+    const dialog = openDialog(`<form id="account-delete-form"><h2>Supprimer ce compte ?</h2><p><strong>${html(account.full_name || 'Sans nom')}</strong> (${html(account.email || '')}) ne pourra plus se connecter. Son adresse e-mail est effacée de la base : elle pourra servir à créer un nouveau compte.</p><p class="secure-muted">${STAFF_ROLES.has(account.role) ? 'Les données de l’équipe ne sont pas touchées.' : 'La fiche joueur et les réponses aux questionnaires sont conservées.'} Cette suppression est définitive.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Supprimer le compte</button></div></form>`);
     one('#account-delete-form', dialog).onsubmit = async (event) => {
       event.preventDefault();
       const submit = one('button[type="submit"]', dialog);
@@ -2579,7 +2666,7 @@
     const form = account.schemaReady
       ? `<form id="account-form" class="account-form"><label class="secure-field">Nom et prénom<input name="full_name" maxlength="80" autocomplete="name" value="${html(name)}" placeholder="Ex. Prénom NOM"></label><label class="secure-field">Statut<select name="role">${ACCOUNT_ROLES.map(([value, label]) => `<option value="${value}" ${value === (profile.role || 'entraineur') ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label class="secure-field">Adresse e-mail<input type="email" value="${html(account.email || '')}" readonly aria-readonly="true"></label><p class="secure-error" id="account-error" role="alert"></p><div class="secure-actions"><button class="btn" type="submit">Enregistrer le profil</button></div></form>`
       : '<p class="secure-muted">Le nom et le statut seront disponibles après l’exécution du script Supabase « 2026-12-01_profils.sql ».</p>';
-    return `<div class="secure-title"><div><p class="eyebrow">MON PROFIL</p><h1>${html(name || 'Profil administrateur')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(avatar)}</span><div><strong>${html(name || 'Nom non renseigné')}</strong><span class="account-role">${html(account.schemaReady ? roleLabel(profile.role || 'entraineur') : '—')}</span><span class="secure-muted">${html(account.email || '')}</span></div><span class="secure-tag account-access">Accès administrateur</span></div>${form}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SÉCURITÉ</p><h2>Connexion</h2>${lastSignIn ? `<p>Dernière connexion : ${html(lastSignIn)}</p>` : ''}</div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div></section><section class="secure-panel account-logout"><button class="btn" type="button" data-action="logout">Déconnexion</button></section>`;
+    return `<div class="secure-title"><div><p class="eyebrow">MON PROFIL</p><h1>${html(name || 'Profil administrateur')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(avatar)}</span><div><strong>${html(name || 'Nom non renseigné')}</strong><span class="account-role">${html(account.schemaReady ? roleLabel(profile.role || 'entraineur') : '—')}</span><span class="secure-muted">${html(account.email || '')}</span></div><span class="secure-tag account-access">${readOnly ? 'Accès staff · lecture seule' : admin.isOwner ? 'Administrateur principal' : 'Accès administrateur'}</span></div>${form}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SÉCURITÉ</p><h2>Connexion</h2>${lastSignIn ? `<p>Dernière connexion : ${html(lastSignIn)}</p>` : ''}</div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div></section><section class="secure-panel account-logout"><button class="btn" type="button" data-action="logout">Déconnexion</button></section>`;
   }
 
   async function saveAccountProfile(form) {
@@ -3011,6 +3098,7 @@
     if (!button) return;
     const action = button.dataset.action;
     const id = button.dataset.id;
+    if (readOnly && WRITE_ACTIONS.includes(action)) { toast('Accès en lecture seule : tu peux consulter les données mais pas les modifier.'); return; }
     if (action === 'new-session') openSessionDialog();
     else if (action === 'edit-session') openSessionDialog(admin.sessions.find((item) => item.id === id));
     else if (action === 'delete-session') openDeleteSessionDialog(admin.sessions.find((item) => item.id === id));
@@ -3047,7 +3135,7 @@
     else if (action === 'change-password') openPasswordDialog();
     else if (action === 'account-approve' || action === 'account-reject' || action === 'account-delete') {
       const account = (admin.accounts || []).find((item) => item.user_id === id);
-      if (account && action === 'account-approve') openAccountDialog(account);
+      if (account && action === 'account-approve') (STAFF_ROLES.has(account.role) ? openStaffAccountDialog : openAccountDialog)(account);
       else if (account && action === 'account-delete') openDeleteAccountDialog(account);
       else if (account) openRejectAccountDialog(account);
     }
@@ -3229,6 +3317,10 @@
     }
     const profile = portal.data.profile;
     const name = html(profile?.full_name || '');
+    if (profile && STAFF_ROLES.has(profile.role) && profile.status !== 'rejected') {
+      showAccessMessage('Compte en attente', `${name ? `Bonjour ${name}, ton` : 'Ton'} compte staff a bien été créé. L’administrateur de l’équipe doit le valider et choisir ton niveau d’accès : tu pourras ensuite te connecter à l’appli.`);
+      return;
+    }
     if (!profile || profile.status === 'pending' || (profile.status === 'approved' && !admin.players.length)) {
       showAccessMessage('Compte en attente', `${name ? `Bonjour ${name}, ton` : 'Ton'} compte a bien été créé. Le staff doit le valider et le relier à ta fiche joueur : tu pourras ensuite accéder à ton espace.`);
       return;
@@ -3463,6 +3555,15 @@
   async function routeSignedIn() {
     const { data: allowed } = await client.rpc('is_app_admin');
     if (allowed === true) {
+      readOnly = false;
+      await loadAdmin();
+      openAdmin();
+      return;
+    }
+    // Compte staff validé avec l’accès « staff » : l’appli admin en lecture seule.
+    const { data: staff, error: staffError } = await client.rpc('is_app_staff');
+    if (!staffError && staff === true) {
+      readOnly = true;
       await loadAdmin();
       openAdmin();
       return;
@@ -3480,7 +3581,7 @@
     if (title) title.textContent = 'Connexion';
     if (intro) intro.textContent = 'Staff, joueurs et parents du groupe U14.';
     if (brand) brand.textContent = 'Suivi U14';
-    card.insertAdjacentHTML('beforeend', `<form id="signup-form" class="signup-form" hidden><label>Nom et prénom<input name="full_name" required maxlength="80" autocomplete="name"></label><label>Je suis<select name="role"><option value="joueur">Joueur</option><option value="parent">Parent</option></select></label><label><span id="signup-players-label">Mon nom de joueur</span><input name="requested_players" required maxlength="200" placeholder="Ex. NOM Prénom"></label><label>Adresse e-mail<input name="email" type="email" required autocomplete="email"></label><label>Mot de passe<input name="password" type="password" minlength="10" required autocomplete="new-password"></label><label>Confirmer le mot de passe<input name="confirm" type="password" minlength="10" required autocomplete="new-password"></label><label class="signup-consent"><input name="consent" type="checkbox" required><span id="signup-consent-text">J’ai l’accord d’un parent pour créer ce compte (obligatoire pour les moins de 15 ans).</span></label><p class="signup-note">Ton compte sera validé par le staff avant de donner accès à ta fiche.</p><p class="access-error" id="signup-error" role="alert"></p><button class="btn" type="submit">Créer mon compte</button></form><p class="access-switch"><button type="button" id="auth-switch">Créer un compte joueur ou parent</button></p>`);
+    card.insertAdjacentHTML('beforeend', `<form id="signup-form" class="signup-form" hidden><label>Nom et prénom<input name="full_name" required maxlength="80" autocomplete="name"></label><label>Je suis<select name="role"><option value="joueur">Joueur</option><option value="parent">Parent</option><option value="entraineur">Entraîneur</option><option value="preparateur_physique">Préparateur physique</option><option value="adjoint">Adjoint</option></select></label><label id="signup-players-field"><span id="signup-players-label">Mon nom de joueur</span><input name="requested_players" required maxlength="200" placeholder="Ex. NOM Prénom"></label><label>Adresse e-mail<input name="email" type="email" required autocomplete="email"></label><label>Mot de passe<input name="password" type="password" minlength="10" required autocomplete="new-password"></label><label>Confirmer le mot de passe<input name="confirm" type="password" minlength="10" required autocomplete="new-password"></label><label class="signup-consent" id="signup-consent-field"><input name="consent" type="checkbox" required><span id="signup-consent-text">J’ai l’accord d’un parent pour créer ce compte (obligatoire pour les moins de 15 ans).</span></label><p class="signup-note" id="signup-note">Ton compte sera validé par le staff avant de donner accès à ta fiche.</p><p class="access-error" id="signup-error" role="alert"></p><button class="btn" type="submit">Créer mon compte</button></form><p class="access-switch"><button type="button" id="auth-switch">Créer un compte</button></p>`);
     const signup = one('#signup-form', card);
     const toggle = one('#auth-switch', card);
     toggle.onclick = () => {
@@ -3488,11 +3589,20 @@
       signup.hidden = !toSignup;
       login.hidden = toSignup;
       if (title) title.textContent = toSignup ? 'Créer un compte' : 'Connexion';
-      if (intro) intro.textContent = toSignup ? 'Pour les joueurs du groupe U14 et leurs parents.' : 'Staff, joueurs et parents du groupe U14.';
-      toggle.textContent = toSignup ? 'J’ai déjà un compte' : 'Créer un compte joueur ou parent';
+      if (intro) intro.textContent = toSignup ? 'Pour le staff, les joueurs du groupe U14 et leurs parents.' : 'Staff, joueurs et parents du groupe U14.';
+      toggle.textContent = toSignup ? 'J’ai déjà un compte' : 'Créer un compte';
     };
     signup.elements.role.onchange = () => {
       const parent = signup.elements.role.value === 'parent';
+      // Staff : pas de joueur à indiquer ni d’accord parental ; validation par l’administrateur de l’équipe.
+      const staff = STAFF_ROLES.has(signup.elements.role.value);
+      one('#signup-players-field', card).hidden = staff;
+      signup.elements.requested_players.required = !staff;
+      one('#signup-consent-field', card).hidden = staff;
+      signup.elements.consent.required = !staff;
+      one('#signup-note', card).textContent = staff
+        ? 'Ton compte sera validé par l’administrateur de l’équipe, qui choisira ton niveau d’accès.'
+        : 'Ton compte sera validé par le staff avant de donner accès à ta fiche.';
       one('#signup-players-label', card).textContent = parent ? 'Nom de mon ou mes enfants' : 'Mon nom de joueur';
       signup.elements.requested_players.placeholder = parent ? 'Ex. NOM Prénom, NOM Prénom' : 'Ex. NOM Prénom';
       one('#signup-consent-text', card).textContent = parent
