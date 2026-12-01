@@ -14,12 +14,62 @@
   const dateText = (value) => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
     .format(new Date(`${value}T12:00:00`));
 
+  // Réponses détaillées des échelles : chaque note a sa phrase et sa pastille de couleur (rouge = mauvais, vert = bien).
+  // Les phrases sont choisies d'après l'identifiant de la question, sinon d'après des mots de l'intitulé.
+  const SCALE_PRESETS = [
+    { ids: ['a1'], match: /humeur/i, labels: ['Très agacé, irritable, découragé', 'Rancœur envers les coéquipiers, la famille ou les amis', 'Moins intéressé par les autres et les activités que d’habitude', 'Bonne humeur', 'Très positif'] },
+    { ids: ['a2'], match: /sommeil|dormi/i, labels: ['Très peu dormi', 'Agité', 'Raisonnable, juste ok', 'Bon sommeil, je me sens reposé', 'Sommeil excellent, je me sens très reposé'] },
+    { ids: ['a3'], match: /[ée]nergie/i, labels: ['Épuisé, aucune énergie', 'Fatigué, peu d’énergie', 'Normal', 'En forme', 'Plein d’énergie'] },
+    { ids: ['a4'], match: /douleur|courbature|g[êe]ne/i, labels: ['Très douloureux, j’ai du mal à bouger', 'Douleurs importantes', 'Quelques courbatures', 'Légère gêne', 'Aucune douleur'] },
+    { ids: ['a5'], match: /aliment|mang|nutrition|repas/i, labels: ['Très mal mangé ou repas sautés', 'Pas assez ou peu équilibré', 'Correct, sans plus', 'Bien mangé', 'Très bien mangé, repas équilibrés'] },
+    { ids: ['a6'], match: /stress/i, labels: ['Très stressé, je n’arrive pas à me détendre', 'Stressé, nerveux', 'Un peu tendu', 'Plutôt détendu', 'Très détendu, aucun stress'] },
+  ];
+  const RPE_LABELS = [
+    ['Repos', 'Je n’ai fait aucune activité'],
+    ['Aucun effort', 'Je suis en pleine détente'],
+    ['Extrêmement facile', 'Je peux maintenir ce rythme très longtemps'],
+    ['Très facile', 'Je suis dans ma zone de confort et tout va bien'],
+    ['Facile', 'Je commence à être légèrement essoufflé'],
+    ['Modéré', 'Légèrement fatigant, je respire plus rapidement'],
+    ['Moyennement difficile', 'Je peux parler mais en prenant des pauses'],
+    ['Difficile', 'Je suis essoufflé'],
+    ['Très difficile', 'Je sors de ma zone de confort'],
+    ['Extrêmement difficile', 'Je peux tenir ce rythme sur une très courte période'],
+    ['Effort maximal', 'Je ne peux pas parler'],
+  ];
+  const WELLNESS_COLORS = ['#e5484d', '#f08c2e', '#f2c94c', '#9ccc3d', '#2fa84f'];
+  const RPE_COLORS = ['#8fd3e8', '#8fd3e8', '#8fd3e8', '#b7e07a', '#b7e07a', '#f2d64b', '#f2d64b', '#f5b638', '#f08c2e', '#e5484d', '#d93535'];
+  const mixColor = (from, to, ratio) => {
+    const parse = (hex) => [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
+    const [a, b] = [parse(from), parse(to)];
+    return `#${a.map((value, index) => Math.round(value + (b[index] - value) * ratio).toString(16).padStart(2, '0')).join('')}`;
+  };
+  function scaleOptions(question) {
+    const min = Number(question.scaleMin ?? 1);
+    const max = Number(question.scaleMax ?? 5);
+    const values = Array.from({ length: Math.max(0, max - min + 1) }, (_, offset) => min + offset);
+    if (question.metricKey === 'rpe' && min >= 0 && max <= 10) {
+      return values.map((value) => ({ value, label: RPE_LABELS[value][0], detail: RPE_LABELS[value][1], color: RPE_COLORS[value] }));
+    }
+    const suffix = String(question.id || '').slice(-2);
+    const text = `${question.prompt || ''} ${question.helpText || ''}`;
+    const preset = values.length === 5 && (SCALE_PRESETS.find((item) => item.ids.includes(suffix)) || SCALE_PRESETS.find((item) => item.match.test(text)));
+    return values.map((value, index) => {
+      const ratio = values.length > 1 ? index / (values.length - 1) : 1;
+      const color = values.length === 5 ? WELLNESS_COLORS[index] : ratio < 0.5 ? mixColor('#e5484d', '#f2c94c', ratio * 2) : mixColor('#f2c94c', '#2fa84f', (ratio - 0.5) * 2);
+      const label = preset ? preset.labels[index] : value === min ? question.minLabel || '' : value === max ? question.maxLabel || '' : '';
+      return { value, label, detail: '', color };
+    });
+  }
+  const scaleChoiceInner = (option) => `<span class="scale-dot" style="--dot:${option.color}">${option.value}</span><span class="scale-text"><strong>${html(option.label || `Note ${option.value}`)}</strong>${option.detail ? `<small>${html(option.detail)}</small>` : ''}</span>`;
+  const SCALE_CSS = `.scale-list{display:grid;gap:7px}.scale-choice{box-sizing:border-box;position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:50px;margin:0;padding:8px 12px;border:1.5px solid #e2e8e1;border-radius:14px;background:#fff;color:#1d2c26;text-align:left;font:inherit;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}.scale-choice:hover{border-color:#c9d3c8;background:#f9fbf8}.scale-choice input{position:absolute;opacity:0;pointer-events:none}.scale-dot{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--dot);color:#fff;font-weight:800;font-size:14px;text-shadow:0 1px 1px #0004;box-shadow:inset 0 -2px 0 #0002}.scale-text{flex:1;display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}.scale-text strong{font-size:14px;font-weight:700;line-height:1.25}.scale-text small{color:#6b7a72;font-size:12px;line-height:1.3}.scale-choice[aria-pressed=true],.scale-choice:has(input:checked){border-color:#8e1b2c;background:#fbeff0;box-shadow:0 0 0 2px #8e1b2c22}.scale-choice[aria-pressed=true]::after,.scale-choice:has(input:checked)::after{content:'✓';margin-left:auto;color:#8e1b2c;font-weight:800}.scale-choice:has(input:focus-visible),.scale-choice:focus-visible{outline:3px solid #8e1b2c55;outline-offset:2px}.scale-choice:disabled{opacity:.55;cursor:not-allowed}`;
+
   if (token || sharedToken) {
     const form = one('#player-questionnaire');
     const message = one('#player-message');
     const submit = one('.player-submit');
     const playerCss = document.createElement('style');
-    playerCss.textContent = `.shared-player-select{display:grid;gap:7px;margin:16px 0;color:#58665d;font-size:12px}.shared-player-select select,.player-answer-number,.player-answer-choice,.player-answer-text{box-sizing:border-box;width:100%;min-height:42px;border:1px solid #e2e8e1;background:#fff;padding:9px 11px;color:#1d2c26}.player-questionnaire-section{margin-top:22px;padding-top:18px;border-top:1px solid #e2e8e1}.player-questionnaire-section h2{margin:4px 0 6px;font-size:19px}.player-questionnaire-section>p{margin:0 0 14px;color:#748177;font-size:12px}.player-questionnaire-section .formbox{margin-top:10px}.remembered-player{margin:-8px 0 14px;color:#748177;font-size:12px}`;
+    playerCss.textContent = `.shared-player-select{display:grid;gap:7px;margin:16px 0;color:#58665d;font-size:12px}.shared-player-select select,.player-answer-number,.player-answer-choice,.player-answer-text{box-sizing:border-box;width:100%;min-height:42px;border:1px solid #e2e8e1;background:#fff;padding:9px 11px;color:#1d2c26}.player-questionnaire-section{margin-top:22px;padding-top:18px;border-top:1px solid #e2e8e1}.player-questionnaire-section h2{margin:4px 0 6px;font-size:19px}.player-questionnaire-section>p{margin:0 0 14px;color:#748177;font-size:12px}.player-questionnaire-section .formbox{margin-top:10px}.remembered-player{margin:-8px 0 14px;color:#748177;font-size:12px}.player-question legend{font-size:15px}.player-question>p{margin:-6px 0 10px;color:#748177;font-size:12px}.player-ratings.scale-list{display:grid}.player-rating.scale-choice{width:100%;height:auto;font:inherit}.player-rating.scale-choice[aria-pressed=true]{color:#1d2c26;background:#fbeff0}${SCALE_CSS}`;
     document.head.append(playerCss);
     form.onsubmit = null;
     submit.disabled = true;
@@ -50,8 +100,7 @@
         return questions.map((question, index) => {
           let control = '';
           if (question.type === 'scale') {
-            const values = Array.from({ length: question.scaleMax - question.scaleMin + 1 }, (_, offset) => question.scaleMin + offset);
-            control = `<div class="player-ratings" data-kind="${kind}" data-question="${html(question.id)}" role="radiogroup" aria-label="${html(question.prompt)}">${values.map((value) => `<button class="player-rating" type="button" data-value="${value}" aria-pressed="false" aria-label="Note ${value}">${value}</button>`).join('')}</div><small>${html(question.minLabel)} <span aria-hidden="true">→</span> ${html(question.maxLabel)}</small>`;
+            control = `<div class="player-ratings scale-list" data-kind="${kind}" data-question="${html(question.id)}" role="radiogroup" aria-label="${html(question.prompt)}">${scaleOptions(question).map((option) => `<button class="player-rating scale-choice" type="button" data-value="${option.value}" aria-pressed="false">${scaleChoiceInner(option)}</button>`).join('')}</div>`;
           } else if (question.type === 'number') {
             const duration = question.metricKey === 'duration_minutes';
             control = `<input class="player-answer-number" data-kind="${kind}" data-question="${html(question.id)}" type="number" min="${duration ? 1 : 0}" max="${duration ? 300 : 1000}" step="1" inputmode="numeric" aria-label="${html(question.prompt)}">`;
@@ -369,7 +418,8 @@
     .q-group{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.q-chip{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600}.q-done{background:#d9efdc;color:#2a7a41}.q-later{background:#f3f5f3;color:#5d6b64}.q-closed{background:#edf0ed;color:#8a948f}
     .portal-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.portal-info>div{padding:10px 12px;border-radius:12px;background:#f7f9f6}.portal-info span{display:block;color:#6b7a72;font-size:12px;font-weight:600}.portal-info strong{display:block;margin-top:3px;font-size:14px;text-transform:none}
     .recap-list{display:grid;gap:0}.recap-list>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid #edf1ec}.recap-list>div:first-child{border-top:0}.recap-list span{color:#4b5a53}.recap-list strong{text-align:right;font-variant-numeric:tabular-nums}.recap-note{font-weight:500;white-space:pre-wrap}
-    .portal-questionnaire .pq-question{margin:14px 0 0;padding:0;border:0}.portal-questionnaire legend{margin-bottom:8px;font-size:14px;font-weight:700}.pq-scale{display:flex;flex-wrap:wrap;gap:6px}.pq-scale label{position:relative}.pq-scale input{position:absolute;opacity:0;inset:0}
+    .weekly-load-table th,.weekly-load-table td{text-align:center;white-space:nowrap}.weekly-load-table th:first-child,.weekly-load-table td:first-child{text-align:left}.weekly-load-table .weekly-average td{background:#f3f6f1;border-bottom:2px solid #dfe6dd}.weekly-load-table .weekly-average .sticky-col{background:#f3f6f1}
+    ${SCALE_CSS}.portal-questionnaire .pq-question{margin:18px 0 0;padding:0;border:0}.portal-questionnaire legend{margin-bottom:8px;font-size:14px;font-weight:700}.pq-scale{display:flex;flex-wrap:wrap;gap:6px}.pq-scale label{position:relative}.pq-scale input{position:absolute;opacity:0;inset:0}
     .pq-scale span{display:grid;place-items:center;min-width:40px;height:40px;border:1px solid #e2e8e1;border-radius:10px;background:#fff;font-weight:700;cursor:pointer}.pq-scale input:checked+span{background:#8e1b2c;border-color:#8e1b2c;color:#fff}.pq-scale input:focus-visible+span{box-shadow:0 0 0 3px #8e1b2c33}
     .pq-labels{display:flex;justify-content:space-between;margin-top:4px;color:#6b7a72;font-size:11px}.portal-questionnaire select,.portal-questionnaire textarea,.portal-questionnaire input[type="number"]{box-sizing:border-box;width:100%;min-height:40px;border:1px solid #e2e8e1;border-radius:10px;padding:8px 10px;font:inherit}
     .session-where{color:#8e1b2c!important;font-weight:600}
@@ -653,6 +703,7 @@
       if (!detailSessionId) applySessionFilters();
     }
     markStickyColumns(content);
+    many('#weekly-load-panel .workload-chart-wrap', content).forEach((wrap) => { wrap.scrollLeft = wrap.scrollWidth; });
     one('#secure-admin')?.classList.toggle('read-only', readOnly);
     if (readOnly) {
       many(EDIT_FIELDS, content).forEach((field) => { field.disabled = true; });
@@ -1450,6 +1501,19 @@
     one('.metric-chart-block select[data-metric-chart]')?.focus();
   });
 
+  // Période de la charge hebdomadaire : seule la section est redessinée.
+  document.addEventListener('change', (event) => {
+    if (!event.target.matches('select[data-weekly-weeks]')) return;
+    weeklyLoadWeeks = Number(event.target.value) || 12;
+    const panel = one('#weekly-load-panel');
+    if (!panel) return;
+    panel.outerHTML = renderWeeklyTeamLoad();
+    const fresh = one('#weekly-load-panel');
+    markStickyColumns(fresh);
+    many('.workload-chart-wrap', fresh).forEach((wrap) => { wrap.scrollLeft = wrap.scrollWidth; });
+    one('select[data-weekly-weeks]', fresh)?.focus();
+  });
+
   function renderPlayerData(player) {
     if (!admin.profileSchemaReady) {
       return '<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">DONNÉES INDIVIDUELLES</p><h2>Suivi anthropométrique et tests</h2></div></div><p class="secure-muted">Disponible après l’exécution du script Supabase « 2026-11-30_fiche_joueur.sql ».</p></section>';
@@ -2222,6 +2286,73 @@
     return `<div class="secure-title"><div><p class="eyebrow">FICHE JOUEUR${details ? ` · ${details}` : ''}</p><h1>${html(player.display_name)}</h1><p>${wellnessBySession.size} réponse${wellnessBySession.size === 1 ? '' : 's'} wellness · ${workloadBySession.size} saisie${workloadBySession.size === 1 ? '' : 's'} de charge</p></div>${isPortal() ? '' : `<div class="secure-actions"><button class="btn button-secondary" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn" data-action="close-profile">Retour</button></div>`}</div>${tiles}${renderPlayerData(player)}${renderPlayerSeason(player)}${renderPlayerMatches(player)}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">WELLNESS · 30 DERNIÈRES RÉPONSES</p><h2>Évolution du score wellness</h2></div></div>${renderWellnessTrend(wellnessPoints, habitual)}${toneLegend(WELLNESS_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE · 12 SEMAINES</p><h2>Charge hebdomadaire</h2></div></div>${renderWeeklyLoadTrend(load.daily)}${toneLegend(WEEK_LOAD_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">HISTORIQUE</p><h2>Toutes ses séances</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>PRÉSENCE</th><th>WELLNESS</th><th>ÉTAT</th><th>RPE</th><th>DURÉE</th><th>CHARGE</th><th>NOTE AU STAFF</th></tr></thead><tbody>${historyRows || '<tr><td colspan="9" class="secure-muted">Aucune séance enregistrée pour ce joueur.</td></tr>'}</tbody></table></div></section>`;
   }
 
+  // Charge par semaine calendaire (lundi → dimanche) : graphique de la moyenne par joueur + tableau joueur × semaine.
+  let weeklyLoadWeeks = 12;
+  function renderWeeklyTeamLoad() {
+    const today = todayKey();
+    const mondayOf = (key) => shiftDays(key, -((new Date(`${key}T12:00:00`).getDay() + 6) % 7));
+    const currentMonday = mondayOf(today);
+    const weeks = Array.from({ length: weeklyLoadWeeks }, (_, index) => {
+      const start = shiftDays(currentMonday, -7 * (weeklyLoadWeeks - 1 - index));
+      return { start, end: shiftDays(start, 6), current: start === currentMonday };
+    });
+    const players = admin.players.filter((player) => player.active);
+    const table = players.map((player) => {
+      const { daily } = playerLoadMetrics(player);
+      const loads = weeks.map((week) => {
+        let total = 0;
+        let seen = false;
+        for (let offset = 0; offset < 7; offset += 1) {
+          const value = daily.get(shiftDays(week.start, offset));
+          if (value != null) { total += value; seen = true; }
+        }
+        return seen ? total : null;
+      });
+      return { player, loads };
+    });
+    const averages = weeks.map((_, index) => {
+      const values = table.map((row) => row.loads[index]).filter((value) => value != null);
+      return values.length ? { value: values.reduce((sum, value) => sum + value, 0) / values.length, count: values.length } : null;
+    });
+    const weekLabel = (week) => `${shortDate(week.start)}${week.current ? ' · en cours' : ''}`;
+    const toolbar = `<label class="metric-chart-toolbar">Période<select data-weekly-weeks>${[8, 12, 24, 52].map((count) => `<option value="${count}" ${count === weeklyLoadWeeks ? 'selected' : ''}>${count} semaines</option>`).join('')}</select></label>`;
+    let chart = '<p class="workload-chart-empty">Aucune charge mesurée sur cette période.</p>';
+    if (averages.some(Boolean)) {
+      const slotWidth = weeklyLoadWeeks > 24 ? 22 : 50;
+      const left = 46;
+      const right = 16;
+      const top = 22;
+      const bottom = 200;
+      const width = Math.max(640, left + right + weeks.length * slotWidth);
+      const height = 252;
+      const maximum = Math.max(2500, Math.ceil(Math.max(...averages.map((item) => item?.value || 0)) * 1.1 / 500) * 500);
+      const y = (value) => bottom - value / maximum * (bottom - top);
+      const slot = (width - left - right) / weeks.length;
+      const guides = [0, 1500, 1900, 2300].map((value) => `<line x1="${left}" y1="${y(value)}" x2="${width - right}" y2="${y(value)}" stroke="#e2e8e1"${value ? ' stroke-dasharray="3 4"' : ''}/><text x="${left - 7}" y="${y(value) + 4}" text-anchor="end" fill="#7d8981" font-size="10">${fr(value, 0)}</text>`).join('');
+      const every = weeks.length > 24 ? 4 : 1;
+      const bars = weeks.map((week, index) => {
+        const center = left + index * slot + slot / 2;
+        const barWidth = Math.min(30, slot * 0.62);
+        const average = averages[index];
+        const tip = `Semaine du ${dateText(week.start)} au ${dateText(week.end)}${week.current ? ' (en cours)' : ''} · ${average ? `${fr(average.value, 0)} UA en moyenne · ${average.count} joueur${average.count > 1 ? 's' : ''}` : 'aucune charge'}`;
+        const barTop = average ? y(average.value) : bottom;
+        const bar = average
+          ? `<rect x="${center - barWidth / 2}" y="${barTop}" width="${barWidth}" height="${bottom - barTop}" rx="2" fill="${TONES[weekLoadTone(average.value)].bar}"${week.current ? ' fill-opacity=".55"' : ''}/>${weeks.length <= 24 ? `<text x="${center}" y="${barTop - 5}" text-anchor="middle" fill="#1d2c26" font-size="9">${fr(average.value, 0)}</text>` : ''}`
+          : '';
+        const label = index % every === 0 || week.current ? `<text x="${center}" y="${bottom + 16}" text-anchor="middle" fill="#58665d" font-size="9">${shortDate(week.start)}</text>` : '';
+        return `<g><title>${html(tip)}</title><rect x="${center - slot / 2}" y="${top}" width="${slot}" height="${bottom - top}" fill="transparent"/>${bar}${label}</g>`;
+      }).join('');
+      chart = `<div class="workload-chart-wrap"><svg class="workload-chart" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Charge moyenne par joueur, semaine par semaine"><title>Charge moyenne par joueur, semaine par semaine</title>${guides}${bars}<text x="${left}" y="${bottom + 36}" fill="#7d8981" font-size="10">Semaine du (lundi)</text></svg></div>`;
+    }
+    const ordered = weeks.map((week, index) => ({ week, index })).reverse();
+    const head = ordered.map(({ week }) => `<th title="Du ${html(dateText(week.start))} au ${html(dateText(week.end))}">${html(weekLabel(week))}</th>`).join('');
+    const cell = (value) => (value == null ? '<td class="secure-muted">—</td>' : `<td>${toneBadge(weekLoadTone(value), `${fr(value, 0)}`)}</td>`);
+    const rows = table.map(({ player, loads }) => `<tr><td>${playerLink(player)}</td>${ordered.map(({ index }) => cell(loads[index])).join('')}</tr>`).join('');
+    const averageRow = `<tr class="weekly-average"><td><strong>Moyenne équipe</strong></td>${ordered.map(({ index }) => cell(averages[index]?.value ?? null)).join('')}</tr>`;
+    const tableHtml = `<div class="tablewrap"><table class="secure-table weekly-load-table"><thead><tr><th>JOUEUR</th>${head}</tr></thead><tbody>${players.length ? averageRow + rows : `<tr><td colspan="${weeks.length + 1}" class="secure-muted">Aucun joueur actif dans l’effectif.</td></tr>`}</tbody></table></div>`;
+    return `<section class="secure-panel" id="weekly-load-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE D’ENTRAÎNEMENT · SEMAINE PAR SEMAINE</p><h2>Charge hebdomadaire</h2><p>Total des charges (RPE × durée) de chaque joueur du lundi au dimanche, en UA. Le graphique montre la moyenne par joueur ayant une charge dans la semaine.</p></div>${toolbar}</div>${chart}<p class="secure-muted" style="margin:14px 0 6px">Détail par joueur (semaine la plus récente à gauche)</p>${tableHtml}${toneLegend(WEEK_LOAD_LEGEND)}</section>`;
+  }
+
   function renderWorkload() {
     const playerMetrics = [];
     const playerRows = admin.players.filter((player) => player.active).map((player) => {
@@ -2272,7 +2403,7 @@
       ? `<svg class="workload-chart" width="${rankingWidth}" height="${rankingHeight}" viewBox="0 0 ${rankingWidth} ${rankingHeight}" role="img" aria-label="Classement des charges d’entraînement des joueurs sur les 7 derniers jours"><title>Charge totale sur les 7 derniers jours, du plus élevé à gauche au plus faible à droite</title>${rankingGrid}${rankingBars}</svg>`
       : '<p class="workload-chart-empty">Aucun joueur actif dans l’effectif.</p>';
     const chartSection = `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE D’ENTRAÎNEMENT · 7 JOURS</p><h2>Classement des joueurs</h2></div></div><div class="workload-chart-wrap">${chart}</div>${toneLegend(WEEK_LOAD_LEGEND)}</section>`;
-    return `<div class="secure-title"><div><p class="eyebrow">CHARGE INTERNE · SUIVI U14</p><h1>Charge & RPE</h1></div></div>${chartSection}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SUIVI SÉANCE PAR SÉANCE</p><h2>Charge et RPE par séance</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>SÉANCE</th><th>TYPE</th><th>DURÉE · STAFF</th><th>RÉPONSES</th><th>RPE MOYEN</th><th>CHARGE MOYENNE</th><th></th></tr></thead><tbody>${sessionRows || '<tr><td colspan="7" class="secure-muted">Aucune séance créée.</td></tr>'}</tbody></table></div><p class="secure-muted" style="margin:10px 0 0">Entraînement</p>${toneLegend(TRAINING_LOAD_LEGEND)}<p class="secure-muted" style="margin:10px 0 0">Match</p>${toneLegend(MATCH_LOAD_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">INDICATEURS ATHLÈTE</p><h2>Zone de charge et monotonie</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>CHARGE · 7 J</th><th>MOYENNE / SEMAINE</th><th>ZONE</th><th>MONOTONIE · 7 J</th><th>DERNIER RPE</th><th>SÉANCES SAISIES</th></tr></thead><tbody>${playerRows || '<tr><td colspan="7" class="secure-muted">Aucune donnée de charge pour le moment.</td></tr>'}</tbody></table></div>${toneLegend(WEEK_LOAD_LEGEND)}</section>`;
+    return `<div class="secure-title"><div><p class="eyebrow">CHARGE INTERNE · SUIVI U14</p><h1>Charge & RPE</h1></div></div>${chartSection}${renderWeeklyTeamLoad()}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SUIVI SÉANCE PAR SÉANCE</p><h2>Charge et RPE par séance</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>SÉANCE</th><th>TYPE</th><th>DURÉE · STAFF</th><th>RÉPONSES</th><th>RPE MOYEN</th><th>CHARGE MOYENNE</th><th></th></tr></thead><tbody>${sessionRows || '<tr><td colspan="7" class="secure-muted">Aucune séance créée.</td></tr>'}</tbody></table></div><p class="secure-muted" style="margin:10px 0 0">Entraînement</p>${toneLegend(TRAINING_LOAD_LEGEND)}<p class="secure-muted" style="margin:10px 0 0">Match</p>${toneLegend(MATCH_LOAD_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">INDICATEURS ATHLÈTE</p><h2>Zone de charge et monotonie</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>CHARGE · 7 J</th><th>MOYENNE / SEMAINE</th><th>ZONE</th><th>MONOTONIE · 7 J</th><th>DERNIER RPE</th><th>SÉANCES SAISIES</th></tr></thead><tbody>${playerRows || '<tr><td colspan="7" class="secure-muted">Aucune donnée de charge pour le moment.</td></tr>'}</tbody></table></div>${toneLegend(WEEK_LOAD_LEGEND)}</section>`;
   }
 
   function renderWorkloadQuestions() {
@@ -3479,8 +3610,7 @@
       const name = `q-${question.id}`;
       const required = question.required ? 'required' : '';
       if (question.type === 'scale') {
-        const values = Array.from({ length: question.scaleMax - question.scaleMin + 1 }, (_, index) => question.scaleMin + index);
-        return `<div class="pq-scale" role="radiogroup" aria-label="${html(question.prompt)}">${values.map((value) => `<label><input type="radio" name="${html(name)}" value="${value}" ${required}><span>${value}</span></label>`).join('')}</div>${question.minLabel || question.maxLabel ? `<small class="pq-labels"><span>${html(question.minLabel || '')}</span><span>${html(question.maxLabel || '')}</span></small>` : ''}`;
+        return `<div class="scale-list" role="radiogroup" aria-label="${html(question.prompt)}">${scaleOptions(question).map((option) => `<label class="scale-choice"><input type="radio" name="${html(name)}" value="${option.value}" ${required}>${scaleChoiceInner(option)}</label>`).join('')}</div>`;
       }
       if (question.type === 'number') return `<input type="number" name="${html(name)}" min="0" max="1000" step="1" inputmode="numeric" ${required}>`;
       if (question.type === 'single_choice') return `<select name="${html(name)}" ${required}><option value="">Choisir</option>${(question.options || []).map((option) => `<option value="${html(option)}">${html(option)}</option>`).join('')}</select>`;
