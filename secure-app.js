@@ -261,8 +261,6 @@
       .secure-title{margin-bottom:12px;gap:10px}.secure-title h1{font-size:22px}.secure-title h2{font-size:17px;margin:2px 0 0}.secure-title p{margin-top:3px}
       .secure-title .secure-actions{width:100%}.secure-title .secure-actions .btn{flex:1 1 auto}
       .secure-panel{margin-bottom:10px}.secure-table td{padding:9px 6px}.secure-table th{padding:8px 6px}
-      .secure-table:not(.sessions-table) th:first-child,.secure-table:not(.sessions-table) td:first-child{position:sticky;left:0;z-index:2;background:#fff;box-shadow:1px 0 0 #edf0ec}
-      .secure-table:not(.sessions-table) th:first-child{z-index:3;background:#f7f8f4}
       .session-filters{grid-template-columns:1fr 1fr}.session-filters input{grid-column:1/-1}
       .sessions-table{min-width:0}.sessions-table thead{display:none}.sessions-table tbody tr:nth-child(even){background:transparent}
       .sessions-table tr.session-month,.sessions-table tr.session-month td{display:block}
@@ -369,6 +367,12 @@
     .account-status{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}.status-pending{background:#fcf1bf;color:#7f6400}.status-approved{background:#d9efdc;color:#2a7a41}.status-rejected{background:#edf0ed;color:#6b7a72}
     .account-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:320px;overflow:auto}.account-choice{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #e2e8e1;border-radius:10px;font-size:13px;cursor:pointer}.account-choice:has(input:checked){border-color:#8e1b2c;background:#fbeff0}
     @media(max-width:700px){.portal-info{grid-template-columns:1fr}.portal-session{gap:10px;padding:12px}.ps-date{width:50px}.ps-date strong{font-size:20px}.account-choices{grid-template-columns:1fr}}
+    .secure-table .sticky-col{position:sticky;left:0;z-index:2;background:#fff;box-shadow:1px 0 0 #edf0ec}.secure-table tbody tr:nth-child(even) .sticky-col{background:#fbfcf9}.secure-table th.sticky-col{z-index:3;background:#f7f8f4}.secure-table .ms-played .sticky-col{background:inherit}
+    .account-banner{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:#fdf3d6;border-left:4px solid #e8b42b}.account-banner p{flex:1;margin:0;display:grid;gap:2px}.account-banner p strong{font-size:14px}.account-banner p span{color:#6b6440;font-size:12px}.account-banner-dot{display:grid;place-items:center;min-width:30px;height:30px;border-radius:999px;background:#8e1b2c;color:#fff;font-weight:800;font-size:13px}
+    .nav-count{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:5px;padding:0 5px;border-radius:999px;background:#8e1b2c;color:#fff;font-size:10px;font-weight:800;vertical-align:1px}.account-delete{color:#a84433!important}
+    .metric-chart-toolbar{display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-size:12px;color:#58665d}.metric-chart-toolbar select{min-height:34px;border:1px solid #e2e8e1;background:#fff;padding:0 10px;font:inherit;font-size:12px;font-weight:600}.metric-chart-single{max-width:560px}
+    .portal-match .match-columns{margin-top:0}.player-match-row{cursor:pointer}
+    @media(max-width:700px){.account-banner{flex-wrap:wrap}.account-banner .btn{width:100%}}
     .shortage-box{margin-top:12px;padding:12px 14px;border-radius:12px;background:#fdf0d5;border-left:4px solid #e8892b}.shortage-none{background:#e6f0e5;border-left-color:#3f9a55}.shortage-box p{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 8px}.shortage-box p strong{font-size:14px}.shortage-box p span{color:#6b7a72;font-size:12px}.shortage-box>div{display:flex;flex-wrap:wrap;gap:6px}
     .shortage-chip{display:inline-flex;align-items:baseline;gap:6px;padding:5px 10px;border-radius:999px;background:#fff;font-size:13px;font-variant-numeric:tabular-nums}.shortage-chip em{font-style:normal;color:#a1281a;font-size:12px;font-weight:700}
     .pitch-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.pitch-toolbar label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}.pitch-toolbar select{min-height:36px;border:1px solid #e2e8e1;border-radius:8px;padding:0 10px;font:inherit;font-weight:700}
@@ -529,7 +533,7 @@
     one('.shell').hidden = true;
     let root = one('#secure-admin');
     if (!root) {
-      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Dernière séance</button><button data-tab="players">Effectif</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge & RPE</button><button data-tab="wellness">Wellness</button><button data-tab="questions">Questionnaires</button></nav><main class="secure-content" id="secure-content"></main></div>`);
+      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Dernière séance</button><button data-tab="players">Effectif</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge & RPE</button><button data-tab="wellness">Wellness</button><button data-tab="questions">Questionnaires</button><button data-tab="accounts">Espace joueurs</button></nav><main class="secure-content" id="secure-content"></main></div>`);
       root = one('#secure-admin');
       root.addEventListener('click', handleAction);
       root.addEventListener('change', (event) => {
@@ -599,11 +603,18 @@
   function renderAdmin() {
     updateAccountBadge();
     many('.secure-nav button').forEach((button) => button.classList.toggle('active', button.dataset.tab === activeTab));
+    const accountsTab = one('.secure-nav [data-tab="accounts"]');
+    if (accountsTab) {
+      const pending = pendingAccounts().length;
+      accountsTab.hidden = !admin.portalSchemaReady;
+      accountsTab.innerHTML = `Espace joueurs${pending ? ` <span class="nav-count" aria-label="${pending} demande${pending > 1 ? 's' : ''} en attente">${pending}</span>` : ''}`;
+    }
     const content = one('#secure-content');
     const profile = profilePlayerId ? renderPlayerProfile(profilePlayerId) : '';
     if (profile) content.innerHTML = profile;
     else if (activeTab === 'questions') content.innerHTML = renderQuestions() + renderWorkloadQuestions();
     else if (activeTab === 'players') content.innerHTML = renderPlayers();
+    else if (activeTab === 'accounts') content.innerHTML = renderAccountsPage();
     else if (activeTab === 'attendance') content.innerHTML = renderAttendance();
     else if (activeTab === 'wellness') content.innerHTML = renderWellness();
     else if (activeTab === 'workload') content.innerHTML = renderWorkload();
@@ -615,6 +626,19 @@
       content.innerHTML = detailSessionId ? renderSessionDetail(detailSessionId) : renderSessions();
       if (!detailSessionId) applySessionFilters();
     }
+    markStickyColumns(content);
+  }
+
+  // Dans chaque tableau, seule la colonne « Joueur » reste fixe quand on fait défiler horizontalement.
+  function markStickyColumns(root) {
+    many('table.secure-table', root).forEach((table) => {
+      const headers = [...(table.tHead?.rows[0]?.cells || [])];
+      const index = headers.findIndex((cell) => cell.textContent.trim().toUpperCase() === 'JOUEUR');
+      if (index < 0) return;
+      for (const row of table.rows) {
+        if (row.cells.length === headers.length) row.cells[index].classList.add('sticky-col');
+      }
+    });
   }
 
   const fr = (value, digits = 1) => Number(value).toLocaleString('fr-FR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -1359,6 +1383,36 @@
     return `<figure class="metric-chart"><figcaption>${html(title)}</figcaption><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${html(title)}"><title>${html(title)}</title>${guides}${measured.length > 1 ? `<path d="${path}" fill="none" stroke="#8e1b2c" stroke-width="2" stroke-linejoin="round"/>` : ''}${marks}</svg></figure>`;
   }
 
+  // Courbe d’évolution au choix (VMI, VMA, poids, taille, IMC) : seuls les indicateurs mesurés sont proposés.
+  const METRIC_CHARTS = [
+    { key: 'vmi', label: 'VMI', title: 'Évolution de la VMI (km/h)', unit: 'km/h', digits: 1, get: (row) => numberOrNull(row.vmi) },
+    { key: 'vma', label: 'VMA', title: 'Évolution de la VMA (km/h)', unit: 'km/h', digits: 1, get: (row) => numberOrNull(row.vma) },
+    { key: 'weight_kg', label: 'Poids', title: 'Évolution du poids (kg)', unit: 'kg', digits: 1, get: (row) => numberOrNull(row.weight_kg) },
+    { key: 'height_cm', label: 'Taille', title: 'Évolution de la taille (cm)', unit: 'cm', digits: 0, get: (row) => numberOrNull(row.height_cm) },
+    { key: 'imc', label: 'IMC', title: 'Évolution de l’IMC', unit: '', digits: 1, get: (row) => bmi(numberOrNull(row.weight_kg), numberOrNull(row.height_cm)) },
+  ];
+  let metricChartKey = 'vmi';
+
+  function renderMetricChartBlock(playerId) {
+    const rows = latestMetrics(playerId).rows;
+    const available = METRIC_CHARTS.filter((metric) => rows.some((row) => metric.get(row) !== null));
+    if (!available.length) return '';
+    const metric = available.find((item) => item.key === metricChartKey) || available[0];
+    const points = rows.map((row) => ({ date: row.measured_on, value: metric.get(row) }));
+    const options = available.map((item) => `<option value="${item.key}" ${item.key === metric.key ? 'selected' : ''}>${item.label}</option>`).join('');
+    return `<div class="metric-chart-block" data-metric-player="${html(playerId)}"><label class="metric-chart-toolbar">Graphique <select data-metric-chart aria-label="Indicateur affiché sur le graphique">${options}</select></label><div class="metric-chart-single">${renderMetricTrend(metric.title, points, metric.unit, metric.digits)}</div></div>`;
+  }
+
+  // Changement d’indicateur : seul le graphique est redessiné (valable pour l’admin et l’espace joueurs).
+  document.addEventListener('change', (event) => {
+    if (!event.target.matches('select[data-metric-chart]')) return;
+    metricChartKey = event.target.value;
+    const block = event.target.closest('.metric-chart-block');
+    if (!block) return;
+    block.outerHTML = renderMetricChartBlock(block.dataset.metricPlayer);
+    one('.metric-chart-block select[data-metric-chart]')?.focus();
+  });
+
   function renderPlayerData(player) {
     if (!admin.profileSchemaReady) {
       return '<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">DONNÉES INDIVIDUELLES</p><h2>Suivi anthropométrique et tests</h2></div></div><p class="secure-muted">Disponible après l’exécution du script Supabase « 2026-11-30_fiche_joueur.sql ».</p></section>';
@@ -1375,12 +1429,7 @@
       const rowBmi = bmi(numberOrNull(row.weight_kg), numberOrNull(row.height_cm));
       return `<tr><td>${dateText(row.measured_on)}</td><td>${value('weight_kg')}</td><td>${value('height_cm', 0)}</td><td>${rowBmi === null ? '—' : fr(rowBmi)}</td><td>${value('vma')}</td><td><strong>${value('vmi')}</strong></td><td>${delta === null ? '—' : `<span class="${delta > 0 ? 'delta-up' : delta < 0 ? 'delta-down' : ''}">${signed(delta)}</span>`}</td><td class="cell-wrap">${html(row.note || '') || '<span class="secure-muted">—</span>'}</td>${isPortal() ? '' : `<td><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-measurement" data-id="${html(row.id)}">Modifier</button><button class="btn button-secondary secure-small" data-action="delete-measurement" data-id="${html(row.id)}">Supprimer</button></div></td>`}</tr>`;
     }).reverse().join('');
-    const series = (field) => metrics.rows.map((row) => ({ date: row.measured_on, value: numberOrNull(row[field]) }));
-    // Une courbe n’apparaît qu’à partir de 2 mesures : avec une seule, la valeur est déjà dans les cases.
-    const chartList = [['VMI (km/h)', 'vmi', 'km/h', 1], ['Poids (kg)', 'weight_kg', 'kg', 1], ['Taille (cm)', 'height_cm', 'cm', 0]]
-      .filter(([, field]) => series(field).filter((point) => point.value !== null).length >= 2)
-      .map(([title, field, unit, digits]) => renderMetricTrend(title, series(field), unit, digits));
-    const charts = chartList.length ? `<div class="metric-charts metric-charts-${chartList.length}">${chartList.join('')}</div>` : '';
+    const charts = renderMetricChartBlock(player.id);
     return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">DONNÉES INDIVIDUELLES</p><h2>Suivi anthropométrique et tests</h2></div>${isPortal() ? '' : `<button class="btn" data-action="new-measurement" data-id="${html(player.id)}">+ Ajouter une mesure</button>`}</div>${tiles}${charts}<div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>POIDS (KG)</th><th>TAILLE (CM)</th><th>IMC</th><th>VMA (KM/H)</th><th>VMI (KM/H)</th><th>ÉVOL. VMI</th><th>NOTE</th>${isPortal() ? '' : '<th></th>'}</tr></thead><tbody>${rows || '<tr><td colspan="9" class="secure-muted">Aucune mesure enregistrée.</td></tr>'}</tbody></table></div></section>`;
   }
 
@@ -1628,7 +1677,8 @@
     const bench = rows.filter(({ row }) => row.status === 'Remplaçant');
     const elsewhere = rows.filter(({ row }) => row.status === 'U15-D2' || row.status === 'U15-R1');
     const options = Object.keys(FORMATIONS).map((name) => `<option value="${name}" ${name === formation ? 'selected' : ''}>${name}</option>`).join('');
-    return `<div class="pitch-toolbar"><label>Schéma de jeu <select data-formation="${html(match.id)}" ${editable ? '' : 'disabled'} aria-label="Schéma de jeu">${options}</select></label><span class="secure-muted">${assigned.filter(Boolean).length} / 11 titulaires placés</span></div>${editable ? '' : '<p class="secure-muted">Exécute le script Supabase « 2026-12-01_composition.sql » pour modifier la composition.</p>'}<div class="pitch" role="group" aria-label="Composition sur le terrain"><div class="pitch-box pitch-box-top"></div><div class="pitch-circle"></div><div class="pitch-box pitch-box-bottom"></div>${slotButtons}<span class="pitch-formation">SCHÉMA<strong>${formation}</strong></span></div>${extra.length ? `<div class="compo-line compo-bench"><span>Titulaires hors terrain</span><div>${extra.map((entry) => chip(entry)).join('')}</div></div>` : ''}<div class="compo-line compo-bench"><span>Remplaçants</span><div>${bench.length ? bench.map((entry) => chip(entry)).join('') : '<span class="secure-muted">Aucun</span>'}</div></div>${elsewhere.length ? `<div class="compo-line compo-bench"><span>En U15</span><div>${elsewhere.map((entry) => chip(entry, entry.row.status)).join('')}</div></div>` : ''}`;
+    const toolbar = isPortal() ? '' : `<div class="pitch-toolbar"><label>Schéma de jeu <select data-formation="${html(match.id)}" ${editable ? '' : 'disabled'} aria-label="Schéma de jeu">${options}</select></label><span class="secure-muted">${assigned.filter(Boolean).length} / 11 titulaires placés</span></div>${editable ? '' : '<p class="secure-muted">Exécute le script Supabase « 2026-12-01_composition.sql » pour modifier la composition.</p>'}`;
+    return `${toolbar}<div class="pitch" role="group" aria-label="Composition sur le terrain"><div class="pitch-box pitch-box-top"></div><div class="pitch-circle"></div><div class="pitch-box pitch-box-bottom"></div>${slotButtons}<span class="pitch-formation">SCHÉMA<strong>${formation}</strong></span></div>${extra.length ? `<div class="compo-line compo-bench"><span>Titulaires hors terrain</span><div>${extra.map((entry) => chip(entry)).join('')}</div></div>` : ''}<div class="compo-line compo-bench"><span>Remplaçants</span><div>${bench.length ? bench.map((entry) => chip(entry)).join('') : '<span class="secure-muted">Aucun</span>'}</div></div>${elsewhere.length ? `<div class="compo-line compo-bench"><span>En U15</span><div>${elsewhere.map((entry) => chip(entry, entry.row.status)).join('')}</div></div>` : ''}`;
   }
 
   // Enregistre plusieurs lignes de feuille de match ; minutes recalculées depuis les entrées/sorties.
@@ -1779,8 +1829,8 @@
       .map(({ player, row }) => `<option value="${html(player.id)}">${html(shortName(player.display_name))}${row.status === 'Remplaçant' ? '' : ` · ${row.status.toLowerCase()}`}</option>`).join('');
     const form = `<form class="sub-form" data-sub-form="${html(match.id)}"><label>Minute<input name="minute" type="number" min="1" max="${duration}" step="1" inputmode="numeric" required></label><label>Sortant<select name="out" required><option value="">Choisir</option>${outOptions}</select></label><label>Entrant<select name="in" required><option value="">Choisir</option>${inOptions}</select></label><button class="btn secure-small" type="submit">+ Ajouter</button></form>`;
     const list = substitutionsFor(match);
-    const items = list.map((change) => `<li><strong>${change.minute}′</strong>${change.out ? `<span class="sub-out">↓ ${html(shortName(change.out.display_name))}</span>` : ''}${change.in ? `<span class="sub-in">↑ ${html(shortName(change.in.display_name))}</span>` : ''}<button type="button" class="sub-remove" data-action="remove-sub" data-minute="${change.minute}" data-out="${html(change.out?.id || '')}" data-in="${html(change.in?.id || '')}" aria-label="Supprimer le changement de la ${change.minute}e minute">Supprimer</button></li>`).join('');
-    return `${form}${items ? `<ul class="subs-list">${items}</ul>` : '<p class="secure-muted">Aucun changement.</p>'}`;
+    const items = list.map((change) => `<li><strong>${change.minute}′</strong>${change.out ? `<span class="sub-out">↓ ${html(shortName(change.out.display_name))}</span>` : ''}${change.in ? `<span class="sub-in">↑ ${html(shortName(change.in.display_name))}</span>` : ''}${isPortal() ? '' : `<button type="button" class="sub-remove" data-action="remove-sub" data-minute="${change.minute}" data-out="${html(change.out?.id || '')}" data-in="${html(change.in?.id || '')}" aria-label="Supprimer le changement de la ${change.minute}e minute">Supprimer</button>`}</li>`).join('');
+    return `${isPortal() ? '' : form}${items ? `<ul class="subs-list">${items}</ul>` : '<p class="secure-muted">Aucun changement.</p>'}`;
   }
 
   async function addSubstitution(match, minute, outId, inId) {
@@ -2013,7 +2063,7 @@
       .sort((a, b) => b.match.match_date.localeCompare(a.match.match_date));
     const stats = playerMatchStats(player.id);
     const chips = TEAMS.map((team) => `<div class="metric-tile"><span>${team}</span><strong>${stats.byTeam[team] || 0} <small>min</small></strong></div>`).join('');
-    const table = rows.map(({ row, match }) => `<tr><td>${dateText(match.match_date)}</td><td>${teamBadge(match.team)}</td><td>${isPortal() ? `<strong>${html(matchTitle(match))}</strong>` : `<button class="secure-player-link" type="button" data-action="view-match" data-id="${html(match.id)}">${html(matchTitle(match))}</button>`}</td><td>${scoreText(match)}</td><td>${html(row.status)}${row.position ? ` · ${row.position}` : ''}</td><td><strong>${row.minutes}</strong></td><td>${row.goals || '—'}</td><td>${row.assists || '—'}</td><td>${row.yellow_cards ? '🟨'.repeat(row.yellow_cards) : ''}${row.red_cards ? '🟥' : ''}${row.yellow_cards || row.red_cards ? '' : '—'}</td></tr>`).join('');
+    const table = rows.map(({ row, match }) => `<tr><td>${dateText(match.match_date)}</td><td>${teamBadge(match.team)}</td><td>${isPortal() ? (row.status === 'Titulaire' || row.status === 'Remplaçant' ? `<button class="secure-player-link" type="button" data-action="portal-match" data-id="${html(match.id)}">${html(matchTitle(match))}</button>` : `<strong>${html(matchTitle(match))}</strong>`) : `<button class="secure-player-link" type="button" data-action="view-match" data-id="${html(match.id)}">${html(matchTitle(match))}</button>`}</td><td>${scoreText(match)}</td><td>${html(row.status)}${row.position ? ` · ${row.position}` : ''}</td><td><strong>${row.minutes}</strong></td><td>${row.goals || '—'}</td><td>${row.assists || '—'}</td><td>${row.yellow_cards ? '🟨'.repeat(row.yellow_cards) : ''}${row.red_cards ? '🟥' : ''}${row.yellow_cards || row.red_cards ? '' : '—'}</td></tr>`).join('');
     return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">MATCHS</p><h2>Temps de jeu par équipe</h2><p>${stats.matches} match${stats.matches <= 1 ? '' : 's'} · ${stats.minutes} min · ${stats.goals} but${stats.goals <= 1 ? '' : 's'} · ${stats.assists} passe${stats.assists <= 1 ? '' : 's'}</p></div></div><div class="metric-grid team-minutes">${chips}<div class="metric-tile"><span>Total</span><strong>${stats.minutes} <small>min</small></strong></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>ÉQUIPE</th><th>MATCH</th><th>SCORE</th><th>STATUT</th><th>MIN</th><th>BUTS</th><th>PASSES</th><th>CARTONS</th></tr></thead><tbody>${table || '<tr><td colspan="9" class="secure-muted">Aucun match joué.</td></tr>'}</tbody></table></div></section>`;
   }
 
@@ -2329,7 +2379,7 @@
     const rankingRows = ranking.map(({ player, result }, index) => `<tr><td>${index + 1}</td><td>${playerLink(player)}</td><td><strong class="${metric.signed ? (result.value > 0 ? 'delta-up' : result.value < 0 ? 'delta-down' : '') : ''}">${format(result.value)} ${metric.unit}</strong></td><td class="secure-muted">${html(result.detail || '')}</td>${metric.extra ? `<td>${result.extra}</td>` : ''}</tr>`).join('');
     const picker = `<div class="team-filter" role="group" aria-label="Type de classement">${available.map(([key, config]) => `<button class="btn ${key === rankingMetric ? '' : 'button-secondary'} secure-small" data-action="ranking-metric" data-metric="${key}">${config.label}</button>`).join('')}</div>`;
     const rankingPanel = `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CLASSEMENT</p><h2>${metric.label}</h2></div></div>${picker}<div class="tablewrap"><table class="secure-table"><thead><tr><th>#</th><th>JOUEUR</th><th>${metric.label.toUpperCase()}</th><th>DÉTAIL</th>${metric.extra ? `<th>${metric.extra}</th>` : ''}</tr></thead><tbody>${rankingRows || `<tr><td colspan="5" class="secure-muted">Aucune donnée pour ce classement.</td></tr>`}</tbody></table></div></section>`;
-    return `<div class="secure-title"><div><p class="eyebrow">EFFECTIF DU GROUPE</p><h1>Joueurs U14</h1></div><button class="btn" data-action="new-player">+ Ajouter un joueur</button></div>${renderAccountsPanel()}<section class="secure-panel"><div class="secure-actions" style="margin-bottom:12px"><button class="btn ${!showArchivedPlayers?'':'button-secondary'} secure-small" data-action="show-active">Effectif actif</button><button class="btn ${showArchivedPlayers?'':'button-secondary'} secure-small" data-action="show-archived">Joueurs retirés</button></div><div class="tablewrap"><table class="secure-table roster-table"><thead><tr><th>JOUEUR</th><th>N°</th><th>POSTE</th><th>VMI</th><th>ÉVOL.</th><th>PRÉS.</th><th>ABS.</th><th>BLESS.</th><th>% PRÉS.</th>${admin.matchesSchemaReady ? '<th>MATCHS</th><th>MIN U14R1</th><th>MIN U15</th><th>MIN AMICAL</th><th>MIN TOTAL</th><th>BUTS</th><th>PASSES</th>' : '<th>CONVOQ.</th><th>NON CONV.</th><th>MIN U14R1</th><th>MIN U15D2</th><th>MIN TOTAL</th>'}<th></th></tr></thead><tbody>${rows || '<tr><td colspan="17" class="secure-muted">Aucun joueur dans cette liste.</td></tr>'}</tbody></table></div></section>${rankingPanel}`;
+    return `<div class="secure-title"><div><p class="eyebrow">EFFECTIF DU GROUPE</p><h1>Joueurs U14</h1></div><button class="btn" data-action="new-player">+ Ajouter un joueur</button></div>${renderAccountsBanner()}<section class="secure-panel"><div class="secure-actions" style="margin-bottom:12px"><button class="btn ${!showArchivedPlayers?'':'button-secondary'} secure-small" data-action="show-active">Effectif actif</button><button class="btn ${showArchivedPlayers?'':'button-secondary'} secure-small" data-action="show-archived">Joueurs retirés</button></div><div class="tablewrap"><table class="secure-table roster-table"><thead><tr><th>JOUEUR</th><th>N°</th><th>POSTE</th><th>VMI</th><th>ÉVOL.</th><th>PRÉS.</th><th>ABS.</th><th>BLESS.</th><th>% PRÉS.</th>${admin.matchesSchemaReady ? '<th>MATCHS</th><th>MIN U14R1</th><th>MIN U15</th><th>MIN AMICAL</th><th>MIN TOTAL</th><th>BUTS</th><th>PASSES</th>' : '<th>CONVOQ.</th><th>NON CONV.</th><th>MIN U14R1</th><th>MIN U15D2</th><th>MIN TOTAL</th>'}<th></th></tr></thead><tbody>${rows || '<tr><td colspan="17" class="secure-muted">Aucun joueur dans cette liste.</td></tr>'}</tbody></table></div></section>${rankingPanel}`;
   }
 
   function openManualResponseDialog(sessionId, playerId, kind) {
@@ -2413,6 +2463,8 @@
     one_player_only: 'Un compte joueur ne peut être relié qu’à une seule fiche.',
     forbidden: 'Action réservée à l’administrateur.',
     profile_not_found: 'Ce compte n’existe plus.',
+    self_delete: 'Tu ne peux pas supprimer ton propre compte.',
+    staff_account: 'Seuls les comptes joueurs et parents peuvent être supprimés ici.',
   };
   // Message lisible pour une erreur levée par une fonction serveur (ex. « no_player »).
   const rpcMessage = (error, messages, fallback) => {
@@ -2421,9 +2473,26 @@
     return code ? messages[code] : fallback;
   };
 
+  // Comptes joueurs/parents (le compte connecté et les comptes staff ne sont pas listés).
+  const playerAccounts = () => (admin.accounts || []).filter((account) => account.user_id !== admin.account?.id && (account.role === 'joueur' || account.role === 'parent'));
+  const pendingAccounts = () => (admin.portalSchemaReady ? playerAccounts().filter((account) => account.status === 'pending') : []);
+
+  // Bandeau de l’onglet Effectif : signale les demandes de compte à traiter.
+  function renderAccountsBanner() {
+    const pending = pendingAccounts();
+    if (!pending.length) return '';
+    const names = pending.slice(0, 3).map((account) => html(account.full_name || account.email || 'Sans nom')).join(', ');
+    return `<div class="account-banner" role="status"><span class="account-banner-dot" aria-hidden="true">${pending.length}</span><p><strong>${pending.length === 1 ? 'Nouvelle demande de compte' : `${pending.length} demandes de compte en attente`}</strong><span>${names}${pending.length > 3 ? '…' : ''}</span></p><button class="btn secure-small" data-action="open-accounts">Voir les demandes</button></div>`;
+  }
+
+  function renderAccountsPage() {
+    if (!admin.portalSchemaReady) return '<div class="secure-title"><div><p class="eyebrow">ESPACE JOUEURS</p><h1>Comptes joueurs et parents</h1></div></div><section class="secure-panel"><p class="secure-muted">Disponible après l’exécution du script Supabase « 2026-12-01_espace_joueurs.sql ».</p></section>';
+    return `<div class="secure-title"><div><p class="eyebrow">ESPACE JOUEURS</p><h1>Comptes joueurs et parents</h1><p>Valide les demandes en reliant chaque compte à sa fiche joueur. Un parent peut suivre plusieurs enfants.</p></div></div>${renderAccountsPanel()}`;
+  }
+
   function renderAccountsPanel() {
     if (!admin.portalSchemaReady) return '';
-    const accounts = (admin.accounts || []).filter((account) => account.user_id !== admin.account?.id);
+    const accounts = playerAccounts();
     const playerById = new Map(admin.players.map((player) => [player.id, player]));
     const order = { pending: 0, approved: 1, rejected: 2 };
     const sorted = [...accounts].sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3) || String(b.created_at).localeCompare(String(a.created_at)));
@@ -2433,9 +2502,10 @@
       const actions = account.status === 'approved'
         ? `<button class="btn button-secondary secure-small" data-action="account-approve" data-id="${html(account.user_id)}">Modifier</button><button class="btn button-secondary secure-small" data-action="account-reject" data-id="${html(account.user_id)}">Retirer l’accès</button>`
         : `<button class="btn secure-small" data-action="account-approve" data-id="${html(account.user_id)}">Valider</button>${account.status === 'pending' ? `<button class="btn button-secondary secure-small" data-action="account-reject" data-id="${html(account.user_id)}">Refuser</button>` : ''}`;
-      return `<tr class="${account.status === 'pending' ? 'account-pending' : ''}"><td><strong>${html(account.full_name || 'Sans nom')}</strong><div class="secure-muted">${html(account.email || '')}</div></td><td>${html(roleLabel(account.role))}</td><td class="cell-wrap">${html(account.requested_players || '—')}</td><td>${linked.length ? linked.map((player) => html(shortName(player.display_name))).join(', ') : '<span class="secure-muted">—</span>'}</td><td><span class="account-status status-${html(account.status)}">${ACCOUNT_STATUS[account.status] || account.status}</span></td><td><div class="secure-actions">${actions}</div></td></tr>`;
+      const remove = `<button class="btn button-secondary secure-small account-delete" data-action="account-delete" data-id="${html(account.user_id)}">Supprimer</button>`;
+      return `<tr class="${account.status === 'pending' ? 'account-pending' : ''}"><td><strong>${html(account.full_name || 'Sans nom')}</strong><div class="secure-muted">${html(account.email || '')}</div></td><td>${html(roleLabel(account.role))}</td><td class="cell-wrap">${html(account.requested_players || '—')}</td><td>${linked.length ? linked.map((player) => html(shortName(player.display_name))).join(', ') : '<span class="secure-muted">—</span>'}</td><td><span class="account-status status-${html(account.status)}">${ACCOUNT_STATUS[account.status] || account.status}</span></td><td><div class="secure-actions">${actions}${remove}</div></td></tr>`;
     }).join('');
-    return `<section class="secure-panel accounts-panel"><div class="secure-title"><div><p class="eyebrow">ESPACE JOUEURS</p><h2>Comptes joueurs et parents${pending ? ` <span class="pending-count">${pending} en attente</span>` : ''}</h2></div></div>${rows ? `<div class="tablewrap"><table class="secure-table"><thead><tr><th>COMPTE</th><th>STATUT</th><th>JOUEUR(S) INDIQUÉ(S)</th><th>FICHE(S) RELIÉE(S)</th><th>ÉTAT</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="secure-muted">Aucun compte créé pour l’instant.</p>'}</section>`;
+    return `<section class="secure-panel accounts-panel"><div class="secure-title"><div><p class="eyebrow">DEMANDES ET ACCÈS</p><h2>Comptes${pending ? ` <span class="pending-count">${pending} en attente</span>` : ''}</h2></div></div>${rows ? `<div class="tablewrap"><table class="secure-table accounts-table"><thead><tr><th>COMPTE</th><th>STATUT</th><th>JOUEUR(S) INDIQUÉ(S)</th><th>FICHE(S) RELIÉE(S)</th><th>ÉTAT</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="secure-muted">Aucun compte créé pour l’instant.</p>'}</section>`;
   }
 
   // Validation : choix de la ou des fiches joueur (une seule pour un compte joueur, plusieurs pour un parent).
@@ -2474,6 +2544,28 @@
       await loadAdmin();
       renderAdmin();
       toast(approved ? 'Accès retiré.' : 'Compte refusé.');
+    };
+  }
+
+  // Suppression définitive du compte de connexion : l’adresse e-mail peut ensuite servir à une nouvelle inscription.
+  function openDeleteAccountDialog(account) {
+    const dialog = openDialog(`<form id="account-delete-form"><h2>Supprimer ce compte ?</h2><p><strong>${html(account.full_name || 'Sans nom')}</strong> (${html(account.email || '')}) ne pourra plus se connecter. Son adresse e-mail est effacée de la base : elle pourra servir à créer un nouveau compte.</p><p class="secure-muted">La fiche joueur et les réponses aux questionnaires sont conservées. Cette suppression est définitive.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Supprimer le compte</button></div></form>`);
+    one('#account-delete-form', dialog).onsubmit = async (event) => {
+      event.preventDefault();
+      const submit = one('button[type="submit"]', dialog);
+      submit.disabled = true;
+      const { error } = await client.rpc('admin_delete_account', { p_user_id: account.user_id });
+      if (error) {
+        submit.disabled = false;
+        one('#dialog-error', dialog).textContent = /admin_delete_account/.test(String(error.message || '')) && /function|schema cache/i.test(String(error.message || ''))
+          ? 'Exécute d’abord le script Supabase « 2026-12-01_espace_joueurs_v2.sql ».'
+          : rpcMessage(error, ACCOUNT_ERRORS, 'Suppression impossible. Réessaie.');
+        return;
+      }
+      dialog.close();
+      await loadAdmin();
+      renderAdmin();
+      toast('Compte supprimé.');
     };
   }
   const roleLabel = (role) => ACCOUNT_ROLES.find(([value]) => value === role)?.[1] || '—';
@@ -2953,11 +3045,13 @@
     }
     else if (action === 'cal-today') { calendarMonth = todayKey().slice(0, 7); renderAdmin(); }
     else if (action === 'change-password') openPasswordDialog();
-    else if (action === 'account-approve' || action === 'account-reject') {
+    else if (action === 'account-approve' || action === 'account-reject' || action === 'account-delete') {
       const account = (admin.accounts || []).find((item) => item.user_id === id);
       if (account && action === 'account-approve') openAccountDialog(account);
+      else if (account && action === 'account-delete') openDeleteAccountDialog(account);
       else if (account) openRejectAccountDialog(account);
     }
+    else if (action === 'open-accounts') { activeTab = 'accounts'; profilePlayerId = ''; renderAdmin(); window.scrollTo(0, 0); }
     else if (action === 'logout') {
       button.disabled = true;
       await client.auth.signOut();
@@ -3039,8 +3133,9 @@
   // player_set_attendance, player_submit_wellness et player_submit_workload, qui contrôlent l’accès et les créneaux.
   let appMode = 'admin';
   const isPortal = () => appMode === 'portal';
-  const portal = { data: null, tab: 'dashboard', playerId: '', sessionId: '', offset: 0 };
+  const portal = { data: null, tab: 'dashboard', playerId: '', sessionId: '', match: null, offset: 0 };
   const PORTAL_ERRORS = {
+    not_played: 'Ce match n’est consultable que s’il a été joué.',
     not_called: 'Tu n’es pas convoqué à cette séance.',
     session_over: 'La séance est terminée : la présence ne peut plus être modifiée.',
     outside_window: 'Le questionnaire n’est pas ouvert en ce moment.',
@@ -3151,7 +3246,7 @@
       root = one('#portal-app');
       root.addEventListener('click', handlePortalClick);
       root.addEventListener('change', (event) => {
-        if (event.target.matches('#portal-player')) { portal.playerId = event.target.value; portal.sessionId = ''; renderPortal(); }
+        if (event.target.matches('#portal-player')) { portal.playerId = event.target.value; portal.sessionId = ''; portal.match = null; if (portal.tab === 'match') portal.tab = 'fiche'; if (portal.tab === 'session') portal.tab = 'dashboard'; renderPortal(); }
       });
     }
     renderPortal();
@@ -3172,13 +3267,35 @@
     const ficheLabel = profile.role === 'joueur' ? 'Ma fiche' : `Fiche de ${player ? shortName(player.display_name) : 'joueur'}`;
     many('[data-portal-tab]', root).forEach((button) => {
       if (button.dataset.portalTab === 'fiche') button.textContent = ficheLabel;
-      button.classList.toggle('active', button.dataset.portalTab === portal.tab || (portal.tab === 'session' && button.dataset.portalTab === 'dashboard'));
+      button.classList.toggle('active', button.dataset.portalTab === portal.tab || (portal.tab === 'session' && button.dataset.portalTab === 'dashboard') || (portal.tab === 'match' && button.dataset.portalTab === 'fiche'));
     });
     const content = one('#portal-content');
     if (portal.tab === 'fiche' && player) content.innerHTML = renderPlayerProfile(player.id);
     else if (portal.tab === 'account') content.innerHTML = renderPortalAccount();
     else if (portal.tab === 'session') content.innerHTML = renderPortalSession(portal.sessionId);
+    else if (portal.tab === 'match') content.innerHTML = renderPortalMatch();
     else content.innerHTML = renderPortalDashboard();
+    markStickyColumns(content);
+  }
+
+  // Match joué : résultat, composition et changements, en lecture seule (sans la feuille de match).
+  function renderPortalMatch() {
+    const view = portal.match;
+    if (!view?.match) return '<section class="secure-panel"><p class="secure-muted">Match introuvable.</p></section>';
+    const match = view.match;
+    // Les fonctions de composition lisent l’objet « admin » : on leur donne le temps du rendu les joueurs du match.
+    const saved = admin;
+    admin = { ...saved, players: (view.players || []).map((player) => ({ ...player, active: false })), matchPlayers: view.rows || [], matches: [match], lineupSchemaReady: false };
+    let composition;
+    let substitutions;
+    try {
+      composition = renderComposition(match);
+      substitutions = renderSubstitutions(match);
+    } finally {
+      admin = saved;
+    }
+    const details = [dateText(match.match_date), match.competition, HOME_AWAY[match.home_away], match.venue].filter(Boolean).map(html).join(' · ');
+    return `<div class="portal-match"><div class="secure-title"><div><p class="eyebrow">MATCH · ${html(match.team)}</p><h1>${html(matchTitle(match))}</h1><p>${details}</p></div><button class="btn button-secondary" data-action="portal-tab" data-tab="fiche">Retour à la fiche</button></div><div class="match-hero"><div>${teamBadge(match.team)}<span>La Duchère</span></div><strong>${scoreText(match)}</strong><div><span>${html(match.opponent)}</span>${resultBadge(match)}</div></div><div class="match-columns"><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">COMPOSITION</p><h2>Équipe alignée</h2></div></div>${composition}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHANGEMENTS</p><h2>Entrées et sorties</h2></div></div>${substitutions}</section></div></div>`;
   }
 
   function portalSessionCard(session, playerId) {
@@ -3320,6 +3437,16 @@
     if (action === 'portal-session' && session) { portal.tab = 'session'; portal.sessionId = session.id; renderPortal(); window.scrollTo(0, 0); }
     else if (action === 'portal-tab') { portal.tab = button.dataset.tab; portal.sessionId = ''; renderPortal(); window.scrollTo(0, 0); }
     else if (action === 'portal-account') { portal.tab = 'account'; renderPortal(); window.scrollTo(0, 0); }
+    else if (action === 'portal-match') {
+      button.disabled = true;
+      const { data, error } = await client.rpc('player_match', { p_match_id: button.dataset.id, p_player_id: portal.playerId });
+      button.disabled = false;
+      if (error || !data?.match) { toast(error ? rpcMessage(error, PORTAL_ERRORS, 'Ce match n’est pas encore consultable.') : 'Match introuvable.'); return; }
+      portal.match = data;
+      portal.tab = 'match';
+      renderPortal();
+      window.scrollTo(0, 0);
+    }
     else if (action === 'portal-rsvp' && session) {
       button.disabled = true;
       const { error } = await client.rpc('player_set_attendance', { p_session_id: session.id, p_player_id: portal.playerId, p_status: button.dataset.status });
