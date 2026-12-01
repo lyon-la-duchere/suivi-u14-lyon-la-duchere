@@ -48,7 +48,19 @@
     const min = Number(question.scaleMin ?? 1);
     const max = Number(question.scaleMax ?? 5);
     const values = Array.from({ length: Math.max(0, max - min + 1) }, (_, offset) => min + offset);
-    if (question.metricKey === 'rpe' && min >= 0 && max <= 10) {
+    // Libellés saisis par le staff (page Questionnaires) : un par note, « Titre | précision ».
+    const saved = Array.isArray(question.options) && question.options.length === values.length && question.options.some((item) => String(item || '').trim())
+      ? question.options.map((item) => String(item || '').split('|').map((part) => part.trim()))
+      : null;
+    const isRpe = question.metricKey === 'rpe' && min >= 0 && max <= 10;
+    if (saved) {
+      return values.map((value, index) => {
+        const ratio = values.length > 1 ? index / (values.length - 1) : 1;
+        const color = isRpe ? RPE_COLORS[value] : values.length === 5 ? WELLNESS_COLORS[index] : ratio < 0.5 ? mixColor('#e5484d', '#f2c94c', ratio * 2) : mixColor('#f2c94c', '#2fa84f', (ratio - 0.5) * 2);
+        return { value, label: saved[index][0] || '', detail: saved[index].slice(1).join(' | '), color };
+      });
+    }
+    if (isRpe) {
       return values.map((value) => ({ value, label: RPE_LABELS[value][0], detail: RPE_LABELS[value][1], color: RPE_COLORS[value] }));
     }
     const suffix = String(question.id || '').slice(-2);
@@ -235,7 +247,7 @@
   const WRITE_ACTIONS = ['new-session', 'edit-session', 'delete-session', 'close-session', 'reopen-session', 'new-player', 'edit-player', 'archive-player', 'restore-player',
     'new-question', 'edit-question', 'archive-question', 'restore-question', 'move-question', 'new-workload-question', 'edit-workload-question', 'archive-workload-question',
     'restore-workload-question', 'new-measurement', 'edit-measurement', 'delete-measurement', 'new-match', 'edit-match', 'delete-match', 'pick-slot', 'remove-sub',
-    'enter-wellness', 'enter-workload', 'copy-reminder', 'open-whatsapp', 'show-link', 'account-approve', 'account-reject', 'account-delete', 'open-accounts'];
+    'enter-wellness', 'enter-workload', 'copy-reminder', 'open-whatsapp', 'show-link', 'account-approve', 'account-reject', 'account-delete', 'open-accounts', 'apply-questions'];
   // Champs modifiables directement dans les tableaux (désactivés en lecture seule).
   const EDIT_FIELDS = '.ms-input, select[data-attendance], .secure-answer-edit, .secure-session-duration, .secure-player-duration, .secure-u15-minutes, [data-formation], .sub-form input, .sub-form select, .sub-form button, #account-form input, #account-form select, #account-form button';
   let selectedSessionId = '';
@@ -419,6 +431,7 @@
     .q-group{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.q-chip{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600}.q-done{background:#d9efdc;color:#2a7a41}.q-later{background:#f3f5f3;color:#5d6b64}.q-closed{background:#edf0ed;color:#8a948f}
     .portal-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.portal-info>div{padding:10px 12px;border-radius:12px;background:#f7f9f6}.portal-info span{display:block;color:#6b7a72;font-size:12px;font-weight:600}.portal-info strong{display:block;margin-top:3px;font-size:14px;text-transform:none}
     .recap-list{display:grid;gap:0}.recap-list>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid #edf1ec}.recap-list>div:first-child{border-top:0}.recap-list span{color:#4b5a53}.recap-list strong{text-align:right;font-variant-numeric:tabular-nums}.recap-note{font-weight:500;white-space:pre-wrap}
+    .question-cards{display:grid;gap:10px}.question-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:start;padding:14px;border:1px solid #e2e8e1;border-radius:14px;background:#fff}.question-order{display:grid;justify-items:center;gap:4px}.question-order span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#f3f5ef;font-weight:800}.question-order .btn{min-width:30px;padding:0 6px}.question-body h3{margin:2px 0 4px;font-size:16px}.question-body>p{margin:0 0 8px}.question-meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.question-protected{background:#fcf1bf;color:#7f6400}.answers-preview{display:grid;gap:4px;margin:6px 0 0;padding:0;list-style:none}.answers-preview li{display:flex;align-items:center;gap:8px;font-size:13px}.answers-preview .scale-dot{width:22px;height:22px;font-size:11px}.answers-preview small{color:#6b7a72}.answers-chips{display:flex;flex-wrap:wrap;gap:6px}.answers-chips span{padding:4px 10px;border:1px solid #e2e8e1;border-radius:999px;font-size:12px}.answers-free{margin:4px 0 0}.question-actions{flex-direction:column;align-items:stretch}.questions-banner{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 14px;padding:14px 16px;border-radius:14px;background:#fff6d6;border:1px solid #f0d77b}.questions-banner span{display:block;margin-top:3px;color:#6b5a1a;font-size:13px}.questions-uptodate{margin:0 0 14px}.retired-questions{margin-top:12px;font-size:13px}.retired-questions summary{cursor:pointer;font-weight:700;color:#4b5a53}.retired-question{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #edf1ec}.answer-labels-field{grid-column:1/-1;margin-top:6px}.answer-labels-field>p{margin:2px 0 8px;font-size:12px}.answer-labels{display:grid;gap:6px}.answer-label-row{display:grid;grid-template-columns:32px minmax(0,1.3fr) minmax(0,1fr);gap:8px;align-items:center}.answer-label-row input{box-sizing:border-box;width:100%;min-height:38px;border:1px solid #e2e8e1;border-radius:10px;padding:6px 10px;font:inherit}@media(max-width:700px){.question-card{grid-template-columns:auto minmax(0,1fr)}.question-actions{grid-column:1/-1;flex-direction:row}.questions-banner{flex-direction:column;align-items:stretch}.answer-label-row{grid-template-columns:32px minmax(0,1fr)}.answer-label-row input[data-answer-detail]{grid-column:2}}
     .acwr-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;margin:4px 0 14px}.acwr-count{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;font-weight:600}.acwr-count strong{font-size:20px;line-height:1}.acwr-count span{font-size:12px}.acwr-cell{display:flex;align-items:center;gap:8px}.acwr-gauge{position:relative;flex:none;width:90px;height:8px;border-radius:999px;background:linear-gradient(90deg,#3b82c4 0 40%,#3f9a55 40% 65%,#e08a2c 65% 75%,#c0392b 75% 100%);opacity:.85}.acwr-gauge i{position:absolute;top:50%;width:12px;height:12px;border:2px solid #fff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #1d2c26}.load-risk{color:#fff;background:#c0392b}.load-warning{margin-top:3px;color:#a1570d;font-size:11px;font-weight:600;white-space:nowrap}.acwr-help{margin-top:14px;padding:10px 14px;border-radius:12px;background:#f7f9f6;font-size:13px}.acwr-help summary{cursor:pointer;font-weight:700}.acwr-help p{margin:8px 0 0;color:#4b5a53}
     .weekly-load-table th,.weekly-load-table td{text-align:center;white-space:nowrap}.weekly-load-table th:first-child,.weekly-load-table td:first-child{text-align:left}.weekly-load-table .weekly-average td{background:#f3f6f1;border-bottom:2px solid #dfe6dd}.weekly-load-table .weekly-average .sticky-col{background:#f3f6f1}
     ${SCALE_CSS}.portal-questionnaire .pq-question{margin:18px 0 0;padding:0;border:0}.portal-questionnaire legend{margin-bottom:8px;font-size:14px;font-weight:700}.pq-scale{display:flex;flex-wrap:wrap;gap:6px}.pq-scale label{position:relative}.pq-scale input{position:absolute;opacity:0;inset:0}
@@ -2422,10 +2435,102 @@
     return `<div class="secure-title"><div><p class="eyebrow">CHARGE INTERNE · SUIVI U14</p><h1>Charge & RPE</h1></div></div>${chartSection}${renderWeeklyTeamLoad()}${indicatorsSection}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SUIVI SÉANCE PAR SÉANCE</p><h2>Charge et RPE par séance</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>SÉANCE</th><th>TYPE</th><th>DURÉE · STAFF</th><th>RÉPONSES</th><th>RPE MOYEN</th><th>CHARGE MOYENNE</th><th></th></tr></thead><tbody>${sessionRows || '<tr><td colspan="7" class="secure-muted">Aucune séance créée.</td></tr>'}</tbody></table></div><p class="secure-muted" style="margin:10px 0 0">Entraînement</p>${toneLegend(TRAINING_LOAD_LEGEND)}<p class="secure-muted" style="margin:10px 0 0">Match</p>${toneLegend(MATCH_LOAD_LEGEND)}</section>`;
   }
 
+  // ---- Page Questionnaires : modèle utilisé pour les séances créées ensuite ----
+  const stableJson = (value) => (Array.isArray(value)
+    ? `[${value.map(stableJson).join(',')}]`
+    : value && typeof value === 'object'
+      ? `{${Object.keys(value).filter((key) => value[key] !== undefined && value[key] !== null && value[key] !== '').sort().map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`).join(',')}}`
+      : JSON.stringify(value ?? null));
+  const QUESTION_KINDS = {
+    wellness: { table: 'questionnaire_questions', list: () => admin.questions, snapshot: 'form_snapshot', responses: () => admin.responses, title: 'Questionnaire wellness' },
+    workload: { table: 'workload_questions', list: () => admin.workloadQuestions, snapshot: 'workload_snapshot', responses: () => admin.workloadResponses, title: 'Questionnaire de charge' },
+  };
+  const activeQuestions = (kind) => QUESTION_KINDS[kind].list().filter((question) => question.active)
+    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+  const templateSnapshot = (kind) => activeQuestions(kind).map(snapshotOf);
+  // Séances à venir, ouvertes, sans aucune réponse à ce questionnaire, dont la version diffère du modèle actuel.
+  function outdatedSessions(kind) {
+    const config = QUESTION_KINDS[kind];
+    const template = stableJson(templateSnapshot(kind));
+    const answered = new Set(config.responses().map((response) => response.session_id));
+    return admin.sessions.filter((session) => session.session_date >= todayKey() && session.status !== 'closed'
+      && !answered.has(session.id) && stableJson(session[config.snapshot] || []) !== template);
+  }
+
+  function questionTypeLabel(question) {
+    if (question.metric_key === 'duration_minutes') return 'Durée · calcul de la charge';
+    if (question.metric_key === 'rpe') return `RPE ${question.scale_min}–${question.scale_max} · calcul de la charge`;
+    if (question.question_type === 'scale') return `Échelle ${question.scale_min}–${question.scale_max}`;
+    return { number: 'Nombre', short_text: 'Texte court', single_choice: 'Choix unique' }[question.question_type] || question.question_type;
+  }
+
+  function questionAnswersPreview(question) {
+    if (question.question_type === 'scale') {
+      return `<ol class="answers-preview">${scaleOptions(snapshotOf(question)).map((option) => `<li><span class="scale-dot" style="--dot:${option.color}">${option.value}</span><span>${html(option.label || '—')}${option.detail ? ` <small>${html(option.detail)}</small>` : ''}</span></li>`).join('')}</ol>`;
+    }
+    if (question.question_type === 'single_choice') return `<div class="answers-chips">${(question.options || []).map((option) => `<span>${html(option)}</span>`).join('')}</div>`;
+    return `<p class="secure-muted answers-free">${question.question_type === 'number' ? 'Réponse : un nombre' : 'Réponse libre (texte)'}</p>`;
+  }
+
+  function renderQuestionList(kind) {
+    const config = QUESTION_KINDS[kind];
+    const active = activeQuestions(kind);
+    const retired = config.list().filter((question) => !question.active);
+    const editAction = kind === 'wellness' ? 'edit-question' : 'edit-workload-question';
+    const card = (question, index) => {
+      const protectedNote = kind === 'wellness'
+        ? (isScoredQuestion(question) ? 'Comptée dans le score wellness' : '')
+        : (question.metric_key ? 'Indispensable au calcul de la charge' : '');
+      const removeButton = protectedNote ? '' : `<button class="btn button-secondary secure-small" data-action="${kind === 'wellness' ? 'archive-question' : 'archive-workload-question'}" data-id="${html(question.id)}">Retirer</button>`;
+      return `<article class="question-card"><div class="question-order"><span>${index + 1}</span><button class="btn button-secondary secure-small" data-action="move-question" data-kind="${kind}" data-id="${html(question.id)}" data-direction="-1" ${index === 0 ? 'disabled' : ''} aria-label="Monter la question">↑</button><button class="btn button-secondary secure-small" data-action="move-question" data-kind="${kind}" data-id="${html(question.id)}" data-direction="1" ${index === active.length - 1 ? 'disabled' : ''} aria-label="Descendre la question">↓</button></div><div class="question-body"><h3>${html(question.prompt)}</h3>${question.help_text ? `<p class="secure-muted">${html(question.help_text)}</p>` : ''}<div class="question-meta"><span class="secure-tag">${html(questionTypeLabel(question))}</span><span class="secure-tag">${question.required ? 'Obligatoire' : 'Facultative'}</span>${protectedNote ? `<span class="secure-tag question-protected">${protectedNote}</span>` : ''}</div>${question.metric_key === 'duration_minutes' ? '' : questionAnswersPreview(question)}</div><div class="secure-actions question-actions"><button class="btn secure-small" data-action="${editAction}" data-id="${html(question.id)}">Modifier</button>${removeButton}</div></article>`;
+    };
+    const retiredBlock = retired.length
+      ? `<details class="retired-questions"><summary>Questions retirées (${retired.length})</summary>${retired.map((question) => `<div class="retired-question"><span>${html(question.prompt)}</span><button class="btn button-secondary secure-small" data-action="${kind === 'wellness' ? 'restore-question' : 'restore-workload-question'}" data-id="${html(question.id)}">Remettre dans le questionnaire</button></div>`).join('')}</details>`
+      : '';
+    const intro = kind === 'wellness'
+      ? 'Rempli avant la séance. Les 6 questions du score wellness gardent leur échelle de 1 à 5 (5 = meilleur état) ; leur texte et leurs réponses restent modifiables.'
+      : 'Rempli après la séance. Le RPE et la durée servent au calcul de la charge (RPE × durée).';
+    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">${kind === 'wellness' ? 'AVANT LA SÉANCE' : 'APRÈS LA SÉANCE'}</p><h2>${config.title}</h2><p>${intro}</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="preview-questionnaire" data-kind="${kind}">Aperçu joueur</button><button class="btn" data-action="${kind === 'wellness' ? 'new-question' : 'new-workload-question'}">+ Ajouter une question</button></div></div><div class="question-cards">${active.map(card).join('') || '<p class="secure-muted">Ajoute au moins une question pour créer une séance.</p>'}</div>${retiredBlock}</section>`;
+  }
+
+  function renderQuestions() {
+    const pending = [...new Set([...outdatedSessions('wellness'), ...outdatedSessions('workload')].map((session) => session.id))];
+    const banner = pending.length
+      ? `<div class="questions-banner"><div><strong>${pending.length} séance${pending.length > 1 ? 's' : ''} à venir ${pending.length > 1 ? 'utilisent' : 'utilise'} encore l’ancienne version.</strong><span>${pending.length > 1 ? "Mets-les" : "Mets-la"} à jour pour que les joueurs reçoivent ces questions. Les séances qui ont déjà des réponses ne sont pas modifiées.</span></div><button class="btn" data-action="apply-questions">Mettre à jour ${pending.length > 1 ? 'ces séances' : 'cette séance'}</button></div>`
+      : '<p class="secure-muted questions-uptodate">✓ Toutes les séances à venir utilisent cette version des questionnaires.</p>';
+    return `<div class="secure-title"><div><p class="eyebrow">QUESTIONS ENVOYÉES AUX JOUEURS</p><h1>Questionnaires</h1><p>Modifie le texte, les réponses proposées et l’ordre des questions. Chaque nouvelle séance reprend automatiquement cette version.</p></div></div>${banner}${renderQuestionList('wellness')}${renderQuestionList('workload')}`;
+  }
+
   function renderWorkloadQuestions() {
-    const active = admin.workloadQuestions.filter((question) => question.active);
-    const questionRow = (question) => `<tr><td class="cell-wrap"><strong>${html(question.prompt)}</strong><div class="secure-muted">${html(question.help_text)}</div></td><td>${question.metric_key === 'duration_minutes' ? 'Durée · charge' : question.metric_key === 'rpe' ? 'RPE · charge' : question.question_type === 'scale' ? `Échelle ${question.scale_min}–${question.scale_max}` : question.question_type === 'number' ? 'Nombre' : question.question_type === 'short_text' ? 'Texte court' : 'Choix unique'}</td><td><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-workload-question" data-id="${html(question.id)}">Modifier</button>${question.metric_key ? '<span class="secure-muted">Indispensable au calcul</span>' : `<button class="btn button-secondary secure-small" data-action="${question.active ? 'archive-workload-question' : 'restore-workload-question'}" data-id="${html(question.id)}">${question.active ? 'Retirer' : 'Restaurer'}</button>`}</div></td></tr>`;
-    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">MODÈLE DES PROCHAINES SÉANCES</p><h2>Questionnaire de charge</h2></div><button class="btn" data-action="new-workload-question">+ Ajouter une question</button></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>QUESTION</th><th>TYPE / INDICATEUR</th><th></th></tr></thead><tbody>${active.map(questionRow).join('') || '<tr><td colspan="3" class="secure-muted">Ajoute les questions du questionnaire de charge.</td></tr>'}</tbody></table></div></section>`;
+    return '';
+  }
+
+  function openQuestionnairePreview(kind) {
+    const questions = templateSnapshot(kind).filter((question) => question.metricKey !== 'duration_minutes');
+    const field = (question) => {
+      if (question.type === 'scale') return `<div class="scale-list">${scaleOptions(question).map((option) => `<label class="scale-choice"><input type="radio" name="preview-${html(question.id)}" value="${option.value}">${scaleChoiceInner(option)}</label>`).join('')}</div>`;
+      if (question.type === 'number') return '<input type="number" placeholder="Nombre">';
+      if (question.type === 'single_choice') return `<select><option>Choisir</option>${(question.options || []).map((option) => `<option>${html(option)}</option>`).join('')}</select>`;
+      return '<textarea rows="2" placeholder="Réponse libre"></textarea>';
+    };
+    const fields = questions.map((question, index) => `<fieldset class="pq-question"><legend>${index + 1}. ${html(question.metricKey === 'rpe' ? 'Effort ressenti pendant la séance (RPE)' : question.prompt)}${question.required ? '' : ' <span class="secure-muted">(facultatif)</span>'}</legend>${question.helpText ? `<p class="secure-muted">${html(question.helpText)}</p>` : ''}${field(question)}</fieldset>`).join('');
+    const dialog = openDialog(`<form class="portal-questionnaire questionnaire-preview"><p class="secure-tag">Aperçu · rien n’est enregistré</p><h2>${QUESTION_KINDS[kind].title}</h2>${fields || '<p class="secure-muted">Aucune question.</p>'}<div class="secure-dialog-actions"><button class="btn" type="button" data-action="close-dialog">Fermer l’aperçu</button></div></form>`);
+    one('.questionnaire-preview', dialog).onsubmit = (event) => event.preventDefault();
+  }
+
+  async function applyQuestionsToSessions() {
+    const updates = new Map();
+    for (const kind of ['wellness', 'workload']) {
+      const snapshot = templateSnapshot(kind);
+      for (const session of outdatedSessions(kind)) {
+        updates.set(session.id, { ...(updates.get(session.id) || {}), [QUESTION_KINDS[kind].snapshot]: snapshot });
+      }
+    }
+    const results = await Promise.all([...updates].map(([id, values]) => client.from('sessions').update(values).eq('id', id)));
+    const failed = results.filter((result) => result.error).length;
+    await loadAdmin();
+    renderAdmin();
+    toast(failed ? `Mise à jour incomplète : ${failed} séance${failed > 1 ? 's' : ''} non modifiée${failed > 1 ? 's' : ''}.` : `${updates.size} séance${updates.size > 1 ? 's' : ''} mise${updates.size > 1 ? 's' : ''} à jour.`);
   }
 
   // Nombre de joueurs attendus à une séance : actifs, hors absents, non convoqués, blessés et U15D2.
@@ -2522,11 +2627,6 @@
     if (counter) counter.textContent = visible;
   }
 
-  function renderQuestions() {
-    const active = admin.questions.filter((question) => question.active);
-    const row = (question, index, list) => `<tr><td>${index + 1}</td><td class="cell-wrap"><strong>${html(question.prompt)}</strong><div class="secure-muted">${html(question.help_text)}</div></td><td>${question.question_type === 'scale' ? `Échelle ${question.scale_min}–${question.scale_max}` : question.question_type === 'short_text' ? 'Texte court' : 'Choix unique'}</td><td>${question.required ? 'Obligatoire' : 'Facultative'}</td><td><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-question" data-id="${html(question.id)}">Modifier</button>${question.active ? `<button class="btn button-secondary secure-small" data-action="move-question" data-id="${html(question.id)}" data-direction="-1" ${index===0?'disabled':''}>↑</button><button class="btn button-secondary secure-small" data-action="move-question" data-id="${html(question.id)}" data-direction="1" ${index===list.length-1?'disabled':''}>↓</button>${isScoredQuestion(question) ? '<span class="secure-muted">Utilisée dans le score</span>' : `<button class="btn secure-small" data-action="archive-question" data-id="${html(question.id)}">Retirer</button>`}` : `<button class="btn secure-small" data-action="restore-question" data-id="${html(question.id)}">Restaurer</button>`}</div></td></tr>`;
-    return `<div class="secure-title"><div><p class="eyebrow">MODÈLE DES PROCHAINES SÉANCES</p><h1>Questionnaire wellness</h1></div><button class="btn" data-action="new-question">+ Ajouter une question</button></div><section class="secure-panel"><div class="tablewrap"><table class="secure-table"><thead><tr><th>#</th><th>QUESTION</th><th>TYPE</th><th>RÉPONSE</th><th></th></tr></thead><tbody>${active.map((question,index)=>row(question,index,active)).join('') || '<tr><td colspan="5" class="secure-muted">Ajoute au moins une question pour créer une séance.</td></tr>'}</tbody></table></div></section>`;
-  }
 
   function renderPlayers() {
     const players = admin.players.filter((player) => player.active !== showArchivedPlayers);
@@ -3107,6 +3207,65 @@
     };
   }
 
+  // Question telle qu’elle est figée dans une séance (même forme que la fonction create-session-links).
+  const snapshotOf = (question) => ({
+    id: question.id,
+    type: question.question_type,
+    prompt: question.prompt,
+    options: question.options || [],
+    helpText: question.help_text || '',
+    maxLabel: question.max_label || '',
+    minLabel: question.min_label || '',
+    required: question.required,
+    scaleMax: question.scale_max,
+    scaleMin: question.scale_min,
+    ...(question.metric_key !== undefined ? { metricKey: question.metric_key } : {}),
+    sortOrder: question.sort_order,
+  });
+
+  // Éditeur « une phrase par note » dans les dialogues de question. Renvoie une fonction qui lit les libellés.
+  function attachAnswerLabels(form, question, metricKey) {
+    const fields = one('.scale-fields', form);
+    [form.elements.min_label, form.elements.max_label].forEach((input) => { input.closest('label').hidden = true; });
+    fields.insertAdjacentHTML('beforeend', '<div class="answer-labels-field"><strong>Réponses proposées aux joueurs</strong><p class="secure-muted">Une phrase par note, telle que les joueurs la verront. La précision (en petit dessous) est facultative.</p><div class="answer-labels"></div></div>');
+    const list = one('.answer-labels', fields);
+    const state = new Map();
+    if (question) {
+      for (const option of scaleOptions(snapshotOf(question))) state.set(option.value, { label: option.label, detail: option.detail });
+    }
+    const render = () => {
+      const min = Number(form.elements.scale_min.value);
+      const max = Number(form.elements.scale_max.value);
+      if (!Number.isInteger(min) || !Number.isInteger(max) || min >= max || max - min > 10) {
+        list.innerHTML = '<p class="secure-muted">Choisis d’abord une échelle valide.</p>';
+        return;
+      }
+      const colors = scaleOptions({ scaleMin: min, scaleMax: max, metricKey, options: [], prompt: '', id: '' });
+      list.innerHTML = colors.map((option) => {
+        const saved = state.get(option.value) || { label: '', detail: '' };
+        return `<div class="answer-label-row"><span class="scale-dot" style="--dot:${option.color}">${option.value}</span><input data-answer-label="${option.value}" maxlength="90" placeholder="Phrase pour la note ${option.value}" value="${html(saved.label)}" aria-label="Phrase pour la note ${option.value}"><input data-answer-detail="${option.value}" maxlength="90" placeholder="Précision (facultatif)" value="${html(saved.detail)}" aria-label="Précision pour la note ${option.value}"></div>`;
+      }).join('');
+    };
+    list.addEventListener('input', (event) => {
+      const value = Number(event.target.dataset.answerLabel ?? event.target.dataset.answerDetail);
+      const entry = state.get(value) || { label: '', detail: '' };
+      if (event.target.dataset.answerLabel !== undefined) entry.label = event.target.value;
+      else entry.detail = event.target.value;
+      state.set(value, entry);
+    });
+    form.elements.scale_min.addEventListener('input', render);
+    form.elements.scale_max.addEventListener('input', render);
+    render();
+    return () => {
+      const rows = many('.answer-label-row', list).map((row) => {
+        const label = one('[data-answer-label]', row).value.replace(/\|/g, '/').trim();
+        const detail = one('[data-answer-detail]', row).value.replace(/\|/g, '/').trim();
+        return detail ? `${label} | ${detail}` : label;
+      });
+      return rows.some(Boolean) ? rows : [];
+    };
+  }
+
   function openQuestionDialog(question) {
     const editing = !!question;
     const selectedType = question?.question_type || 'scale';
@@ -3130,10 +3289,16 @@
       one('h2', form).insertAdjacentHTML('afterend', '<p class="secure-tag">Question du score wellness : type, échelle 1–5 et caractère obligatoire protégés. Garde 5 = meilleur état.</p>');
     }
     toggleType();
+    const readAnswerLabels = attachAnswerLabels(form, question, null);
     form.onsubmit = async (event) => {
       event.preventDefault();
       const type = scored ? 'scale' : form.elements.question_type.value;
-      const options = type === 'single_choice' ? form.elements.options.value.split('\n').map((value) => value.trim()).filter(Boolean) : [];
+      const answerLabels = type === 'scale' ? readAnswerLabels() : [];
+      if (type === 'scale' && answerLabels.length) {
+        form.elements.min_label.value = answerLabels[0].split('|')[0].trim().slice(0, 40);
+        form.elements.max_label.value = answerLabels.at(-1).split('|')[0].trim().slice(0, 40);
+      }
+      const options = type === 'single_choice' ? form.elements.options.value.split('\n').map((value) => value.trim()).filter(Boolean) : answerLabels;
       const values = {
         prompt: form.elements.prompt.value.trim(),
         help_text: form.elements.help_text.value.trim(),
@@ -3181,10 +3346,16 @@
     };
     if (!metricKey) form.elements.question_type.onchange = toggleType;
     toggleType();
+    const readAnswerLabels = attachAnswerLabels(form, question, metricKey);
     form.onsubmit = async (event) => {
       event.preventDefault();
       const type = metricKey === 'rpe' ? 'scale' : metricKey === 'duration_minutes' ? 'number' : form.elements.question_type.value;
-      const options = type === 'single_choice' ? form.elements.options.value.split('\n').map((value) => value.trim()).filter(Boolean) : [];
+      const answerLabels = type === 'scale' ? readAnswerLabels() : [];
+      if (type === 'scale' && answerLabels.length) {
+        form.elements.min_label.value = answerLabels[0].split('|')[0].trim().slice(0, 40);
+        form.elements.max_label.value = answerLabels.at(-1).split('|')[0].trim().slice(0, 40);
+      }
+      const options = type === 'single_choice' ? form.elements.options.value.split('\n').map((value) => value.trim()).filter(Boolean) : answerLabels;
       const values = {
         prompt: form.elements.prompt.value.trim(),
         help_text: form.elements.help_text.value.trim(),
@@ -3340,8 +3511,14 @@
       const { error } = await client.from('questionnaire_questions').update({ active: action === 'restore-question' }).eq('id', id);
       if (error) toast('Impossible de modifier la question.');
       else { await loadAdmin(); renderAdmin(); }
+    } else if (action === 'preview-questionnaire') {
+      openQuestionnairePreview(button.dataset.kind === 'workload' ? 'workload' : 'wellness');
+    } else if (action === 'apply-questions') {
+      button.disabled = true;
+      await applyQuestionsToSessions();
     } else if (action === 'move-question') {
-      const active = admin.questions.filter((item) => item.active);
+      const moveKind = button.dataset.kind === 'workload' ? 'workload' : 'wellness';
+      const active = activeQuestions(moveKind);
       const index = active.findIndex((item) => item.id === id);
       const other = active[index + Number(button.dataset.direction)];
       if (!other) return;
@@ -3351,7 +3528,7 @@
       const results = await Promise.all(reordered
         .map((item, position) => ({ item, position: position + 1 }))
         .filter(({ item, position }) => item.sort_order !== position)
-        .map(({ item, position }) => client.from('questionnaire_questions').update({ sort_order: position }).eq('id', item.id)));
+        .map(({ item, position }) => client.from(QUESTION_KINDS[moveKind].table).update({ sort_order: position }).eq('id', item.id)));
       if (results.some((result) => result.error)) toast('Impossible de déplacer la question.');
       await loadAdmin(); renderAdmin();
     } else if (action === 'archive-player' || action === 'restore-player') {
