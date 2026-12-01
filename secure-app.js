@@ -346,6 +346,29 @@
     .account-logout{display:flex;justify-content:flex-start}.account-logout .btn{min-width:180px}
     .account-form{display:grid;gap:2px}.account-form input[readonly]{background:#f7f9f6;color:#5d6b64}
     @media(max-width:700px){.account-head{flex-wrap:wrap}.account-access{margin-left:0}}
+    .signup-form select{height:40px;border:1px solid #e2e8e1;background:#fff;padding:0 10px;font:inherit}.signup-form[hidden],#admin-login[hidden]{display:none}
+    .signup-consent{display:flex!important;align-items:flex-start;gap:8px;line-height:1.4}.signup-consent input{height:auto!important;margin:2px 0 0;flex:none}.signup-note{margin:6px 0 0;font-size:11px!important}
+    .access-switch{margin:14px 0 0;text-align:center}.access-switch button{width:auto!important;margin:0!important;border:0;background:none;color:#8e1b2c;font-weight:700;font-size:12px;text-decoration:underline;cursor:pointer}
+    .portal-app{min-height:100vh;background:#f4f6f3;color:#17231e;font-family:'Inter','Segoe UI',system-ui,sans-serif;font-size:14px}.portal-app .secure-content{max-width:760px}
+    .portal-child-select{min-height:34px;border:1px solid #e2e8e1;border-radius:999px;background:#fff;padding:0 12px;font:600 13px 'Inter',system-ui,sans-serif;color:#8e1b2c}
+    .portal-section{margin-bottom:20px}.portal-section h2{margin:0 0 10px;font-size:16px;font-weight:800}.portal-empty{padding:18px;border-radius:14px;background:#fff;text-align:center}
+    .portal-session{display:flex;gap:14px;margin-bottom:10px;padding:14px;border-radius:14px;background:#fff;box-shadow:0 1px 2px #17231e0f,0 2px 10px #17231e0a;cursor:pointer}.portal-session:hover,.portal-session:focus-visible{box-shadow:0 0 0 2px #8e1b2c33,0 2px 10px #17231e14;outline:none}
+    .ps-date{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:58px;padding:6px 0;border-radius:12px;background:#8e1b2c;color:#fff;text-transform:capitalize}.ps-date span{font-size:11px;font-weight:600;opacity:.9}.ps-date strong{font-size:24px;font-weight:800;line-height:1.1}
+    .ps-body{flex:1;min-width:0}.ps-type{margin:0;color:#6b7a72;font-size:12px;font-weight:600}.ps-body h3{margin:2px 0;font-size:17px;font-weight:800}.ps-place{margin:0;color:#4b5a53;font-size:13px}.ps-status{margin:8px 0 0}
+    .att-chip{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}.att-present{background:#d9efdc;color:#2a7a41}.att-absent{background:#f8d7d0;color:#a1281a}.att-injured{background:#fde3c4;color:#9a5200}.att-u15{background:#eef0dc;color:#5d6b2a}.att-pending{background:#fcf1bf;color:#7f6400}.att-not_called{background:#edf0ed;color:#5d6b64}
+    .rsvp-group{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.rsvp{min-height:36px;padding:0 14px;border:1px solid #e2e8e1;border-radius:999px;background:#fff;color:#4b5a53;font:600 13px 'Inter',system-ui,sans-serif;cursor:pointer}.rsvp:hover{border-color:#8e1b2c}
+    .rsvp-present.on{background:#2e9e4f;border-color:#2e9e4f;color:#fff}.rsvp-absent.on{background:#c0392b;border-color:#c0392b;color:#fff}.rsvp-injured.on{background:#d9822b;border-color:#d9822b;color:#fff}
+    .q-group{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.q-chip{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600}.q-done{background:#d9efdc;color:#2a7a41}.q-later{background:#f3f5f3;color:#5d6b64}.q-closed{background:#edf0ed;color:#8a948f}
+    .portal-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.portal-info>div{padding:10px 12px;border-radius:12px;background:#f7f9f6}.portal-info span{display:block;color:#6b7a72;font-size:12px;font-weight:600}.portal-info strong{display:block;margin-top:3px;font-size:14px;text-transform:none}
+    .recap-list{display:grid;gap:0}.recap-list>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid #edf1ec}.recap-list>div:first-child{border-top:0}.recap-list span{color:#4b5a53}.recap-list strong{text-align:right;font-variant-numeric:tabular-nums}.recap-note{font-weight:500;white-space:pre-wrap}
+    .portal-questionnaire .pq-question{margin:14px 0 0;padding:0;border:0}.portal-questionnaire legend{margin-bottom:8px;font-size:14px;font-weight:700}.pq-scale{display:flex;flex-wrap:wrap;gap:6px}.pq-scale label{position:relative}.pq-scale input{position:absolute;opacity:0;inset:0}
+    .pq-scale span{display:grid;place-items:center;min-width:40px;height:40px;border:1px solid #e2e8e1;border-radius:10px;background:#fff;font-weight:700;cursor:pointer}.pq-scale input:checked+span{background:#8e1b2c;border-color:#8e1b2c;color:#fff}.pq-scale input:focus-visible+span{box-shadow:0 0 0 3px #8e1b2c33}
+    .pq-labels{display:flex;justify-content:space-between;margin-top:4px;color:#6b7a72;font-size:11px}.portal-questionnaire select,.portal-questionnaire textarea,.portal-questionnaire input[type="number"]{box-sizing:border-box;width:100%;min-height:40px;border:1px solid #e2e8e1;border-radius:10px;padding:8px 10px;font:inherit}
+    .session-where{color:#8e1b2c!important;font-weight:600}
+    .accounts-panel .pending-count{display:inline-block;margin-left:8px;padding:3px 10px;border-radius:999px;background:#fcf1bf;color:#7f6400;font-size:12px;font-weight:700;vertical-align:middle}.account-pending td{background:#fffaf0}
+    .account-status{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}.status-pending{background:#fcf1bf;color:#7f6400}.status-approved{background:#d9efdc;color:#2a7a41}.status-rejected{background:#edf0ed;color:#6b7a72}
+    .account-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:320px;overflow:auto}.account-choice{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #e2e8e1;border-radius:10px;font-size:13px;cursor:pointer}.account-choice:has(input:checked){border-color:#8e1b2c;background:#fbeff0}
+    @media(max-width:700px){.portal-info{grid-template-columns:1fr}.portal-session{gap:10px;padding:12px}.ps-date{width:50px}.ps-date strong{font-size:20px}.account-choices{grid-template-columns:1fr}}
     .shortage-box{margin-top:12px;padding:12px 14px;border-radius:12px;background:#fdf0d5;border-left:4px solid #e8892b}.shortage-none{background:#e6f0e5;border-left-color:#3f9a55}.shortage-box p{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 8px}.shortage-box p strong{font-size:14px}.shortage-box p span{color:#6b7a72;font-size:12px}.shortage-box>div{display:flex;flex-wrap:wrap;gap:6px}
     .shortage-chip{display:inline-flex;align-items:baseline;gap:6px;padding:5px 10px;border-radius:999px;background:#fff;font-size:13px;font-variant-numeric:tabular-nums}.shortage-chip em{font-style:normal;color:#a1281a;font-size:12px;font-weight:700}
     .pitch-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.pitch-toolbar label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}.pitch-toolbar select{min-height:36px;border:1px solid #e2e8e1;border-radius:8px;padding:0 10px;font:inherit;font-weight:700}
@@ -410,16 +433,30 @@
     }
   }
 
+  // Horaires « 18:00:00 » → « 18:00 » ; créneau lisible « 18:00 – 19:30 ».
+  const timeText = (value) => (value ? String(value).slice(0, 5) : '');
+  const scheduleText = (session) => {
+    const start = timeText(session?.start_time);
+    const end = timeText(session?.end_time);
+    return start && end ? `${start} – ${end}` : start ? `à partir de ${start}` : end ? `jusqu’à ${end}` : '';
+  };
+  const SESSION_COLUMNS ='id,title,session_date,session_type,status,shared_token,duration_minutes,form_snapshot,workload_snapshot,created_at';
+
   async function loadAdmin() {
-    const [players, questions, workloadQuestions, sessions, responses, workloadResponses, attendance] = await Promise.all([
+    let [players, questions, workloadQuestions, sessions, responses, workloadResponses, attendance] = await Promise.all([
       selectAll(() => client.from('players').select('id,display_name,position,shirt_number,active,created_at').order('display_name').order('id')),
       selectAll(() => client.from('questionnaire_questions').select('id,prompt,help_text,question_type,required,scale_min,scale_max,min_label,max_label,options,sort_order,active').order('sort_order').order('id')),
       selectAll(() => client.from('workload_questions').select('id,prompt,help_text,question_type,metric_key,required,scale_min,scale_max,min_label,max_label,options,sort_order,active').order('sort_order').order('id')),
-      selectAll(() => client.from('sessions').select('id,title,session_date,session_type,status,shared_token,duration_minutes,form_snapshot,workload_snapshot,created_at').order('created_at', { ascending: false }).order('id')),
+      selectAll(() => client.from('sessions').select(`${SESSION_COLUMNS},start_time,end_time,location`).order('created_at', { ascending: false }).order('id')),
       selectAll(() => client.from('wellness_responses').select('id,session_id,player_id,answers,note,submitted_at').order('submitted_at', { ascending: false }).order('id')),
       selectAll(() => client.from('workload_responses').select('id,session_id,player_id,answers,duration_minutes,rpe,training_load,submitted_at').order('submitted_at', { ascending: false }).order('id')),
       selectAll(() => client.from('session_attendance').select('session_id,player_id,status,source,updated_at,minutes_played').order('session_id').order('player_id')),
     ]);
+    // Avant le script « 2026-12-01_espace_joueurs.sql », les séances n’ont ni horaires ni lieu : rechargement sans.
+    const portalSchemaReady = !sessions.error;
+    if (!portalSchemaReady) {
+      sessions = await selectAll(() => client.from('sessions').select(SESSION_COLUMNS).order('created_at', { ascending: false }).order('id'));
+    }
     // Tant que le script SQL de la fiche joueur n’a pas été exécuté, la colonne minutes_played et la table
     // player_measurements n’existent pas : l’admin continue de fonctionner sans ces données.
     let attendanceResult = attendance;
@@ -458,7 +495,19 @@
       matchPlayers: matchPlayers.data || [],
       matchesSchemaReady: !matches.error && !matchPlayers.error,
       lineupSchemaReady,
+      portalSchemaReady,
+      accounts: [],
+      accountLinks: [],
     };
+    // Comptes joueurs et parents à valider (après le script de l’espace joueurs).
+    if (portalSchemaReady) {
+      const [accounts, links] = await Promise.all([
+        selectAll(() => client.from('user_profiles').select('user_id,full_name,role,email,requested_players,status,created_at').order('created_at', { ascending: false }).order('user_id')),
+        selectAll(() => client.from('account_players').select('user_id,player_id').order('user_id').order('player_id')),
+      ]);
+      admin.accounts = accounts.data || [];
+      admin.accountLinks = links.data || [];
+    }
     // Compte connecté et son profil (nom, statut). Sans le script « 2026-12-01_profils.sql », seul l’e-mail est connu.
     const { data: userData } = await client.auth.getUser();
     const authUser = userData?.user || null;
@@ -934,7 +983,7 @@
     const backOrNew = home
       ? '<button class="btn" data-action="new-session">+ Nouvelle séance</button>'
       : '<button class="btn button-secondary" data-action="back-sessions">Retour aux séances</button>';
-    return `<div class="secure-title"><div><p class="eyebrow">${home ? 'DERNIÈRE SÉANCE · ' : ''}${dateText(session.session_date)} · ${isMatch(session) ? 'MATCH' : 'ENTRAÎNEMENT'} · ${session.status === 'open' ? 'OUVERTE' : 'CLÔTURÉE'}</p><h1>${html(session.title)}</h1><p>${responses.length} réponse${responses.length === 1 ? '' : 's'} · ${summary}</p></div><div class="secure-actions">${link}<button class="btn button-secondary secure-small" data-action="export-session" data-id="${html(session.id)}">Exporter</button>${backOrNew}</div></div><div class="secure-stat-grid"><article class="secure-stat"><span>RÉPONSES</span><strong>${responses.length} / ${expectedPlayers(session)}</strong></article><article class="secure-stat"><span>WELLNESS MOYEN</span><strong>${scores.length ? toneBadge(wellnessTone(scores.reduce((sum, value) => sum + value, 0) / scores.length), average) : average}</strong></article><article class="secure-stat"><span>${isMatch(session) ? 'CONVOQUÉS' : 'PRÉSENTS'}</span><strong>${isMatch(session) ? counts.present || 0 : (counts.present || 0) + (counts.called_u15 || 0) + (counts.called_u15r1 || 0)}</strong></article></div>${renderAttendanceBoard(session)}${renderSessionLoadCharts(session)}${renderReminders(session)}${renderResults(session)}`;
+    return `<div class="secure-title"><div><p class="eyebrow">${home ? 'DERNIÈRE SÉANCE · ' : ''}${dateText(session.session_date)} · ${isMatch(session) ? 'MATCH' : 'ENTRAÎNEMENT'} · ${session.status === 'open' ? 'OUVERTE' : 'CLÔTURÉE'}</p><h1>${html(session.title)}</h1>${scheduleText(session) || session.location ? `<p class="session-where">${[scheduleText(session), session.location].filter(Boolean).map(html).join(' · ')}</p>` : ''}<p>${responses.length} réponse${responses.length === 1 ? '' : 's'} · ${summary}</p></div><div class="secure-actions">${link}<button class="btn button-secondary secure-small" data-action="export-session" data-id="${html(session.id)}">Exporter</button>${backOrNew}</div></div><div class="secure-stat-grid"><article class="secure-stat"><span>RÉPONSES</span><strong>${responses.length} / ${expectedPlayers(session)}</strong></article><article class="secure-stat"><span>WELLNESS MOYEN</span><strong>${scores.length ? toneBadge(wellnessTone(scores.reduce((sum, value) => sum + value, 0) / scores.length), average) : average}</strong></article><article class="secure-stat"><span>${isMatch(session) ? 'CONVOQUÉS' : 'PRÉSENTS'}</span><strong>${isMatch(session) ? counts.present || 0 : (counts.present || 0) + (counts.called_u15 || 0) + (counts.called_u15r1 || 0)}</strong></article></div>${renderAttendanceBoard(session)}${renderSessionLoadCharts(session)}${renderReminders(session)}${renderResults(session)}`;
   }
 
   function renderRankedSessionChart(title, subtitle, entries, unit, color, maximum, decimals, toneFor, legend, average = null) {
@@ -1324,7 +1373,7 @@
       if (vmi !== null) previousVmi = vmi;
       const value = (field, digits = 1) => (numberOrNull(row[field]) === null ? '—' : fr(row[field], digits));
       const rowBmi = bmi(numberOrNull(row.weight_kg), numberOrNull(row.height_cm));
-      return `<tr><td>${dateText(row.measured_on)}</td><td>${value('weight_kg')}</td><td>${value('height_cm', 0)}</td><td>${rowBmi === null ? '—' : fr(rowBmi)}</td><td>${value('vma')}</td><td><strong>${value('vmi')}</strong></td><td>${delta === null ? '—' : `<span class="${delta > 0 ? 'delta-up' : delta < 0 ? 'delta-down' : ''}">${signed(delta)}</span>`}</td><td class="cell-wrap">${html(row.note || '') || '<span class="secure-muted">—</span>'}</td><td><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-measurement" data-id="${html(row.id)}">Modifier</button><button class="btn button-secondary secure-small" data-action="delete-measurement" data-id="${html(row.id)}">Supprimer</button></div></td></tr>`;
+      return `<tr><td>${dateText(row.measured_on)}</td><td>${value('weight_kg')}</td><td>${value('height_cm', 0)}</td><td>${rowBmi === null ? '—' : fr(rowBmi)}</td><td>${value('vma')}</td><td><strong>${value('vmi')}</strong></td><td>${delta === null ? '—' : `<span class="${delta > 0 ? 'delta-up' : delta < 0 ? 'delta-down' : ''}">${signed(delta)}</span>`}</td><td class="cell-wrap">${html(row.note || '') || '<span class="secure-muted">—</span>'}</td>${isPortal() ? '' : `<td><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-measurement" data-id="${html(row.id)}">Modifier</button><button class="btn button-secondary secure-small" data-action="delete-measurement" data-id="${html(row.id)}">Supprimer</button></div></td>`}</tr>`;
     }).reverse().join('');
     const series = (field) => metrics.rows.map((row) => ({ date: row.measured_on, value: numberOrNull(row[field]) }));
     // Une courbe n’apparaît qu’à partir de 2 mesures : avec une seule, la valeur est déjà dans les cases.
@@ -1332,7 +1381,7 @@
       .filter(([, field]) => series(field).filter((point) => point.value !== null).length >= 2)
       .map(([title, field, unit, digits]) => renderMetricTrend(title, series(field), unit, digits));
     const charts = chartList.length ? `<div class="metric-charts metric-charts-${chartList.length}">${chartList.join('')}</div>` : '';
-    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">DONNÉES INDIVIDUELLES</p><h2>Suivi anthropométrique et tests</h2></div><button class="btn" data-action="new-measurement" data-id="${html(player.id)}">+ Ajouter une mesure</button></div>${tiles}${charts}<div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>POIDS (KG)</th><th>TAILLE (CM)</th><th>IMC</th><th>VMA (KM/H)</th><th>VMI (KM/H)</th><th>ÉVOL. VMI</th><th>NOTE</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="9" class="secure-muted">Aucune mesure enregistrée.</td></tr>'}</tbody></table></div></section>`;
+    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">DONNÉES INDIVIDUELLES</p><h2>Suivi anthropométrique et tests</h2></div>${isPortal() ? '' : `<button class="btn" data-action="new-measurement" data-id="${html(player.id)}">+ Ajouter une mesure</button>`}</div>${tiles}${charts}<div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>POIDS (KG)</th><th>TAILLE (CM)</th><th>IMC</th><th>VMA (KM/H)</th><th>VMI (KM/H)</th><th>ÉVOL. VMI</th><th>NOTE</th>${isPortal() ? '' : '<th></th>'}</tr></thead><tbody>${rows || '<tr><td colspan="9" class="secure-muted">Aucune mesure enregistrée.</td></tr>'}</tbody></table></div></section>`;
   }
 
   function renderPlayerSeason(player) {
@@ -1964,7 +2013,7 @@
       .sort((a, b) => b.match.match_date.localeCompare(a.match.match_date));
     const stats = playerMatchStats(player.id);
     const chips = TEAMS.map((team) => `<div class="metric-tile"><span>${team}</span><strong>${stats.byTeam[team] || 0} <small>min</small></strong></div>`).join('');
-    const table = rows.map(({ row, match }) => `<tr><td>${dateText(match.match_date)}</td><td>${teamBadge(match.team)}</td><td><button class="secure-player-link" type="button" data-action="view-match" data-id="${html(match.id)}">${html(matchTitle(match))}</button></td><td>${scoreText(match)}</td><td>${html(row.status)}${row.position ? ` · ${row.position}` : ''}</td><td><strong>${row.minutes}</strong></td><td>${row.goals || '—'}</td><td>${row.assists || '—'}</td><td>${row.yellow_cards ? '🟨'.repeat(row.yellow_cards) : ''}${row.red_cards ? '🟥' : ''}${row.yellow_cards || row.red_cards ? '' : '—'}</td></tr>`).join('');
+    const table = rows.map(({ row, match }) => `<tr><td>${dateText(match.match_date)}</td><td>${teamBadge(match.team)}</td><td>${isPortal() ? `<strong>${html(matchTitle(match))}</strong>` : `<button class="secure-player-link" type="button" data-action="view-match" data-id="${html(match.id)}">${html(matchTitle(match))}</button>`}</td><td>${scoreText(match)}</td><td>${html(row.status)}${row.position ? ` · ${row.position}` : ''}</td><td><strong>${row.minutes}</strong></td><td>${row.goals || '—'}</td><td>${row.assists || '—'}</td><td>${row.yellow_cards ? '🟨'.repeat(row.yellow_cards) : ''}${row.red_cards ? '🟥' : ''}${row.yellow_cards || row.red_cards ? '' : '—'}</td></tr>`).join('');
     return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">MATCHS</p><h2>Temps de jeu par équipe</h2><p>${stats.matches} match${stats.matches <= 1 ? '' : 's'} · ${stats.minutes} min · ${stats.goals} but${stats.goals <= 1 ? '' : 's'} · ${stats.assists} passe${stats.assists <= 1 ? '' : 's'}</p></div></div><div class="metric-grid team-minutes">${chips}<div class="metric-tile"><span>Total</span><strong>${stats.minutes} <small>min</small></strong></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>ÉQUIPE</th><th>MATCH</th><th>SCORE</th><th>STATUT</th><th>MIN</th><th>BUTS</th><th>PASSES</th><th>CARTONS</th></tr></thead><tbody>${table || '<tr><td colspan="9" class="secure-muted">Aucun match joué.</td></tr>'}</tbody></table></div></section>`;
   }
 
@@ -2079,11 +2128,11 @@
       const status = attendanceBySession.get(session.id)?.status || (wellness || workload ? 'present' : '');
       const loadValue = workload?.training_load == null ? null : Number(workload.training_load);
       const duration = workload?.duration_minutes ?? session.duration_minutes;
-      return `<tr><td>${dateText(session.session_date)}</td><td><button class="secure-player-link" type="button" data-action="view-session" data-id="${html(session.id)}">${html(session.title)}</button><div class="secure-muted">${isMatch(session) ? 'Match' : 'Entraînement'}</div></td><td>${status ? attendanceLabel(session, status) : '—'}</td>${wellness ? wellnessCells(wellnessFor(session, wellness)) : '<td class="secure-muted">—</td><td class="secure-muted">—</td>'}<td>${workload?.rpe == null ? '—' : `${fr(workload.rpe, 0)} / 10`}</td><td>${duration ? `${duration} min` : '—'}</td><td>${loadValue === null ? '—' : toneBadge(sessionLoadTone(loadValue, session), `${fr(loadValue, 0)} UA`)}</td><td class="cell-wrap">${html(wellness?.note || '') || '<span class="secure-muted">—</span>'}</td></tr>`;
+      return `<tr><td>${dateText(session.session_date)}</td><td>${isPortal() ? `<strong>${html(session.title)}</strong>` : `<button class="secure-player-link" type="button" data-action="view-session" data-id="${html(session.id)}">${html(session.title)}</button>`}<div class="secure-muted">${isMatch(session) ? 'Match' : 'Entraînement'}</div></td><td>${status ? attendanceLabel(session, status) : '—'}</td>${wellness ? wellnessCells(wellnessFor(session, wellness)) : '<td class="secure-muted">—</td><td class="secure-muted">—</td>'}<td>${workload?.rpe == null ? '—' : `${fr(workload.rpe, 0)} / 10`}</td><td>${duration ? `${duration} min` : '—'}</td><td>${loadValue === null ? '—' : toneBadge(sessionLoadTone(loadValue, session), `${fr(loadValue, 0)} UA`)}</td><td class="cell-wrap">${html(wellness?.note || '') || '<span class="secure-muted">—</span>'}</td></tr>`;
     }).join('');
 
     const details = [player.shirt_number ? `N° ${player.shirt_number}` : '', player.position || '', player.active ? '' : 'RETIRÉ DE L’EFFECTIF'].filter(Boolean).map(html).join(' · ');
-    return `<div class="secure-title"><div><p class="eyebrow">FICHE JOUEUR${details ? ` · ${details}` : ''}</p><h1>${html(player.display_name)}</h1><p>${wellnessBySession.size} réponse${wellnessBySession.size === 1 ? '' : 's'} wellness · ${workloadBySession.size} saisie${workloadBySession.size === 1 ? '' : 's'} de charge</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn" data-action="close-profile">Retour</button></div></div>${tiles}${renderPlayerData(player)}${renderPlayerSeason(player)}${renderPlayerMatches(player)}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">WELLNESS · 30 DERNIÈRES RÉPONSES</p><h2>Évolution du score wellness</h2></div></div>${renderWellnessTrend(wellnessPoints, habitual)}${toneLegend(WELLNESS_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE · 12 SEMAINES</p><h2>Charge hebdomadaire</h2></div></div>${renderWeeklyLoadTrend(load.daily)}${toneLegend(WEEK_LOAD_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">HISTORIQUE</p><h2>Toutes ses séances</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>PRÉSENCE</th><th>WELLNESS</th><th>ÉTAT</th><th>RPE</th><th>DURÉE</th><th>CHARGE</th><th>NOTE AU STAFF</th></tr></thead><tbody>${historyRows || '<tr><td colspan="9" class="secure-muted">Aucune séance enregistrée pour ce joueur.</td></tr>'}</tbody></table></div></section>`;
+    return `<div class="secure-title"><div><p class="eyebrow">FICHE JOUEUR${details ? ` · ${details}` : ''}</p><h1>${html(player.display_name)}</h1><p>${wellnessBySession.size} réponse${wellnessBySession.size === 1 ? '' : 's'} wellness · ${workloadBySession.size} saisie${workloadBySession.size === 1 ? '' : 's'} de charge</p></div>${isPortal() ? '' : `<div class="secure-actions"><button class="btn button-secondary" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn" data-action="close-profile">Retour</button></div>`}</div>${tiles}${renderPlayerData(player)}${renderPlayerSeason(player)}${renderPlayerMatches(player)}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">WELLNESS · 30 DERNIÈRES RÉPONSES</p><h2>Évolution du score wellness</h2></div></div>${renderWellnessTrend(wellnessPoints, habitual)}${toneLegend(WELLNESS_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE · 12 SEMAINES</p><h2>Charge hebdomadaire</h2></div></div>${renderWeeklyLoadTrend(load.daily)}${toneLegend(WEEK_LOAD_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">HISTORIQUE</p><h2>Toutes ses séances</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>PRÉSENCE</th><th>WELLNESS</th><th>ÉTAT</th><th>RPE</th><th>DURÉE</th><th>CHARGE</th><th>NOTE AU STAFF</th></tr></thead><tbody>${historyRows || '<tr><td colspan="9" class="secure-muted">Aucune séance enregistrée pour ce joueur.</td></tr>'}</tbody></table></div></section>`;
   }
 
   function renderWorkload() {
@@ -2280,7 +2329,7 @@
     const rankingRows = ranking.map(({ player, result }, index) => `<tr><td>${index + 1}</td><td>${playerLink(player)}</td><td><strong class="${metric.signed ? (result.value > 0 ? 'delta-up' : result.value < 0 ? 'delta-down' : '') : ''}">${format(result.value)} ${metric.unit}</strong></td><td class="secure-muted">${html(result.detail || '')}</td>${metric.extra ? `<td>${result.extra}</td>` : ''}</tr>`).join('');
     const picker = `<div class="team-filter" role="group" aria-label="Type de classement">${available.map(([key, config]) => `<button class="btn ${key === rankingMetric ? '' : 'button-secondary'} secure-small" data-action="ranking-metric" data-metric="${key}">${config.label}</button>`).join('')}</div>`;
     const rankingPanel = `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CLASSEMENT</p><h2>${metric.label}</h2></div></div>${picker}<div class="tablewrap"><table class="secure-table"><thead><tr><th>#</th><th>JOUEUR</th><th>${metric.label.toUpperCase()}</th><th>DÉTAIL</th>${metric.extra ? `<th>${metric.extra}</th>` : ''}</tr></thead><tbody>${rankingRows || `<tr><td colspan="5" class="secure-muted">Aucune donnée pour ce classement.</td></tr>`}</tbody></table></div></section>`;
-    return `<div class="secure-title"><div><p class="eyebrow">EFFECTIF DU GROUPE</p><h1>Joueurs U14</h1></div><button class="btn" data-action="new-player">+ Ajouter un joueur</button></div><section class="secure-panel"><div class="secure-actions" style="margin-bottom:12px"><button class="btn ${!showArchivedPlayers?'':'button-secondary'} secure-small" data-action="show-active">Effectif actif</button><button class="btn ${showArchivedPlayers?'':'button-secondary'} secure-small" data-action="show-archived">Joueurs retirés</button></div><div class="tablewrap"><table class="secure-table roster-table"><thead><tr><th>JOUEUR</th><th>N°</th><th>POSTE</th><th>VMI</th><th>ÉVOL.</th><th>PRÉS.</th><th>ABS.</th><th>BLESS.</th><th>% PRÉS.</th>${admin.matchesSchemaReady ? '<th>MATCHS</th><th>MIN U14R1</th><th>MIN U15</th><th>MIN AMICAL</th><th>MIN TOTAL</th><th>BUTS</th><th>PASSES</th>' : '<th>CONVOQ.</th><th>NON CONV.</th><th>MIN U14R1</th><th>MIN U15D2</th><th>MIN TOTAL</th>'}<th></th></tr></thead><tbody>${rows || '<tr><td colspan="17" class="secure-muted">Aucun joueur dans cette liste.</td></tr>'}</tbody></table></div></section>${rankingPanel}`;
+    return `<div class="secure-title"><div><p class="eyebrow">EFFECTIF DU GROUPE</p><h1>Joueurs U14</h1></div><button class="btn" data-action="new-player">+ Ajouter un joueur</button></div>${renderAccountsPanel()}<section class="secure-panel"><div class="secure-actions" style="margin-bottom:12px"><button class="btn ${!showArchivedPlayers?'':'button-secondary'} secure-small" data-action="show-active">Effectif actif</button><button class="btn ${showArchivedPlayers?'':'button-secondary'} secure-small" data-action="show-archived">Joueurs retirés</button></div><div class="tablewrap"><table class="secure-table roster-table"><thead><tr><th>JOUEUR</th><th>N°</th><th>POSTE</th><th>VMI</th><th>ÉVOL.</th><th>PRÉS.</th><th>ABS.</th><th>BLESS.</th><th>% PRÉS.</th>${admin.matchesSchemaReady ? '<th>MATCHS</th><th>MIN U14R1</th><th>MIN U15</th><th>MIN AMICAL</th><th>MIN TOTAL</th><th>BUTS</th><th>PASSES</th>' : '<th>CONVOQ.</th><th>NON CONV.</th><th>MIN U14R1</th><th>MIN U15D2</th><th>MIN TOTAL</th>'}<th></th></tr></thead><tbody>${rows || '<tr><td colspan="17" class="secure-muted">Aucun joueur dans cette liste.</td></tr>'}</tbody></table></div></section>${rankingPanel}`;
   }
 
   function openManualResponseDialog(sessionId, playerId, kind) {
@@ -2356,6 +2405,77 @@
 
   // ——— Mon profil (compte connecté) ———
   const ACCOUNT_ROLES = [['joueur', 'Joueur'], ['entraineur', 'Entraîneur'], ['preparateur_physique', 'Préparateur physique'], ['adjoint', 'Adjoint'], ['parent', 'Parent']];
+
+  // ——— Comptes joueurs et parents (validation par l’admin) ———
+  const ACCOUNT_STATUS = { pending: 'En attente', approved: 'Validé', rejected: 'Refusé' };
+  const ACCOUNT_ERRORS = {
+    no_player: 'Choisis au moins une fiche joueur.',
+    one_player_only: 'Un compte joueur ne peut être relié qu’à une seule fiche.',
+    forbidden: 'Action réservée à l’administrateur.',
+    profile_not_found: 'Ce compte n’existe plus.',
+  };
+  // Message lisible pour une erreur levée par une fonction serveur (ex. « no_player »).
+  const rpcMessage = (error, messages, fallback) => {
+    const text = String(error?.message || '');
+    const code = Object.keys(messages).find((key) => text.includes(key));
+    return code ? messages[code] : fallback;
+  };
+
+  function renderAccountsPanel() {
+    if (!admin.portalSchemaReady) return '';
+    const accounts = (admin.accounts || []).filter((account) => account.user_id !== admin.account?.id);
+    const playerById = new Map(admin.players.map((player) => [player.id, player]));
+    const order = { pending: 0, approved: 1, rejected: 2 };
+    const sorted = [...accounts].sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3) || String(b.created_at).localeCompare(String(a.created_at)));
+    const pending = accounts.filter((account) => account.status === 'pending').length;
+    const rows = sorted.map((account) => {
+      const linked = (admin.accountLinks || []).filter((link) => link.user_id === account.user_id).map((link) => playerById.get(link.player_id)).filter(Boolean);
+      const actions = account.status === 'approved'
+        ? `<button class="btn button-secondary secure-small" data-action="account-approve" data-id="${html(account.user_id)}">Modifier</button><button class="btn button-secondary secure-small" data-action="account-reject" data-id="${html(account.user_id)}">Retirer l’accès</button>`
+        : `<button class="btn secure-small" data-action="account-approve" data-id="${html(account.user_id)}">Valider</button>${account.status === 'pending' ? `<button class="btn button-secondary secure-small" data-action="account-reject" data-id="${html(account.user_id)}">Refuser</button>` : ''}`;
+      return `<tr class="${account.status === 'pending' ? 'account-pending' : ''}"><td><strong>${html(account.full_name || 'Sans nom')}</strong><div class="secure-muted">${html(account.email || '')}</div></td><td>${html(roleLabel(account.role))}</td><td class="cell-wrap">${html(account.requested_players || '—')}</td><td>${linked.length ? linked.map((player) => html(shortName(player.display_name))).join(', ') : '<span class="secure-muted">—</span>'}</td><td><span class="account-status status-${html(account.status)}">${ACCOUNT_STATUS[account.status] || account.status}</span></td><td><div class="secure-actions">${actions}</div></td></tr>`;
+    }).join('');
+    return `<section class="secure-panel accounts-panel"><div class="secure-title"><div><p class="eyebrow">ESPACE JOUEURS</p><h2>Comptes joueurs et parents${pending ? ` <span class="pending-count">${pending} en attente</span>` : ''}</h2></div></div>${rows ? `<div class="tablewrap"><table class="secure-table"><thead><tr><th>COMPTE</th><th>STATUT</th><th>JOUEUR(S) INDIQUÉ(S)</th><th>FICHE(S) RELIÉE(S)</th><th>ÉTAT</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="secure-muted">Aucun compte créé pour l’instant.</p>'}</section>`;
+  }
+
+  // Validation : choix de la ou des fiches joueur (une seule pour un compte joueur, plusieurs pour un parent).
+  function openAccountDialog(account) {
+    const multiple = account.role === 'parent';
+    const linked = new Set((admin.accountLinks || []).filter((link) => link.user_id === account.user_id).map((link) => link.player_id));
+    const hint = String(account.requested_players || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const guess = (player) => player.display_name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/\s+/).some((word) => word.length > 2 && hint.includes(word));
+    const players = admin.players.filter((player) => player.active || linked.has(player.id)).sort((a, b) => shortName(a.display_name).localeCompare(shortName(b.display_name), 'fr'));
+    const options = players.map((player) => {
+      const checked = linked.size ? linked.has(player.id) : guess(player);
+      return `<label class="account-choice"><input type="${multiple ? 'checkbox' : 'radio'}" name="player" value="${html(player.id)}" ${checked ? 'checked' : ''}><span>${html(player.display_name)}</span></label>`;
+    }).join('');
+    const dialog = openDialog(`<form id="account-review-form"><h2>Valider le compte</h2><p><strong>${html(account.full_name || 'Sans nom')}</strong> · ${html(roleLabel(account.role))}<br>${html(account.email || '')}${account.requested_players ? `<br>Joueur(s) indiqué(s) : « ${html(account.requested_players)} »` : ''}</p><p class="picker-title">${multiple ? 'Fiche(s) joueur à relier' : 'Fiche joueur à relier'}</p><div class="account-choices">${options}</div><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Valider l’accès</button></div></form>`);
+    one('#account-review-form', dialog).onsubmit = async (event) => {
+      event.preventDefault();
+      const ids = many('input[name="player"]:checked', dialog).map((input) => input.value);
+      if (!ids.length) { one('#dialog-error', dialog).textContent = ACCOUNT_ERRORS.no_player; return; }
+      const { error } = await client.rpc('admin_review_account', { p_user_id: account.user_id, p_status: 'approved', p_player_ids: ids });
+      if (error) { one('#dialog-error', dialog).textContent = rpcMessage(error, ACCOUNT_ERRORS, 'Validation impossible. Réessaie.'); return; }
+      dialog.close();
+      await loadAdmin();
+      renderAdmin();
+      toast('Compte validé : la personne a maintenant accès à son espace.');
+    };
+  }
+
+  function openRejectAccountDialog(account) {
+    const approved = account.status === 'approved';
+    const dialog = openDialog(`<form id="account-reject-form"><h2>${approved ? 'Retirer l’accès ?' : 'Refuser ce compte ?'}</h2><p><strong>${html(account.full_name || 'Sans nom')}</strong> (${html(account.email || '')}) ${approved ? 'n’aura plus accès à son espace joueur.' : 'n’aura pas accès à l’espace joueur.'} Tu pourras le valider plus tard.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">${approved ? 'Retirer l’accès' : 'Refuser'}</button></div></form>`);
+    one('#account-reject-form', dialog).onsubmit = async (event) => {
+      event.preventDefault();
+      const { error } = await client.rpc('admin_review_account', { p_user_id: account.user_id, p_status: 'rejected', p_player_ids: [] });
+      if (error) { one('#dialog-error', dialog).textContent = rpcMessage(error, ACCOUNT_ERRORS, 'Action impossible. Réessaie.'); return; }
+      dialog.close();
+      await loadAdmin();
+      renderAdmin();
+      toast(approved ? 'Accès retiré.' : 'Compte refusé.');
+    };
+  }
   const roleLabel = (role) => ACCOUNT_ROLES.find(([value]) => value === role)?.[1] || '—';
 
   function renderAccount() {
@@ -2570,7 +2690,7 @@
 
   function openSessionDialog(session) {
     const editing = !!session;
-    const dialog = openDialog(`<form id="session-form"><h2>${editing ? 'Modifier la séance' : 'Nouvelle séance U14'}</h2><label class="secure-field">Nom de la séance<input name="title" required maxlength="80" value="${html(session?.title || '')}" placeholder="Ex. Entraînement collectif"></label><label class="secure-field">Date<input name="session_date" type="date" required value="${html(session?.session_date || new Date().toLocaleDateString('sv-SE'))}"></label><label class="secure-field">Type<select name="session_type"><option value="training" ${session?.session_type !== 'match' ? 'selected' : ''}>Entraînement</option><option value="match" ${session?.session_type === 'match' ? 'selected' : ''}>Match</option></select></label><label class="secure-field">Durée commune à la séance (minutes)<input name="duration_minutes" type="number" min="1" max="300" step="1" value="${html(session?.duration_minutes ?? '')}" placeholder="Ex. 90"></label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">${editing ? 'Enregistrer' : 'Créer la séance'}</button></div></form>`);
+    const dialog = openDialog(`<form id="session-form"><h2>${editing ? 'Modifier la séance' : 'Nouvelle séance U14'}</h2><label class="secure-field">Nom de la séance<input name="title" required maxlength="80" value="${html(session?.title || '')}" placeholder="Ex. Entraînement collectif"></label><label class="secure-field">Date<input name="session_date" type="date" required value="${html(session?.session_date || new Date().toLocaleDateString('sv-SE'))}"></label><label class="secure-field">Type<select name="session_type"><option value="training" ${session?.session_type !== 'match' ? 'selected' : ''}>Entraînement</option><option value="match" ${session?.session_type === 'match' ? 'selected' : ''}>Match</option></select></label><label class="secure-field">Durée commune à la séance (minutes)<input name="duration_minutes" type="number" min="1" max="300" step="1" value="${html(session?.duration_minutes ?? '')}" placeholder="Ex. 90"></label>${admin.portalSchemaReady ? `<div class="measure-fields"><label class="secure-field">Heure de début<input name="start_time" type="time" value="${html(timeText(session?.start_time))}"></label><label class="secure-field">Heure de fin<input name="end_time" type="time" value="${html(timeText(session?.end_time))}"></label></div><label class="secure-field">Lieu<input name="location" maxlength="120" value="${html(session?.location || '')}" placeholder="Ex. Stade de La Duchère, terrain synthétique"></label>` : ''}<p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">${editing ? 'Enregistrer' : 'Créer la séance'}</button></div></form>`);
     one('#session-form', dialog).onsubmit = async (event) => {
       event.preventDefault();
       const formData = new FormData(event.currentTarget);
@@ -2580,12 +2700,24 @@
         one('#dialog-error', dialog).textContent = 'La durée doit être comprise entre 1 et 300 minutes.';
         return;
       }
+      // Horaires et lieu (après le script de l’espace joueurs) : ils fixent les créneaux des questionnaires joueurs.
+      const schedule = {};
+      if (admin.portalSchemaReady) {
+        schedule.start_time = String(formData.get('start_time') || '') || null;
+        schedule.end_time = String(formData.get('end_time') || '') || null;
+        schedule.location = String(formData.get('location') || '').trim();
+        if (schedule.start_time && schedule.end_time && schedule.end_time <= schedule.start_time) {
+          one('#dialog-error', dialog).textContent = 'L’heure de fin doit être après l’heure de début.';
+          return;
+        }
+      }
       if (editing) {
         const { error } = await client.from('sessions').update({
           title: String(formData.get('title')).trim(),
           session_date: formData.get('session_date'),
           session_type: formData.get('session_type'),
           duration_minutes: durationMinutes,
+          ...schedule,
         }).eq('id', session.id);
         if (error) {
           one('#dialog-error', dialog).textContent = 'Impossible de modifier la séance.';
@@ -2600,6 +2732,18 @@
       if (error || !data?.sharedUrl) {
         one('#dialog-error', dialog).textContent = data?.error || 'Impossible de créer la séance. Vérifie les joueurs et les questions.';
         return;
+      }
+      if (admin.portalSchemaReady && (schedule.start_time || schedule.end_time || schedule.location)) {
+        // La fonction de création ne connaît pas encore les horaires : on les ajoute juste après.
+        let sessionId = data.session?.id;
+        if (!sessionId) {
+          const latest = await client.from('sessions').select('id').order('created_at', { ascending: false }).limit(1);
+          sessionId = latest.data?.[0]?.id;
+        }
+        if (sessionId) {
+          const { error: scheduleError } = await client.from('sessions').update(schedule).eq('id', sessionId);
+          if (scheduleError) toast('Séance créée, mais les horaires n’ont pas pu être enregistrés : modifie-la pour les ajouter.');
+        }
       }
       dialog.close();
       await loadAdmin();
@@ -2809,6 +2953,11 @@
     }
     else if (action === 'cal-today') { calendarMonth = todayKey().slice(0, 7); renderAdmin(); }
     else if (action === 'change-password') openPasswordDialog();
+    else if (action === 'account-approve' || action === 'account-reject') {
+      const account = (admin.accounts || []).find((item) => item.user_id === id);
+      if (account && action === 'account-approve') openAccountDialog(account);
+      else if (account) openRejectAccountDialog(account);
+    }
     else if (action === 'logout') {
       button.disabled = true;
       await client.auth.signOut();
@@ -2885,6 +3034,375 @@
     else if (action === 'close-dialog') one('#secure-dialog')?.close();
   }
 
+  // ═══════════════ Espace joueurs et parents ═══════════════
+  // Les joueurs ne lisent ni n’écrivent aucune table : tout passe par les fonctions serveur player_portal,
+  // player_set_attendance, player_submit_wellness et player_submit_workload, qui contrôlent l’accès et les créneaux.
+  let appMode = 'admin';
+  const isPortal = () => appMode === 'portal';
+  const portal = { data: null, tab: 'dashboard', playerId: '', sessionId: '', offset: 0 };
+  const PORTAL_ERRORS = {
+    not_called: 'Tu n’es pas convoqué à cette séance.',
+    session_over: 'La séance est terminée : la présence ne peut plus être modifiée.',
+    outside_window: 'Le questionnaire n’est pas ouvert en ce moment.',
+    already_answered: 'Ce questionnaire a déjà été rempli.',
+    not_present: 'Indique d’abord la présence à la séance.',
+    session_closed: 'Cette séance est clôturée.',
+    missing_answer: 'Réponds à toutes les questions obligatoires.',
+    invalid_answer: 'Une réponse n’est pas valide.',
+    invalid_answers: 'Une réponse n’est pas valide.',
+    missing_rpe: 'Indique l’effort ressenti (RPE).',
+    forbidden: 'Accès refusé.',
+    session_not_found: 'Cette séance n’existe plus.',
+  };
+  const parisFormat = (iso, options) => new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', ...options }).format(new Date(iso));
+  const parisTime = (iso) => parisFormat(iso, { hour: '2-digit', minute: '2-digit' });
+  const portalNow = () => Date.now() + portal.offset;
+
+  // Créneaux d’une séance pour le joueur (même règle que le serveur, qui reste seul juge).
+  function portalWindows(session) {
+    const start = new Date(session.starts_at).getTime();
+    const end = new Date(session.ends_at).getTime();
+    const now = portalNow();
+    return {
+      over: now > end,
+      wellnessOpen: now >= start - 3600e3 && now <= end,
+      wellnessBefore: now < start - 3600e3,
+      wellnessOpensAt: new Date(start - 3600e3).toISOString(),
+      workloadOpen: now >= end && now <= end + 86400e3,
+      workloadBefore: now < end,
+      workloadOpensAt: session.ends_at,
+    };
+  }
+
+  const attendanceOf = (sessionId, playerId) => (admin.attendance || []).find((item) => item.session_id === sessionId && item.player_id === playerId);
+  const responseOf = (list, sessionId, playerId) => (list || []).find((item) => item.session_id === sessionId && item.player_id === playerId);
+  const isConvoked = (record) => !!record && record.status !== 'not_called';
+  const isElsewhere = (record) => record?.status === 'called_u15' || record?.status === 'called_u15r1';
+  function portalStatus(record) {
+    if (!record) return ['pending', 'Non convoqué'];
+    if (record.status === 'present') return ['present', 'Présent'];
+    if (record.status === 'injured') return ['injured', 'Blessé'];
+    if (record.status === 'called_u15') return ['u15', 'Convoqué en U15D2'];
+    if (record.status === 'called_u15r1') return ['u15', 'Convoqué en U15R1'];
+    if (record.status === 'not_called') return ['not_called', 'Non convoqué'];
+    return record.source === 'initial' ? ['pending', 'Présence à confirmer'] : ['absent', 'Absent'];
+  }
+
+  async function loadPortal() {
+    const { data, error } = await client.rpc('player_portal');
+    if (error) throw error;
+    portal.data = data || {};
+    portal.offset = data?.now ? new Date(data.now).getTime() - Date.now() : 0;
+    const players = data?.players || [];
+    if (!players.some((player) => player.id === portal.playerId)) portal.playerId = players[0]?.id || '';
+    // Les fonctions d’affichage de la fiche lisent l’objet « admin » : on n’y met que les données du joueur.
+    admin = {
+      players,
+      questions: [],
+      workloadQuestions: [],
+      sessions: data?.sessions || [],
+      responses: data?.wellness || [],
+      workloadResponses: data?.workload || [],
+      attendance: data?.attendance || [],
+      measurements: data?.measurements || [],
+      matches: data?.matches || [],
+      matchPlayers: data?.match_players || [],
+      profileSchemaReady: true,
+      matchesSchemaReady: true,
+      lineupSchemaReady: false,
+      portalSchemaReady: true,
+      accounts: [],
+      accountLinks: [],
+      account: { email: data?.profile?.email || '', profile: data?.profile || null },
+    };
+  }
+
+  // Écran d’accueil d’un compte pas encore validé (ou refusé), dans la carte de connexion.
+  function showAccessMessage(title, message) {
+    const card = one('.access-card');
+    if (!card) return;
+    card.innerHTML = `<div class="access-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><div><strong>LA DUCHÈRE · U14</strong><span>Suivi U14</span></div></div><h1>${html(title)}</h1><p>${message}</p><button class="btn" type="button" id="access-logout">Se déconnecter</button>`;
+    one('#access-logout').onclick = async () => { await client.auth.signOut(); location.reload(); };
+  }
+
+  async function openPortal() {
+    try {
+      await loadPortal();
+    } catch {
+      showAccessMessage('Espace joueurs indisponible', 'L’espace joueurs n’est pas encore ouvert. Réessaie plus tard ou contacte le staff.');
+      return;
+    }
+    const profile = portal.data.profile;
+    const name = html(profile?.full_name || '');
+    if (!profile || profile.status === 'pending' || (profile.status === 'approved' && !admin.players.length)) {
+      showAccessMessage('Compte en attente', `${name ? `Bonjour ${name}, ton` : 'Ton'} compte a bien été créé. Le staff doit le valider et le relier à ta fiche joueur : tu pourras ensuite accéder à ton espace.`);
+      return;
+    }
+    if (profile.status === 'rejected') {
+      showAccessMessage('Accès non autorisé', 'Ce compte n’a pas accès à l’espace joueurs. Contacte le staff si tu penses qu’il s’agit d’une erreur.');
+      return;
+    }
+    appMode = 'portal';
+    one('.access-screen')?.remove();
+    one('.shell').hidden = true;
+    let root = one('#portal-app');
+    if (!root) {
+      document.body.insertAdjacentHTML('beforeend', '<div id="portal-app" class="portal-app"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><span id="portal-child"></span><button class="secure-account" type="button" data-action="portal-account" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Espace joueur"><button data-portal-tab="dashboard">Tableau de bord</button><button data-portal-tab="fiche">Fiche joueur</button></nav><main class="secure-content" id="portal-content"></main></div>');
+      root = one('#portal-app');
+      root.addEventListener('click', handlePortalClick);
+      root.addEventListener('change', (event) => {
+        if (event.target.matches('#portal-player')) { portal.playerId = event.target.value; portal.sessionId = ''; renderPortal(); }
+      });
+    }
+    renderPortal();
+  }
+
+  function renderPortal() {
+    const root = one('#portal-app');
+    if (!root) return;
+    const profile = portal.data?.profile || {};
+    const players = admin.players;
+    const player = players.find((item) => item.id === portal.playerId);
+    const badge = one('.secure-account', root);
+    badge.textContent = profile.full_name ? initials(profile.full_name) : (profile.email || '?').slice(0, 2).toUpperCase();
+    badge.classList.toggle('active', portal.tab === 'account');
+    one('#portal-child').innerHTML = players.length > 1
+      ? `<select id="portal-player" class="portal-child-select" aria-label="Choisir l’enfant">${players.map((item) => `<option value="${html(item.id)}" ${item.id === portal.playerId ? 'selected' : ''}>${html(shortName(item.display_name))}</option>`).join('')}</select>`
+      : '';
+    const ficheLabel = profile.role === 'joueur' ? 'Ma fiche' : `Fiche de ${player ? shortName(player.display_name) : 'joueur'}`;
+    many('[data-portal-tab]', root).forEach((button) => {
+      if (button.dataset.portalTab === 'fiche') button.textContent = ficheLabel;
+      button.classList.toggle('active', button.dataset.portalTab === portal.tab || (portal.tab === 'session' && button.dataset.portalTab === 'dashboard'));
+    });
+    const content = one('#portal-content');
+    if (portal.tab === 'fiche' && player) content.innerHTML = renderPlayerProfile(player.id);
+    else if (portal.tab === 'account') content.innerHTML = renderPortalAccount();
+    else if (portal.tab === 'session') content.innerHTML = renderPortalSession(portal.sessionId);
+    else content.innerHTML = renderPortalDashboard();
+  }
+
+  function portalSessionCard(session, playerId) {
+    const record = attendanceOf(session.id, playerId);
+    const [state, label] = portalStatus(record);
+    const date = new Date(session.starts_at);
+    const where = [scheduleText(session) || 'Horaires à venir', session.location].filter(Boolean);
+    return `<article class="portal-session" data-action="portal-session" data-id="${html(session.id)}" tabindex="0"><div class="ps-date"><span>${parisFormat(date, { weekday: 'short' })}</span><strong>${parisFormat(date, { day: 'numeric' })}</strong><span>${parisFormat(date, { month: 'short' })}</span></div><div class="ps-body"><p class="ps-type">${isMatch(session) ? 'Match' : 'Entraînement'} · ${html(session.title)}</p><h3>${html(where[0])}</h3>${where[1] ? `<p class="ps-place">${html(where[1])}</p>` : ''}<div class="ps-status"><span class="att-chip att-${state}">${label}</span></div>${portalActions(session, playerId, true)}</div></article>`;
+  }
+
+  // Boutons de présence et de questionnaires d’une séance pour un joueur.
+  function portalActions(session, playerId, compact = false) {
+    const record = attendanceOf(session.id, playerId);
+    if (!isConvoked(record) || isElsewhere(record)) return '';
+    const win = portalWindows(session);
+    const wellness = responseOf(admin.responses, session.id, playerId);
+    const workload = responseOf(admin.workloadResponses, session.id, playerId);
+    const open = session.status === 'open';
+    const confirmedPresent = record.status === 'present' || record.source === 'initial';
+    const rsvp = !win.over
+      ? `<div class="rsvp-group" role="group" aria-label="Présence">${[['present', 'Présent'], ['absent', 'Absent'], ['injured', 'Blessé']].map(([value, text]) => {
+        const on = record.status === value && record.source !== 'initial';
+        return `<button type="button" class="rsvp rsvp-${value} ${on ? 'on' : ''}" data-action="portal-rsvp" data-id="${html(session.id)}" data-status="${value}" aria-pressed="${on}">${text}</button>`;
+      }).join('')}</div>`
+      : '';
+    const questionnaire = (kind, done, isOpen, before, opensAt) => {
+      const name = kind === 'wellness' ? 'Wellness' : 'Charge';
+      if (done) return `<span class="q-chip q-done">${name} ✓</span>`;
+      if (!open || !confirmedPresent) return '';
+      if (isOpen) return `<button type="button" class="btn secure-small" data-action="portal-questionnaire" data-kind="${kind}" data-id="${html(session.id)}">${kind === 'wellness' ? 'Répondre au wellness' : 'Questionnaire de charge'}</button>`;
+      if (before) return `<span class="q-chip q-later">${name} dès ${parisTime(opensAt)}${compact && new Date(opensAt).toDateString() !== new Date(portalNow()).toDateString() ? ` le ${parisFormat(opensAt, { day: 'numeric', month: 'short' })}` : ''}</span>`;
+      return `<span class="q-chip q-closed">${name} fermé</span>`;
+    };
+    const items = [
+      questionnaire('wellness', wellness, win.wellnessOpen, win.wellnessBefore, win.wellnessOpensAt),
+      questionnaire('workload', workload, win.workloadOpen, win.workloadBefore, win.workloadOpensAt),
+    ].filter(Boolean).join('');
+    return `${rsvp}${items ? `<div class="q-group">${items}</div>` : ''}`;
+  }
+
+  function renderPortalDashboard() {
+    const playerId = portal.playerId;
+    const player = admin.players.find((item) => item.id === playerId);
+    const now = portalNow();
+    const sessions = admin.sessions.filter((session) => isConvoked(attendanceOf(session.id, playerId)));
+    const upcoming = sessions.filter((session) => new Date(session.ends_at).getTime() + 86400e3 >= now).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+    const past = sessions.filter((session) => new Date(session.ends_at).getTime() + 86400e3 < now).sort((a, b) => b.starts_at.localeCompare(a.starts_at)).slice(0, 8);
+    const greeting = portal.data?.profile?.role === 'joueur' ? `Salut ${html(shortName(player?.display_name || ''))} !` : `Suivi de ${html(shortName(player?.display_name || ''))}`;
+    return `<div class="secure-title"><div><p class="eyebrow">TABLEAU DE BORD</p><h1>${greeting}</h1></div></div><section class="portal-section"><h2>Prochaines séances</h2>${upcoming.length ? upcoming.map((session) => portalSessionCard(session, playerId)).join('') : '<p class="secure-muted portal-empty">Aucune séance prévue pour le moment.</p>'}</section>${past.length ? `<section class="portal-section"><h2>Séances passées</h2>${past.map((session) => portalSessionCard(session, playerId)).join('')}</section>` : ''}`;
+  }
+
+  // Détail d’une séance : informations, présence, questionnaires et récapitulatif des réponses.
+  function renderPortalSession(sessionId) {
+    const session = admin.sessions.find((item) => item.id === sessionId);
+    if (!session) { portal.tab = 'dashboard'; return renderPortalDashboard(); }
+    const playerId = portal.playerId;
+    const record = attendanceOf(session.id, playerId);
+    const [state, label] = portalStatus(record);
+    const wellness = responseOf(admin.responses, session.id, playerId);
+    const workload = responseOf(admin.workloadResponses, session.id, playerId);
+    const info = (title, value) => `<div><span>${title}</span><strong>${value}</strong></div>`;
+    const answerValue = (question, value) => {
+      if (value === undefined || value === null || value === '') return '<span class="secure-muted">—</span>';
+      if (question.type === 'scale') return `${html(value)} / ${html(question.scaleMax)}`;
+      return html(value);
+    };
+    const wellnessRecap = wellness
+      ? `<div class="recap-list">${(session.form_snapshot || []).map((question) => `<div><span>${html(question.prompt)}</span><strong>${answerValue(question, wellness.answers?.[question.id])}</strong></div>`).join('')}${wellnessScore(session, wellness) !== null ? `<div><span>Score wellness</span><strong>${toneBadge(wellnessTone(wellnessScore(session, wellness)), `${fr(wellnessScore(session, wellness))} %`)}</strong></div>` : ''}${wellness.note ? `<div><span>Note au staff</span><strong class="recap-note">${html(wellness.note)}</strong></div>` : ''}</div>`
+      : '<p class="secure-muted">Pas encore de réponse.</p>';
+    const workloadQuestions = (session.workload_snapshot || []).filter((question) => question.metricKey !== 'duration_minutes');
+    const workloadRecap = workload
+      ? `<div class="recap-list">${workloadQuestions.map((question) => `<div><span>${html(question.metricKey === 'rpe' ? 'Effort ressenti (RPE)' : question.prompt)}</span><strong>${answerValue(question, workload.answers?.[question.id] ?? (question.metricKey === 'rpe' ? workload.rpe : undefined))}</strong></div>`).join('')}<div><span>Durée</span><strong>${workload.duration_minutes ? `${workload.duration_minutes} min` : '—'}</strong></div><div><span>Charge</span><strong>${workload.training_load == null ? '—' : toneBadge(sessionLoadTone(Number(workload.training_load), session), `${fr(workload.training_load, 0)} UA`)}</strong></div></div>`
+      : '<p class="secure-muted">Pas encore de réponse.</p>';
+    return `<div class="secure-title"><div><p class="eyebrow">${isMatch(session) ? 'MATCH' : 'ENTRAÎNEMENT'}</p><h1>${html(session.title)}</h1></div><button class="btn button-secondary" data-action="portal-tab" data-tab="dashboard">Retour</button></div><section class="secure-panel"><div class="portal-info">${info('Date', parisFormat(session.starts_at, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}${info('Horaires', html(scheduleText(session) || 'À venir'))}${info('Lieu', html(session.location || 'À venir'))}${info('Présence', `<span class="att-chip att-${state}">${label}</span>`)}</div>${portalActions(session, playerId)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">AVANT LA SÉANCE</p><h2>Questionnaire wellness</h2></div></div>${wellnessRecap}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">APRÈS LA SÉANCE</p><h2>Questionnaire de charge</h2></div></div>${workloadRecap}</section>`;
+  }
+
+  function renderPortalAccount() {
+    const profile = portal.data?.profile || {};
+    const linked = admin.players.map((player) => html(player.display_name)).join(', ');
+    return `<div class="secure-title"><div><p class="eyebrow">MON PROFIL</p><h1>${html(profile.full_name || 'Mon profil')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(profile.full_name ? initials(profile.full_name) : (profile.email || '?').slice(0, 2).toUpperCase())}</span><div><strong>${html(profile.full_name || 'Nom non renseigné')}</strong><span class="account-role">${html(roleLabel(profile.role))}</span><span class="secure-muted">${html(profile.email || '')}</span></div></div><div class="portal-info">${linked ? `<div><span>${profile.role === 'parent' ? 'Enfant(s) suivi(s)' : 'Fiche joueur'}</span><strong>${linked}</strong></div>` : ''}</div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SÉCURITÉ</p><h2>Connexion</h2></div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div></section><section class="secure-panel account-logout"><button class="btn" type="button" data-action="logout">Déconnexion</button></section>`;
+  }
+
+  // Questionnaire construit d’après les questions figées dans la séance ; le serveur valide et contrôle le créneau.
+  function openPortalQuestionnaire(session, kind) {
+    const questions = kind === 'wellness'
+      ? (session.form_snapshot || [])
+      : (session.workload_snapshot || []).filter((question) => question.metricKey !== 'duration_minutes');
+    const field = (question) => {
+      const name = `q-${question.id}`;
+      const required = question.required ? 'required' : '';
+      if (question.type === 'scale') {
+        const values = Array.from({ length: question.scaleMax - question.scaleMin + 1 }, (_, index) => question.scaleMin + index);
+        return `<div class="pq-scale" role="radiogroup" aria-label="${html(question.prompt)}">${values.map((value) => `<label><input type="radio" name="${html(name)}" value="${value}" ${required}><span>${value}</span></label>`).join('')}</div>${question.minLabel || question.maxLabel ? `<small class="pq-labels"><span>${html(question.minLabel || '')}</span><span>${html(question.maxLabel || '')}</span></small>` : ''}`;
+      }
+      if (question.type === 'number') return `<input type="number" name="${html(name)}" min="0" max="1000" step="1" inputmode="numeric" ${required}>`;
+      if (question.type === 'single_choice') return `<select name="${html(name)}" ${required}><option value="">Choisir</option>${(question.options || []).map((option) => `<option value="${html(option)}">${html(option)}</option>`).join('')}</select>`;
+      return `<textarea name="${html(name)}" maxlength="500" rows="2" ${required}></textarea>`;
+    };
+    const fields = questions.map((question, index) => `<fieldset class="pq-question"><legend>${index + 1}. ${html(question.metricKey === 'rpe' ? 'Effort ressenti pendant la séance (RPE)' : question.prompt)}${question.required ? '' : ' <span class="secure-muted">(facultatif)</span>'}</legend>${question.helpText ? `<p class="secure-muted">${html(question.helpText)}</p>` : ''}${field(question)}</fieldset>`).join('');
+    const title = kind === 'wellness' ? 'Questionnaire wellness' : 'Questionnaire de charge';
+    const dialog = openDialog(`<form id="portal-questionnaire" class="portal-questionnaire"><h2>${title}</h2><p>${html(session.title)} · ${parisFormat(session.starts_at, { weekday: 'long', day: 'numeric', month: 'long' })}</p>${fields || '<p class="secure-muted">Aucune question.</p>'}${kind === 'wellness' ? '<label class="secure-field">Un mot pour le staff ? (facultatif)<textarea name="note" maxlength="240" rows="2"></textarea></label>' : ''}<p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Envoyer</button></div></form>`);
+    const form = one('#portal-questionnaire', dialog);
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const answers = {};
+      for (const question of questions) {
+        const value = question.type === 'scale'
+          ? form.querySelector(`input[name="q-${CSS.escape(question.id)}"]:checked`)?.value
+          : form.elements[`q-${question.id}`]?.value;
+        if (value !== undefined && value !== '') answers[question.id] = question.type === 'scale' || question.type === 'number' ? Number(value) : value;
+      }
+      const submit = one('button[type="submit"]', form);
+      submit.disabled = true;
+      const params = { p_session_id: session.id, p_player_id: portal.playerId, p_answers: answers };
+      const { error } = kind === 'wellness'
+        ? await client.rpc('player_submit_wellness', { ...params, p_note: form.elements.note?.value || '' })
+        : await client.rpc('player_submit_workload', params);
+      submit.disabled = false;
+      if (error) { one('#dialog-error', dialog).textContent = rpcMessage(error, PORTAL_ERRORS, 'Envoi impossible. Réessaie dans un instant.'); return; }
+      dialog.close();
+      await refreshPortal();
+      toast('Réponses envoyées. Merci !');
+    };
+  }
+
+  async function refreshPortal() {
+    try { await loadPortal(); } catch { toast('Actualisation impossible. Vérifie ta connexion.'); }
+    renderPortal();
+  }
+
+  async function handlePortalClick(event) {
+    const tabButton = event.target.closest('[data-portal-tab]');
+    if (tabButton) { portal.tab = tabButton.dataset.portalTab; portal.sessionId = ''; renderPortal(); window.scrollTo(0, 0); return; }
+    const button = event.target.closest('[data-action]');
+    if (!button) return;
+    const action = button.dataset.action;
+    const session = admin.sessions.find((item) => item.id === button.dataset.id);
+    if (action === 'portal-session' && session) { portal.tab = 'session'; portal.sessionId = session.id; renderPortal(); window.scrollTo(0, 0); }
+    else if (action === 'portal-tab') { portal.tab = button.dataset.tab; portal.sessionId = ''; renderPortal(); window.scrollTo(0, 0); }
+    else if (action === 'portal-account') { portal.tab = 'account'; renderPortal(); window.scrollTo(0, 0); }
+    else if (action === 'portal-rsvp' && session) {
+      button.disabled = true;
+      const { error } = await client.rpc('player_set_attendance', { p_session_id: session.id, p_player_id: portal.playerId, p_status: button.dataset.status });
+      if (error) { toast(rpcMessage(error, PORTAL_ERRORS, 'Enregistrement impossible. Réessaie.')); button.disabled = false; return; }
+      await refreshPortal();
+      toast(button.dataset.status === 'present' ? 'Présence confirmée.' : button.dataset.status === 'injured' ? 'Blessure signalée au staff.' : 'Absence signalée au staff.');
+    }
+    else if (action === 'portal-questionnaire' && session) openPortalQuestionnaire(session, button.dataset.kind);
+    else if (action === 'change-password') openPasswordDialog();
+    else if (action === 'logout') { button.disabled = true; await client.auth.signOut(); location.reload(); }
+  }
+
+  // ═══════════════ Connexion et inscription ═══════════════
+  async function routeSignedIn() {
+    const { data: allowed } = await client.rpc('is_app_admin');
+    if (allowed === true) {
+      await loadAdmin();
+      openAdmin();
+      return;
+    }
+    await openPortal();
+  }
+
+  // Carte de connexion : staff, joueurs et parents ; lien vers l’inscription (joueur ou parent).
+  (function setupAccessCard() {
+    const card = login.closest('.access-card');
+    if (!card) return;
+    const title = one('h1', card);
+    const intro = one('p', card);
+    const brand = one('.access-brand span', card);
+    if (title) title.textContent = 'Connexion';
+    if (intro) intro.textContent = 'Staff, joueurs et parents du groupe U14.';
+    if (brand) brand.textContent = 'Suivi U14';
+    card.insertAdjacentHTML('beforeend', `<form id="signup-form" class="signup-form" hidden><label>Nom et prénom<input name="full_name" required maxlength="80" autocomplete="name"></label><label>Je suis<select name="role"><option value="joueur">Joueur</option><option value="parent">Parent</option></select></label><label><span id="signup-players-label">Mon nom de joueur</span><input name="requested_players" required maxlength="200" placeholder="Ex. NOM Prénom"></label><label>Adresse e-mail<input name="email" type="email" required autocomplete="email"></label><label>Mot de passe<input name="password" type="password" minlength="10" required autocomplete="new-password"></label><label>Confirmer le mot de passe<input name="confirm" type="password" minlength="10" required autocomplete="new-password"></label><label class="signup-consent"><input name="consent" type="checkbox" required><span id="signup-consent-text">J’ai l’accord d’un parent pour créer ce compte (obligatoire pour les moins de 15 ans).</span></label><p class="signup-note">Ton compte sera validé par le staff avant de donner accès à ta fiche.</p><p class="access-error" id="signup-error" role="alert"></p><button class="btn" type="submit">Créer mon compte</button></form><p class="access-switch"><button type="button" id="auth-switch">Créer un compte joueur ou parent</button></p>`);
+    const signup = one('#signup-form', card);
+    const toggle = one('#auth-switch', card);
+    toggle.onclick = () => {
+      const toSignup = signup.hidden;
+      signup.hidden = !toSignup;
+      login.hidden = toSignup;
+      if (title) title.textContent = toSignup ? 'Créer un compte' : 'Connexion';
+      if (intro) intro.textContent = toSignup ? 'Pour les joueurs du groupe U14 et leurs parents.' : 'Staff, joueurs et parents du groupe U14.';
+      toggle.textContent = toSignup ? 'J’ai déjà un compte' : 'Créer un compte joueur ou parent';
+    };
+    signup.elements.role.onchange = () => {
+      const parent = signup.elements.role.value === 'parent';
+      one('#signup-players-label', card).textContent = parent ? 'Nom de mon ou mes enfants' : 'Mon nom de joueur';
+      signup.elements.requested_players.placeholder = parent ? 'Ex. NOM Prénom, NOM Prénom' : 'Ex. NOM Prénom';
+      one('#signup-consent-text', card).textContent = parent
+        ? 'Je suis le parent ou le responsable légal du ou des joueurs indiqués.'
+        : 'J’ai l’accord d’un parent pour créer ce compte (obligatoire pour les moins de 15 ans).';
+    };
+    signup.onsubmit = async (event) => {
+      event.preventDefault();
+      const error = one('#signup-error', card);
+      const values = Object.fromEntries(new FormData(signup));
+      error.textContent = '';
+      if (values.password !== values.confirm) { error.textContent = 'Les deux mots de passe ne sont pas identiques.'; return; }
+      if (values.password.length < 10 || !/[A-Za-zÀ-ÿ]/.test(values.password) || !/\d/.test(values.password)) { error.textContent = 'Le mot de passe doit faire au moins 10 caractères, avec une lettre et un chiffre.'; return; }
+      const submit = one('button[type="submit"]', signup);
+      submit.disabled = true;
+      const { data, error: signUpError } = await client.auth.signUp({
+        email: values.email.trim(),
+        password: values.password,
+        options: {
+          data: { full_name: values.full_name.trim(), role: values.role, requested_players: values.requested_players.trim() },
+          emailRedirectTo: `${location.origin}${location.pathname}`,
+        },
+      });
+      submit.disabled = false;
+      if (signUpError) {
+        const text = String(signUpError.message || '');
+        error.textContent = /already|registered|exists/i.test(text) ? 'Un compte existe déjà avec cette adresse e-mail.'
+          : /signups? not allowed|disabled/i.test(text) ? 'Les inscriptions ne sont pas ouvertes pour le moment.'
+            : /password/i.test(text) ? 'Mot de passe refusé : choisis-en un plus long ou plus complexe.'
+              : 'Création du compte impossible. Réessaie dans un instant.';
+        return;
+      }
+      if (data?.session) { await routeSignedIn(); return; }
+      showAccessMessage('Compte créé', `Un e-mail de confirmation a été envoyé à <strong>${html(values.email.trim())}</strong>. Ouvre-le pour confirmer ton adresse, puis reviens te connecter. Le staff validera ensuite ton accès.`);
+    };
+  })();
+
   login.onsubmit = async (event) => {
     event.preventDefault();
     const button = one('#admin-login button');
@@ -2892,36 +3410,22 @@
     one('#login-error').textContent = '';
     const { data, error } = await client.auth.signInWithPassword({ email: one('#admin-email').value.trim(), password: one('#admin-password').value });
     if (error || !data.user) {
-      one('#login-error').textContent = 'Connexion impossible.';
-      button.disabled = false;
-      return;
-    }
-    const { data: allowed, error: roleError } = await client.rpc('is_app_admin');
-    if (roleError || allowed !== true) {
-      await client.auth.signOut();
-      one('#login-error').textContent = 'Ce compte n’est pas autorisé à consulter les réponses.';
+      one('#login-error').textContent = /confirm/i.test(String(error?.message || '')) ? 'Confirme d’abord ton adresse e-mail grâce au lien reçu.' : 'Connexion impossible : vérifie l’e-mail et le mot de passe.';
       button.disabled = false;
       return;
     }
     try {
-      await loadAdmin();
-      openAdmin();
+      await routeSignedIn();
     } catch {
       await client.auth.signOut();
-      one('#login-error').textContent = 'Chargement des données impossible. Vérifie le schéma et les règles Supabase.';
+      one('#login-error').textContent = 'Chargement des données impossible. Réessaie dans un instant.';
       button.disabled = false;
     }
   };
   client.auth.getSession().then(async ({ data }) => {
     if (!data.session) return;
-    const { data: allowed, error } = await client.rpc('is_app_admin');
-    if (error || allowed !== true) {
-      await client.auth.signOut();
-      return;
-    }
     try {
-      await loadAdmin();
-      openAdmin();
+      await routeSignedIn();
     } catch {
       await client.auth.signOut();
       one('#login-error').textContent = 'Chargement des données impossible.';
