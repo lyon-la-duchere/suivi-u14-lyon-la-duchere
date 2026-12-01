@@ -23,6 +23,8 @@ alter table public.user_profiles
 
 update public.user_profiles p set email = coalesce(u.email, '')
 from auth.users u where u.id = p.user_id and p.email = '';
+-- Les profils staff (créés avant l'espace joueurs) sont validés d'office.
+update public.user_profiles set status = 'approved' where status = 'pending' and role not in ('joueur', 'parent');
 
 -- L'admin lit tous les profils ; chacun lit le sien. Un profil créé par l'utilisateur reste « en attente » ;
 -- seul l'admin modifie un profil directement (les autres changements passent par admin_review_account).
