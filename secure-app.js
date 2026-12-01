@@ -300,6 +300,7 @@
 
   // Seuils de couleur : charge hebdomadaire, charge de séance (UA) et score wellness (%).
   const weekLoadTone = (value) => (value > 2300 ? 'red' : value >= 1900 ? 'orange' : value >= 1500 ? 'green' : 'blue');
+  const ACWR_LABELS = { 'load-pending': 'Historique insuffisant', 'load-under': 'Sous-charge', 'load-normal': 'Zone optimale', 'load-over': 'Vigilance', 'load-risk': 'Risque élevé' };
   const sessionLoadTone = (value, session) => {
     const [low, mid, high] = isMatch(session) ? [400, 550, 700] : [200, 450, 700];
     return value > high ? 'red' : value > mid ? 'orange' : value >= low ? 'green' : 'blue';
@@ -418,6 +419,7 @@
     .q-group{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.q-chip{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600}.q-done{background:#d9efdc;color:#2a7a41}.q-later{background:#f3f5f3;color:#5d6b64}.q-closed{background:#edf0ed;color:#8a948f}
     .portal-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.portal-info>div{padding:10px 12px;border-radius:12px;background:#f7f9f6}.portal-info span{display:block;color:#6b7a72;font-size:12px;font-weight:600}.portal-info strong{display:block;margin-top:3px;font-size:14px;text-transform:none}
     .recap-list{display:grid;gap:0}.recap-list>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid #edf1ec}.recap-list>div:first-child{border-top:0}.recap-list span{color:#4b5a53}.recap-list strong{text-align:right;font-variant-numeric:tabular-nums}.recap-note{font-weight:500;white-space:pre-wrap}
+    .acwr-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;margin:4px 0 14px}.acwr-count{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;font-weight:600}.acwr-count strong{font-size:20px;line-height:1}.acwr-count span{font-size:12px}.acwr-cell{display:flex;align-items:center;gap:8px}.acwr-gauge{position:relative;flex:none;width:90px;height:8px;border-radius:999px;background:linear-gradient(90deg,#3b82c4 0 40%,#3f9a55 40% 65%,#e08a2c 65% 75%,#c0392b 75% 100%);opacity:.85}.acwr-gauge i{position:absolute;top:50%;width:12px;height:12px;border:2px solid #fff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #1d2c26}.load-risk{color:#fff;background:#c0392b}.load-warning{margin-top:3px;color:#a1570d;font-size:11px;font-weight:600;white-space:nowrap}.acwr-help{margin-top:14px;padding:10px 14px;border-radius:12px;background:#f7f9f6;font-size:13px}.acwr-help summary{cursor:pointer;font-weight:700}.acwr-help p{margin:8px 0 0;color:#4b5a53}
     .weekly-load-table th,.weekly-load-table td{text-align:center;white-space:nowrap}.weekly-load-table th:first-child,.weekly-load-table td:first-child{text-align:left}.weekly-load-table .weekly-average td{background:#f3f6f1;border-bottom:2px solid #dfe6dd}.weekly-load-table .weekly-average .sticky-col{background:#f3f6f1}
     ${SCALE_CSS}.portal-questionnaire .pq-question{margin:18px 0 0;padding:0;border:0}.portal-questionnaire legend{margin-bottom:8px;font-size:14px;font-weight:700}.pq-scale{display:flex;flex-wrap:wrap;gap:6px}.pq-scale label{position:relative}.pq-scale input{position:absolute;opacity:0;inset:0}
     .pq-scale span{display:grid;place-items:center;min-width:40px;height:40px;border:1px solid #e2e8e1;border-radius:10px;background:#fff;font-weight:700;cursor:pointer}.pq-scale input:checked+span{background:#8e1b2c;border-color:#8e1b2c;color:#fff}.pq-scale input:focus-visible+span{box-shadow:0 0 0 3px #8e1b2c33}
@@ -1345,30 +1347,25 @@
           const response = entries.find((entry) => entry.session.id === session.id)?.response;
           return response?.training_load == null;
         });
-      const baselineWeeks = Array.from({ length: 4 }, (_, index) => {
-        const start = index * 7;
-        const end = start + 7;
+      // Charge chronique : moyenne hebdomadaire des 28 derniers jours (semaine en cours comprise).
+      // Il faut au moins 3 semaines sur 4 avec une charge mesurée pour que le ratio ait un sens.
+      const chronicWeeks = [7, 14, 21, 28].filter((start) => {
         const startKey = rollingDates[start];
-        const endKey = rollingDates[end - 1];
-        const hasMeasuredLoad = entries.some(({ response, session }) => session.session_date >= startKey
+        const endKey = rollingDates[start + 6];
+        return entries.some(({ response, session }) => session.session_date >= startKey
           && session.session_date <= endKey && response.training_load != null);
-        return {
-          load: rolling35.slice(start, end).reduce((sum, value) => sum + value, 0),
-          complete: hasMeasuredLoad && !hasMissingLoadBetween(startKey, endKey),
-        };
-      }).filter((week) => week.complete);
-      const baselineCount = baselineWeeks.length;
-      const weeklyAverage = baselineCount
-        ? baselineWeeks.reduce((sum, week) => sum + week.load, 0) / baselineCount
-        : 0;
-      const ratio = weeklyAverage > 0 ? weeklyLoad / weeklyAverage : null;
-      const hasMissingLoad = hasMissingLoadBetween(rollingDates[28], rollingDates[34]);
-      const loadState = hasMissingLoad || baselineCount < 3 || ratio === null
+      }).length;
+      const chronic = rolling35.slice(7).reduce((sum, value) => sum + value, 0) / 4;
+      const weeklyAverage = chronic;
+      const ratio = chronicWeeks >= 3 && chronic > 0 ? weeklyLoad / chronic : null;
+      const missingRecent = hasMissingLoadBetween(rollingDates[28], rollingDates[34]);
+      const strain = monotony === null ? null : weeklyLoad * monotony;
+      const loadState = ratio === null
         ? 'load-pending'
-        : ratio < 0.8 ? 'load-under' : ratio > 1.3 ? 'load-over' : 'load-normal';
-      const loadLabel = { 'load-pending': 'À compléter', 'load-under': 'Sous-charge', 'load-normal': 'Dans la moyenne', 'load-over': 'Surcharge' }[loadState];
+        : ratio < 0.8 ? 'load-under' : ratio > 1.5 ? 'load-risk' : ratio > 1.3 ? 'load-over' : 'load-normal';
+      const loadLabel = ACWR_LABELS[loadState];
       const latest = entries.at(-1)?.response;
-      return { entries, daily, weeklyLoad, weeklyAverage, monotony, loadState, loadLabel, latest };
+      return { entries, daily, weeklyLoad, weeklyAverage, chronic, chronicWeeks, ratio, monotony, strain, missingRecent, loadState, loadLabel, latest };
   }
 
   const shortDate = (key) => new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit' }).format(new Date(`${key}T12:00:00`));
@@ -2271,7 +2268,7 @@
     const wellnessTile = latestWellness
       ? `${toneBadge(wellnessTone(latestWellness.score), `${fr(latestWellness.score)} %`)}<small>${latestWellness.state && WELLNESS_STATES[latestWellness.state] ? `<span class="wb ${WELLNESS_STATES[latestWellness.state].css}">${WELLNESS_STATES[latestWellness.state].label}</span>` : `Référence en construction`} · ${dateText(latestWellness.date)}</small>`
       : '—';
-    const tiles = `<div class="secure-stat-grid profile-stats"><article class="secure-stat"><span>DERNIER WELLNESS</span><strong>${wellnessTile}</strong></article><article class="secure-stat"><span>CHARGE · 7 J</span><strong>${toneBadge(weekLoadTone(load.weeklyLoad), `${fr(load.weeklyLoad, 0)} UA`)}<small><span class="load-state ${load.loadState}">${load.loadLabel}</span>${load.weeklyAverage ? ` · moyenne ${fr(load.weeklyAverage, 0)} UA` : ''}</small></strong></article><article class="secure-stat"><span>PRÉSENCE ENTRAÎNEMENTS</span><strong>${trainingRecords.length ? `${Math.round(trainingPresent / trainingRecords.length * 100)} %` : '—'}<small>${trainingPresent} / ${trainingRecords.length} séances</small></strong></article><article class="secure-stat"><span>MATCHS · CONVOQUÉ</span><strong>${games.called} / ${games.total}<small>${games.injured} blessé · ${games.u15} U15</small></strong></article></div>`;
+    const tiles = `<div class="secure-stat-grid profile-stats"><article class="secure-stat"><span>DERNIER WELLNESS</span><strong>${wellnessTile}</strong></article><article class="secure-stat"><span>CHARGE · 7 J</span><strong>${toneBadge(weekLoadTone(load.weeklyLoad), `${fr(load.weeklyLoad, 0)} UA`)}<small><span class="load-state ${load.loadState}">${load.loadLabel}</span>${load.ratio !== null ? ` · ratio A/C ${fr(load.ratio, 2)}` : ''}</small></strong></article><article class="secure-stat"><span>PRÉSENCE ENTRAÎNEMENTS</span><strong>${trainingRecords.length ? `${Math.round(trainingPresent / trainingRecords.length * 100)} %` : '—'}<small>${trainingPresent} / ${trainingRecords.length} séances</small></strong></article><article class="secure-stat"><span>MATCHS · CONVOQUÉ</span><strong>${games.called} / ${games.total}<small>${games.injured} blessé · ${games.u15} U15</small></strong></article></div>`;
 
     const historyRows = [...sessions].reverse().map((session) => {
       const wellness = wellnessBySession.get(session.id);
@@ -2355,11 +2352,30 @@
 
   function renderWorkload() {
     const playerMetrics = [];
-    const playerRows = admin.players.filter((player) => player.active).map((player) => {
-      const { entries, weeklyLoad, weeklyAverage, monotony, loadState, loadLabel, latest } = playerLoadMetrics(player);
-      playerMetrics.push({ name: player.display_name, load: weeklyLoad, state: loadState, label: loadLabel });
-      return `<tr><td>${playerLink(player)}</td><td>${toneBadge(weekLoadTone(weeklyLoad), `${fr(weeklyLoad, 0)} UA`)}</td><td>${fr(weeklyAverage, 0)} UA</td><td><span class="load-state ${loadState}">${loadLabel}</span></td><td>${monotony === null ? '—' : fr(monotony)}</td><td>${latest ? `${fr(latest.rpe, 1)} / 10` : '—'}</td><td>${entries.length}</td></tr>`;
+    const ACWR_ORDER = { 'load-risk': 0, 'load-over': 1, 'load-under': 2, 'load-normal': 3, 'load-pending': 4 };
+    const ACWR_TONE = { 'load-risk': 'red', 'load-over': 'orange', 'load-under': 'blue', 'load-normal': 'green' };
+    const monotonyTone = (value) => (value > 2 ? 'red' : value >= 1.5 ? 'orange' : 'green');
+    const gauge = (ratio, tone) => {
+      const position = Math.min(2, Math.max(0, ratio)) / 2 * 100;
+      return `<span class="acwr-gauge" aria-hidden="true"><i style="left:${position}%;background:${TONES[tone].bar}"></i></span>`;
+    };
+    const indicators = admin.players.filter((player) => player.active).map((player) => {
+      const metrics = playerLoadMetrics(player);
+      playerMetrics.push({ name: player.display_name, load: metrics.weeklyLoad, state: metrics.loadState, label: metrics.loadLabel });
+      return { player, ...metrics };
+    }).sort((a, b) => ACWR_ORDER[a.loadState] - ACWR_ORDER[b.loadState] || (b.ratio ?? 0) - (a.ratio ?? 0) || a.player.display_name.localeCompare(b.player.display_name, 'fr'));
+    const zoneCount = (state) => indicators.filter((item) => item.loadState === state).length;
+    const highMonotony = indicators.filter((item) => item.monotony !== null && item.monotony > 2).length;
+    const summary = `<div class="acwr-summary">${[['load-risk', 'red'], ['load-over', 'orange'], ['load-normal', 'green'], ['load-under', 'blue']].map(([state, tone]) => `<div class="acwr-count tone-${tone}"><strong>${zoneCount(state)}</strong><span>${ACWR_LABELS[state]}</span></div>`).join('')}<div class="acwr-count tone-${highMonotony ? 'red' : 'green'}"><strong>${highMonotony}</strong><span>Monotonie élevée</span></div></div>${zoneCount('load-pending') ? `<p class="secure-muted" style="margin:8px 0 0">${zoneCount('load-pending')} joueur${zoneCount('load-pending') > 1 ? 's' : ''} sans ratio : il faut au moins 3 semaines de charge sur les 4 dernières.</p>` : ''}`;
+    const playerRows = indicators.map((item) => {
+      const tone = ACWR_TONE[item.loadState];
+      const ratioCell = item.ratio === null
+        ? '<span class="secure-muted">—</span>'
+        : `<div class="acwr-cell">${toneBadge(tone, fr(item.ratio, 2))}${gauge(item.ratio, tone)}</div>`;
+      const warning = item.missingRecent ? '<div class="load-warning" title="Le joueur était présent à une séance des 7 derniers jours sans charge saisie : les valeurs sont sous-estimées.">⚠ Charge manquante sur 7 j</div>' : '';
+      return `<tr><td>${playerLink(item.player)}${warning}</td><td>${toneBadge(weekLoadTone(item.weeklyLoad), `${fr(item.weeklyLoad, 0)} UA`)}</td><td>${item.chronicWeeks ? `${fr(item.chronic, 0)} UA` : '<span class="secure-muted">—</span>'}</td><td>${ratioCell}</td><td><span class="load-state ${item.loadState}">${item.loadLabel}</span></td><td>${item.monotony === null ? '<span class="secure-muted">—</span>' : toneBadge(monotonyTone(item.monotony), fr(item.monotony, 2))}</td><td>${item.strain === null ? '<span class="secure-muted">—</span>' : `${fr(item.strain, 0)}`}</td><td>${item.latest?.rpe != null ? `${fr(item.latest.rpe, 0)} / 10` : '—'}</td></tr>`;
     }).join('');
+    const indicatorsSection = `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">INDICATEURS ATHLÈTE · 7 DERNIERS JOURS</p><h2>Ratio aigu / chronique et monotonie</h2><p>Joueurs à surveiller en premier, puis du ratio le plus élevé au plus faible.</p></div></div>${summary}<div class="tablewrap"><table class="secure-table acwr-table"><thead><tr><th>JOUEUR</th><th title="Somme des charges des 7 derniers jours">CHARGE AIGUË · 7 J</th><th title="Moyenne hebdomadaire des 28 derniers jours">CHARGE CHRONIQUE · 28 J</th><th>RATIO A/C</th><th>ZONE</th><th title="Moyenne journalière ÷ écart-type sur 7 jours">MONOTONIE</th><th title="Charge aiguë × monotonie">CONTRAINTE</th><th>DERNIER RPE</th></tr></thead><tbody>${playerRows || '<tr><td colspan="8" class="secure-muted">Aucun joueur actif dans l’effectif.</td></tr>'}</tbody></table></div><p class="secure-muted" style="margin:12px 0 0">Ratio aigu / chronique</p>${toneLegend([['blue', '< 0,8 · sous-charge'], ['green', '0,8 – 1,3 · zone optimale'], ['orange', '1,3 – 1,5 · vigilance'], ['red', '> 1,5 · risque élevé']])}<p class="secure-muted" style="margin:10px 0 0">Monotonie</p>${toneLegend([['green', '< 1,5 · charge variée'], ['orange', '1,5 – 2 · à surveiller'], ['red', '> 2 · trop répétitive']])}<details class="acwr-help"><summary>Comment lire ces indicateurs ?</summary><p><strong>Charge aiguë :</strong> total des charges (RPE × durée) des 7 derniers jours. C’est la fatigue récente.</p><p><strong>Charge chronique :</strong> moyenne par semaine des 28 derniers jours. C’est ce à quoi le joueur est habitué.</p><p><strong>Ratio aigu / chronique :</strong> charge aiguë ÷ charge chronique. Entre 0,8 et 1,3, la charge augmente sans à-coup. Au-dessus de 1,5, la semaine est beaucoup plus dure que d’habitude et le risque de blessure augmente.</p><p><strong>Monotonie :</strong> charge moyenne par jour ÷ écart-type sur 7 jours (repos comptés à 0). Au-dessus de 2, les séances se ressemblent trop, sans vraie journée légère.</p><p><strong>Contrainte :</strong> charge aiguë × monotonie. Plus elle est haute, plus la semaine est lourde et répétitive.</p></details></section>`;
     const workloadSessions = [...admin.sessions].sort((a, b) => b.session_date.localeCompare(a.session_date));
     const sessionRows = workloadSessions.map((session) => {
       const responses = admin.workloadResponses.filter((response) => response.session_id === session.id);
@@ -2403,7 +2419,7 @@
       ? `<svg class="workload-chart" width="${rankingWidth}" height="${rankingHeight}" viewBox="0 0 ${rankingWidth} ${rankingHeight}" role="img" aria-label="Classement des charges d’entraînement des joueurs sur les 7 derniers jours"><title>Charge totale sur les 7 derniers jours, du plus élevé à gauche au plus faible à droite</title>${rankingGrid}${rankingBars}</svg>`
       : '<p class="workload-chart-empty">Aucun joueur actif dans l’effectif.</p>';
     const chartSection = `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE D’ENTRAÎNEMENT · 7 JOURS</p><h2>Classement des joueurs</h2></div></div><div class="workload-chart-wrap">${chart}</div>${toneLegend(WEEK_LOAD_LEGEND)}</section>`;
-    return `<div class="secure-title"><div><p class="eyebrow">CHARGE INTERNE · SUIVI U14</p><h1>Charge & RPE</h1></div></div>${chartSection}${renderWeeklyTeamLoad()}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SUIVI SÉANCE PAR SÉANCE</p><h2>Charge et RPE par séance</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>SÉANCE</th><th>TYPE</th><th>DURÉE · STAFF</th><th>RÉPONSES</th><th>RPE MOYEN</th><th>CHARGE MOYENNE</th><th></th></tr></thead><tbody>${sessionRows || '<tr><td colspan="7" class="secure-muted">Aucune séance créée.</td></tr>'}</tbody></table></div><p class="secure-muted" style="margin:10px 0 0">Entraînement</p>${toneLegend(TRAINING_LOAD_LEGEND)}<p class="secure-muted" style="margin:10px 0 0">Match</p>${toneLegend(MATCH_LOAD_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">INDICATEURS ATHLÈTE</p><h2>Zone de charge et monotonie</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>CHARGE · 7 J</th><th>MOYENNE / SEMAINE</th><th>ZONE</th><th>MONOTONIE · 7 J</th><th>DERNIER RPE</th><th>SÉANCES SAISIES</th></tr></thead><tbody>${playerRows || '<tr><td colspan="7" class="secure-muted">Aucune donnée de charge pour le moment.</td></tr>'}</tbody></table></div>${toneLegend(WEEK_LOAD_LEGEND)}</section>`;
+    return `<div class="secure-title"><div><p class="eyebrow">CHARGE INTERNE · SUIVI U14</p><h1>Charge & RPE</h1></div></div>${chartSection}${renderWeeklyTeamLoad()}${indicatorsSection}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SUIVI SÉANCE PAR SÉANCE</p><h2>Charge et RPE par séance</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>SÉANCE</th><th>TYPE</th><th>DURÉE · STAFF</th><th>RÉPONSES</th><th>RPE MOYEN</th><th>CHARGE MOYENNE</th><th></th></tr></thead><tbody>${sessionRows || '<tr><td colspan="7" class="secure-muted">Aucune séance créée.</td></tr>'}</tbody></table></div><p class="secure-muted" style="margin:10px 0 0">Entraînement</p>${toneLegend(TRAINING_LOAD_LEGEND)}<p class="secure-muted" style="margin:10px 0 0">Match</p>${toneLegend(MATCH_LOAD_LEGEND)}</section>`;
   }
 
   function renderWorkloadQuestions() {
