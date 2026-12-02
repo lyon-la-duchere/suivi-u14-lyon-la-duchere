@@ -238,6 +238,13 @@
 
   const login = one('#admin-login');
   if (!login) return;
+  try {
+    if (sessionStorage.getItem('wellness-relogin')) {
+      sessionStorage.removeItem('wellness-relogin');
+      const loginError = one('#login-error');
+      if (loginError) loginError.textContent = 'Ta session a expiré. Reconnecte-toi pour continuer.';
+    }
+  } catch { /* stockage indisponible */ }
   let admin = { players: [], questions: [], workloadQuestions: [], sessions: [], responses: [], workloadResponses: [], attendance: [] };
   let activeTab = 'home';
   // Accès « staff » : toutes les données sont visibles, aucune ne peut être modifiée (la base refuse aussi les écritures).
@@ -3361,9 +3368,25 @@
         renderAdmin();
         return;
       }
-      const { data, error } = await client.functions.invoke('create-session-links', { body: { title: formData.get('title'), sessionDate: formData.get('session_date'), sessionType: 'training', durationMinutes } });
+      const submitButton = one('button[type="submit"]', event.currentTarget);
+      submitButton.disabled = true;
+      const body = { title: formData.get('title'), sessionDate: formData.get('session_date'), sessionType: 'training', durationMinutes };
+      let { data, error } = await client.functions.invoke('create-session-links', { body });
+      // Connexion refusée : on renouvelle la session une fois puis on réessaie.
+      if (error?.context?.status === 401) {
+        const { error: refreshError } = await client.auth.refreshSession();
+        if (!refreshError) ({ data, error } = await client.functions.invoke('create-session-links', { body }));
+      }
+      submitButton.disabled = false;
       if (error || !data?.sharedUrl) {
-        one('#dialog-error', dialog).textContent = data?.error || 'Impossible de créer la séance. Vérifie les joueurs et les questions.';
+        let message = data?.error || '';
+        if (!message && error?.context?.json) { try { message = (await error.context.clone().json())?.error || ''; } catch { message = ''; } }
+        if (error?.context?.status === 401) {
+          one('#dialog-error', dialog).innerHTML = 'Ta connexion a expiré (déconnexion depuis un autre appareil ?). <button class="btn secure-small" type="button" id="relogin-now">Se reconnecter</button>';
+          one('#relogin-now', dialog).onclick = () => forceRelogin();
+          return;
+        }
+        one('#dialog-error', dialog).textContent = message || 'Impossible de créer la séance. Vérifie ta connexion internet et réessaie.';
         return;
       }
       if (admin.portalSchemaReady && (schedule.start_time || schedule.end_time || schedule.location || schedule.details)) {
@@ -3667,7 +3690,7 @@
     else if (action === 'open-accounts') { activeTab = 'accounts'; profilePlayerId = ''; renderAdmin(); window.scrollTo(0, 0); }
     else if (action === 'logout') {
       button.disabled = true;
-      await client.auth.signOut();
+      await client.auth.signOut({ scope: 'local' });
       location.reload();
     }
     else if (action === 'leader-scope') { leaderScope = button.dataset.scope; renderAdmin(); }
@@ -4059,7 +4082,7 @@
     const card = one('.access-card');
     if (!card) return;
     card.innerHTML = `<div class="access-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><div><strong>LA DUCHÈRE · U14</strong><span>Suivi U14</span></div></div><h1>${html(title)}</h1><p>${message}</p><button class="btn" type="button" id="access-logout">Se déconnecter</button>`;
-    one('#access-logout').onclick = async () => { await client.auth.signOut(); location.reload(); };
+    one('#access-logout').onclick = async () => { await client.auth.signOut({ scope: 'local' }); location.reload(); };
   }
 
   async function openPortal() {
@@ -4412,11 +4435,22 @@
     }
     else if (action === 'portal-questionnaire' && session) openPortalQuestionnaire(session, button.dataset.kind);
     else if (action === 'change-password') openPasswordDialog();
-    else if (action === 'logout') { button.disabled = true; await client.auth.signOut(); location.reload(); }
+    else if (action === 'logout') { button.disabled = true; await client.auth.signOut({ scope: 'local' }); location.reload(); }
   }
 
   // ═══════════════ Connexion et inscription ═══════════════
+  // Session fermée côté serveur (déconnexion ailleurs, compte modifié…) : le jeton local paraît encore valide
+  // mais certaines actions échouent. On le détecte au démarrage et on redemande la connexion.
+  const isDeadSession = (error) => !!error && (error.code === 'session_not_found' || error.status === 401 || error.status === 403);
+  async function forceRelogin() {
+    await client.auth.signOut({ scope: 'local' });
+    try { sessionStorage.setItem('wellness-relogin', '1'); } catch { /* stockage indisponible */ }
+    location.reload();
+  }
+
   async function routeSignedIn() {
+    const { error: userError } = await client.auth.getUser();
+    if (isDeadSession(userError)) { await forceRelogin(); return; }
     const { data: allowed } = await client.rpc('is_app_admin');
     if (allowed === true) {
       readOnly = false;
@@ -4518,7 +4552,7 @@
     try {
       await routeSignedIn();
     } catch {
-      await client.auth.signOut();
+      await client.auth.signOut({ scope: 'local' });
       one('#login-error').textContent = 'Chargement des données impossible. Réessaie dans un instant.';
       button.disabled = false;
     }
@@ -4528,7 +4562,7 @@
     try {
       await routeSignedIn();
     } catch {
-      await client.auth.signOut();
+      await client.auth.signOut({ scope: 'local' });
       one('#login-error').textContent = 'Chargement des données impossible.';
     }
   });

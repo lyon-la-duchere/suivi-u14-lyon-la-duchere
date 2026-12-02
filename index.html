@@ -178,10 +178,10 @@ const clubLogo=document.createElement('img');clubLogo.className='club-logo';club
 		const {data,error}=await client.auth.signInWithPassword({email:$('#admin-email').value.trim(),password:$('#admin-password').value});
 		if(error||!data.user){$('#login-error').textContent='Connexion impossible.';button.disabled=false;return}
 		const {data:allowed,error:roleError}=await client.rpc('is_app_admin');
-		if(roleError||allowed!==true){await client.auth.signOut();$('#login-error').textContent='Ce compte n’est pas autorisé à consulter les réponses.';button.disabled=false;return}
+		if(roleError||allowed!==true){await client.auth.signOut({scope:'local'});$('#login-error').textContent='Ce compte n’est pas autorisé à consulter les réponses.';button.disabled=false;return}
 		document.querySelector('.access-screen').remove();document.querySelector('.shell').hidden=false;
 		document.querySelector('.demo').textContent='ADMIN';document.querySelector('.nav[data-view="form"]').hidden=true;$('#session-entry').hidden=true;
-		const logout=document.createElement('button');logout.className='btn';logout.type='button';logout.textContent='Déconnexion';logout.style.minHeight='32px';logout.onclick=async()=>{await client.auth.signOut();location.reload()};document.querySelector('.profile').append(logout);
+		const logout=document.createElement('button');logout.className='btn';logout.type='button';logout.textContent='Déconnexion';logout.style.minHeight='32px';logout.onclick=async()=>{await client.auth.signOut({scope:'local'});location.reload()};document.querySelector('.profile').append(logout);
 		const add=document.createElement('button');add.className='btn roster-add';add.type='button';add.textContent='+ Ajouter un joueur';document.querySelector('.roster .panel-head').append(add);
 		document.body.insertAdjacentHTML('beforeend','<dialog class="session-dialog" id="player-dialog"><form class="dialog-inner" id="player-form"><h2>Ajouter un joueur U14</h2><label for="player-name">Nom<input id="player-name" maxlength="80" required></label><label for="player-position">Poste<input id="player-position" maxlength="40"></label><label for="player-number">Numéro<input id="player-number" type="number" min="1" max="99"></label><div class="dialog-actions"><button class="btn button-secondary" id="cancel-player" type="button">Annuler</button><button class="btn" type="submit">Ajouter</button></div></form></dialog>');
 		add.onclick=()=>$('#player-dialog').showModal();$('#cancel-player').onclick=()=>$('#player-dialog').close();
@@ -191,4 +191,4 @@ const clubLogo=document.createElement('img');clubLogo.className='club-logo';club
 		client.channel('wellness-responses').on('postgres_changes',{event:'INSERT',schema:'public',table:'wellness_responses'},()=>loadAdminData()).subscribe();
 	};
 })();
-</script><script src="secure-app.js?v=convocations-u15-20261202"></script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));</script></body></html>
+</script><script src="secure-app.js?v=session-fix-20261202"></script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));</script></body></html>
