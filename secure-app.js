@@ -247,7 +247,7 @@
   const WRITE_ACTIONS = ['new-session', 'edit-session', 'delete-session', 'close-session', 'reopen-session', 'new-player', 'edit-player', 'archive-player', 'restore-player',
     'new-question', 'edit-question', 'archive-question', 'restore-question', 'move-question', 'new-workload-question', 'edit-workload-question', 'archive-workload-question',
     'restore-workload-question', 'new-measurement', 'edit-measurement', 'delete-measurement', 'new-match', 'edit-match', 'delete-match', 'pick-slot', 'remove-sub',
-    'enter-wellness', 'enter-workload', 'copy-reminder', 'open-whatsapp', 'show-link', 'account-approve', 'account-reject', 'account-delete', 'open-accounts', 'apply-questions'];
+    'enter-wellness', 'enter-workload', 'copy-reminder', 'open-whatsapp', 'show-link', 'account-approve', 'account-reject', 'account-delete', 'open-accounts', 'apply-questions', 'edit-convocation'];
   // Champs modifiables directement dans les tableaux (désactivés en lecture seule).
   const EDIT_FIELDS = '.ms-input, select[data-attendance], .secure-answer-edit, .secure-session-duration, .secure-player-duration, .secure-u15-minutes, [data-formation], .sub-form input, .sub-form select, .sub-form button, #account-form input, #account-form select, #account-form button';
   let selectedSessionId = '';
@@ -431,6 +431,7 @@
     .q-group{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.q-chip{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600}.q-done{background:#d9efdc;color:#2a7a41}.q-later{background:#f3f5f3;color:#5d6b64}.q-closed{background:#edf0ed;color:#8a948f}
     .portal-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.portal-info>div{padding:10px 12px;border-radius:12px;background:#f7f9f6}.portal-info span{display:block;color:#6b7a72;font-size:12px;font-weight:600}.portal-info strong{display:block;margin-top:3px;font-size:14px;text-transform:none}
     .recap-list{display:grid;gap:0}.recap-list>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid #edf1ec}.recap-list>div:first-child{border-top:0}.recap-list span{color:#4b5a53}.recap-list strong{text-align:right;font-variant-numeric:tabular-nums}.recap-note{font-weight:500;white-space:pre-wrap}
+    .session-details,.ps-details{white-space:pre-wrap}.session-details{margin:8px 0;padding:10px 12px;border-left:3px solid #8e1b2c;border-radius:8px;background:#fbf7f2;color:#3d4a43}.ps-details{margin:4px 0 0;color:#5d6b64;font-size:12px}.portal-details{margin-top:12px;padding:10px 12px;border-radius:12px;background:#fbf7f2}.portal-details span{display:block;color:#6b7a72;font-size:12px;font-weight:600}.portal-details p{margin:4px 0 0;white-space:pre-wrap}.convoc-state{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}.convoc-sent{background:#d9efdc;color:#2a7a41}.convoc-draft{background:#fcf1bf;color:#7f6400}.convoc-infos{margin:0 0 6px;font-weight:600}.convoc-group{margin-top:10px}.convoc-group p{margin:4px 0 0;color:#3d4a43}.convoc-group ul{margin:6px 0 0;padding-left:18px;columns:2;column-gap:24px}.convoc-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0 8px}.convoc-head #convoc-count{color:#6b7a72;font-size:13px}.convoc-head .secure-actions{margin-left:auto}.convoc-players{display:grid;gap:4px;max-height:42vh;overflow:auto;padding-right:4px}.convoc-player{display:grid;gap:5px;padding:8px 0;border-bottom:1px solid #edf1ec}.convoc-player>span{font-weight:600;font-size:14px}.convoc-choice{display:flex;flex-wrap:wrap;gap:4px}.convoc-opt{position:relative}.convoc-opt input{position:absolute;opacity:0;inset:0}.convoc-opt span{display:inline-block;padding:5px 10px;border:1px solid #e2e8e1;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;background:#fff}.convoc-opt input:focus-visible+span{outline:3px solid #8e1b2c55}.convoc-convoque input:checked+span{background:#2e9e4f;border-color:#2e9e4f;color:#fff}.convoc-non_convoque input:checked+span{background:#6b7a72;border-color:#6b7a72;color:#fff}.convoc-u15_d2 input:checked+span,.convoc-u15_r1 input:checked+span{background:#5d6b2a;border-color:#5d6b2a;color:#fff}.convoc-new{border-color:#8e1b2c!important;box-shadow:0 0 0 2px #8e1b2c33}.convoc-badge{display:inline-block;margin-left:4px;padding:2px 8px;border-radius:999px;background:#8e1b2c;color:#fff;font-size:11px;font-weight:700}.convoc-message{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0;font-size:15px;font-weight:600}.convoc-status-convoque{border-left:4px solid #2e9e4f}.convoc-status-non_convoque{border-left:4px solid #9aa59f}.convoc-status-u15_d2,.convoc-status-u15_r1{border-left:4px solid #5d6b2a}@media(max-width:700px){.convoc-group ul{columns:1}}
     .question-cards{display:grid;gap:10px}.question-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:start;padding:14px;border:1px solid #e2e8e1;border-radius:14px;background:#fff}.question-order{display:grid;justify-items:center;gap:4px}.question-order span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#f3f5ef;font-weight:800}.question-order .btn{min-width:30px;padding:0 6px}.question-body h3{margin:2px 0 4px;font-size:16px}.question-body>p{margin:0 0 8px}.question-meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.question-protected{background:#fcf1bf;color:#7f6400}.answers-preview{display:grid;gap:4px;margin:6px 0 0;padding:0;list-style:none}.answers-preview li{display:flex;align-items:center;gap:8px;font-size:13px}.answers-preview .scale-dot{width:22px;height:22px;font-size:11px}.answers-preview small{color:#6b7a72}.answers-chips{display:flex;flex-wrap:wrap;gap:6px}.answers-chips span{padding:4px 10px;border:1px solid #e2e8e1;border-radius:999px;font-size:12px}.answers-free{margin:4px 0 0}.question-actions{flex-direction:column;align-items:stretch}.questions-banner{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 14px;padding:14px 16px;border-radius:14px;background:#fff6d6;border:1px solid #f0d77b}.questions-banner span{display:block;margin-top:3px;color:#6b5a1a;font-size:13px}.questions-uptodate{margin:0 0 14px}.retired-questions{margin-top:12px;font-size:13px}.retired-questions summary{cursor:pointer;font-weight:700;color:#4b5a53}.retired-question{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #edf1ec}.answer-labels-field{grid-column:1/-1;margin-top:6px}.answer-labels-field>p{margin:2px 0 8px;font-size:12px}.answer-labels{display:grid;gap:6px}.answer-label-row{display:grid;grid-template-columns:32px minmax(0,1.3fr) minmax(0,1fr);gap:8px;align-items:center}.answer-label-row input{box-sizing:border-box;width:100%;min-height:38px;border:1px solid #e2e8e1;border-radius:10px;padding:6px 10px;font:inherit}@media(max-width:700px){.question-card{grid-template-columns:auto minmax(0,1fr)}.question-actions{grid-column:1/-1;flex-direction:row}.questions-banner{flex-direction:column;align-items:stretch}.answer-label-row{grid-template-columns:32px minmax(0,1fr)}.answer-label-row input[data-answer-detail]{grid-column:2}}
     .acwr-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;margin:4px 0 14px}.acwr-count{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;font-weight:600}.acwr-count strong{font-size:20px;line-height:1}.acwr-count span{font-size:12px}.acwr-cell{display:flex;align-items:center;gap:8px}.acwr-gauge{position:relative;flex:none;width:90px;height:8px;border-radius:999px;background:linear-gradient(90deg,#3b82c4 0 40%,#3f9a55 40% 65%,#e08a2c 65% 75%,#c0392b 75% 100%);opacity:.85}.acwr-gauge i{position:absolute;top:50%;width:12px;height:12px;border:2px solid #fff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #1d2c26}.load-risk{color:#fff;background:#c0392b}.load-warning{margin-top:3px;color:#a1570d;font-size:11px;font-weight:600;white-space:nowrap}.acwr-help{margin-top:14px;padding:10px 14px;border-radius:12px;background:#f7f9f6;font-size:13px}.acwr-help summary{cursor:pointer;font-weight:700}.acwr-help p{margin:8px 0 0;color:#4b5a53}
     .weekly-load-table th,.weekly-load-table td{text-align:center;white-space:nowrap}.weekly-load-table th:first-child,.weekly-load-table td:first-child{text-align:left}.weekly-load-table .weekly-average td{background:#f3f6f1;border-bottom:2px solid #dfe6dd}.weekly-load-table .weekly-average .sticky-col{background:#f3f6f1}
@@ -579,7 +580,25 @@
       portalSchemaReady,
       accounts: [],
       accountLinks: [],
+      convocations: [],
+      convocationSchemaReady: false,
     };
+    // Infos de séance et convocations de match (après le script « 2026-12-02_convocations.sql »).
+    if (portalSchemaReady && admin.matchesSchemaReady) {
+      const [details, convocationInfo, convocations] = await Promise.all([
+        selectAll(() => client.from('sessions').select('id,details').order('id')),
+        selectAll(() => client.from('matches').select('id,kickoff_time,meeting_time,meeting_place,convocation_note,convocation_sent_at').order('id')),
+        selectAll(() => client.from('match_convocations').select('match_id,player_id,status,seen_at,updated_at').order('match_id').order('player_id')),
+      ]);
+      if (!details.error && !convocationInfo.error && !convocations.error) {
+        const detailById = new Map((details.data || []).map((row) => [row.id, row.details || '']));
+        admin.sessions.forEach((session) => { session.details = detailById.get(session.id) || ''; });
+        const infoById = new Map((convocationInfo.data || []).map((row) => [row.id, row]));
+        admin.matches.forEach((match) => Object.assign(match, infoById.get(match.id) || {}));
+        admin.convocations = convocations.data || [];
+        admin.convocationSchemaReady = true;
+      }
+    }
     // Comptes joueurs et parents à valider (après le script de l’espace joueurs).
     if (portalSchemaReady) {
       const [accounts, links] = await Promise.all([
@@ -1110,7 +1129,7 @@
     const backOrNew = home
       ? '<button class="btn" data-action="new-session">+ Nouvelle séance</button>'
       : '<button class="btn button-secondary" data-action="back-sessions">Retour aux séances</button>';
-    return `<div class="secure-title"><div><p class="eyebrow">${home ? 'DERNIÈRE SÉANCE · ' : ''}${dateText(session.session_date)} · ${isMatch(session) ? 'MATCH' : 'ENTRAÎNEMENT'} · ${session.status === 'open' ? 'OUVERTE' : 'CLÔTURÉE'}</p><h1>${html(session.title)}</h1>${scheduleText(session) || session.location ? `<p class="session-where">${[scheduleText(session), session.location].filter(Boolean).map(html).join(' · ')}</p>` : ''}<p>${responses.length} réponse${responses.length === 1 ? '' : 's'} · ${summary}</p></div><div class="secure-actions">${link}<button class="btn button-secondary secure-small" data-action="export-session" data-id="${html(session.id)}">Exporter</button>${backOrNew}</div></div><div class="secure-stat-grid"><article class="secure-stat"><span>RÉPONSES</span><strong>${responses.length} / ${expectedPlayers(session)}</strong></article><article class="secure-stat"><span>WELLNESS MOYEN</span><strong>${scores.length ? toneBadge(wellnessTone(scores.reduce((sum, value) => sum + value, 0) / scores.length), average) : average}</strong></article><article class="secure-stat"><span>${isMatch(session) ? 'CONVOQUÉS' : 'PRÉSENTS'}</span><strong>${isMatch(session) ? counts.present || 0 : (counts.present || 0) + (counts.called_u15 || 0) + (counts.called_u15r1 || 0)}</strong></article></div>${renderAttendanceBoard(session)}${renderSessionLoadCharts(session)}${renderReminders(session)}${renderResults(session)}`;
+    return `<div class="secure-title"><div><p class="eyebrow">${home ? 'DERNIÈRE SÉANCE · ' : ''}${dateText(session.session_date)} · ${isMatch(session) ? 'MATCH' : 'ENTRAÎNEMENT'} · ${session.status === 'open' ? 'OUVERTE' : 'CLÔTURÉE'}</p><h1>${html(session.title)}</h1>${scheduleText(session) || session.location ? `<p class="session-where">${[scheduleText(session), session.location].filter(Boolean).map(html).join(' · ')}</p>` : ''}${session.details ? `<p class="session-details">${html(session.details)}</p>` : ''}<p>${responses.length} réponse${responses.length === 1 ? '' : 's'} · ${summary}</p></div><div class="secure-actions">${link}<button class="btn button-secondary secure-small" data-action="export-session" data-id="${html(session.id)}">Exporter</button>${backOrNew}</div></div><div class="secure-stat-grid"><article class="secure-stat"><span>RÉPONSES</span><strong>${responses.length} / ${expectedPlayers(session)}</strong></article><article class="secure-stat"><span>WELLNESS MOYEN</span><strong>${scores.length ? toneBadge(wellnessTone(scores.reduce((sum, value) => sum + value, 0) / scores.length), average) : average}</strong></article><article class="secure-stat"><span>${isMatch(session) ? 'CONVOQUÉS' : 'PRÉSENTS'}</span><strong>${isMatch(session) ? counts.present || 0 : (counts.present || 0) + (counts.called_u15 || 0) + (counts.called_u15r1 || 0)}</strong></article></div>${renderAttendanceBoard(session)}${renderSessionLoadCharts(session)}${renderReminders(session)}${renderResults(session)}`;
   }
 
   function renderRankedSessionChart(title, subtitle, entries, unit, color, maximum, decimals, toneFor, legend, average = null) {
@@ -2005,6 +2024,102 @@
     return { minutes: sum('minutes'), goals: sum('goals'), assists: sum('assists'), yellow: sum('yellow_cards'), red: sum('red_cards'), players: rows.filter((row) => row.status === 'Titulaire' || row.minutes > 0).length };
   }
 
+  // ——— Convocation de match ———
+  const CONVOCATION_STATUSES = [['convoque', 'Convoqué'], ['non_convoque', 'Non convoqué'], ['u15_d2', 'Convoqué en U15-D2'], ['u15_r1', 'Convoqué en U15-R1']];
+  const convocationLabel = (status) => (CONVOCATION_STATUSES.find(([value]) => value === status) || CONVOCATION_STATUSES[1])[1];
+  const convocationRowsOf = (matchId) => admin.convocations.filter((row) => row.match_id === matchId);
+  const fullDateText = (key) => new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${key}T12:00:00`));
+
+  // Statut proposé par défaut : celui déjà enregistré, sinon d’après la feuille de match, sinon « non convoqué ».
+  function defaultConvocationStatus(match, playerId) {
+    const saved = admin.convocations.find((row) => row.match_id === match.id && row.player_id === playerId);
+    if (saved) return saved.status;
+    const sheet = admin.matchPlayers.find((row) => row.match_id === match.id && row.player_id === playerId)?.status;
+    if (sheet === 'U15-D2') return 'u15_d2';
+    if (sheet === 'U15-R1') return 'u15_r1';
+    if (sheet === 'Titulaire' || sheet === 'Remplaçant') return 'convoque';
+    return 'non_convoque';
+  }
+
+  function renderConvocationPanel(match) {
+    if (!admin.convocationSchemaReady) return '';
+    const rows = convocationRowsOf(match.id);
+    const sent = !!match.convocation_sent_at;
+    const nameOf = (playerId) => admin.players.find((player) => player.id === playerId)?.display_name || '';
+    const group = (status) => rows.filter((row) => row.status === status).map((row) => nameOf(row.player_id)).filter(Boolean).sort((a, b) => a.localeCompare(b, 'fr'));
+    const called = rows.filter((row) => row.status !== 'non_convoque');
+    const seen = called.filter((row) => row.seen_at && sent && row.seen_at >= match.convocation_sent_at).length;
+    const infos = [
+      match.kickoff_time ? `Coup d’envoi ${timeText(match.kickoff_time)}` : '',
+      match.meeting_time || match.meeting_place ? `Rendez-vous ${[timeText(match.meeting_time), match.meeting_place].filter(Boolean).join(' · ')}` : '',
+    ].filter(Boolean);
+    const list = (title, names) => (names.length ? `<div class="convoc-group"><strong>${title} (${names.length})</strong><p>${names.map(html).join(', ')}</p></div>` : '');
+    const body = rows.length
+      ? `${infos.length ? `<p class="convoc-infos">${infos.map(html).join(' · ')}</p>` : ''}${match.convocation_note ? `<p class="session-details">${html(match.convocation_note)}</p>` : ''}${list('Convoqués', group('convoque'))}${list('Convoqués en U15-D2', group('u15_d2'))}${list('Convoqués en U15-R1', group('u15_r1'))}`
+      : '<p class="secure-muted">Aucune convocation préparée pour ce match.</p>';
+    const state = sent
+      ? `<span class="convoc-state convoc-sent">Envoyée le ${new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(match.convocation_sent_at))} · vue par ${seen} / ${called.length} convoqué${called.length > 1 ? 's' : ''}</span>`
+      : rows.length ? '<span class="convoc-state convoc-draft">Brouillon · pas encore envoyée</span>' : '';
+    return `<section class="secure-panel convoc-panel"><div class="secure-title"><div><p class="eyebrow">CONVOCATION</p><h2>Convocation des joueurs</h2>${state}</div><button class="btn" data-action="edit-convocation" data-id="${html(match.id)}">${rows.length ? 'Modifier la convocation' : 'Préparer la convocation'}</button></div>${body}</section>`;
+  }
+
+  function openConvocationDialog(match) {
+    const players = admin.players.filter((player) => player.active).sort((a, b) => a.display_name.localeCompare(b.display_name, 'fr'));
+    const sent = !!match.convocation_sent_at;
+    const defaultPlace = match.meeting_place || (match.home_away === 'DOM' ? 'Stade de La Duchère' : '');
+    const playerRows = players.map((player) => {
+      const current = defaultConvocationStatus(match, player.id);
+      return `<div class="convoc-player"><span>${html(player.display_name)}</span><div class="convoc-choice" role="radiogroup" aria-label="Convocation de ${html(player.display_name)}">${CONVOCATION_STATUSES.map(([value, label]) => `<label class="convoc-opt convoc-${value}"><input type="radio" name="c-${html(player.id)}" value="${value}" ${value === current ? 'checked' : ''}><span>${value === 'convoque' ? 'Convoqué' : value === 'non_convoque' ? 'Non' : value === 'u15_d2' ? 'U15-D2' : 'U15-R1'}</span></label>`).join('')}</div></div>`;
+    }).join('');
+    const dialog = openDialog(`<form id="convocation-form" class="convoc-form"><h2>Convocation · ${html(matchTitle(match))}</h2><p class="secure-muted">${html(fullDateText(match.match_date))} · ${html(HOME_AWAY[match.home_away] || '')}${match.venue ? ` · ${html(match.venue)}` : ''}</p><div class="measure-fields"><label class="secure-field">Coup d’envoi<input name="kickoff_time" type="time" value="${html(timeText(match.kickoff_time))}"></label><label class="secure-field">Heure de rendez-vous<input name="meeting_time" type="time" value="${html(timeText(match.meeting_time))}"></label></div><label class="secure-field">Lieu de rendez-vous<input name="meeting_place" maxlength="120" value="${html(defaultPlace)}" placeholder="Ex. Parking du stade de La Duchère"></label><label class="secure-field">Infos pour les joueurs <span class="secure-muted">(facultatif)</span><textarea name="convocation_note" maxlength="1000" rows="3" placeholder="Ex. Tenue du club, protège-tibias, gourde. Transport en minibus.">${html(match.convocation_note || '')}</textarea></label><div class="convoc-head"><strong>Joueurs</strong><span id="convoc-count"></span><div class="secure-actions"><button class="btn button-secondary secure-small" type="button" data-convoc-all="convoque">Tous convoqués</button><button class="btn button-secondary secure-small" type="button" data-convoc-all="non_convoque">Aucun</button></div></div><div class="convoc-players">${playerRows || '<p class="secure-muted">Aucun joueur actif dans l’effectif.</p>'}</div><p class="secure-muted">Tous les joueurs voient la convocation dans leur espace. Les joueurs convoqués (U14, U15-D2 ou U15-R1) reçoivent une notification ; les autres voient « Non convoqué ».</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn button-secondary" type="submit" value="draft">Enregistrer sans envoyer</button><button class="btn" type="submit" value="send">${sent ? 'Renvoyer aux joueurs' : 'Envoyer aux joueurs'}</button></div></form>`);
+    const form = one('#convocation-form', dialog);
+    const count = () => {
+      const values = players.map((player) => form.querySelector(`input[name="c-${CSS.escape(player.id)}"]:checked`)?.value);
+      const called = values.filter((value) => value === 'convoque').length;
+      const u15 = values.filter((value) => value === 'u15_d2' || value === 'u15_r1').length;
+      one('#convoc-count', form).textContent = `${called} convoqué${called > 1 ? 's' : ''}${u15 ? ` · ${u15} en U15` : ''}`;
+    };
+    form.addEventListener('change', count);
+    form.addEventListener('click', (event) => {
+      const all = event.target.closest('[data-convoc-all]');
+      if (!all) return;
+      many(`.convoc-players input[value="${all.dataset.convocAll}"]`, form).forEach((input) => { input.checked = true; });
+      count();
+    });
+    count();
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const send = event.submitter?.value === 'send';
+      const values = {
+        kickoff_time: form.elements.kickoff_time.value || null,
+        meeting_time: form.elements.meeting_time.value || null,
+        meeting_place: form.elements.meeting_place.value.trim(),
+        convocation_note: form.elements.convocation_note.value.trim(),
+      };
+      if (send) values.convocation_sent_at = new Date().toISOString();
+      const rows = players.map((player) => ({
+        match_id: match.id,
+        player_id: player.id,
+        status: form.querySelector(`input[name="c-${CSS.escape(player.id)}"]:checked`)?.value || 'non_convoque',
+        updated_at: new Date().toISOString(),
+      }));
+      many('button[type="submit"]', form).forEach((button) => { button.disabled = true; });
+      const [matchResult, rowsResult] = await Promise.all([
+        client.from('matches').update(values).eq('id', match.id),
+        rows.length ? client.from('match_convocations').upsert(rows, { onConflict: 'match_id,player_id' }) : { error: null },
+      ]);
+      many('button[type="submit"]', form).forEach((button) => { button.disabled = false; });
+      if (matchResult.error || rowsResult.error) {
+        one('#dialog-error', dialog).textContent = 'Enregistrement impossible. Réessaie dans un instant.';
+        return;
+      }
+      dialog.close();
+      await loadAdmin();
+      renderAdmin();
+      toast(send ? 'Convocation envoyée : les joueurs la voient dans leur espace.' : 'Convocation enregistrée (pas encore envoyée).');
+    };
+  }
+
   function renderMatchSheet(matchId) {
     const match = admin.matches.find((item) => item.id === matchId);
     if (!match) {
@@ -2022,7 +2137,7 @@
     }).join('');
     const totals = matchTotals(match);
     const details = [dateText(match.match_date), match.competition, HOME_AWAY[match.home_away], match.venue].filter(Boolean).map(html).join(' · ');
-    return `<div class="secure-title"><div><p class="eyebrow">FEUILLE DE MATCH · ${html(match.team)}</p><h1>${html(matchTitle(match))}</h1><p>${details}</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="edit-match" data-id="${html(match.id)}">Modifier le match</button><button class="btn button-secondary" data-action="delete-match" data-id="${html(match.id)}">Supprimer</button><button class="btn" data-action="back-matches">Retour aux matchs</button></div></div><div class="match-hero"><div>${teamBadge(match.team)}<span>La Duchère</span></div><strong>${scoreText(match)}</strong><div><span>${html(match.opponent)}</span>${resultBadge(match)}</div></div>${match.video_url ? `<p class="match-link"><a href="${html(match.video_url)}" target="_blank" rel="noopener">Voir la vidéo du match</a></p>` : ''}${match.notes ? `<section class="secure-panel"><p class="eyebrow">NOTES</p><p class="match-notes">${html(match.notes)}</p></section>` : ''}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">FEUILLE DE MATCH · ${duration} MIN</p><h2>Joueurs</h2></div></div><div class="tablewrap"><table class="secure-table match-sheet"><thead><tr><th>JOUEUR</th><th>STATUT</th><th>POSTE</th><th>ENTRÉE 1</th><th>SORTIE 1</th><th>ENTRÉE 2</th><th>SORTIE 2</th><th>ENTRÉE 3</th><th>SORTIE 3</th><th>MINUTES</th><th>BUTS</th><th>PASSES</th><th>JAUNE</th><th>ROUGE</th><th>OBSERVATION</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="ms-total"><td colspan="9"><strong>Total équipe</strong> · <span data-total="players">${totals.players}</span> joueurs utilisés</td><td data-total="minutes">${totals.minutes}</td><td data-total="goals">${totals.goals}</td><td data-total="assists">${totals.assists}</td><td data-total="yellow">${totals.yellow}</td><td data-total="red">${totals.red}</td><td></td></tr></tfoot></table></div></section><div class="match-columns"><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">COMPOSITION</p><h2>Équipe alignée</h2></div></div><div id="match-composition">${renderComposition(match)}</div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHANGEMENTS</p><h2>Entrées et sorties</h2></div></div><div id="match-substitutions">${renderSubstitutions(match)}</div></section></div>`;
+    return `<div class="secure-title"><div><p class="eyebrow">FEUILLE DE MATCH · ${html(match.team)}</p><h1>${html(matchTitle(match))}</h1><p>${details}</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="edit-match" data-id="${html(match.id)}">Modifier le match</button><button class="btn button-secondary" data-action="delete-match" data-id="${html(match.id)}">Supprimer</button><button class="btn" data-action="back-matches">Retour aux matchs</button></div></div><div class="match-hero"><div>${teamBadge(match.team)}<span>La Duchère</span></div><strong>${scoreText(match)}</strong><div><span>${html(match.opponent)}</span>${resultBadge(match)}</div></div>${renderConvocationPanel(match)}${match.video_url ? `<p class="match-link"><a href="${html(match.video_url)}" target="_blank" rel="noopener">Voir la vidéo du match</a></p>` : ''}${match.notes ? `<section class="secure-panel"><p class="eyebrow">NOTES</p><p class="match-notes">${html(match.notes)}</p></section>` : ''}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">FEUILLE DE MATCH · ${duration} MIN</p><h2>Joueurs</h2></div></div><div class="tablewrap"><table class="secure-table match-sheet"><thead><tr><th>JOUEUR</th><th>STATUT</th><th>POSTE</th><th>ENTRÉE 1</th><th>SORTIE 1</th><th>ENTRÉE 2</th><th>SORTIE 2</th><th>ENTRÉE 3</th><th>SORTIE 3</th><th>MINUTES</th><th>BUTS</th><th>PASSES</th><th>JAUNE</th><th>ROUGE</th><th>OBSERVATION</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="ms-total"><td colspan="9"><strong>Total équipe</strong> · <span data-total="players">${totals.players}</span> joueurs utilisés</td><td data-total="minutes">${totals.minutes}</td><td data-total="goals">${totals.goals}</td><td data-total="assists">${totals.assists}</td><td data-total="yellow">${totals.yellow}</td><td data-total="red">${totals.red}</td><td></td></tr></tfoot></table></div></section><div class="match-columns"><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">COMPOSITION</p><h2>Équipe alignée</h2></div></div><div id="match-composition">${renderComposition(match)}</div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHANGEMENTS</p><h2>Entrées et sorties</h2></div></div><div id="match-substitutions">${renderSubstitutions(match)}</div></section></div>`;
   }
 
   // Met à jour les valeurs calculées sans re-rendre la feuille (le focus et la saisie au clavier sont préservés).
@@ -2141,7 +2256,10 @@
       matchDetailId = result.data?.id || match?.id || '';
       renderAdmin();
       window.scrollTo(0, 0);
-      toast(editing ? 'Match modifié.' : 'Match créé : complète la feuille de match.');
+      toast(editing ? 'Match modifié.' : 'Match créé.');
+      // Nouveau match : on enchaîne directement sur la convocation des joueurs.
+      const created = !editing && admin.convocationSchemaReady ? admin.matches.find((item) => item.id === matchDetailId) : null;
+      if (created) openConvocationDialog(created);
     };
   }
 
@@ -3116,7 +3234,7 @@
 
   function openSessionDialog(session) {
     const editing = !!session;
-    const dialog = openDialog(`<form id="session-form"><h2>${editing ? 'Modifier la séance' : 'Nouvelle séance U14'}</h2><label class="secure-field">Nom de la séance<input name="title" required maxlength="80" value="${html(session?.title || '')}" placeholder="Ex. Entraînement collectif"></label><label class="secure-field">Date<input name="session_date" type="date" required value="${html(session?.session_date || new Date().toLocaleDateString('sv-SE'))}"></label><label class="secure-field">Type<select name="session_type"><option value="training" ${session?.session_type !== 'match' ? 'selected' : ''}>Entraînement</option><option value="match" ${session?.session_type === 'match' ? 'selected' : ''}>Match</option></select></label><label class="secure-field">Durée commune à la séance (minutes)<input name="duration_minutes" type="number" min="1" max="300" step="1" value="${html(session?.duration_minutes ?? '')}" placeholder="Ex. 90"></label>${admin.portalSchemaReady ? `<div class="measure-fields"><label class="secure-field">Heure de début<input name="start_time" type="time" value="${html(timeText(session?.start_time))}"></label><label class="secure-field">Heure de fin<input name="end_time" type="time" value="${html(timeText(session?.end_time))}"></label></div><label class="secure-field">Lieu<input name="location" maxlength="120" value="${html(session?.location || '')}" placeholder="Ex. Stade de La Duchère, terrain synthétique"></label>` : ''}<p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">${editing ? 'Enregistrer' : 'Créer la séance'}</button></div></form>`);
+    const dialog = openDialog(`<form id="session-form"><h2>${editing ? 'Modifier la séance' : 'Nouvel entraînement U14'}</h2><label class="secure-field">Nom de la séance<input name="title" required maxlength="80" value="${html(session?.title || '')}" placeholder="Ex. Entraînement collectif"></label><label class="secure-field">Date<input name="session_date" type="date" required value="${html(session?.session_date || new Date().toLocaleDateString('sv-SE'))}"></label><label class="secure-field">Durée commune à la séance (minutes)<input name="duration_minutes" type="number" min="1" max="300" step="1" value="${html(session?.duration_minutes ?? '')}" placeholder="Ex. 90"></label>${admin.portalSchemaReady ? `<div class="measure-fields"><label class="secure-field">Heure de début<input name="start_time" type="time" value="${html(timeText(session?.start_time))}"></label><label class="secure-field">Heure de fin<input name="end_time" type="time" value="${html(timeText(session?.end_time))}"></label></div><label class="secure-field">Lieu<input name="location" maxlength="120" value="${html(session?.location || '')}" placeholder="Ex. Stade de La Duchère, terrain synthétique"></label>` : ''}${admin.convocationSchemaReady ? `<label class="secure-field">Infos complémentaires <span class="secure-muted">(facultatif, visibles par les joueurs)</span><textarea name="details" maxlength="1000" rows="4" placeholder="Ex. Prévoir la tenue blanche, gourde obligatoire, séance vidéo après l’entraînement…">${html(session?.details || '')}</textarea></label>` : ''}<p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">${editing ? 'Enregistrer' : 'Créer l’entraînement'}</button></div></form>`);
     one('#session-form', dialog).onsubmit = async (event) => {
       event.preventDefault();
       const formData = new FormData(event.currentTarget);
@@ -3137,11 +3255,11 @@
           return;
         }
       }
+      if (admin.convocationSchemaReady) schedule.details = String(formData.get('details') || '').trim();
       if (editing) {
         const { error } = await client.from('sessions').update({
           title: String(formData.get('title')).trim(),
           session_date: formData.get('session_date'),
-          session_type: formData.get('session_type'),
           duration_minutes: durationMinutes,
           ...schedule,
         }).eq('id', session.id);
@@ -3154,12 +3272,12 @@
         renderAdmin();
         return;
       }
-      const { data, error } = await client.functions.invoke('create-session-links', { body: { title: formData.get('title'), sessionDate: formData.get('session_date'), sessionType: formData.get('session_type'), durationMinutes } });
+      const { data, error } = await client.functions.invoke('create-session-links', { body: { title: formData.get('title'), sessionDate: formData.get('session_date'), sessionType: 'training', durationMinutes } });
       if (error || !data?.sharedUrl) {
         one('#dialog-error', dialog).textContent = data?.error || 'Impossible de créer la séance. Vérifie les joueurs et les questions.';
         return;
       }
-      if (admin.portalSchemaReady && (schedule.start_time || schedule.end_time || schedule.location)) {
+      if (admin.portalSchemaReady && (schedule.start_time || schedule.end_time || schedule.location || schedule.details)) {
         // La fonction de création ne connaît pas encore les horaires : on les ajoute juste après.
         let sessionId = data.session?.id;
         if (!sessionId) {
@@ -3474,6 +3592,7 @@
       if (match && action === 'pick-slot') openSlotPicker(match, Number(button.dataset.slot));
       else if (match) await removeSubstitution(match, Number(button.dataset.minute), button.dataset.out, button.dataset.in);
     }
+    else if (action === 'edit-convocation') { const target = admin.matches.find((item) => item.id === id); if (target) openConvocationDialog(target); }
     else if (action === 'back-matches') { matchDetailId = ''; renderAdmin(); window.scrollTo(0, 0); }
     else if (action === 'match-team-filter') { matchTeamFilter = button.dataset.team || ''; renderAdmin(); }
     else if (action === 'new-measurement') openMeasurementDialog(id);
@@ -3545,7 +3664,7 @@
   // player_set_attendance, player_submit_wellness et player_submit_workload, qui contrôlent l’accès et les créneaux.
   let appMode = 'admin';
   const isPortal = () => appMode === 'portal';
-  const portal = { data: null, tab: 'dashboard', playerId: '', sessionId: '', match: null, offset: 0 };
+  const portal = { data: null, tab: 'dashboard', playerId: '', sessionId: '', convocationId: '', match: null, offset: 0 };
   const PORTAL_ERRORS = {
     not_played: 'Ce match n’est consultable que s’il a été joué.',
     not_called: 'Tu n’es pas convoqué à cette séance.',
@@ -3683,13 +3802,15 @@
     const ficheLabel = profile.role === 'joueur' ? 'Ma fiche' : `Fiche de ${player ? shortName(player.display_name) : 'joueur'}`;
     many('[data-portal-tab]', root).forEach((button) => {
       if (button.dataset.portalTab === 'fiche') button.textContent = ficheLabel;
-      button.classList.toggle('active', button.dataset.portalTab === portal.tab || (portal.tab === 'session' && button.dataset.portalTab === 'dashboard') || (portal.tab === 'match' && button.dataset.portalTab === 'fiche'));
+      if (button.dataset.portalTab === 'dashboard') { const unseen = unseenConvocations(); button.innerHTML = `Tableau de bord${unseen ? ` <span class="nav-count" title="Nouvelle convocation">${unseen}</span>` : ''}`; }
+      button.classList.toggle('active', button.dataset.portalTab === portal.tab || ((portal.tab === 'session' || portal.tab === 'convocation') && button.dataset.portalTab === 'dashboard') || (portal.tab === 'match' && button.dataset.portalTab === 'fiche'));
     });
     const content = one('#portal-content');
     if (portal.tab === 'fiche' && player) content.innerHTML = renderPlayerProfile(player.id);
     else if (portal.tab === 'account') content.innerHTML = renderPortalAccount();
     else if (portal.tab === 'session') content.innerHTML = renderPortalSession(portal.sessionId);
     else if (portal.tab === 'match') content.innerHTML = renderPortalMatch();
+    else if (portal.tab === 'convocation') content.innerHTML = renderPortalConvocation(portal.convocationId);
     else content.innerHTML = renderPortalDashboard();
     markStickyColumns(content);
   }
@@ -3719,7 +3840,7 @@
     const [state, label] = portalStatus(record);
     const date = new Date(session.starts_at);
     const where = [scheduleText(session) || 'Horaires à venir', session.location].filter(Boolean);
-    return `<article class="portal-session" data-action="portal-session" data-id="${html(session.id)}" tabindex="0"><div class="ps-date"><span>${parisFormat(date, { weekday: 'short' })}</span><strong>${parisFormat(date, { day: 'numeric' })}</strong><span>${parisFormat(date, { month: 'short' })}</span></div><div class="ps-body"><p class="ps-type">${isMatch(session) ? 'Match' : 'Entraînement'} · ${html(session.title)}</p><h3>${html(where[0])}</h3>${where[1] ? `<p class="ps-place">${html(where[1])}</p>` : ''}<div class="ps-status"><span class="att-chip att-${state}">${label}</span></div>${portalActions(session, playerId, true)}</div></article>`;
+    return `<article class="portal-session" data-action="portal-session" data-id="${html(session.id)}" tabindex="0"><div class="ps-date"><span>${parisFormat(date, { weekday: 'short' })}</span><strong>${parisFormat(date, { day: 'numeric' })}</strong><span>${parisFormat(date, { month: 'short' })}</span></div><div class="ps-body"><p class="ps-type">${isMatch(session) ? 'Match' : 'Entraînement'} · ${html(session.title)}</p><h3>${html(where[0])}</h3>${where[1] ? `<p class="ps-place">${html(where[1])}</p>` : ''}${session.details ? `<p class="ps-details">ℹ️ ${html(session.details.length > 90 ? `${session.details.slice(0, 90)}…` : session.details)}</p>` : ''}<div class="ps-status"><span class="att-chip att-${state}">${label}</span></div>${portalActions(session, playerId, true)}</div></article>`;
   }
 
   // Boutons de présence et de questionnaires d’une séance pour un joueur.
@@ -3760,7 +3881,54 @@
     const upcoming = sessions.filter((session) => new Date(session.ends_at).getTime() + 86400e3 >= now).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
     const past = sessions.filter((session) => new Date(session.ends_at).getTime() + 86400e3 < now).sort((a, b) => b.starts_at.localeCompare(a.starts_at)).slice(0, 8);
     const greeting = portal.data?.profile?.role === 'joueur' ? `Salut ${html(shortName(player?.display_name || ''))} !` : `Suivi de ${html(shortName(player?.display_name || ''))}`;
-    return `<div class="secure-title"><div><p class="eyebrow">TABLEAU DE BORD</p><h1>${greeting}</h1></div></div><section class="portal-section"><h2>Prochaines séances</h2>${upcoming.length ? upcoming.map((session) => portalSessionCard(session, playerId)).join('') : '<p class="secure-muted portal-empty">Aucune séance prévue pour le moment.</p>'}</section>${past.length ? `<section class="portal-section"><h2>Séances passées</h2>${past.map((session) => portalSessionCard(session, playerId)).join('')}</section>` : ''}`;
+    return `<div class="secure-title"><div><p class="eyebrow">TABLEAU DE BORD</p><h1>${greeting}</h1></div></div>${renderPortalConvocations(playerId)}<section class="portal-section"><h2>Prochaines séances</h2>${upcoming.length ? upcoming.map((session) => portalSessionCard(session, playerId)).join('') : '<p class="secure-muted portal-empty">Aucune séance prévue pour le moment.</p>'}</section>${past.length ? `<section class="portal-section"><h2>Séances passées</h2>${past.map((session) => portalSessionCard(session, playerId)).join('')}</section>` : ''}`;
+  }
+
+  // ——— Convocations dans l’espace joueur ———
+  const portalTodayKey = () => new Date(portalNow()).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  const myConvocationStatus = (convocation, playerId) => (convocation.mine || []).find((row) => row.player_id === playerId)?.status || 'non_convoque';
+  // Notification : convocation envoyée (ou renvoyée) pas encore ouverte, pour un joueur convoqué.
+  const isNewConvocation = (convocation, playerId) => {
+    const mine = (convocation.mine || []).find((row) => row.player_id === playerId);
+    return !!mine && mine.status !== 'non_convoque' && !mine.seen && convocation.match_date >= portalTodayKey();
+  };
+  const unseenConvocations = () => (portal.data?.convocations || [])
+    .filter((convocation) => admin.players.some((player) => isNewConvocation(convocation, player.id))).length;
+
+  function convocationStatusChip(status) {
+    const tone = status === 'convoque' ? 'present' : status === 'non_convoque' ? 'not_called' : 'u15';
+    return `<span class="att-chip att-${tone}">${convocationLabel(status)}</span>`;
+  }
+
+  function portalConvocationCard(convocation, playerId) {
+    const status = myConvocationStatus(convocation, playerId);
+    const date = new Date(`${convocation.match_date}T12:00:00`);
+    const meeting = [timeText(convocation.meeting_time), convocation.meeting_place].filter(Boolean).join(' · ');
+    return `<article class="portal-session convoc-card ${isNewConvocation(convocation, playerId) ? 'convoc-new' : ''}" data-action="portal-convocation" data-id="${html(convocation.id)}" tabindex="0"><div class="ps-date"><span>${parisFormat(date, { weekday: 'short' })}</span><strong>${parisFormat(date, { day: 'numeric' })}</strong><span>${parisFormat(date, { month: 'short' })}</span></div><div class="ps-body"><p class="ps-type">Convocation · ${[...new Set([convocation.team, convocation.competition])].map(html).join(' · ')}${isNewConvocation(convocation, playerId) ? ' <span class="convoc-badge">Nouveau</span>' : ''}</p><h3>${html(matchTitle(convocation))}</h3><p class="ps-place">${[convocation.kickoff_time ? `Coup d’envoi ${timeText(convocation.kickoff_time)}` : '', meeting ? `RDV ${meeting}` : ''].filter(Boolean).map(html).join(' · ') || html(HOME_AWAY[convocation.home_away] || '')}</p><div class="ps-status">${convocationStatusChip(status)}</div></div></article>`;
+  }
+
+  function renderPortalConvocations(playerId) {
+    const list = (portal.data?.convocations || []).filter((convocation) => convocation.match_date >= portalTodayKey());
+    if (!list.length) return '';
+    return `<section class="portal-section"><h2>Convocations</h2>${list.map((convocation) => portalConvocationCard(convocation, playerId)).join('')}</section>`;
+  }
+
+  function renderPortalConvocation(matchId) {
+    const convocation = (portal.data?.convocations || []).find((item) => item.id === matchId);
+    if (!convocation) { portal.tab = 'dashboard'; return renderPortalDashboard(); }
+    const player = admin.players.find((item) => item.id === portal.playerId);
+    const status = myConvocationStatus(convocation, portal.playerId);
+    const info = (title, value) => `<div><span>${title}</span><strong>${value}</strong></div>`;
+    const group = (value, title) => {
+      const names = (convocation.squad || []).filter((row) => row.status === value).map((row) => row.name);
+      return names.length ? `<div class="convoc-group"><strong>${title} (${names.length})</strong><ul>${names.map((name) => `<li>${html(name)}</li>`).join('')}</ul></div>` : '';
+    };
+    const message = status === 'non_convoque'
+      ? `${html(shortName(player?.display_name || ''))} n’est pas convoqué pour ce match.`
+      : status === 'convoque'
+        ? `${html(shortName(player?.display_name || ''))} est convoqué pour ce match.`
+        : `${html(shortName(player?.display_name || ''))} est ${status === 'u15_d2' ? 'convoqué en U15-D2' : 'convoqué en U15-R1'} : la convocation de cette équipe est donnée par son staff.`;
+    return `<div class="secure-title"><div><p class="eyebrow">CONVOCATION · ${html(convocation.team)}</p><h1>${html(matchTitle(convocation))}</h1></div><button class="btn button-secondary" data-action="portal-tab" data-tab="dashboard">Retour</button></div><section class="secure-panel convoc-status-panel convoc-status-${html(status)}"><p class="convoc-message">${convocationStatusChip(status)} <span>${message}</span></p></section><section class="secure-panel"><div class="portal-info">${info('Date', html(fullDateText(convocation.match_date)))}${info('Coup d’envoi', html(timeText(convocation.kickoff_time) || 'À venir'))}${info('Rendez-vous', html([timeText(convocation.meeting_time), convocation.meeting_place].filter(Boolean).join(' · ') || 'À venir'))}${info('Match', html([HOME_AWAY[convocation.home_away], convocation.venue].filter(Boolean).join(' · ')))}</div>${convocation.convocation_note ? `<div class="portal-details"><span>Infos du staff</span><p>${html(convocation.convocation_note)}</p></div>` : ''}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">GROUPE</p><h2>Joueurs convoqués</h2></div></div>${group('convoque', 'Convoqués') || '<p class="secure-muted">La liste n’est pas encore connue.</p>'}${group('u15_d2', 'Convoqués en U15-D2')}${group('u15_r1', 'Convoqués en U15-R1')}</section>`;
   }
 
   // Détail d’une séance : informations, présence, questionnaires et récapitulatif des réponses.
@@ -3785,7 +3953,7 @@
     const workloadRecap = workload
       ? `<div class="recap-list">${workloadQuestions.map((question) => `<div><span>${html(question.metricKey === 'rpe' ? 'Effort ressenti (RPE)' : question.prompt)}</span><strong>${answerValue(question, workload.answers?.[question.id] ?? (question.metricKey === 'rpe' ? workload.rpe : undefined))}</strong></div>`).join('')}<div><span>Durée</span><strong>${workload.duration_minutes ? `${workload.duration_minutes} min` : '—'}</strong></div><div><span>Charge</span><strong>${workload.training_load == null ? '—' : toneBadge(sessionLoadTone(Number(workload.training_load), session), `${fr(workload.training_load, 0)} UA`)}</strong></div></div>`
       : '<p class="secure-muted">Pas encore de réponse.</p>';
-    return `<div class="secure-title"><div><p class="eyebrow">${isMatch(session) ? 'MATCH' : 'ENTRAÎNEMENT'}</p><h1>${html(session.title)}</h1></div><button class="btn button-secondary" data-action="portal-tab" data-tab="dashboard">Retour</button></div><section class="secure-panel"><div class="portal-info">${info('Date', parisFormat(session.starts_at, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}${info('Horaires', html(scheduleText(session) || 'À venir'))}${info('Lieu', html(session.location || 'À venir'))}${info('Présence', `<span class="att-chip att-${state}">${label}</span>`)}</div>${portalActions(session, playerId)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">AVANT LA SÉANCE</p><h2>Questionnaire wellness</h2></div></div>${wellnessRecap}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">APRÈS LA SÉANCE</p><h2>Questionnaire de charge</h2></div></div>${workloadRecap}</section>`;
+    return `<div class="secure-title"><div><p class="eyebrow">${isMatch(session) ? 'MATCH' : 'ENTRAÎNEMENT'}</p><h1>${html(session.title)}</h1></div><button class="btn button-secondary" data-action="portal-tab" data-tab="dashboard">Retour</button></div><section class="secure-panel"><div class="portal-info">${info('Date', parisFormat(session.starts_at, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}${info('Horaires', html(scheduleText(session) || 'À venir'))}${info('Lieu', html(session.location || 'À venir'))}${info('Présence', `<span class="att-chip att-${state}">${label}</span>`)}</div>${session.details ? `<div class="portal-details"><span>Infos complémentaires</span><p>${html(session.details)}</p></div>` : ''}${portalActions(session, playerId)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">AVANT LA SÉANCE</p><h2>Questionnaire wellness</h2></div></div>${wellnessRecap}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">APRÈS LA SÉANCE</p><h2>Questionnaire de charge</h2></div></div>${workloadRecap}</section>`;
   }
 
   function renderPortalAccount() {
@@ -3852,6 +4020,19 @@
     if (action === 'portal-session' && session) { portal.tab = 'session'; portal.sessionId = session.id; renderPortal(); window.scrollTo(0, 0); }
     else if (action === 'portal-tab') { portal.tab = button.dataset.tab; portal.sessionId = ''; renderPortal(); window.scrollTo(0, 0); }
     else if (action === 'portal-account') { portal.tab = 'account'; renderPortal(); window.scrollTo(0, 0); }
+    else if (action === 'portal-convocation') {
+      const convocation = (portal.data?.convocations || []).find((item) => item.id === button.dataset.id);
+      if (!convocation) return;
+      portal.tab = 'convocation';
+      portal.convocationId = convocation.id;
+      renderPortal();
+      window.scrollTo(0, 0);
+      // Ouverture = notification lue (pour tous les joueurs reliés au compte).
+      if ((convocation.mine || []).some((row) => !row.seen)) {
+        const { error } = await client.rpc('player_seen_convocation', { p_match_id: convocation.id });
+        if (!error) { (convocation.mine || []).forEach((row) => { row.seen = true; }); renderPortal(); }
+      }
+    }
     else if (action === 'portal-match') {
       button.disabled = true;
       const { data, error } = await client.rpc('player_match', { p_match_id: button.dataset.id, p_player_id: portal.playerId });
