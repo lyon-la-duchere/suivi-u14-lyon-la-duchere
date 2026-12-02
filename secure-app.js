@@ -431,6 +431,7 @@
     .q-group{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.q-chip{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600}.q-done{background:#d9efdc;color:#2a7a41}.q-later{background:#f3f5f3;color:#5d6b64}.q-closed{background:#edf0ed;color:#8a948f}
     .portal-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.portal-info>div{padding:10px 12px;border-radius:12px;background:#f7f9f6}.portal-info span{display:block;color:#6b7a72;font-size:12px;font-weight:600}.portal-info strong{display:block;margin-top:3px;font-size:14px;text-transform:none}
     .recap-list{display:grid;gap:0}.recap-list>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid #edf1ec}.recap-list>div:first-child{border-top:0}.recap-list span{color:#4b5a53}.recap-list strong{text-align:right;font-variant-numeric:tabular-nums}.recap-note{font-weight:500;white-space:pre-wrap}
+    .convoc-hero.is-u15{background:linear-gradient(135deg,#1f4f9a 0%,#0d2a5c 100%);box-shadow:0 10px 24px #1f4f9a55}.convoc-hero.is-u15 .convoc-hero-status{color:#0d2a5c}.convoc-hero.is-u15 .convoc-hero-new{background:#ffd23f;color:#0d2a5c}.convoc-hero.is-u15.is-new{animation:convoc-glow-u15 2s ease-in-out infinite}@keyframes convoc-glow-u15{50%{box-shadow:0 10px 30px #1f4f9a90,0 0 0 4px #ffd23f80}}.convoc-u15-banner{position:relative;display:inline-block;margin:10px 0 0;padding:6px 12px;border-radius:10px;background:#ffd23f;color:#0d2a5c;font-weight:900;font-size:14px;text-transform:uppercase;letter-spacing:.03em}.u15-hero{margin:0 0 12px;padding:20px;border-radius:18px;background:linear-gradient(135deg,#1f4f9a 0%,#0d2a5c 100%);color:#fff}.u15-hero-kicker{margin:0;font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#ffd23f}.u15-hero h2{margin:8px 0 4px;font-size:24px;font-weight:900}.u15-hero-match{margin:0;font-size:16px;font-weight:700;opacity:.9}.u15-hero p{margin:6px 0 0}.u15-panel{border-left:5px solid #1f4f9a}.u15-fieldset{margin:12px 0;padding:12px 14px;border:2px solid #1f4f9a;border-radius:14px;background:#f2f6fd}.u15-fieldset legend{padding:0 6px;color:#0d2a5c;font-weight:900}.u15-fieldset legend span{color:#5d6b84;font-size:12px;font-weight:600}.u15-summary{margin:4px 0 0;padding:6px 10px;border-radius:8px;background:#f2f6fd;color:#0d2a5c;font-size:13px}
     .last-match{display:block;padding:16px 18px;border-radius:18px;background:#fff;border:1px solid #e2e8e1;border-left:6px solid #9aa59f;cursor:pointer;transition:transform .15s,box-shadow .15s}.last-match:hover{transform:translateY(-2px);box-shadow:0 8px 20px #1d2c2614}.last-match:focus-visible{outline:3px solid #8e1b2c55;outline-offset:3px}.last-match-V{border-left-color:#2e9e4f}.last-match-N{border-left-color:#e0a82e}.last-match-D{border-left-color:#c0392b}.last-match-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#6b7a72;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}.last-match-score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin:12px 0}.last-match-score span{font-size:16px;font-weight:800}.last-match-score span:last-child{text-align:right}.last-match-score strong{padding:6px 16px;border-radius:12px;background:#1d2c26;color:#fff;font-size:26px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}.last-match-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#5d6b64;font-size:13px}.last-match-open{color:#8e1b2c;font-weight:800}.home-highlights{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:18px}.home-highlights .convoc-hero{margin:0}.home-title{margin-bottom:6px}.session-month-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #edf1ec}.session-month-nav>div{display:grid;justify-items:center;text-align:center}.session-month-nav strong{font-size:16px}.session-month-nav span{font-size:12px}
     .msg-layout{display:grid;grid-template-columns:minmax(220px,320px) minmax(0,1fr);gap:12px;min-height:420px}.msg-list,.msg-main{background:#fff;border:1px solid #e2e8e1;border-radius:16px;overflow:hidden}.msg-list{display:flex;flex-direction:column;max-height:70vh;overflow:auto}.msg-item{display:flex;align-items:center;gap:10px;width:100%;padding:12px;border:0;border-bottom:1px solid #edf1ec;background:#fff;text-align:left;font:inherit;color:#1d2c26;cursor:pointer}.msg-item:hover{background:#f7f9f6}.msg-item.active{background:#fbeff0}.msg-item.unread strong{font-weight:900}.msg-avatar{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#8e1b2c;color:#fff;font-size:13px;font-weight:800}.msg-item-body{flex:1;min-width:0;display:grid;gap:2px}.msg-item-top{display:flex;justify-content:space-between;gap:8px}.msg-item-top strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.msg-item-top small{flex:none;color:#7d8981;font-size:11px}.msg-item-last{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#6b7a72;font-size:13px}.msg-main{display:flex;flex-direction:column;max-height:70vh}.msg-placeholder{display:grid;place-items:center;flex:1;padding:30px;color:#7d8981;text-align:center}.msg-thread-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #edf1ec}.msg-thread-head div{display:grid;min-width:0}.msg-thread-head small{color:#6b7a72;font-size:12px}.msg-back{display:none}.msg-thread{flex:1;overflow:auto;padding:14px;background:#f7f9f6;display:flex;flex-direction:column;gap:6px;min-height:240px}.msg-day{align-self:center;margin:8px 0 4px;padding:3px 10px;border-radius:999px;background:#e9eee8;color:#5d6b64;font-size:11px;font-weight:700;text-transform:capitalize}.msg-bubble{align-self:flex-start;max-width:78%;padding:8px 12px;border-radius:16px 16px 16px 4px;background:#fff;border:1px solid #e2e8e1}.msg-bubble.mine{align-self:flex-end;border-radius:16px 16px 4px 16px;background:#8e1b2c;border-color:#8e1b2c;color:#fff}.msg-bubble p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.msg-sender{display:block;margin-bottom:2px;color:#8e1b2c;font-size:12px;font-weight:800}.msg-bubble time{display:block;margin-top:3px;font-size:10px;opacity:.7;text-align:right}.msg-composer{display:flex;gap:8px;padding:10px;border-top:1px solid #edf1ec;background:#fff}.msg-composer textarea{flex:1;box-sizing:border-box;min-height:44px;max-height:140px;border:1px solid #e2e8e1;border-radius:12px;padding:10px;font:inherit;resize:vertical}.msg-empty{padding:20px;text-align:center}.msg-new-form .msg-search{box-sizing:border-box;width:100%;min-height:40px;margin:4px 0 8px;border:1px solid #e2e8e1;border-radius:10px;padding:8px 10px;font:inherit}.msg-contacts{display:grid;gap:12px;max-height:38vh;overflow:auto;margin-bottom:10px}.msg-contact-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.msg-contact{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #e2e8e1;border-radius:10px;margin-bottom:4px;font-size:14px;cursor:pointer}.msg-contact:has(input:checked){border-color:#8e1b2c;background:#fbeff0}@media(max-width:760px){.msg-layout{grid-template-columns:1fr}.msg-layout.has-active .msg-list{display:none}.msg-layout:not(.has-active) .msg-main{display:none}.msg-back{display:inline-flex}.msg-list,.msg-main{max-height:none}.msg-thread{max-height:60vh}}
     .convoc-section h2{display:flex;align-items:center;gap:8px}.convoc-hero{position:relative;display:block;margin:0 0 12px;padding:18px 18px 16px;border-radius:18px;background:linear-gradient(135deg,#8e1b2c 0%,#5f0f1d 100%);color:#fff;cursor:pointer;box-shadow:0 10px 24px #8e1b2c40;overflow:hidden;transition:transform .15s}.convoc-hero::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:#ffffff14}.convoc-hero:hover{transform:translateY(-2px)}.convoc-hero:focus-visible{outline:3px solid #f4c542;outline-offset:3px}.convoc-hero.is-not-called{background:#fff;color:#1d2c26;border:2px solid #8e1b2c;box-shadow:none}.convoc-hero.is-not-called::after{background:#8e1b2c0d}.convoc-hero-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.convoc-hero-kicker{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.9}.convoc-hero-new{padding:3px 10px;border-radius:999px;background:#f4c542;color:#5f0f1d;font-size:11px;font-weight:900;text-transform:uppercase;animation:convoc-pulse 1.6s ease-in-out infinite}.convoc-hero h3{position:relative;margin:10px 0 2px;font-size:22px;font-weight:900;line-height:1.15}.convoc-hero-label{margin:0;opacity:.8;font-size:13px;font-weight:600}.convoc-hero-facts{position:relative;display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 14px;padding:0;list-style:none;font-size:14px;font-weight:600}.convoc-hero-facts li{display:flex;align-items:center;gap:6px}.convoc-hero-bottom{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.convoc-hero-status{padding:6px 14px;border-radius:999px;background:#fff;color:#2a7a41;font-weight:900;font-size:14px}.convoc-hero.is-not-called .convoc-hero-status{background:#edf0ed;color:#5d6b64}.convoc-hero-open{font-weight:800;font-size:13px}.convoc-hero.is-new{animation:convoc-glow 2s ease-in-out infinite}@keyframes convoc-pulse{50%{transform:scale(1.08)}}@keyframes convoc-glow{50%{box-shadow:0 10px 30px #8e1b2c80,0 0 0 4px #f4c54266}}@media(prefers-reduced-motion:reduce){.convoc-hero-new,.convoc-hero.is-new{animation:none}}.history-toggle{display:flex;justify-content:center}.history-button{min-width:240px;justify-content:center}.history-button span{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:6px;padding:0 6px;border-radius:999px;background:#8e1b2c;color:#fff;font-size:11px}
@@ -600,6 +601,13 @@
         admin.matches.forEach((match) => Object.assign(match, infoById.get(match.id) || {}));
         admin.convocations = convocations.data || [];
         admin.convocationSchemaReady = true;
+        // Matchs U15-D2 / U15-R1 liés à la convocation (après « 2026-12-02_convocations_u15.sql »).
+        const u15 = await selectAll(() => client.from('matches').select('id,u15_d2_info,u15_r1_info').order('id'));
+        admin.u15InfoReady = !u15.error;
+        if (!u15.error) {
+          const u15ById = new Map((u15.data || []).map((row) => [row.id, row]));
+          admin.matches.forEach((match) => { match.u15_d2_info = u15ById.get(match.id)?.u15_d2_info || {}; match.u15_r1_info = u15ById.get(match.id)?.u15_r1_info || {}; });
+        }
       }
     }
     // Comptes joueurs et parents à valider (après le script de l’espace joueurs).
@@ -2102,13 +2110,38 @@
     ].filter(Boolean);
     const list = (title, names) => (names.length ? `<div class="convoc-group"><strong>${title} (${names.length})</strong><p>${names.map(html).join(', ')}</p></div>` : '');
     const body = rows.length
-      ? `${infos.length ? `<p class="convoc-infos">${infos.map(html).join(' · ')}</p>` : ''}${match.convocation_note ? `<p class="session-details">${html(match.convocation_note)}</p>` : ''}${list('Convoqués', group('convoque'))}${list('Convoqués en U15-D2', group('u15_d2'))}${list('Convoqués en U15-R1', group('u15_r1'))}`
+      ? `${infos.length ? `<p class="convoc-infos">${infos.map(html).join(' · ')}</p>` : ''}${match.convocation_note ? `<p class="session-details">${html(match.convocation_note)}</p>` : ''}${list('Convoqués', group('convoque'))}${list('Convoqués en U15-D2', group('u15_d2'))}${group('u15_d2').length && hasU15Info(match.u15_d2_info) ? `<p class="u15-summary">${html(u15Summary(match.u15_d2_info))}</p>` : ''}${list('Convoqués en U15-R1', group('u15_r1'))}${group('u15_r1').length && hasU15Info(match.u15_r1_info) ? `<p class="u15-summary">${html(u15Summary(match.u15_r1_info))}</p>` : ''}`
       : '<p class="secure-muted">Aucune convocation préparée pour ce match.</p>';
     const state = sent
       ? `<span class="convoc-state convoc-sent">Envoyée le ${new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(match.convocation_sent_at))} · vue par ${seen} / ${called.length} convoqué${called.length > 1 ? 's' : ''}</span>`
       : rows.length ? '<span class="convoc-state convoc-draft">Brouillon · pas encore envoyée</span>' : '';
     return `<section class="secure-panel convoc-panel"><div class="secure-title"><div><p class="eyebrow">CONVOCATION</p><h2>Convocation des joueurs</h2>${state}</div><button class="btn" data-action="edit-convocation" data-id="${html(match.id)}">${rows.length ? 'Modifier la convocation' : 'Préparer la convocation'}</button></div>${body}</section>`;
   }
+
+  // Match U15-D2 / U15-R1 lié à la convocation : saisie (visible dès qu’un joueur y est convoqué) et lecture.
+  function u15Fieldset(key, label, info = {}) {
+    const value = (name) => html(info?.[name] || '');
+    const homeAway = info?.home_away || 'DOM';
+    return `<fieldset class="u15-fieldset" data-u15-fieldset="${key}" hidden><legend>Match ${label} <span>pour les joueurs convoqués en ${label}</span></legend><div class="measure-fields"><label class="secure-field">Date du match<input type="date" data-u15="match_date" value="${value('match_date')}"></label><label class="secure-field">Adversaire<input data-u15="opponent" maxlength="80" value="${value('opponent')}" placeholder="Ex. FC Villefranche"></label><label class="secure-field">Domicile / extérieur<select data-u15="home_away">${Object.entries(HOME_AWAY).map(([code, text]) => `<option value="${code}" ${code === homeAway ? 'selected' : ''}>${text}</option>`).join('')}</select></label><label class="secure-field">Stade / ville<input data-u15="venue" maxlength="80" value="${value('venue')}"></label><label class="secure-field">Coup d’envoi<input type="time" data-u15="kickoff_time" value="${value('kickoff_time')}"></label><label class="secure-field">Heure de rendez-vous<input type="time" data-u15="meeting_time" value="${value('meeting_time')}"></label></div><label class="secure-field">Lieu de rendez-vous<input data-u15="meeting_place" maxlength="120" value="${value('meeting_place')}" placeholder="Ex. Parking du stade"></label><label class="secure-field">Infos pour ces joueurs <span class="secure-muted">(facultatif)</span><textarea data-u15="note" maxlength="1000" rows="2" placeholder="Ex. Tenue U15, transport avec le staff U15">${value('note')}</textarea></label></fieldset>`;
+  }
+
+  function readU15Fieldset(fieldset) {
+    const info = {};
+    many('[data-u15]', fieldset).forEach((field) => {
+      const text = field.value.trim().slice(0, field.dataset.u15 === 'note' ? 1000 : 120);
+      if (text) info[field.dataset.u15] = text;
+    });
+    return info;
+  }
+
+  const hasU15Info = (info) => !!info && Object.keys(info).some((key) => key !== 'home_away' && info[key]);
+  const u15Summary = (info) => [
+    info.match_date ? fullDateText(info.match_date) : '',
+    info.opponent ? `contre ${info.opponent}` : '',
+    [HOME_AWAY[info.home_away], info.venue].filter(Boolean).join(' · '),
+    info.kickoff_time ? `coup d’envoi ${timeText(info.kickoff_time)}` : '',
+    info.meeting_time || info.meeting_place ? `RDV ${[timeText(info.meeting_time), info.meeting_place].filter(Boolean).join(' · ')}` : '',
+  ].filter(Boolean).join(' · ');
 
   function openConvocationDialog(match) {
     const players = admin.players.filter((player) => player.active).sort((a, b) => a.display_name.localeCompare(b.display_name, 'fr'));
@@ -2118,12 +2151,13 @@
       const current = defaultConvocationStatus(match, player.id);
       return `<div class="convoc-player"><span>${html(player.display_name)}</span><div class="convoc-choice" role="radiogroup" aria-label="Convocation de ${html(player.display_name)}">${CONVOCATION_STATUSES.map(([value, label]) => `<label class="convoc-opt convoc-${value}"><input type="radio" name="c-${html(player.id)}" value="${value}" ${value === current ? 'checked' : ''}><span>${value === 'convoque' ? 'Convoqué' : value === 'non_convoque' ? 'Non' : value === 'u15_d2' ? 'U15-D2' : 'U15-R1'}</span></label>`).join('')}</div></div>`;
     }).join('');
-    const dialog = openDialog(`<form id="convocation-form" class="convoc-form"><h2>Convocation · ${html(matchTitle(match))}</h2><p class="secure-muted">${html(fullDateText(match.match_date))} · ${html(HOME_AWAY[match.home_away] || '')}${match.venue ? ` · ${html(match.venue)}` : ''}</p><div class="measure-fields"><label class="secure-field">Coup d’envoi<input name="kickoff_time" type="time" value="${html(timeText(match.kickoff_time))}"></label><label class="secure-field">Heure de rendez-vous<input name="meeting_time" type="time" value="${html(timeText(match.meeting_time))}"></label></div><label class="secure-field">Lieu de rendez-vous<input name="meeting_place" maxlength="120" value="${html(defaultPlace)}" placeholder="Ex. Parking du stade de La Duchère"></label><label class="secure-field">Infos pour les joueurs <span class="secure-muted">(facultatif)</span><textarea name="convocation_note" maxlength="1000" rows="3" placeholder="Ex. Tenue du club, protège-tibias, gourde. Transport en minibus.">${html(match.convocation_note || '')}</textarea></label><div class="convoc-head"><strong>Joueurs</strong><span id="convoc-count"></span><div class="secure-actions"><button class="btn button-secondary secure-small" type="button" data-convoc-all="convoque">Tous convoqués</button><button class="btn button-secondary secure-small" type="button" data-convoc-all="non_convoque">Aucun</button></div></div><div class="convoc-players">${playerRows || '<p class="secure-muted">Aucun joueur actif dans l’effectif.</p>'}</div><p class="secure-muted">Tous les joueurs voient la convocation dans leur espace. Les joueurs convoqués (U14, U15-D2 ou U15-R1) reçoivent une notification ; les autres voient « Non convoqué ».</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn button-secondary" type="submit" value="draft">Enregistrer sans envoyer</button><button class="btn" type="submit" value="send">${sent ? 'Renvoyer aux joueurs' : 'Envoyer aux joueurs'}</button></div></form>`);
+    const dialog = openDialog(`<form id="convocation-form" class="convoc-form"><h2>Convocation · ${html(matchTitle(match))}</h2><p class="secure-muted">${html(fullDateText(match.match_date))} · ${html(HOME_AWAY[match.home_away] || '')}${match.venue ? ` · ${html(match.venue)}` : ''}</p><div class="measure-fields"><label class="secure-field">Coup d’envoi<input name="kickoff_time" type="time" value="${html(timeText(match.kickoff_time))}"></label><label class="secure-field">Heure de rendez-vous<input name="meeting_time" type="time" value="${html(timeText(match.meeting_time))}"></label></div><label class="secure-field">Lieu de rendez-vous<input name="meeting_place" maxlength="120" value="${html(defaultPlace)}" placeholder="Ex. Parking du stade de La Duchère"></label><label class="secure-field">Infos pour les joueurs <span class="secure-muted">(facultatif)</span><textarea name="convocation_note" maxlength="1000" rows="3" placeholder="Ex. Tenue du club, protège-tibias, gourde. Transport en minibus.">${html(match.convocation_note || '')}</textarea></label><div class="convoc-head"><strong>Joueurs</strong><span id="convoc-count"></span><div class="secure-actions"><button class="btn button-secondary secure-small" type="button" data-convoc-all="convoque">Tous convoqués</button><button class="btn button-secondary secure-small" type="button" data-convoc-all="non_convoque">Aucun</button></div></div><div class="convoc-players">${playerRows || '<p class="secure-muted">Aucun joueur actif dans l’effectif.</p>'}</div>${admin.u15InfoReady ? `${u15Fieldset('u15_d2', 'U15-D2', match.u15_d2_info)}${u15Fieldset('u15_r1', 'U15-R1', match.u15_r1_info)}` : ''}<p class="secure-muted">Tous les joueurs voient la convocation dans leur espace. Les joueurs convoqués (U14, U15-D2 ou U15-R1) reçoivent une notification ; les autres voient « Non convoqué ».</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn button-secondary" type="submit" value="draft">Enregistrer sans envoyer</button><button class="btn" type="submit" value="send">${sent ? 'Renvoyer aux joueurs' : 'Envoyer aux joueurs'}</button></div></form>`);
     const form = one('#convocation-form', dialog);
     const count = () => {
       const values = players.map((player) => form.querySelector(`input[name="c-${CSS.escape(player.id)}"]:checked`)?.value);
       const called = values.filter((value) => value === 'convoque').length;
       const u15 = values.filter((value) => value === 'u15_d2' || value === 'u15_r1').length;
+      many('[data-u15-fieldset]', form).forEach((fieldset) => { fieldset.hidden = !values.includes(fieldset.dataset.u15Fieldset); });
       one('#convoc-count', form).textContent = `${called} convoqué${called > 1 ? 's' : ''}${u15 ? ` · ${u15} en U15` : ''}`;
     };
     form.addEventListener('change', count);
@@ -2144,6 +2178,12 @@
         convocation_note: form.elements.convocation_note.value.trim(),
       };
       if (send) values.convocation_sent_at = new Date().toISOString();
+      if (admin.u15InfoReady) {
+        for (const key of ['u15_d2', 'u15_r1']) {
+          const fieldset = one(`[data-u15-fieldset="${key}"]`, form);
+          values[`${key}_info`] = fieldset && !fieldset.hidden ? readU15Fieldset(fieldset) : {};
+        }
+      }
       const rows = players.map((player) => ({
         match_id: match.id,
         player_id: player.id,
@@ -4175,18 +4215,42 @@
     return `<span class="att-chip att-${tone}">${convocationLabel(status)}</span>`;
   }
   // Convocation : bandeau aux couleurs du club, distinct des cartes de séance (et animé tant qu’elle n’est pas ouverte).
+  const isU15Status = (status) => status === 'u15_d2' || status === 'u15_r1';
+  const u15Team = (status) => (status === 'u15_d2' ? 'U15-D2' : 'U15-R1');
+  // Infos affichées au joueur : celles du match U15 s’il y est convoqué, sinon celles du match U14.
+  function convocationView(convocation, status) {
+    if (!isU15Status(status)) {
+      return {
+        title: convocation.home_away === 'EXT' ? `${convocation.opponent} – La Duchère` : `La Duchère – ${convocation.opponent}`,
+        date: convocation.match_date, kickoff: convocation.kickoff_time, meetingTime: convocation.meeting_time,
+        meetingPlace: convocation.meeting_place, homeAway: convocation.home_away, venue: convocation.venue, note: convocation.convocation_note,
+      };
+    }
+    const info = convocation[`${status}_info`] || {};
+    const team = u15Team(status);
+    return {
+      title: info.opponent ? (info.home_away === 'EXT' ? `${info.opponent} – La Duchère ${team}` : `La Duchère ${team} – ${info.opponent}`) : `Match ${team}`,
+      date: info.match_date || '', kickoff: info.kickoff_time || '', meetingTime: info.meeting_time || '',
+      meetingPlace: info.meeting_place || '', homeAway: info.home_away || '', venue: info.venue || '', note: info.note || '',
+      missing: !hasU15Info(info),
+    };
+  }
+
   function portalConvocationCard(convocation, playerId) {
     const status = myConvocationStatus(convocation, playerId);
     const fresh = isNewConvocation(convocation, playerId);
     const called = status !== 'non_convoque';
-    const meeting = [timeText(convocation.meeting_time), convocation.meeting_place].filter(Boolean).join(' · ');
+    const u15 = isU15Status(status);
+    const view = convocationView(convocation, status);
+    const meeting = [timeText(view.meetingTime), view.meetingPlace].filter(Boolean).join(' · ');
     const facts = [
-      ['📅', fullDateText(convocation.match_date)],
-      convocation.kickoff_time ? ['⚽', `Coup d’envoi ${timeText(convocation.kickoff_time)}`] : null,
+      ['📅', view.date ? fullDateText(view.date) : 'Date à confirmer par le staff'],
+      view.kickoff ? ['⚽', `Coup d’envoi ${timeText(view.kickoff)}`] : null,
       meeting ? ['📍', `RDV ${meeting}`] : null,
     ].filter(Boolean);
-    const statusText = status === 'convoque' ? '✓ Convoqué' : status === 'non_convoque' ? 'Non convoqué' : convocationLabel(status);
-    return `<article class="convoc-hero ${called ? 'is-called' : 'is-not-called'} ${fresh ? 'is-new' : ''}" data-action="portal-convocation" data-id="${html(convocation.id)}" tabindex="0" role="button" aria-label="Ouvrir la convocation ${html(matchTitle(convocation))}"><div class="convoc-hero-top"><span class="convoc-hero-kicker">📣 Convocation · ${[...new Set([convocation.team, convocation.competition])].map(html).join(' · ')}</span>${fresh ? '<span class="convoc-hero-new">Nouveau</span>' : ''}</div><h3>${html(HOME_AWAY[convocation.home_away] === 'Extérieur' ? `${convocation.opponent} – La Duchère` : `La Duchère – ${convocation.opponent}`)}</h3>${convocation.label ? `<p class="convoc-hero-label">${html(convocation.label)}</p>` : ''}<ul class="convoc-hero-facts">${facts.map(([icon, text]) => `<li><span aria-hidden="true">${icon}</span>${html(text)}</li>`).join('')}</ul><div class="convoc-hero-bottom"><span class="convoc-hero-status">${html(statusText)}</span><span class="convoc-hero-open">Voir la convocation →</span></div></article>`;
+    const statusText = status === 'convoque' ? '✓ Convoqué' : status === 'non_convoque' ? 'Non convoqué' : `✓ Convoqué en ${u15Team(status)}`;
+    const kicker = u15 ? `📣 Convocation ${u15Team(status)}` : `📣 Convocation · ${[...new Set([convocation.team, convocation.competition])].map(html).join(' · ')}`;
+    return `<article class="convoc-hero ${called ? 'is-called' : 'is-not-called'} ${u15 ? 'is-u15' : ''} ${fresh ? 'is-new' : ''}" data-action="portal-convocation" data-id="${html(convocation.id)}" tabindex="0" role="button" aria-label="Ouvrir la convocation ${html(view.title)}"><div class="convoc-hero-top"><span class="convoc-hero-kicker">${kicker}</span>${fresh ? '<span class="convoc-hero-new">Nouveau</span>' : ''}</div>${u15 ? `<p class="convoc-u15-banner">Convoqué avec les ${u15Team(status)} (pas avec les U14)</p>` : ''}<h3>${html(view.title)}</h3>${!u15 && convocation.label ? `<p class="convoc-hero-label">${html(convocation.label)}</p>` : ''}<ul class="convoc-hero-facts">${facts.map(([icon, text]) => `<li><span aria-hidden="true">${icon}</span>${html(text)}</li>`).join('')}</ul>${u15 && view.missing ? '<p class="convoc-hero-label">Les détails du match U15 seront précisés par le staff.</p>' : ''}<div class="convoc-hero-bottom"><span class="convoc-hero-status">${html(statusText)}</span><span class="convoc-hero-open">Voir la convocation →</span></div></article>`;
   }
 
   function renderPortalConvocations(playerId) {
@@ -4201,18 +4265,24 @@
     const convocation = (portal.data?.convocations || []).find((item) => item.id === matchId);
     if (!convocation) { portal.tab = 'dashboard'; return renderPortalDashboard(); }
     const player = admin.players.find((item) => item.id === portal.playerId);
+    const name = html(shortName(player?.display_name || ''));
     const status = myConvocationStatus(convocation, portal.playerId);
+    const u15 = isU15Status(status);
+    const view = convocationView(convocation, status);
     const info = (title, value) => `<div><span>${title}</span><strong>${value}</strong></div>`;
     const group = (value, title) => {
       const names = (convocation.squad || []).filter((row) => row.status === value).map((row) => row.name);
-      return names.length ? `<div class="convoc-group"><strong>${title} (${names.length})</strong><ul>${names.map((name) => `<li>${html(name)}</li>`).join('')}</ul></div>` : '';
+      return names.length ? `<div class="convoc-group"><strong>${title} (${names.length})</strong><ul>${names.map((item) => `<li>${html(item)}</li>`).join('')}</ul></div>` : '';
     };
     const message = status === 'non_convoque'
-      ? `${html(shortName(player?.display_name || ''))} n’est pas convoqué pour ce match.`
-      : status === 'convoque'
-        ? `${html(shortName(player?.display_name || ''))} est convoqué pour ce match.`
-        : `${html(shortName(player?.display_name || ''))} est ${status === 'u15_d2' ? 'convoqué en U15-D2' : 'convoqué en U15-R1'} : la convocation de cette équipe est donnée par son staff.`;
-    return `<div class="secure-title"><div><p class="eyebrow">CONVOCATION · ${html(convocation.team)}</p><h1>${html(matchTitle(convocation))}</h1></div><button class="btn button-secondary" data-action="portal-tab" data-tab="dashboard">Retour</button></div><section class="secure-panel convoc-status-panel convoc-status-${html(status)}"><p class="convoc-message">${convocationStatusChip(status)} <span>${message}</span></p></section><section class="secure-panel"><div class="portal-info">${info('Date', html(fullDateText(convocation.match_date)))}${info('Coup d’envoi', html(timeText(convocation.kickoff_time) || 'À venir'))}${info('Rendez-vous', html([timeText(convocation.meeting_time), convocation.meeting_place].filter(Boolean).join(' · ') || 'À venir'))}${info('Match', html([HOME_AWAY[convocation.home_away], convocation.venue].filter(Boolean).join(' · ')))}</div>${convocation.convocation_note ? `<div class="portal-details"><span>Infos du staff</span><p>${html(convocation.convocation_note)}</p></div>` : ''}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">GROUPE</p><h2>Joueurs convoqués</h2></div></div>${group('convoque', 'Convoqués') || '<p class="secure-muted">La liste n’est pas encore connue.</p>'}${group('u15_d2', 'Convoqués en U15-D2')}${group('u15_r1', 'Convoqués en U15-R1')}</section>`;
+      ? `${name} n’est pas convoqué pour ce match.`
+      : status === 'convoque' ? `${name} est convoqué pour ce match.` : `${name} est convoqué en ${u15Team(status)}, pas avec les U14.`;
+    const details = `<div class="portal-info">${info('Date', html(view.date ? fullDateText(view.date) : 'À confirmer'))}${info('Coup d’envoi', html(timeText(view.kickoff) || 'À venir'))}${info('Rendez-vous', html([timeText(view.meetingTime), view.meetingPlace].filter(Boolean).join(' · ') || 'À venir'))}${info('Match', html([HOME_AWAY[view.homeAway], view.venue].filter(Boolean).join(' · ') || 'À venir'))}</div>${view.note ? `<div class="portal-details"><span>Infos du staff</span><p>${html(view.note)}</p></div>` : ''}`;
+    const head = u15
+      ? `<section class="u15-hero"><p class="u15-hero-kicker">📣 Convocation ${u15Team(status)}</p><h2>${name} est convoqué en ${u15Team(status)}</h2><p class="u15-hero-match">${html(view.title)}</p>${view.missing ? '<p>Les détails du match U15 seront précisés par le staff.</p>' : ''}</section><section class="secure-panel u15-panel"><div class="secure-title"><div><p class="eyebrow">MATCH ${u15Team(status)}</p><h2>Infos de la convocation</h2></div></div>${details}</section>`
+      : `<section class="secure-panel convoc-status-panel convoc-status-${html(status)}"><p class="convoc-message">${convocationStatusChip(status)} <span>${message}</span></p></section><section class="secure-panel">${details}</section>`;
+    const u14Reminder = u15 ? `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">POUR INFO · MATCH U14</p><h2>${html(matchTitle(convocation))}</h2><p>${html(fullDateText(convocation.match_date))}${convocation.kickoff_time ? ` · coup d’envoi ${html(timeText(convocation.kickoff_time))}` : ''}</p></div></div></section>` : '';
+    return `<div class="secure-title"><div><p class="eyebrow">CONVOCATION · ${u15 ? u15Team(status) : html(convocation.team)}</p><h1>${html(view.title)}</h1></div><button class="btn button-secondary" data-action="portal-tab" data-tab="dashboard">Retour</button></div>${head}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">GROUPE</p><h2>Joueurs convoqués</h2></div></div>${group('convoque', 'Convoqués U14') || '<p class="secure-muted">La liste n’est pas encore connue.</p>'}${group('u15_d2', 'Convoqués en U15-D2')}${group('u15_r1', 'Convoqués en U15-R1')}</section>${u14Reminder}`;
   }
 
   // Détail d’une séance : informations, présence, questionnaires et récapitulatif des réponses.
