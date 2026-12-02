@@ -431,6 +431,7 @@
     .q-group{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.q-chip{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600}.q-done{background:#d9efdc;color:#2a7a41}.q-later{background:#f3f5f3;color:#5d6b64}.q-closed{background:#edf0ed;color:#8a948f}
     .portal-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.portal-info>div{padding:10px 12px;border-radius:12px;background:#f7f9f6}.portal-info span{display:block;color:#6b7a72;font-size:12px;font-weight:600}.portal-info strong{display:block;margin-top:3px;font-size:14px;text-transform:none}
     .recap-list{display:grid;gap:0}.recap-list>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid #edf1ec}.recap-list>div:first-child{border-top:0}.recap-list span{color:#4b5a53}.recap-list strong{text-align:right;font-variant-numeric:tabular-nums}.recap-note{font-weight:500;white-space:pre-wrap}
+    .last-match{display:block;padding:16px 18px;border-radius:18px;background:#fff;border:1px solid #e2e8e1;border-left:6px solid #9aa59f;cursor:pointer;transition:transform .15s,box-shadow .15s}.last-match:hover{transform:translateY(-2px);box-shadow:0 8px 20px #1d2c2614}.last-match:focus-visible{outline:3px solid #8e1b2c55;outline-offset:3px}.last-match-V{border-left-color:#2e9e4f}.last-match-N{border-left-color:#e0a82e}.last-match-D{border-left-color:#c0392b}.last-match-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#6b7a72;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}.last-match-score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin:12px 0}.last-match-score span{font-size:16px;font-weight:800}.last-match-score span:last-child{text-align:right}.last-match-score strong{padding:6px 16px;border-radius:12px;background:#1d2c26;color:#fff;font-size:26px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}.last-match-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#5d6b64;font-size:13px}.last-match-open{color:#8e1b2c;font-weight:800}.home-highlights{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:18px}.home-highlights .convoc-hero{margin:0}.home-title{margin-bottom:6px}.session-month-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #edf1ec}.session-month-nav>div{display:grid;justify-items:center;text-align:center}.session-month-nav strong{font-size:16px}.session-month-nav span{font-size:12px}
     .msg-layout{display:grid;grid-template-columns:minmax(220px,320px) minmax(0,1fr);gap:12px;min-height:420px}.msg-list,.msg-main{background:#fff;border:1px solid #e2e8e1;border-radius:16px;overflow:hidden}.msg-list{display:flex;flex-direction:column;max-height:70vh;overflow:auto}.msg-item{display:flex;align-items:center;gap:10px;width:100%;padding:12px;border:0;border-bottom:1px solid #edf1ec;background:#fff;text-align:left;font:inherit;color:#1d2c26;cursor:pointer}.msg-item:hover{background:#f7f9f6}.msg-item.active{background:#fbeff0}.msg-item.unread strong{font-weight:900}.msg-avatar{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#8e1b2c;color:#fff;font-size:13px;font-weight:800}.msg-item-body{flex:1;min-width:0;display:grid;gap:2px}.msg-item-top{display:flex;justify-content:space-between;gap:8px}.msg-item-top strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.msg-item-top small{flex:none;color:#7d8981;font-size:11px}.msg-item-last{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#6b7a72;font-size:13px}.msg-main{display:flex;flex-direction:column;max-height:70vh}.msg-placeholder{display:grid;place-items:center;flex:1;padding:30px;color:#7d8981;text-align:center}.msg-thread-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #edf1ec}.msg-thread-head div{display:grid;min-width:0}.msg-thread-head small{color:#6b7a72;font-size:12px}.msg-back{display:none}.msg-thread{flex:1;overflow:auto;padding:14px;background:#f7f9f6;display:flex;flex-direction:column;gap:6px;min-height:240px}.msg-day{align-self:center;margin:8px 0 4px;padding:3px 10px;border-radius:999px;background:#e9eee8;color:#5d6b64;font-size:11px;font-weight:700;text-transform:capitalize}.msg-bubble{align-self:flex-start;max-width:78%;padding:8px 12px;border-radius:16px 16px 16px 4px;background:#fff;border:1px solid #e2e8e1}.msg-bubble.mine{align-self:flex-end;border-radius:16px 16px 4px 16px;background:#8e1b2c;border-color:#8e1b2c;color:#fff}.msg-bubble p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.msg-sender{display:block;margin-bottom:2px;color:#8e1b2c;font-size:12px;font-weight:800}.msg-bubble time{display:block;margin-top:3px;font-size:10px;opacity:.7;text-align:right}.msg-composer{display:flex;gap:8px;padding:10px;border-top:1px solid #edf1ec;background:#fff}.msg-composer textarea{flex:1;box-sizing:border-box;min-height:44px;max-height:140px;border:1px solid #e2e8e1;border-radius:12px;padding:10px;font:inherit;resize:vertical}.msg-empty{padding:20px;text-align:center}.msg-new-form .msg-search{box-sizing:border-box;width:100%;min-height:40px;margin:4px 0 8px;border:1px solid #e2e8e1;border-radius:10px;padding:8px 10px;font:inherit}.msg-contacts{display:grid;gap:12px;max-height:38vh;overflow:auto;margin-bottom:10px}.msg-contact-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.msg-contact{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #e2e8e1;border-radius:10px;margin-bottom:4px;font-size:14px;cursor:pointer}.msg-contact:has(input:checked){border-color:#8e1b2c;background:#fbeff0}@media(max-width:760px){.msg-layout{grid-template-columns:1fr}.msg-layout.has-active .msg-list{display:none}.msg-layout:not(.has-active) .msg-main{display:none}.msg-back{display:inline-flex}.msg-list,.msg-main{max-height:none}.msg-thread{max-height:60vh}}
     .convoc-section h2{display:flex;align-items:center;gap:8px}.convoc-hero{position:relative;display:block;margin:0 0 12px;padding:18px 18px 16px;border-radius:18px;background:linear-gradient(135deg,#8e1b2c 0%,#5f0f1d 100%);color:#fff;cursor:pointer;box-shadow:0 10px 24px #8e1b2c40;overflow:hidden;transition:transform .15s}.convoc-hero::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:#ffffff14}.convoc-hero:hover{transform:translateY(-2px)}.convoc-hero:focus-visible{outline:3px solid #f4c542;outline-offset:3px}.convoc-hero.is-not-called{background:#fff;color:#1d2c26;border:2px solid #8e1b2c;box-shadow:none}.convoc-hero.is-not-called::after{background:#8e1b2c0d}.convoc-hero-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.convoc-hero-kicker{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.9}.convoc-hero-new{padding:3px 10px;border-radius:999px;background:#f4c542;color:#5f0f1d;font-size:11px;font-weight:900;text-transform:uppercase;animation:convoc-pulse 1.6s ease-in-out infinite}.convoc-hero h3{position:relative;margin:10px 0 2px;font-size:22px;font-weight:900;line-height:1.15}.convoc-hero-label{margin:0;opacity:.8;font-size:13px;font-weight:600}.convoc-hero-facts{position:relative;display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 14px;padding:0;list-style:none;font-size:14px;font-weight:600}.convoc-hero-facts li{display:flex;align-items:center;gap:6px}.convoc-hero-bottom{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.convoc-hero-status{padding:6px 14px;border-radius:999px;background:#fff;color:#2a7a41;font-weight:900;font-size:14px}.convoc-hero.is-not-called .convoc-hero-status{background:#edf0ed;color:#5d6b64}.convoc-hero-open{font-weight:800;font-size:13px}.convoc-hero.is-new{animation:convoc-glow 2s ease-in-out infinite}@keyframes convoc-pulse{50%{transform:scale(1.08)}}@keyframes convoc-glow{50%{box-shadow:0 10px 30px #8e1b2c80,0 0 0 4px #f4c54266}}@media(prefers-reduced-motion:reduce){.convoc-hero-new,.convoc-hero.is-new{animation:none}}.history-toggle{display:flex;justify-content:center}.history-button{min-width:240px;justify-content:center}.history-button span{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:6px;padding:0 6px;border-radius:999px;background:#8e1b2c;color:#fff;font-size:11px}
     .session-details,.ps-details{white-space:pre-wrap}.session-details{margin:8px 0;padding:10px 12px;border-left:3px solid #8e1b2c;border-radius:8px;background:#fbf7f2;color:#3d4a43}.ps-details{margin:4px 0 0;color:#5d6b64;font-size:12px}.portal-details{margin-top:12px;padding:10px 12px;border-radius:12px;background:#fbf7f2}.portal-details span{display:block;color:#6b7a72;font-size:12px;font-weight:600}.portal-details p{margin:4px 0 0;white-space:pre-wrap}.convoc-state{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}.convoc-sent{background:#d9efdc;color:#2a7a41}.convoc-draft{background:#fcf1bf;color:#7f6400}.convoc-infos{margin:0 0 6px;font-weight:600}.convoc-group{margin-top:10px}.convoc-group p{margin:4px 0 0;color:#3d4a43}.convoc-group ul{margin:6px 0 0;padding-left:18px;columns:2;column-gap:24px}.convoc-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0 8px}.convoc-head #convoc-count{color:#6b7a72;font-size:13px}.convoc-head .secure-actions{margin-left:auto}.convoc-players{display:grid;gap:4px;max-height:42vh;overflow:auto;padding-right:4px}.convoc-player{display:grid;gap:5px;padding:8px 0;border-bottom:1px solid #edf1ec}.convoc-player>span{font-weight:600;font-size:14px}.convoc-choice{display:flex;flex-wrap:wrap;gap:4px}.convoc-opt{position:relative}.convoc-opt input{position:absolute;opacity:0;inset:0}.convoc-opt span{display:inline-block;padding:5px 10px;border:1px solid #e2e8e1;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;background:#fff}.convoc-opt input:focus-visible+span{outline:3px solid #8e1b2c55}.convoc-convoque input:checked+span{background:#2e9e4f;border-color:#2e9e4f;color:#fff}.convoc-non_convoque input:checked+span{background:#6b7a72;border-color:#6b7a72;color:#fff}.convoc-u15_d2 input:checked+span,.convoc-u15_r1 input:checked+span{background:#5d6b2a;border-color:#5d6b2a;color:#fff}.convoc-new{border-color:#8e1b2c!important;box-shadow:0 0 0 2px #8e1b2c33}.convoc-badge{display:inline-block;margin-left:4px;padding:2px 8px;border-radius:999px;background:#8e1b2c;color:#fff;font-size:11px;font-weight:700}.convoc-message{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0;font-size:15px;font-weight:600}.convoc-status-convoque{border-left:4px solid #2e9e4f}.convoc-status-non_convoque{border-left:4px solid #9aa59f}.convoc-status-u15_d2,.convoc-status-u15_r1{border-left:4px solid #5d6b2a}@media(max-width:700px){.convoc-group ul{columns:1}}
@@ -643,7 +644,7 @@
     one('.shell').hidden = true;
     let root = one('#secure-admin');
     if (!root) {
-      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Dernière séance</button><button data-tab="players">Effectif</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge & RPE</button><button data-tab="wellness">Wellness</button><button data-tab="questions">Questionnaires</button><button data-tab="accounts">Espace joueurs</button><button data-tab="messages">Messagerie</button></nav><main class="secure-content" id="secure-content"></main></div>`);
+      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Tableau de bord</button><button data-tab="players">Effectif</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge & RPE</button><button data-tab="wellness">Wellness</button><button data-tab="questions">Questionnaires</button><button data-tab="accounts">Espace joueurs</button><button data-tab="messages">Messagerie</button></nav><main class="secure-content" id="secure-content"></main></div>`);
       root = one('#secure-admin');
       root.addEventListener('click', handleAction);
       root.addEventListener('change', (event) => {
@@ -684,6 +685,7 @@
       });
       many('.secure-nav button', root).forEach((button) => button.addEventListener('click', () => {
         activeTab = button.dataset.tab;
+        if (activeTab === 'sessions') calendarMonth = todayKey().slice(0, 7);
         detailSessionId = '';
         profilePlayerId = '';
         matchDetailId = '';
@@ -1111,10 +1113,13 @@
   // Page d’accueil : récapitulatif de la dernière séance créée (même contenu que son détail).
   function renderHome() {
     const latest = admin.sessions[0];
+    // Tableau de bord : convocation envoyée et dernier résultat en haut, puis les données de la dernière séance.
+    const highlights = [staffConvocationCard(), lastMatchCard(lastPlayedMatch(), 'view-match')].filter(Boolean);
+    const top = highlights.length ? `<div class="home-highlights">${highlights.join('')}</div>` : '';
     if (!latest) {
-      return '<div class="secure-title"><div><h1>Dernière séance</h1><p>Aucune séance enregistrée.</p></div><button class="btn" data-action="new-session">+ Nouvelle séance</button></div>';
+      return `<div class="secure-title"><div><p class="eyebrow">TABLEAU DE BORD</p><h1>Tableau de bord</h1><p>Aucune séance enregistrée.</p></div><button class="btn" data-action="new-session">+ Nouvelle séance</button></div>${top}`;
     }
-    return renderSessionDetail(latest.id, { home: true });
+    return `${top ? `<div class="secure-title home-title"><div><p class="eyebrow">TABLEAU DE BORD</p></div></div>${top}` : ''}${renderSessionDetail(latest.id, { home: true })}`;
   }
 
   function renderSessionDetail(sessionId, { home = false } = {}) {
@@ -1660,6 +1665,42 @@
     const result = matchResult(match);
     return result ? `<span class="result-badge result-${result}">${RESULT_LABEL[result]}</span>` : '<span class="secure-muted">À jouer</span>';
   };
+
+  // Dernier match joué de l’équipe U14 (championnat, coupe ou amical), score saisi.
+  function lastPlayedMatch() {
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+    return (admin.matches || [])
+      .filter((match) => ['U14R1', 'Amical'].includes(match.team) && matchResult(match) && match.match_date <= today)
+      .sort((a, b) => b.match_date.localeCompare(a.match_date) || String(b.created_at || '').localeCompare(String(a.created_at || '')))[0] || null;
+  }
+
+  function lastMatchCard(match, action) {
+    if (!match) return '';
+    const result = matchResult(match);
+    const details = [new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${match.match_date}T12:00:00`)), HOME_AWAY[match.home_away], match.venue].filter(Boolean).map(html).join(' · ');
+    return `<article class="last-match last-match-${result}" data-action="${action}" data-id="${html(match.id)}" tabindex="0" role="button" aria-label="Voir le match contre ${html(match.opponent)}"><div class="last-match-head"><span>Dernier match · ${[...new Set([match.team, match.competition])].map(html).join(' · ')}${match.label ? ` · ${html(match.label)}` : ''}</span>${resultBadge(match)}</div><div class="last-match-score"><span>La Duchère</span><strong>${scoreText(match)}</strong><span>${html(match.opponent)}</span></div><div class="last-match-foot"><span>${details}</span><span class="last-match-open">Voir le match →</span></div></article>`;
+  }
+
+  // Convocation envoyée la plus proche (match à venir), pour le tableau de bord du staff.
+  function staffConvocationCard() {
+    if (!admin.convocationSchemaReady) return '';
+    const today = todayKey();
+    const match = (admin.matches || []).filter((item) => item.convocation_sent_at && item.match_date >= today)
+      .sort((a, b) => a.match_date.localeCompare(b.match_date))[0];
+    if (!match) return '';
+    const rows = admin.convocations.filter((row) => row.match_id === match.id);
+    const called = rows.filter((row) => row.status === 'convoque').length;
+    const u15 = rows.filter((row) => row.status === 'u15_d2' || row.status === 'u15_r1').length;
+    const notified = rows.filter((row) => row.status !== 'non_convoque');
+    const seen = notified.filter((row) => row.seen_at && row.seen_at >= match.convocation_sent_at).length;
+    const meeting = [timeText(match.meeting_time), match.meeting_place].filter(Boolean).join(' · ');
+    const facts = [
+      ['📅', new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${match.match_date}T12:00:00`))],
+      match.kickoff_time ? ['⚽', `Coup d’envoi ${timeText(match.kickoff_time)}`] : null,
+      meeting ? ['📍', `RDV ${meeting}`] : null,
+    ].filter(Boolean);
+    return `<article class="convoc-hero is-called" data-action="view-match" data-id="${html(match.id)}" tabindex="0" role="button" aria-label="Ouvrir la convocation"><div class="convoc-hero-top"><span class="convoc-hero-kicker">📣 Convocation envoyée · ${[...new Set([match.team, match.competition])].map(html).join(' · ')}</span></div><h3>${html(match.home_away === 'EXT' ? `${match.opponent} – La Duchère` : `La Duchère – ${match.opponent}`)}</h3><ul class="convoc-hero-facts">${facts.map(([icon, text]) => `<li><span aria-hidden="true">${icon}</span>${html(text)}</li>`).join('')}</ul><div class="convoc-hero-bottom"><span class="convoc-hero-status">${called} convoqué${called > 1 ? 's' : ''}${u15 ? ` · ${u15} en U15` : ''}</span><span class="convoc-hero-open">Vue par ${seen} / ${notified.length} · Voir →</span></div></article>`;
+  }
 
   function matchRowFor(matchId, playerId) {
     const row = (admin.matchPlayers || []).find((item) => item.match_id === matchId && item.player_id === playerId);
@@ -2724,8 +2765,8 @@
       }).join('')}`;
     }).join('');
     const option = (value, label, current) => `<option value="${html(value)}" ${current === value ? 'selected' : ''}>${html(label)}</option>`;
-    const filters = `<div class="session-filters"><input type="search" data-session-filter="q" placeholder="Rechercher une séance" value="${html(sessionFilters.q)}" aria-label="Rechercher une séance"><select data-session-filter="type" aria-label="Type">${option('', 'Tous les types', sessionFilters.type)}${option('training', 'Entraînements', sessionFilters.type)}${option('match', 'Matchs', sessionFilters.type)}</select><select data-session-filter="month" aria-label="Mois">${option('', 'Tous les mois', sessionFilters.month)}${months.map((month) => option(month, monthLabel(month).toLowerCase(), sessionFilters.month)).join('')}</select><select data-session-filter="status" aria-label="Statut">${option('', 'Tous les statuts', sessionFilters.status)}${option('open', 'Ouvertes', sessionFilters.status)}${option('closed', 'Clôturées', sessionFilters.status)}</select></div>`;
-    return `<div class="secure-title"><div><h1>Séances</h1><p><span id="session-visible-count">${sessions.length}</span> séance${sessions.length === 1 ? '' : 's'}</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="export-period">Exporter</button><button class="btn" data-action="new-session">+ Nouvelle séance</button></div></div>${renderCalendar()}<section class="secure-panel">${filters}<div class="tablewrap"><table class="secure-table sessions-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>TYPE</th><th>WELLNESS</th><th>CHARGE</th><th>STATUT</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="secure-muted">Aucune séance enregistrée.</td></tr>'}<tr class="session-empty" hidden><td colspan="7" class="secure-muted">Aucune séance ne correspond.</td></tr></tbody></table></div></section>`;
+    const filters = `<div class="session-filters"><input type="search" data-session-filter="q" placeholder="Rechercher une séance (tous les mois)" value="${html(sessionFilters.q)}" aria-label="Rechercher une séance dans tous les mois"><select data-session-filter="type" aria-label="Type">${option('', 'Tous les types', sessionFilters.type)}${option('training', 'Entraînements', sessionFilters.type)}${option('match', 'Matchs', sessionFilters.type)}</select><select data-session-filter="status" aria-label="Statut">${option('', 'Tous les statuts', sessionFilters.status)}${option('open', 'Ouvertes', sessionFilters.status)}${option('closed', 'Clôturées', sessionFilters.status)}</select></div>`;
+    return `<div class="secure-title"><div><h1>Séances</h1><p><span id="session-visible-count">${sessions.length}</span> séance${sessions.length === 1 ? '' : 's'}</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="export-period">Exporter</button><button class="btn" data-action="new-session">+ Nouvelle séance</button></div></div>${renderCalendar()}<section class="secure-panel"><div class="session-month-nav"><button class="btn button-secondary secure-small" type="button" data-action="cal-move" data-step="-1">‹ Mois précédent</button><div><strong>${html(monthLabel(calendarMonth))}</strong><span class="secure-muted" id="session-month-hint">${sessionFilters.q.trim() ? 'Recherche dans tous les mois' : 'Séances du mois'}</span></div><button class="btn button-secondary secure-small" type="button" data-action="cal-move" data-step="1">Mois suivant ›</button></div>${filters}<div class="tablewrap"><table class="secure-table sessions-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>TYPE</th><th>WELLNESS</th><th>CHARGE</th><th>STATUT</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="secure-muted">Aucune séance enregistrée.</td></tr>'}<tr class="session-empty" hidden><td colspan="7" class="secure-muted">Aucune séance ce mois-ci. Utilise les flèches pour voir les autres mois, ou la recherche.</td></tr></tbody></table></div></section>`;
   }
 
   // Filtre les lignes déjà affichées, sans re-rendre la page (le champ de recherche garde le focus).
@@ -2736,7 +2777,7 @@
     many('.session-row').forEach((row) => {
       const show = (!query || row.dataset.search.includes(query))
         && (!sessionFilters.type || row.dataset.type === sessionFilters.type)
-        && (!sessionFilters.month || row.dataset.month === sessionFilters.month)
+        && (query ? true : row.dataset.month === calendarMonth)
         && (!sessionFilters.status || row.dataset.status === sessionFilters.status);
       row.hidden = !show;
       if (show) {
@@ -2746,7 +2787,9 @@
     });
     many('.session-month').forEach((row) => { row.hidden = !visibleMonths.has(row.dataset.month); });
     const empty = one('.session-empty');
-    if (empty) empty.hidden = visible > 0 || !many('.session-row').length;
+    if (empty) { empty.hidden = visible > 0; empty.firstElementChild.textContent = query ? 'Aucune séance ne correspond à la recherche.' : 'Aucune séance ce mois-ci. Utilise les flèches pour voir les autres mois, ou la recherche.'; }
+    const hint = one('#session-month-hint');
+    if (hint) hint.textContent = query ? 'Recherche dans tous les mois' : 'Séances du mois';
     const counter = one('#session-visible-count');
     if (counter) counter.textContent = visible;
   }
@@ -3887,7 +3930,7 @@
   });
   document.addEventListener('keydown', (event) => {
     if (event.target.id === 'msg-input' && event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); sendCurrentMessage(); }
-    if (event.key === 'Enter' && event.target.matches?.('.convoc-hero')) event.target.click();
+    if (event.key === 'Enter' && event.target.matches?.('.convoc-hero, .last-match')) event.target.click();
   });
 
   let appMode = 'admin';
@@ -4031,7 +4074,7 @@
     many('[data-portal-tab]', root).forEach((button) => {
       if (button.dataset.portalTab === 'fiche') button.textContent = ficheLabel;
       if (button.dataset.portalTab === 'dashboard') { const unseen = unseenConvocations(); button.innerHTML = `Tableau de bord${unseen ? ` <span class="nav-count" title="Nouvelle convocation">${unseen}</span>` : ''}`; }
-      button.classList.toggle('active', button.dataset.portalTab === portal.tab || ((portal.tab === 'session' || portal.tab === 'convocation') && button.dataset.portalTab === 'dashboard') || (portal.tab === 'match' && button.dataset.portalTab === 'fiche'));
+      button.classList.toggle('active', button.dataset.portalTab === portal.tab || ((portal.tab === 'session' || portal.tab === 'convocation') && button.dataset.portalTab === 'dashboard') || (portal.tab === 'match' && button.dataset.portalTab === (portal.matchFrom === 'dashboard' ? 'dashboard' : 'fiche')));
     });
     const content = one('#portal-content');
     if (portal.tab === 'fiche' && player) content.innerHTML = renderPlayerProfile(player.id);
@@ -4064,7 +4107,7 @@
       admin = saved;
     }
     const details = [dateText(match.match_date), match.competition, HOME_AWAY[match.home_away], match.venue].filter(Boolean).map(html).join(' · ');
-    return `<div class="portal-match"><div class="secure-title"><div><p class="eyebrow">MATCH · ${html(match.team)}</p><h1>${html(matchTitle(match))}</h1><p>${details}</p></div><button class="btn button-secondary" data-action="portal-tab" data-tab="fiche">Retour à la fiche</button></div><div class="match-hero"><div>${teamBadge(match.team)}<span>La Duchère</span></div><strong>${scoreText(match)}</strong><div><span>${html(match.opponent)}</span>${resultBadge(match)}</div></div><div class="match-columns"><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">COMPOSITION</p><h2>Équipe alignée</h2></div></div>${composition}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHANGEMENTS</p><h2>Entrées et sorties</h2></div></div>${substitutions}</section></div></div>`;
+    return `<div class="portal-match"><div class="secure-title"><div><p class="eyebrow">MATCH · ${html(match.team)}</p><h1>${html(matchTitle(match))}</h1><p>${details}</p></div><button class="btn button-secondary" data-action="portal-tab" data-tab="${portal.matchFrom === 'dashboard' ? 'dashboard' : 'fiche'}">${portal.matchFrom === 'dashboard' ? 'Retour au tableau de bord' : 'Retour à la fiche'}</button></div><div class="match-hero"><div>${teamBadge(match.team)}<span>La Duchère</span></div><strong>${scoreText(match)}</strong><div><span>${html(match.opponent)}</span>${resultBadge(match)}</div></div><div class="match-columns"><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">COMPOSITION</p><h2>Équipe alignée</h2></div></div>${composition}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHANGEMENTS</p><h2>Entrées et sorties</h2></div></div>${substitutions}</section></div></div>`;
   }
 
   function portalSessionCard(session, playerId) {
@@ -4113,7 +4156,7 @@
     const upcoming = sessions.filter((session) => new Date(session.ends_at).getTime() + 86400e3 >= now).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
     const past = sessions.filter((session) => new Date(session.ends_at).getTime() + 86400e3 < now).sort((a, b) => b.starts_at.localeCompare(a.starts_at)).slice(0, 5);
     const greeting = portal.data?.profile?.role === 'joueur' ? `Salut ${html(shortName(player?.display_name || ''))} !` : `Suivi de ${html(shortName(player?.display_name || ''))}`;
-    return `<div class="secure-title"><div><p class="eyebrow">TABLEAU DE BORD</p><h1>${greeting}</h1></div></div>${renderPortalConvocations(playerId)}<section class="portal-section"><h2>Prochaines séances</h2>${upcoming.length ? upcoming.map((session) => portalSessionCard(session, playerId)).join('') : '<p class="secure-muted portal-empty">Aucune séance prévue pour le moment.</p>'}</section>${past.length ? `<section class="portal-section"><h2>Séances passées</h2>${past.map((session) => portalSessionCard(session, playerId)).join('')}</section>` : ''}`;
+    return `<div class="secure-title"><div><p class="eyebrow">TABLEAU DE BORD</p><h1>${greeting}</h1></div></div>${renderPortalConvocations(playerId)}${lastPlayedMatch() ? `<section class="portal-section"><h2>Dernier match</h2>${lastMatchCard(lastPlayedMatch(), 'portal-match')}</section>` : ''}<section class="portal-section"><h2>Prochaines séances</h2>${upcoming.length ? upcoming.map((session) => portalSessionCard(session, playerId)).join('') : '<p class="secure-muted portal-empty">Aucune séance prévue pour le moment.</p>'}</section>${past.length ? `<section class="portal-section"><h2>Séances passées</h2>${past.map((session) => portalSessionCard(session, playerId)).join('')}</section>` : ''}`;
   }
 
   // ——— Convocations dans l’espace joueur ———
@@ -4285,6 +4328,7 @@
       button.disabled = false;
       if (error || !data?.match) { toast(error ? rpcMessage(error, PORTAL_ERRORS, 'Ce match n’est pas encore consultable.') : 'Match introuvable.'); return; }
       portal.match = data;
+      portal.matchFrom = portal.tab === 'dashboard' ? 'dashboard' : 'fiche';
       portal.tab = 'match';
       renderPortal();
       window.scrollTo(0, 0);
