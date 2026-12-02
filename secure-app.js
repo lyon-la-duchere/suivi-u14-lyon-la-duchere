@@ -431,6 +431,8 @@
     .q-group{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.q-chip{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600}.q-done{background:#d9efdc;color:#2a7a41}.q-later{background:#f3f5f3;color:#5d6b64}.q-closed{background:#edf0ed;color:#8a948f}
     .portal-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.portal-info>div{padding:10px 12px;border-radius:12px;background:#f7f9f6}.portal-info span{display:block;color:#6b7a72;font-size:12px;font-weight:600}.portal-info strong{display:block;margin-top:3px;font-size:14px;text-transform:none}
     .recap-list{display:grid;gap:0}.recap-list>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid #edf1ec}.recap-list>div:first-child{border-top:0}.recap-list span{color:#4b5a53}.recap-list strong{text-align:right;font-variant-numeric:tabular-nums}.recap-note{font-weight:500;white-space:pre-wrap}
+    .msg-layout{display:grid;grid-template-columns:minmax(220px,320px) minmax(0,1fr);gap:12px;min-height:420px}.msg-list,.msg-main{background:#fff;border:1px solid #e2e8e1;border-radius:16px;overflow:hidden}.msg-list{display:flex;flex-direction:column;max-height:70vh;overflow:auto}.msg-item{display:flex;align-items:center;gap:10px;width:100%;padding:12px;border:0;border-bottom:1px solid #edf1ec;background:#fff;text-align:left;font:inherit;color:#1d2c26;cursor:pointer}.msg-item:hover{background:#f7f9f6}.msg-item.active{background:#fbeff0}.msg-item.unread strong{font-weight:900}.msg-avatar{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#8e1b2c;color:#fff;font-size:13px;font-weight:800}.msg-item-body{flex:1;min-width:0;display:grid;gap:2px}.msg-item-top{display:flex;justify-content:space-between;gap:8px}.msg-item-top strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.msg-item-top small{flex:none;color:#7d8981;font-size:11px}.msg-item-last{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#6b7a72;font-size:13px}.msg-main{display:flex;flex-direction:column;max-height:70vh}.msg-placeholder{display:grid;place-items:center;flex:1;padding:30px;color:#7d8981;text-align:center}.msg-thread-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #edf1ec}.msg-thread-head div{display:grid;min-width:0}.msg-thread-head small{color:#6b7a72;font-size:12px}.msg-back{display:none}.msg-thread{flex:1;overflow:auto;padding:14px;background:#f7f9f6;display:flex;flex-direction:column;gap:6px;min-height:240px}.msg-day{align-self:center;margin:8px 0 4px;padding:3px 10px;border-radius:999px;background:#e9eee8;color:#5d6b64;font-size:11px;font-weight:700;text-transform:capitalize}.msg-bubble{align-self:flex-start;max-width:78%;padding:8px 12px;border-radius:16px 16px 16px 4px;background:#fff;border:1px solid #e2e8e1}.msg-bubble.mine{align-self:flex-end;border-radius:16px 16px 4px 16px;background:#8e1b2c;border-color:#8e1b2c;color:#fff}.msg-bubble p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.msg-sender{display:block;margin-bottom:2px;color:#8e1b2c;font-size:12px;font-weight:800}.msg-bubble time{display:block;margin-top:3px;font-size:10px;opacity:.7;text-align:right}.msg-composer{display:flex;gap:8px;padding:10px;border-top:1px solid #edf1ec;background:#fff}.msg-composer textarea{flex:1;box-sizing:border-box;min-height:44px;max-height:140px;border:1px solid #e2e8e1;border-radius:12px;padding:10px;font:inherit;resize:vertical}.msg-empty{padding:20px;text-align:center}.msg-new-form .msg-search{box-sizing:border-box;width:100%;min-height:40px;margin:4px 0 8px;border:1px solid #e2e8e1;border-radius:10px;padding:8px 10px;font:inherit}.msg-contacts{display:grid;gap:12px;max-height:38vh;overflow:auto;margin-bottom:10px}.msg-contact-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.msg-contact{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #e2e8e1;border-radius:10px;margin-bottom:4px;font-size:14px;cursor:pointer}.msg-contact:has(input:checked){border-color:#8e1b2c;background:#fbeff0}@media(max-width:760px){.msg-layout{grid-template-columns:1fr}.msg-layout.has-active .msg-list{display:none}.msg-layout:not(.has-active) .msg-main{display:none}.msg-back{display:inline-flex}.msg-list,.msg-main{max-height:none}.msg-thread{max-height:60vh}}
+    .convoc-section h2{display:flex;align-items:center;gap:8px}.convoc-hero{position:relative;display:block;margin:0 0 12px;padding:18px 18px 16px;border-radius:18px;background:linear-gradient(135deg,#8e1b2c 0%,#5f0f1d 100%);color:#fff;cursor:pointer;box-shadow:0 10px 24px #8e1b2c40;overflow:hidden;transition:transform .15s}.convoc-hero::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:#ffffff14}.convoc-hero:hover{transform:translateY(-2px)}.convoc-hero:focus-visible{outline:3px solid #f4c542;outline-offset:3px}.convoc-hero.is-not-called{background:#fff;color:#1d2c26;border:2px solid #8e1b2c;box-shadow:none}.convoc-hero.is-not-called::after{background:#8e1b2c0d}.convoc-hero-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.convoc-hero-kicker{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.9}.convoc-hero-new{padding:3px 10px;border-radius:999px;background:#f4c542;color:#5f0f1d;font-size:11px;font-weight:900;text-transform:uppercase;animation:convoc-pulse 1.6s ease-in-out infinite}.convoc-hero h3{position:relative;margin:10px 0 2px;font-size:22px;font-weight:900;line-height:1.15}.convoc-hero-label{margin:0;opacity:.8;font-size:13px;font-weight:600}.convoc-hero-facts{position:relative;display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 14px;padding:0;list-style:none;font-size:14px;font-weight:600}.convoc-hero-facts li{display:flex;align-items:center;gap:6px}.convoc-hero-bottom{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.convoc-hero-status{padding:6px 14px;border-radius:999px;background:#fff;color:#2a7a41;font-weight:900;font-size:14px}.convoc-hero.is-not-called .convoc-hero-status{background:#edf0ed;color:#5d6b64}.convoc-hero-open{font-weight:800;font-size:13px}.convoc-hero.is-new{animation:convoc-glow 2s ease-in-out infinite}@keyframes convoc-pulse{50%{transform:scale(1.08)}}@keyframes convoc-glow{50%{box-shadow:0 10px 30px #8e1b2c80,0 0 0 4px #f4c54266}}@media(prefers-reduced-motion:reduce){.convoc-hero-new,.convoc-hero.is-new{animation:none}}.history-toggle{display:flex;justify-content:center}.history-button{min-width:240px;justify-content:center}.history-button span{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:6px;padding:0 6px;border-radius:999px;background:#8e1b2c;color:#fff;font-size:11px}
     .session-details,.ps-details{white-space:pre-wrap}.session-details{margin:8px 0;padding:10px 12px;border-left:3px solid #8e1b2c;border-radius:8px;background:#fbf7f2;color:#3d4a43}.ps-details{margin:4px 0 0;color:#5d6b64;font-size:12px}.portal-details{margin-top:12px;padding:10px 12px;border-radius:12px;background:#fbf7f2}.portal-details span{display:block;color:#6b7a72;font-size:12px;font-weight:600}.portal-details p{margin:4px 0 0;white-space:pre-wrap}.convoc-state{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}.convoc-sent{background:#d9efdc;color:#2a7a41}.convoc-draft{background:#fcf1bf;color:#7f6400}.convoc-infos{margin:0 0 6px;font-weight:600}.convoc-group{margin-top:10px}.convoc-group p{margin:4px 0 0;color:#3d4a43}.convoc-group ul{margin:6px 0 0;padding-left:18px;columns:2;column-gap:24px}.convoc-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0 8px}.convoc-head #convoc-count{color:#6b7a72;font-size:13px}.convoc-head .secure-actions{margin-left:auto}.convoc-players{display:grid;gap:4px;max-height:42vh;overflow:auto;padding-right:4px}.convoc-player{display:grid;gap:5px;padding:8px 0;border-bottom:1px solid #edf1ec}.convoc-player>span{font-weight:600;font-size:14px}.convoc-choice{display:flex;flex-wrap:wrap;gap:4px}.convoc-opt{position:relative}.convoc-opt input{position:absolute;opacity:0;inset:0}.convoc-opt span{display:inline-block;padding:5px 10px;border:1px solid #e2e8e1;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;background:#fff}.convoc-opt input:focus-visible+span{outline:3px solid #8e1b2c55}.convoc-convoque input:checked+span{background:#2e9e4f;border-color:#2e9e4f;color:#fff}.convoc-non_convoque input:checked+span{background:#6b7a72;border-color:#6b7a72;color:#fff}.convoc-u15_d2 input:checked+span,.convoc-u15_r1 input:checked+span{background:#5d6b2a;border-color:#5d6b2a;color:#fff}.convoc-new{border-color:#8e1b2c!important;box-shadow:0 0 0 2px #8e1b2c33}.convoc-badge{display:inline-block;margin-left:4px;padding:2px 8px;border-radius:999px;background:#8e1b2c;color:#fff;font-size:11px;font-weight:700}.convoc-message{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0;font-size:15px;font-weight:600}.convoc-status-convoque{border-left:4px solid #2e9e4f}.convoc-status-non_convoque{border-left:4px solid #9aa59f}.convoc-status-u15_d2,.convoc-status-u15_r1{border-left:4px solid #5d6b2a}@media(max-width:700px){.convoc-group ul{columns:1}}
     .question-cards{display:grid;gap:10px}.question-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:start;padding:14px;border:1px solid #e2e8e1;border-radius:14px;background:#fff}.question-order{display:grid;justify-items:center;gap:4px}.question-order span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#f3f5ef;font-weight:800}.question-order .btn{min-width:30px;padding:0 6px}.question-body h3{margin:2px 0 4px;font-size:16px}.question-body>p{margin:0 0 8px}.question-meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.question-protected{background:#fcf1bf;color:#7f6400}.answers-preview{display:grid;gap:4px;margin:6px 0 0;padding:0;list-style:none}.answers-preview li{display:flex;align-items:center;gap:8px;font-size:13px}.answers-preview .scale-dot{width:22px;height:22px;font-size:11px}.answers-preview small{color:#6b7a72}.answers-chips{display:flex;flex-wrap:wrap;gap:6px}.answers-chips span{padding:4px 10px;border:1px solid #e2e8e1;border-radius:999px;font-size:12px}.answers-free{margin:4px 0 0}.question-actions{flex-direction:column;align-items:stretch}.questions-banner{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 14px;padding:14px 16px;border-radius:14px;background:#fff6d6;border:1px solid #f0d77b}.questions-banner span{display:block;margin-top:3px;color:#6b5a1a;font-size:13px}.questions-uptodate{margin:0 0 14px}.retired-questions{margin-top:12px;font-size:13px}.retired-questions summary{cursor:pointer;font-weight:700;color:#4b5a53}.retired-question{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #edf1ec}.answer-labels-field{grid-column:1/-1;margin-top:6px}.answer-labels-field>p{margin:2px 0 8px;font-size:12px}.answer-labels{display:grid;gap:6px}.answer-label-row{display:grid;grid-template-columns:32px minmax(0,1.3fr) minmax(0,1fr);gap:8px;align-items:center}.answer-label-row input{box-sizing:border-box;width:100%;min-height:38px;border:1px solid #e2e8e1;border-radius:10px;padding:6px 10px;font:inherit}@media(max-width:700px){.question-card{grid-template-columns:auto minmax(0,1fr)}.question-actions{grid-column:1/-1;flex-direction:row}.questions-banner{flex-direction:column;align-items:stretch}.answer-label-row{grid-template-columns:32px minmax(0,1fr)}.answer-label-row input[data-answer-detail]{grid-column:2}}
     .acwr-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;margin:4px 0 14px}.acwr-count{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;font-weight:600}.acwr-count strong{font-size:20px;line-height:1}.acwr-count span{font-size:12px}.acwr-cell{display:flex;align-items:center;gap:8px}.acwr-gauge{position:relative;flex:none;width:90px;height:8px;border-radius:999px;background:linear-gradient(90deg,#3b82c4 0 40%,#3f9a55 40% 65%,#e08a2c 65% 75%,#c0392b 75% 100%);opacity:.85}.acwr-gauge i{position:absolute;top:50%;width:12px;height:12px;border:2px solid #fff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #1d2c26}.load-risk{color:#fff;background:#c0392b}.load-warning{margin-top:3px;color:#a1570d;font-size:11px;font-weight:600;white-space:nowrap}.acwr-help{margin-top:14px;padding:10px 14px;border-radius:12px;background:#f7f9f6;font-size:13px}.acwr-help summary{cursor:pointer;font-weight:700}.acwr-help p{margin:8px 0 0;color:#4b5a53}
@@ -641,7 +643,7 @@
     one('.shell').hidden = true;
     let root = one('#secure-admin');
     if (!root) {
-      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Dernière séance</button><button data-tab="players">Effectif</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge & RPE</button><button data-tab="wellness">Wellness</button><button data-tab="questions">Questionnaires</button><button data-tab="accounts">Espace joueurs</button></nav><main class="secure-content" id="secure-content"></main></div>`);
+      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Dernière séance</button><button data-tab="players">Effectif</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge & RPE</button><button data-tab="wellness">Wellness</button><button data-tab="questions">Questionnaires</button><button data-tab="accounts">Espace joueurs</button><button data-tab="messages">Messagerie</button></nav><main class="secure-content" id="secure-content"></main></div>`);
       root = one('#secure-admin');
       root.addEventListener('click', handleAction);
       root.addEventListener('change', (event) => {
@@ -722,6 +724,7 @@
     const content = one('#secure-content');
     const profile = profilePlayerId ? renderPlayerProfile(profilePlayerId) : '';
     if (profile) content.innerHTML = profile;
+    else if (activeTab === 'messages') content.innerHTML = renderMessaging();
     else if (activeTab === 'questions') content.innerHTML = renderQuestions() + renderWorkloadQuestions();
     else if (activeTab === 'players') content.innerHTML = renderPlayers();
     else if (activeTab === 'accounts') content.innerHTML = renderAccountsPage();
@@ -738,6 +741,9 @@
     }
     markStickyColumns(content);
     many('#weekly-load-panel .workload-chart-wrap', content).forEach((wrap) => { wrap.scrollLeft = wrap.scrollWidth; });
+    updateMessagingBadges();
+    startMessagingPolling();
+    if (activeTab === 'messages') { const thread = one('#msg-thread'); if (thread) thread.scrollTop = thread.scrollHeight; }
     one('#secure-admin')?.classList.toggle('read-only', readOnly);
     if (readOnly) {
       many(EDIT_FIELDS, content).forEach((field) => { field.disabled = true; });
@@ -2411,7 +2417,7 @@
     }).join('');
 
     const details = [player.shirt_number ? `N° ${player.shirt_number}` : '', player.position || '', player.active ? '' : 'RETIRÉ DE L’EFFECTIF'].filter(Boolean).map(html).join(' · ');
-    return `<div class="secure-title"><div><p class="eyebrow">FICHE JOUEUR${details ? ` · ${details}` : ''}</p><h1>${html(player.display_name)}</h1><p>${wellnessBySession.size} réponse${wellnessBySession.size === 1 ? '' : 's'} wellness · ${workloadBySession.size} saisie${workloadBySession.size === 1 ? '' : 's'} de charge</p></div>${isPortal() ? '' : `<div class="secure-actions"><button class="btn button-secondary" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn" data-action="close-profile">Retour</button></div>`}</div>${tiles}${renderPlayerData(player)}${renderPlayerSeason(player)}${renderPlayerMatches(player)}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">WELLNESS · 30 DERNIÈRES RÉPONSES</p><h2>Évolution du score wellness</h2></div></div>${renderWellnessTrend(wellnessPoints, habitual)}${toneLegend(WELLNESS_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE · 12 SEMAINES</p><h2>Charge hebdomadaire</h2></div></div>${renderWeeklyLoadTrend(load.daily)}${toneLegend(WEEK_LOAD_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">HISTORIQUE</p><h2>Toutes ses séances</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>PRÉSENCE</th><th>WELLNESS</th><th>ÉTAT</th><th>RPE</th><th>DURÉE</th><th>CHARGE</th><th>NOTE AU STAFF</th></tr></thead><tbody>${historyRows || '<tr><td colspan="9" class="secure-muted">Aucune séance enregistrée pour ce joueur.</td></tr>'}</tbody></table></div></section>`;
+    return `<div class="secure-title"><div><p class="eyebrow">FICHE JOUEUR${details ? ` · ${details}` : ''}</p><h1>${html(player.display_name)}</h1><p>${wellnessBySession.size} réponse${wellnessBySession.size === 1 ? '' : 's'} wellness · ${workloadBySession.size} saisie${workloadBySession.size === 1 ? '' : 's'} de charge</p></div>${isPortal() ? '' : `<div class="secure-actions"><button class="btn button-secondary" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn" data-action="close-profile">Retour</button></div>`}</div>${tiles}${renderPlayerData(player)}${renderPlayerSeason(player)}${renderPlayerMatches(player)}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">WELLNESS · 30 DERNIÈRES RÉPONSES</p><h2>Évolution du score wellness</h2></div></div>${renderWellnessTrend(wellnessPoints, habitual)}${toneLegend(WELLNESS_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE · 12 SEMAINES</p><h2>Charge hebdomadaire</h2></div></div>${renderWeeklyLoadTrend(load.daily)}${toneLegend(WEEK_LOAD_LEGEND)}</section>${isPortal() && !portal.showHistory ? `<section class="secure-panel history-toggle"><button class="btn button-secondary history-button" type="button" data-action="portal-history" aria-expanded="false">Historique des séances <span>${sessions.length}</span></button></section>` : `<section class="secure-panel" id="portal-history"><div class="secure-title"><div><p class="eyebrow">HISTORIQUE</p><h2>Toutes ses séances</h2></div>${isPortal() ? '<button class="btn button-secondary" type="button" data-action="portal-history" aria-expanded="true">Masquer l’historique</button>' : ''}</div><div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>PRÉSENCE</th><th>WELLNESS</th><th>ÉTAT</th><th>RPE</th><th>DURÉE</th><th>CHARGE</th><th>NOTE AU STAFF</th></tr></thead><tbody>${historyRows || '<tr><td colspan="9" class="secure-muted">Aucune séance enregistrée pour ce joueur.</td></tr>'}</tbody></table></div></section>`}`;
   }
 
   // Charge par semaine calendaire (lundi → dimanche) : graphique de la moyenne par joueur + tableau joueur × semaine.
@@ -3662,9 +3668,231 @@
   // ═══════════════ Espace joueurs et parents ═══════════════
   // Les joueurs ne lisent ni n’écrivent aucune table : tout passe par les fonctions serveur player_portal,
   // player_set_attendance, player_submit_wellness et player_submit_workload, qui contrôlent l’accès et les créneaux.
+  // ——— Messagerie (staff, joueurs et parents) ———
+  // Toutes les données passent par les fonctions serveur du script « 2026-12-02_messagerie.sql ».
+  const msg = { ready: null, me: '', conversations: [], activeId: '', messages: [], loadedAt: 0, timer: null, busy: false };
+  const MSG_ERRORS = {
+    forbidden: 'Ton compte n’a pas accès à la messagerie.',
+    no_member: 'Choisis au moins un destinataire.',
+    invalid_member: 'Un des destinataires n’est pas autorisé.',
+    invalid_body: 'Le message doit faire entre 1 et 2000 caractères.',
+    not_member: 'Tu ne fais pas partie de cette discussion.',
+    too_many_members: 'Trop de destinataires (80 au maximum).',
+  };
+  const msgError = (error, fallback) => {
+    const text = `${error?.message || ''} ${error?.details || ''}`;
+    const key = Object.keys(MSG_ERRORS).find((code) => text.includes(code));
+    return key ? MSG_ERRORS[key] : fallback;
+  };
+  const onMessagingView = () => (isPortal() ? portal.tab === 'messages' : activeTab === 'messages');
+  const msgUnread = () => msg.conversations.reduce((sum, conversation) => sum + (Number(conversation.unread) || 0), 0);
+  const personLabel = (person) => {
+    if (person.kind === 'staff') return `${person.name} · ${roleLabel(person.role) === '—' ? 'Staff' : roleLabel(person.role)}`;
+    const players = (person.players || []).map(shortName).join(', ');
+    const of = /^[aeiouyhàâéèêëîïôûü]/i.test(players) ? 'd’' : 'de ';
+    return person.role === 'parent' ? `${person.name} · parent${players ? ` ${of}${players}` : ''}` : `${person.name} · joueur`;
+  };
+  const conversationTitle = (conversation) => {
+    if (conversation.title) return conversation.title;
+    const others = (conversation.members || []).filter((member) => member.user_id !== msg.me);
+    if (!others.length) return 'Discussion';
+    return others.length > 3 ? `${others.slice(0, 3).map((member) => member.name).join(', ')} +${others.length - 3}` : others.map((member) => member.name).join(', ');
+  };
+  const messageTime = (iso) => {
+    const date = new Date(iso);
+    const today = new Date().toDateString() === date.toDateString();
+    return new Intl.DateTimeFormat('fr-FR', today ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(date);
+  };
+
+  async function loadConversations() {
+    const { data, error } = await client.rpc('my_conversations');
+    if (error) {
+      if (msg.ready === null) msg.ready = false;
+      return false;
+    }
+    msg.ready = true;
+    msg.me = data?.me || msg.me;
+    msg.conversations = data?.conversations || [];
+    msg.loadedAt = Date.now();
+    return true;
+  }
+
+  async function loadActiveMessages() {
+    if (!msg.activeId) { msg.messages = []; return; }
+    const { data, error } = await client.rpc('conversation_messages', { p_conversation_id: msg.activeId });
+    if (error) { toast(msgError(error, 'Impossible de charger la discussion.')); msg.activeId = ''; msg.messages = []; return; }
+    msg.messages = data || [];
+    const conversation = msg.conversations.find((item) => item.id === msg.activeId);
+    if (conversation) conversation.unread = 0;
+  }
+
+  // Badge « Messagerie » dans la barre d’onglets (admin et espace joueurs), sans redessiner la page.
+  function updateMessagingBadges() {
+    const unread = msgUnread();
+    many('[data-tab="messages"], [data-portal-tab="messages"]').forEach((button) => {
+      button.hidden = msg.ready === false;
+      button.innerHTML = `Messagerie${unread ? ` <span class="nav-count" title="Messages non lus">${unread}</span>` : ''}`;
+    });
+  }
+
+  function renderMessagingInner() {
+    if (msg.ready === null) return '<p class="secure-muted msg-empty">Chargement de la messagerie…</p>';
+    if (msg.ready === false) return '<p class="secure-muted msg-empty">La messagerie n’est pas encore activée.</p>';
+    const list = msg.conversations.map((conversation) => {
+      const last = conversation.last_message;
+      const fromMe = last?.sender_id === msg.me;
+      return `<button type="button" class="msg-item ${conversation.id === msg.activeId ? 'active' : ''} ${Number(conversation.unread) ? 'unread' : ''}" data-msg-action="open" data-id="${html(conversation.id)}"><span class="msg-avatar">${html(initials(conversationTitle(conversation)) || '?')}</span><span class="msg-item-body"><span class="msg-item-top"><strong>${html(conversationTitle(conversation))}</strong><small>${last ? html(messageTime(last.created_at)) : ''}</small></span><span class="msg-item-last">${last ? `${fromMe ? 'Toi : ' : ''}${html(last.body)}` : ''}</span></span>${Number(conversation.unread) ? `<span class="nav-count">${Number(conversation.unread)}</span>` : ''}</button>`;
+    }).join('');
+    const active = msg.conversations.find((conversation) => conversation.id === msg.activeId);
+    let thread = '<div class="msg-placeholder"><p>Choisis une discussion ou crée-en une nouvelle.</p></div>';
+    if (active) {
+      const nameOf = (userId) => (active.members || []).find((member) => member.user_id === userId)?.name || 'Ancien membre';
+      let previousDay = '';
+      const bubbles = msg.messages.map((message) => {
+        const day = new Date(message.created_at).toDateString();
+        const divider = day !== previousDay ? `<div class="msg-day">${html(new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(message.created_at)))}</div>` : '';
+        previousDay = day;
+        const mine = message.sender_id === msg.me;
+        return `${divider}<div class="msg-bubble ${mine ? 'mine' : ''}">${mine ? '' : `<span class="msg-sender">${html(nameOf(message.sender_id))}</span>`}<p>${html(message.body)}</p><time>${html(new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(new Date(message.created_at)))}</time></div>`;
+      }).join('');
+      const members = (active.members || []).filter((member) => member.user_id !== msg.me).map((member) => personLabel(member)).join(' · ');
+      thread = `<div class="msg-thread-head"><button type="button" class="btn button-secondary secure-small msg-back" data-msg-action="back" aria-label="Retour aux discussions">←</button><div><strong>${html(conversationTitle(active))}</strong><small>${html(members)}</small></div></div><div class="msg-thread" id="msg-thread">${bubbles || '<p class="secure-muted">Aucun message.</p>'}</div><div class="msg-composer"><textarea id="msg-input" rows="2" maxlength="2000" placeholder="Écrire un message…" aria-label="Message"></textarea><button type="button" class="btn" data-msg-action="send">Envoyer</button></div>`;
+    }
+    return `<div class="msg-layout ${active ? 'has-active' : ''}"><aside class="msg-list">${list || '<p class="secure-muted msg-empty">Aucune discussion pour le moment.</p>'}</aside><section class="msg-main">${thread}</section></div>`;
+  }
+
+  function renderMessaging() {
+    if (!msg.loadedAt || Date.now() - msg.loadedAt > 10000) refreshMessaging();
+    return `<div class="secure-title"><div><p class="eyebrow">MESSAGERIE</p><h1>Messagerie</h1><p>${isPortal() ? 'Écris au staff : à toute l’équipe d’encadrement ou à un seul membre.' : 'Écris à un joueur, à un parent, à plusieurs familles ou au staff.'}</p></div><button class="btn" type="button" data-msg-action="new">+ Nouvelle discussion</button></div><div id="msg-root">${renderMessagingInner()}</div>`;
+  }
+
+  // Redessine seulement la messagerie en gardant le texte en cours de saisie et la position de lecture.
+  function rerenderMessaging({ toBottom = false } = {}) {
+    updateMessagingBadges();
+    const root = one('#msg-root');
+    if (!root) return;
+    const input = one('#msg-input', root);
+    const draft = input?.value || '';
+    const focused = document.activeElement === input;
+    const thread = one('#msg-thread', root);
+    const nearBottom = !thread || thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
+    root.innerHTML = renderMessagingInner();
+    const newInput = one('#msg-input', root);
+    if (newInput) { newInput.value = draft; if (focused) newInput.focus(); }
+    const newThread = one('#msg-thread', root);
+    if (newThread && (toBottom || nearBottom)) newThread.scrollTop = newThread.scrollHeight;
+  }
+
+  async function refreshMessaging({ withMessages = true } = {}) {
+    if (msg.busy) return;
+    msg.busy = true;
+    try {
+      await loadConversations();
+      if (withMessages && msg.activeId && onMessagingView()) await loadActiveMessages();
+    } finally {
+      msg.busy = false;
+    }
+    rerenderMessaging();
+  }
+
+  // Actualisation automatique : toutes les 15 s sur la messagerie, toutes les minutes ailleurs (badge).
+  function startMessagingPolling() {
+    if (msg.timer) return;
+    let tick = 0;
+    msg.timer = setInterval(() => {
+      tick += 1;
+      if (document.visibilityState !== 'visible' || msg.ready === false) return;
+      if (onMessagingView()) refreshMessaging();
+      else if (tick % 4 === 0) refreshMessaging({ withMessages: false });
+    }, 15000);
+    refreshMessaging({ withMessages: false });
+  }
+
+  async function sendCurrentMessage() {
+    const input = one('#msg-input');
+    const body = input?.value.trim() || '';
+    if (!body || !msg.activeId) return;
+    const button = one('[data-msg-action="send"]');
+    if (button) button.disabled = true;
+    const { error } = await client.rpc('send_message', { p_conversation_id: msg.activeId, p_body: body });
+    if (button) button.disabled = false;
+    if (error) { toast(msgError(error, 'Message non envoyé. Réessaie.')); return; }
+    input.value = '';
+    await loadConversations();
+    await loadActiveMessages();
+    rerenderMessaging({ toBottom: true });
+    one('#msg-input')?.focus();
+  }
+
+  async function openNewConversationDialog() {
+    const { data, error } = await client.rpc('messaging_contacts');
+    if (error) { toast(msgError(error, 'Impossible de charger les contacts.')); return; }
+    const contacts = (data || []).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    const staff = contacts.filter((person) => person.kind === 'staff');
+    const families = contacts.filter((person) => person.kind !== 'staff');
+    const option = (person) => `<label class="msg-contact" data-search="${html(`${person.name} ${(person.players || []).join(' ')}`.toLowerCase())}"><input type="checkbox" name="member" value="${html(person.user_id)}" data-kind="${person.kind}"><span>${html(personLabel(person))}</span></label>`;
+    const group = (title, people, kind) => (people.length ? `<div class="msg-contact-group"><div class="msg-contact-head"><strong>${title}</strong><button type="button" class="btn button-secondary secure-small" data-select-all="${kind}">${kind === 'staff' ? 'Tout le staff' : 'Tout sélectionner'}</button></div>${people.map(option).join('')}</div>` : '');
+    const dialog = openDialog(`<form id="msg-new-form" class="msg-new-form"><h2>Nouvelle discussion</h2>${contacts.length > 8 ? '<input class="msg-search" type="search" placeholder="Rechercher un nom…" aria-label="Rechercher un contact">' : ''}<div class="msg-contacts">${group(isPortal() ? 'Staff de l’équipe' : 'Staff', staff, 'staff')}${isPortal() ? '' : group('Joueurs et parents', families, 'family')}${contacts.length ? '' : '<p class="secure-muted">Aucun contact disponible pour le moment.</p>'}</div><label class="secure-field msg-title-field" hidden>Nom de la discussion <span class="secure-muted">(facultatif)</span><input name="title" maxlength="80" placeholder="Ex. Déplacement à Rive-de-Gier"></label><label class="secure-field">Message<textarea name="body" rows="4" maxlength="2000" required placeholder="Écris ton message…"></textarea></label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Envoyer</button></div></form>`);
+    const form = one('#msg-new-form', dialog);
+    const sync = () => { one('.msg-title-field', form).hidden = many('input[name="member"]:checked', form).length < 2; };
+    form.addEventListener('change', sync);
+    form.addEventListener('click', (event) => {
+      const all = event.target.closest('[data-select-all]');
+      if (!all) return;
+      const boxes = many(`input[name="member"][data-kind="${all.dataset.selectAll}"]`, form).filter((box) => !box.closest('.msg-contact').hidden);
+      const check = boxes.some((box) => !box.checked);
+      boxes.forEach((box) => { box.checked = check; });
+      sync();
+    });
+    one('.msg-search', form)?.addEventListener('input', (event) => {
+      const query = event.target.value.trim().toLowerCase();
+      many('.msg-contact', form).forEach((label) => { label.hidden = !!query && !label.dataset.search.includes(query); });
+    });
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const members = many('input[name="member"]:checked', form).map((box) => box.value);
+      if (!members.length) { one('#dialog-error', dialog).textContent = 'Choisis au moins un destinataire.'; return; }
+      const submit = one('button[type="submit"]', form);
+      submit.disabled = true;
+      const { data: id, error: createError } = await client.rpc('create_conversation', { p_member_ids: members, p_title: members.length > 1 ? form.elements.title.value.trim() : '', p_body: form.elements.body.value });
+      submit.disabled = false;
+      if (createError) { one('#dialog-error', dialog).textContent = msgError(createError, 'Discussion non créée. Réessaie.'); return; }
+      dialog.close();
+      msg.activeId = id;
+      await loadConversations();
+      await loadActiveMessages();
+      rerenderMessaging({ toBottom: true });
+      toast('Message envoyé.');
+    };
+  }
+
+  document.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-msg-action]');
+    if (!button) return;
+    const action = button.dataset.msgAction;
+    if (action === 'open') {
+      msg.activeId = button.dataset.id;
+      msg.messages = [];
+      rerenderMessaging();
+      await loadActiveMessages();
+      rerenderMessaging({ toBottom: true });
+    } else if (action === 'back') {
+      msg.activeId = '';
+      rerenderMessaging();
+    } else if (action === 'send') {
+      await sendCurrentMessage();
+    } else if (action === 'new') {
+      await openNewConversationDialog();
+    }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.target.id === 'msg-input' && event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); sendCurrentMessage(); }
+    if (event.key === 'Enter' && event.target.matches?.('.convoc-hero')) event.target.click();
+  });
+
   let appMode = 'admin';
   const isPortal = () => appMode === 'portal';
-  const portal = { data: null, tab: 'dashboard', playerId: '', sessionId: '', convocationId: '', match: null, offset: 0 };
+  const portal = { data: null, tab: 'dashboard', playerId: '', sessionId: '', convocationId: '', match: null, offset: 0, showHistory: false };
   const PORTAL_ERRORS = {
     not_played: 'Ce match n’est consultable que s’il a été joué.',
     not_called: 'Tu n’es pas convoqué à cette séance.',
@@ -3777,7 +4005,7 @@
     one('.shell').hidden = true;
     let root = one('#portal-app');
     if (!root) {
-      document.body.insertAdjacentHTML('beforeend', '<div id="portal-app" class="portal-app"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><span id="portal-child"></span><button class="secure-account" type="button" data-action="portal-account" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Espace joueur"><button data-portal-tab="dashboard">Tableau de bord</button><button data-portal-tab="fiche">Fiche joueur</button></nav><main class="secure-content" id="portal-content"></main></div>');
+      document.body.insertAdjacentHTML('beforeend', '<div id="portal-app" class="portal-app"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><span id="portal-child"></span><button class="secure-account" type="button" data-action="portal-account" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Espace joueur"><button data-portal-tab="dashboard">Tableau de bord</button><button data-portal-tab="fiche">Fiche joueur</button><button data-portal-tab="messages">Messagerie</button></nav><main class="secure-content" id="portal-content"></main></div>');
       root = one('#portal-app');
       root.addEventListener('click', handlePortalClick);
       root.addEventListener('change', (event) => {
@@ -3811,8 +4039,12 @@
     else if (portal.tab === 'session') content.innerHTML = renderPortalSession(portal.sessionId);
     else if (portal.tab === 'match') content.innerHTML = renderPortalMatch();
     else if (portal.tab === 'convocation') content.innerHTML = renderPortalConvocation(portal.convocationId);
+    else if (portal.tab === 'messages') content.innerHTML = renderMessaging();
     else content.innerHTML = renderPortalDashboard();
     markStickyColumns(content);
+    updateMessagingBadges();
+    startMessagingPolling();
+    if (portal.tab === 'messages') { const thread = one('#msg-thread'); if (thread) thread.scrollTop = thread.scrollHeight; }
   }
 
   // Match joué : résultat, composition et changements, en lecture seule (sans la feuille de match).
@@ -3879,7 +4111,7 @@
     const now = portalNow();
     const sessions = admin.sessions.filter((session) => isConvoked(attendanceOf(session.id, playerId)));
     const upcoming = sessions.filter((session) => new Date(session.ends_at).getTime() + 86400e3 >= now).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
-    const past = sessions.filter((session) => new Date(session.ends_at).getTime() + 86400e3 < now).sort((a, b) => b.starts_at.localeCompare(a.starts_at)).slice(0, 8);
+    const past = sessions.filter((session) => new Date(session.ends_at).getTime() + 86400e3 < now).sort((a, b) => b.starts_at.localeCompare(a.starts_at)).slice(0, 5);
     const greeting = portal.data?.profile?.role === 'joueur' ? `Salut ${html(shortName(player?.display_name || ''))} !` : `Suivi de ${html(shortName(player?.display_name || ''))}`;
     return `<div class="secure-title"><div><p class="eyebrow">TABLEAU DE BORD</p><h1>${greeting}</h1></div></div>${renderPortalConvocations(playerId)}<section class="portal-section"><h2>Prochaines séances</h2>${upcoming.length ? upcoming.map((session) => portalSessionCard(session, playerId)).join('') : '<p class="secure-muted portal-empty">Aucune séance prévue pour le moment.</p>'}</section>${past.length ? `<section class="portal-section"><h2>Séances passées</h2>${past.map((session) => portalSessionCard(session, playerId)).join('')}</section>` : ''}`;
   }
@@ -3899,19 +4131,28 @@
     const tone = status === 'convoque' ? 'present' : status === 'non_convoque' ? 'not_called' : 'u15';
     return `<span class="att-chip att-${tone}">${convocationLabel(status)}</span>`;
   }
-
+  // Convocation : bandeau aux couleurs du club, distinct des cartes de séance (et animé tant qu’elle n’est pas ouverte).
   function portalConvocationCard(convocation, playerId) {
     const status = myConvocationStatus(convocation, playerId);
-    const date = new Date(`${convocation.match_date}T12:00:00`);
+    const fresh = isNewConvocation(convocation, playerId);
+    const called = status !== 'non_convoque';
     const meeting = [timeText(convocation.meeting_time), convocation.meeting_place].filter(Boolean).join(' · ');
-    return `<article class="portal-session convoc-card ${isNewConvocation(convocation, playerId) ? 'convoc-new' : ''}" data-action="portal-convocation" data-id="${html(convocation.id)}" tabindex="0"><div class="ps-date"><span>${parisFormat(date, { weekday: 'short' })}</span><strong>${parisFormat(date, { day: 'numeric' })}</strong><span>${parisFormat(date, { month: 'short' })}</span></div><div class="ps-body"><p class="ps-type">Convocation · ${[...new Set([convocation.team, convocation.competition])].map(html).join(' · ')}${isNewConvocation(convocation, playerId) ? ' <span class="convoc-badge">Nouveau</span>' : ''}</p><h3>${html(matchTitle(convocation))}</h3><p class="ps-place">${[convocation.kickoff_time ? `Coup d’envoi ${timeText(convocation.kickoff_time)}` : '', meeting ? `RDV ${meeting}` : ''].filter(Boolean).map(html).join(' · ') || html(HOME_AWAY[convocation.home_away] || '')}</p><div class="ps-status">${convocationStatusChip(status)}</div></div></article>`;
+    const facts = [
+      ['📅', fullDateText(convocation.match_date)],
+      convocation.kickoff_time ? ['⚽', `Coup d’envoi ${timeText(convocation.kickoff_time)}`] : null,
+      meeting ? ['📍', `RDV ${meeting}`] : null,
+    ].filter(Boolean);
+    const statusText = status === 'convoque' ? '✓ Convoqué' : status === 'non_convoque' ? 'Non convoqué' : convocationLabel(status);
+    return `<article class="convoc-hero ${called ? 'is-called' : 'is-not-called'} ${fresh ? 'is-new' : ''}" data-action="portal-convocation" data-id="${html(convocation.id)}" tabindex="0" role="button" aria-label="Ouvrir la convocation ${html(matchTitle(convocation))}"><div class="convoc-hero-top"><span class="convoc-hero-kicker">📣 Convocation · ${[...new Set([convocation.team, convocation.competition])].map(html).join(' · ')}</span>${fresh ? '<span class="convoc-hero-new">Nouveau</span>' : ''}</div><h3>${html(HOME_AWAY[convocation.home_away] === 'Extérieur' ? `${convocation.opponent} – La Duchère` : `La Duchère – ${convocation.opponent}`)}</h3>${convocation.label ? `<p class="convoc-hero-label">${html(convocation.label)}</p>` : ''}<ul class="convoc-hero-facts">${facts.map(([icon, text]) => `<li><span aria-hidden="true">${icon}</span>${html(text)}</li>`).join('')}</ul><div class="convoc-hero-bottom"><span class="convoc-hero-status">${html(statusText)}</span><span class="convoc-hero-open">Voir la convocation →</span></div></article>`;
   }
 
   function renderPortalConvocations(playerId) {
     const list = (portal.data?.convocations || []).filter((convocation) => convocation.match_date >= portalTodayKey());
     if (!list.length) return '';
-    return `<section class="portal-section"><h2>Convocations</h2>${list.map((convocation) => portalConvocationCard(convocation, playerId)).join('')}</section>`;
+    return `<section class="portal-section convoc-section"><h2>Convocations</h2>${list.map((convocation) => portalConvocationCard(convocation, playerId)).join('')}</section>`;
   }
+
+
 
   function renderPortalConvocation(matchId) {
     const convocation = (portal.data?.convocations || []).find((item) => item.id === matchId);
@@ -4020,6 +4261,11 @@
     if (action === 'portal-session' && session) { portal.tab = 'session'; portal.sessionId = session.id; renderPortal(); window.scrollTo(0, 0); }
     else if (action === 'portal-tab') { portal.tab = button.dataset.tab; portal.sessionId = ''; renderPortal(); window.scrollTo(0, 0); }
     else if (action === 'portal-account') { portal.tab = 'account'; renderPortal(); window.scrollTo(0, 0); }
+    else if (action === 'portal-history') {
+      portal.showHistory = !portal.showHistory;
+      renderPortal();
+      if (portal.showHistory) one('#portal-history')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
     else if (action === 'portal-convocation') {
       const convocation = (portal.data?.convocations || []).find((item) => item.id === button.dataset.id);
       if (!convocation) return;
