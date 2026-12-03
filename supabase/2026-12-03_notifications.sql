@@ -80,3 +80,9 @@ select cron.schedule('rappels-seances', '*/10 * * * *', $cron$
     body := jsonb_build_object('action', 'reminders', 'token', (select value from public.app_secrets where key = 'cron_token'))
   );
 $cron$);
+
+-- 6. Droits du rôle serveur (fonction « push ») : dans ce projet, les nouvelles tables ne lui sont pas
+--    ouvertes automatiquement.
+grant select, insert, update, delete on public.push_subscriptions to service_role;
+grant select, insert, update, delete on public.app_secrets to service_role;
+grant select, insert, update, delete on public.notification_log to service_role;
