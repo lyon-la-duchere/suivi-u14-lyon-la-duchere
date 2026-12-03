@@ -298,7 +298,7 @@
   const WRITE_ACTIONS = ['new-session', 'edit-session', 'delete-session', 'close-session', 'reopen-session', 'new-player', 'edit-player', 'archive-player', 'restore-player',
     'new-question', 'edit-question', 'archive-question', 'restore-question', 'move-question', 'new-workload-question', 'edit-workload-question', 'archive-workload-question',
     'restore-workload-question', 'new-measurement', 'edit-measurement', 'delete-measurement', 'new-match', 'edit-match', 'delete-match', 'pick-slot', 'remove-sub',
-    'enter-wellness', 'enter-workload', 'copy-reminder', 'open-whatsapp', 'show-link', 'account-approve', 'account-reject', 'account-delete', 'open-accounts', 'apply-questions', 'edit-convocation'];
+    'enter-wellness', 'enter-workload', 'copy-reminder', 'open-whatsapp', 'show-link', 'account-approve', 'account-reject', 'account-delete', 'open-accounts', 'apply-questions', 'edit-convocation', 'new-injury', 'edit-injury', 'delete-injury'];
   // Champs modifiables directement dans les tableaux (désactivés en lecture seule).
   const EDIT_FIELDS = '.ms-input, select[data-attendance], .secure-answer-edit, .secure-session-duration, .secure-player-duration, .secure-u15-minutes, [data-formation], .sub-form input, .sub-form select, .sub-form button, #account-form input, #account-form select, #account-form button';
   let selectedSessionId = '';
@@ -482,6 +482,8 @@
     .q-group{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.q-chip{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600}.q-done{background:#d9efdc;color:#2a7a41}.q-later{background:#f3f5f3;color:#5d6b64}.q-closed{background:#edf0ed;color:#8a948f}
     .portal-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.portal-info>div{padding:10px 12px;border-radius:12px;background:#f7f9f6}.portal-info span{display:block;color:#6b7a72;font-size:12px;font-weight:600}.portal-info strong{display:block;margin-top:3px;font-size:14px;text-transform:none}
     .recap-list{display:grid;gap:0}.recap-list>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid #edf1ec}.recap-list>div:first-child{border-top:0}.recap-list span{color:#4b5a53}.recap-list strong{text-align:right;font-variant-numeric:tabular-nums}.recap-note{font-weight:500;white-space:pre-wrap}
+    #print-report{display:none}.month-report{max-width:780px;margin:0 auto;padding:24px;color:#1d2c26;font:13px/1.45 Inter,system-ui,sans-serif;background:#fff}.rp-head{display:flex;align-items:center;gap:16px;padding-bottom:14px;border-bottom:3px solid #8e1b2c;margin-bottom:14px}.rp-head img{width:64px;height:64px}.rp-head p{margin:0;color:#8e1b2c;font-size:11px;font-weight:800;letter-spacing:.08em}.rp-head h1{margin:2px 0;font-size:22px}.rp-head h2{margin:0;font-size:16px;color:#3d4a43}.month-report section{margin:0 0 14px;break-inside:avoid}.month-report h3{margin:0 0 8px;padding-bottom:4px;border-bottom:1px solid #e2e8e1;font-size:14px;color:#8e1b2c;text-transform:uppercase;letter-spacing:.04em}.rp-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}.rp-tile{padding:8px 10px;border:1px solid #e2e8e1;border-radius:10px;background:#f7f9f6}.rp-tile span{display:block;color:#6b7a72;font-size:10px;font-weight:700;text-transform:uppercase}.rp-tile strong{display:block;font-size:18px}.rp-tile small{display:block;color:#6b7a72;font-size:10px}.rp-table{width:100%;border-collapse:collapse;font-size:11px}.rp-table th,.rp-table td{padding:4px 6px;border-bottom:1px solid #e2e8e1;text-align:left}.rp-weeks{display:grid;gap:4px}.rp-week{display:grid;grid-template-columns:120px 1fr 80px;align-items:center;gap:8px;font-size:11px}.rp-bar{height:10px;border-radius:5px;background:#edf1ec;overflow:hidden}.rp-bar i{display:block;height:100%;-webkit-print-color-adjust:exact;print-color-adjust:exact}.rp-week strong{text-align:right}.rp-muted{margin:0;color:#6b7a72}.rp-list{margin:0;padding-left:18px}.rp-comment{margin:0;padding:10px 12px;border-left:3px solid #8e1b2c;background:#fbf7f2;white-space:pre-wrap}.rp-foot{margin-top:16px;padding-top:8px;border-top:1px solid #e2e8e1;color:#7d8981;font-size:10px}@media print{@page{size:A4;margin:12mm}body.printing-report>*:not(#print-report){display:none!important}body.printing-report #print-report{display:block!important}body.printing-report{background:#fff!important}.month-report{padding:0;max-width:none}.rp-tile,.rp-head{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+    .watch-panel{border-top:4px solid #c0392b}.watch-count{display:inline-grid;place-items:center;min-width:26px;height:26px;margin-left:6px;padding:0 8px;border-radius:999px;background:#c0392b;color:#fff;font-size:14px;vertical-align:3px}.watch-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}.watch-row{display:grid;grid-template-columns:auto minmax(140px,200px) 1fr;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#fff7f5;border:1px solid #f3d6cf}.watch-row.watch-medium{background:#fffaf0;border-color:#f2e2b8}.watch-dot{width:12px;height:12px;border-radius:50%;background:#c0392b;box-shadow:0 0 0 4px #c0392b22}.watch-medium .watch-dot{background:#e08a2c;box-shadow:0 0 0 4px #e08a2c22}.watch-name{display:grid}.watch-name small{color:#6b7a72;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}.watch-signals{display:flex;flex-wrap:wrap;gap:6px}.watch-chip{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}.watch-chip-high{background:#f8d7d0;color:#a1281a}.watch-chip-medium{background:#fde9c8;color:#8a5200}.watch-ok{margin:0;padding:12px;border-radius:12px;background:#e6f2e8;color:#2a7a41;font-weight:700}.watch-help{margin:10px 0 0;font-size:12px}.watch-panel:has(.watch-ok){border-top-color:#2e9e4f}@media(max-width:700px){.watch-row{grid-template-columns:auto 1fr}.watch-signals{grid-column:1/-1}}
     .last-match.last-session{border-left-color:#183c32}.last-session-title{margin:10px 0 6px;font-size:20px;font-weight:900}.last-session-facts{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 12px;padding:0;list-style:none;color:#3d4a43;font-size:14px;font-weight:600}.last-session-facts li{display:flex;align-items:center;gap:6px}.last-session-attendance{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.last-session-attendance .att-chip strong{font-size:15px}.att-u15{background:#eef0dc;color:#5d6b2a}
     .session-hero{position:relative;display:block;margin:0 0 12px;padding:18px;border-radius:18px;background:linear-gradient(135deg,#1f6b45 0%,#0f3f28 100%);color:#fff;cursor:pointer;box-shadow:0 10px 24px #1f6b4555;overflow:hidden;animation:session-glow 2.2s ease-in-out infinite}.session-hero::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:#ffffff14;pointer-events:none}.session-hero h3{position:relative;margin:10px 0 2px;font-size:22px;font-weight:900}.session-hero .convoc-hero-new{background:#ffd23f;color:#0f3f28}.session-hero-details{position:relative;margin:0 0 8px;font-size:13px;opacity:.9;white-space:pre-wrap}.session-hero-ask{position:relative;margin:4px 0 0;font-size:15px;font-weight:900}.session-hero .rsvp-group{position:relative}.session-hero .rsvp{background:#fff;border-color:#fff;color:#0f3f28;font-weight:800;min-height:42px;padding:0 18px}.session-hero .rsvp:hover{background:#ffd23f;border-color:#ffd23f}.session-hero .q-group{position:relative}.session-hero:focus-visible{outline:3px solid #ffd23f;outline-offset:3px}@keyframes session-glow{50%{box-shadow:0 10px 30px #1f6b4590,0 0 0 4px #ffd23f66}}@media(prefers-reduced-motion:reduce){.session-hero{animation:none}}
     .portal-session.ps-new{border:2px solid #8e1b2c;background:#fff8f8;box-shadow:0 6px 18px #8e1b2c26;animation:ps-new-glow 2.2s ease-in-out infinite}.ps-new-badge{display:inline-block;margin:0 0 6px;padding:4px 10px;border-radius:999px;background:#8e1b2c;color:#fff;font-size:12px;font-weight:800}@keyframes ps-new-glow{50%{box-shadow:0 6px 22px #8e1b2c55,0 0 0 3px #8e1b2c22}}@media(prefers-reduced-motion:reduce){.portal-session.ps-new{animation:none}}
@@ -663,6 +665,13 @@
           admin.matches.forEach((match) => { match.u15_d2_info = u15ById.get(match.id)?.u15_d2_info || {}; match.u15_r1_info = u15ById.get(match.id)?.u15_r1_info || {}; });
         }
       }
+    }
+    // Blessures (après « 2026-12-03_blessures.sql »).
+    admin.injuries = [];
+    admin.injuriesReady = false;
+    {
+      const injuries = await selectAll(() => client.from('player_injuries').select('id,player_id,injury_date,injury_type,body_area,context,expected_return,progressive_from,return_date,notes,created_at').order('injury_date', { ascending: false }).order('id'));
+      if (!injuries.error) { admin.injuries = injuries.data || []; admin.injuriesReady = true; }
     }
     // Comptes joueurs et parents à valider (après le script de l’espace joueurs).
     if (portalSchemaReady) {
@@ -1177,7 +1186,63 @@
     const latest = admin.sessions[0];
     // Tableau de bord : convocation envoyée, dernière séance (résumé cliquable) et dernier résultat.
     const highlights = [staffConvocationCard(), lastSessionCard(latest), lastMatchCard(lastPlayedMatch(), 'view-match')].filter(Boolean);
-    return `<div class="secure-title"><div><p class="eyebrow">TABLEAU DE BORD</p><h1>Tableau de bord</h1>${latest ? '' : '<p>Aucune séance enregistrée.</p>'}</div><button class="btn" data-action="new-session">+ Nouvelle séance</button></div>${highlights.length ? `<div class="home-highlights">${highlights.join('')}</div>` : ''}`;
+    return `<div class="secure-title"><div><p class="eyebrow">TABLEAU DE BORD</p><h1>Tableau de bord</h1>${latest ? '' : '<p>Aucune séance enregistrée.</p>'}</div><button class="btn" data-action="new-session">+ Nouvelle séance</button></div>${renderWatchlist()}${renderInfirmary()}${highlights.length ? `<div class="home-highlights">${highlights.join('')}</div>` : ''}`;
+  }
+
+  // « Joueurs à surveiller » : signaux des 7 derniers jours croisés pour chaque joueur actif.
+  //   forte alerte (rouge) : wellness très bas ou en forte baisse, ratio aigu/chronique > 1,5, douleurs fortes ;
+  //   vigilance (orange)   : wellness en baisse, monotonie > 2, douleurs modérées, remarque douleur/blessure.
+  function watchlistSignals(player) {
+    const since = shiftDays(todayKey(), -7);
+    const sessionById = new Map(admin.sessions.map((session) => [session.id, session]));
+    const signals = [];
+    const injury = admin.injuriesReady ? currentInjury(player.id) : null;
+    if (injury && injuryStatus(injury) === 'progressive') signals.push(['medium', `Reprise progressive (${injuryLabel(injury)})`]);
+    const recent = admin.responses
+      .filter((response) => response.player_id === player.id)
+      .map((response) => ({ response, session: sessionById.get(response.session_id) }))
+      .filter(({ session }) => session && session.session_date >= since && session.session_date <= todayKey())
+      .sort((a, b) => `${b.session.session_date}|${b.session.created_at}`.localeCompare(`${a.session.session_date}|${a.session.created_at}`));
+    const latest = recent[0];
+    if (latest) {
+      const info = wellnessFor(latest.session, latest.response);
+      if (info.score !== null && info.score !== undefined) {
+        if (info.score < 48) signals.push(['high', `Wellness très bas (${fr(info.score, 0)} %)`]);
+        else if (info.state === 'red') signals.push(['high', `Wellness en forte baisse (${fr(info.score, 0)} %, habituel ${fr(info.mean, 0)} %)`]);
+        else if ((info.state === 'orange' && info.score < 77) || info.score < 62) signals.push(['medium', `Wellness en baisse (${fr(info.score, 0)} %)`]);
+      }
+      const painQuestion = (latest.session.form_snapshot || []).find((question) => String(question.id).endsWith('a4') || /douleur|courbature/i.test(question.prompt || ''));
+      const pain = painQuestion ? Number(latest.response.answers?.[painQuestion.id]) : NaN;
+      if (pain === 1) signals.push(['high', 'Douleurs fortes signalées']);
+      else if (pain === 2) signals.push(['medium', 'Douleurs signalées']);
+      if (latest.response.note && /douleur|mal |bless|genou|cheville|dos|cuisse|mollet|tendon|entorse/i.test(latest.response.note)) signals.push(['medium', `Note : « ${latest.response.note.slice(0, 60)}${latest.response.note.length > 60 ? '…' : ''} »`]);
+    }
+    const load = playerLoadMetrics(player);
+    if (load.ratio !== null && load.ratio > 1.5) signals.push(['high', `Ratio aigu/chronique ${fr(load.ratio, 2)}`]);
+    if (load.monotony !== null && load.monotony > 2) signals.push(['medium', `Monotonie ${fr(load.monotony, 2)}`]);
+    // Remarques libres du questionnaire de charge (ex. « Autres informations (douleur, blessure…) »).
+    admin.workloadResponses
+      .filter((response) => response.player_id === player.id && sessionById.get(response.session_id)?.session_date >= since)
+      .forEach((response) => {
+        const session = sessionById.get(response.session_id);
+        (session.workload_snapshot || []).filter((question) => question.type === 'short_text' && /douleur|bless/i.test(question.prompt || '')).forEach((question) => {
+          const text = String(response.answers?.[question.id] || '').trim();
+          if (text && !/^(rien|non|ras|r\.a\.s\.?|aucune?|0|-)$/i.test(text)) signals.push(['medium', `Signalé : « ${text.slice(0, 60)}${text.length > 60 ? '…' : ''} »`]);
+        });
+      });
+    return signals;
+  }
+
+  function renderWatchlist() {
+    const rows = admin.players.filter((player) => player.active && !(admin.injuriesReady && currentInjury(player.id) && injuryStatus(currentInjury(player.id)) === 'out'))
+      .map((player) => ({ player, signals: watchlistSignals(player) }))
+      .filter((row) => row.signals.length)
+      .map((row) => ({ ...row, weight: row.signals.reduce((sum, [level]) => sum + (level === 'high' ? 3 : 1), 0), high: row.signals.some(([level]) => level === 'high') }))
+      .sort((a, b) => b.weight - a.weight || a.player.display_name.localeCompare(b.player.display_name, 'fr'));
+    const body = rows.length
+      ? `<ul class="watch-list">${rows.map(({ player, signals, high }) => `<li class="watch-row ${high ? 'watch-high' : 'watch-medium'}"><span class="watch-dot" aria-hidden="true"></span><div class="watch-name">${playerLink(player)}<small>${high ? 'À alléger / à voir' : 'Vigilance'}</small></div><div class="watch-signals">${signals.map(([level, text]) => `<span class="watch-chip watch-chip-${level}">${html(text)}</span>`).join('')}</div></li>`).join('')}</ul>`
+      : '<p class="watch-ok">✓ Aucun signal d’alerte sur les 7 derniers jours.</p>';
+    return `<section class="secure-panel watch-panel"><div class="secure-title"><div><p class="eyebrow">7 DERNIERS JOURS</p><h2>Joueurs à surveiller${rows.length ? ` <span class="watch-count">${rows.length}</span>` : ''}</h2></div></div>${body}<p class="secure-muted watch-help">Rouge : wellness très bas ou en forte baisse, ratio aigu/chronique &gt; 1,5, douleurs fortes. Orange : wellness en baisse, monotonie &gt; 2, douleurs ou remarque signalées.</p></section>`;
   }
 
   // Dernière séance : nom, date, horaires, lieu et présences ; un clic ouvre le détail (wellness, charge…).
@@ -1655,6 +1720,216 @@
     const item = (label, value) => `<div><span>${label}</span><strong>${value}</strong></div>`;
     const percent = (value) => (value === null ? '—' : `${fr(value, 0)} %`);
     return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SAISON</p><h2>Présences et temps de jeu</h2></div></div><div class="season-grid"><div class="season-block"><h3>Entraînements</h3>${item('Présences', stats.trainingPresent)}${item('Absences', stats.trainingAbsent)}${item('Blessures', stats.trainingInjured)}${item('Taux de présence', percent(stats.trainingRate))}</div><div class="season-block"><h3>Matchs</h3>${item('Convoqué', stats.matchCalled)}${item('Non convoqué', stats.matchNotCalled)}${item('dont U15D2', stats.matchU15)}${item('dont blessé', stats.matchInjured)}</div>${admin.matchesSchemaReady ? '' : `<div class="season-block"><h3>Temps de jeu</h3>${item('U14R1', `${stats.u14Minutes} min`)}${item('U15D2', `${stats.u15Minutes} min`)}${item('Total', `${stats.totalMinutes} min`)}${item('Ratio', percent(stats.playRatio))}</div>`}</div></section>`;
+  }
+
+  // ——— Bilan mensuel d’un joueur (impression ou « Enregistrer en PDF » du téléphone / ordinateur) ———
+  function playerMonthReport(player, month) {
+    const inMonth = (date) => String(date || '').startsWith(month);
+    const sessionById = new Map(admin.sessions.map((session) => [session.id, session]));
+    const monthSessions = admin.sessions.filter((session) => inMonth(session.session_date) && session.session_date <= todayKey());
+    const records = admin.attendance.filter((item) => item.player_id === player.id && sessionById.has(item.session_id) && inMonth(sessionById.get(item.session_id).session_date) && sessionById.get(item.session_id).session_date <= todayKey());
+    const trainingRecords = records.filter((item) => !isMatch(sessionById.get(item.session_id)) && countsInTotal(item.status));
+    const attendance = {
+      total: trainingRecords.length,
+      present: trainingRecords.filter((item) => isPresentStatus(item.status)).length,
+      absent: trainingRecords.filter((item) => item.status === 'absent').length,
+      injured: trainingRecords.filter((item) => item.status === 'injured').length,
+      u15: trainingRecords.filter((item) => item.status === 'called_u15' || item.status === 'called_u15r1').length,
+    };
+    const matchById = new Map((admin.matches || []).map((match) => [match.id, match]));
+    const games = (admin.matchPlayers || []).filter((row) => row.player_id === player.id && matchById.has(row.match_id) && inMonth(matchById.get(row.match_id).match_date))
+      .filter((row) => row.status === 'Titulaire' || row.minutes > 0)
+      .map((row) => ({ row, match: matchById.get(row.match_id) }))
+      .sort((a, b) => a.match.match_date.localeCompare(b.match.match_date));
+    const loads = admin.workloadResponses.filter((response) => response.player_id === player.id && inMonth(sessionById.get(response.session_id)?.session_date))
+      .map((response) => ({ response, session: sessionById.get(response.session_id) }))
+      .sort((a, b) => a.session.session_date.localeCompare(b.session.session_date));
+    const loadValues = loads.map(({ response }) => Number(response.training_load)).filter(Number.isFinite);
+    const rpes = loads.map(({ response }) => Number(response.rpe)).filter(Number.isFinite);
+    const wellness = admin.responses.filter((response) => response.player_id === player.id && inMonth(sessionById.get(response.session_id)?.session_date))
+      .map((response) => wellnessScore(sessionById.get(response.session_id), response)).filter((value) => value !== null);
+    const [year, monthNumber] = month.split('-').map(Number);
+    const previousMonth = new Date(year, monthNumber - 2, 15).toLocaleDateString('sv-SE').slice(0, 7);
+    const previousWellness = admin.responses.filter((response) => response.player_id === player.id && String(sessionById.get(response.session_id)?.session_date || '').startsWith(previousMonth))
+      .map((response) => wellnessScore(sessionById.get(response.session_id), response)).filter((value) => value !== null);
+    const mean = (values) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null);
+    // Charge par semaine (lundi) du mois.
+    const weeks = new Map();
+    loads.forEach(({ response, session }) => {
+      const monday = shiftDays(session.session_date, -((new Date(`${session.session_date}T12:00:00`).getDay() + 6) % 7));
+      weeks.set(monday, (weeks.get(monday) || 0) + (Number(response.training_load) || 0));
+    });
+    const injuries = (admin.injuries || []).filter((injury) => injury.player_id === player.id
+      && injury.injury_date <= `${month}-31` && (!injury.return_date || injury.return_date >= `${month}-01`));
+    return {
+      monthSessions: monthSessions.length, attendance, games, loadTotal: loadValues.reduce((sum, value) => sum + value, 0),
+      loadCount: loadValues.length, rpe: mean(rpes), weeks: [...weeks].sort((a, b) => a[0].localeCompare(b[0])),
+      wellness: mean(wellness), wellnessMin: wellness.length ? Math.min(...wellness) : null, wellnessCount: wellness.length, previousWellness: mean(previousWellness), injuries,
+    };
+  }
+
+  function renderMonthReport(player, month, comment) {
+    const data = playerMonthReport(player, month);
+    const title = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(new Date(`${month}-15T12:00:00`));
+    const rate = data.attendance.total ? Math.round(data.attendance.present / data.attendance.total * 100) : null;
+    const minutes = data.games.reduce((sum, { row }) => sum + (Number(row.minutes) || 0), 0);
+    const goals = data.games.reduce((sum, { row }) => sum + (Number(row.goals) || 0), 0);
+    const assists = data.games.reduce((sum, { row }) => sum + (Number(row.assists) || 0), 0);
+    const tile = (label, value, sub = '') => `<div class="rp-tile"><span>${label}</span><strong>${value}</strong>${sub ? `<small>${sub}</small>` : ''}</div>`;
+    const trend = data.wellness !== null && data.previousWellness !== null ? `${data.wellness >= data.previousWellness ? '▲' : '▼'} ${fr(Math.abs(data.wellness - data.previousWellness), 0)} pts vs mois précédent` : '';
+    const maxWeek = Math.max(1, ...data.weeks.map(([, value]) => value));
+    const weekBars = data.weeks.length
+      ? `<div class="rp-weeks">${data.weeks.map(([monday, value]) => `<div class="rp-week"><span>Sem. du ${shortDate(monday)}</span><div class="rp-bar"><i style="width:${Math.round(value / maxWeek * 100)}%;background:${TONES[weekLoadTone(value)].bar}"></i></div><strong>${fr(value, 0)} UA</strong></div>`).join('')}</div>`
+      : '<p class="rp-muted">Aucune charge saisie ce mois-ci.</p>';
+    const gameRows = data.games.length
+      ? `<table class="rp-table"><thead><tr><th>Date</th><th>Match</th><th>Statut</th><th>Min.</th><th>Buts</th><th>Passes</th></tr></thead><tbody>${data.games.map(({ row, match }) => `<tr><td>${shortDate(match.match_date)}</td><td>${html(match.team)} · ${html(matchTitle(match))}${matchResult(match) ? ` (${scoreText(match)})` : ''}</td><td>${html(row.status)}</td><td>${Number(row.minutes) || 0}</td><td>${Number(row.goals) || 0}</td><td>${Number(row.assists) || 0}</td></tr>`).join('')}</tbody></table>`
+      : '<p class="rp-muted">Aucun match joué ce mois-ci.</p>';
+    const injuryBlock = data.injuries.length && !isPortal()
+      ? `<section><h3>Blessures</h3><ul class="rp-list">${data.injuries.map((injury) => `<li>${dateText(injury.injury_date)} · ${html(injuryLabel(injury))} · ${INJURY_STATUS[injuryStatus(injury)][0]}${injury.return_date ? ` (retour le ${dateText(injury.return_date)})` : ''}</li>`).join('')}</ul></section>`
+      : '';
+    return `<article class="month-report"><header class="rp-head"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><div><p>LYON-LA DUCHÈRE · U14</p><h1>Bilan mensuel · ${html(title.charAt(0).toUpperCase() + title.slice(1))}</h1><h2>${html(player.display_name)}${player.position ? ` · ${html(player.position)}` : ''}</h2></div></header>
+<section><h3>Présences aux entraînements</h3><div class="rp-tiles">${tile('Taux de présence', rate === null ? '—' : `${rate} %`, `${data.attendance.present} / ${data.attendance.total} séances`)}${tile('Absences', data.attendance.absent)}${tile('Blessé', data.attendance.injured)}${tile('Avec les U15', data.attendance.u15)}</div></section>
+<section><h3>Matchs</h3><div class="rp-tiles">${tile('Matchs joués', data.games.length)}${tile('Temps de jeu', `${minutes} min`)}${tile('Buts', goals)}${tile('Passes décisives', assists)}</div>${gameRows}</section>
+<section><h3>Charge d’entraînement</h3><div class="rp-tiles">${tile('Charge totale', `${fr(data.loadTotal, 0)} UA`, `${data.loadCount} séance${data.loadCount > 1 ? 's' : ''} saisie${data.loadCount > 1 ? 's' : ''}`)}${tile('RPE moyen', data.rpe === null ? '—' : `${fr(data.rpe, 1)} / 10`)}${tile('Moyenne / semaine', data.weeks.length ? `${fr(data.loadTotal / data.weeks.length, 0)} UA` : '—')}</div>${weekBars}</section>
+<section><h3>Wellness (forme ressentie)</h3><div class="rp-tiles">${tile('Score moyen', data.wellness === null ? '—' : `${fr(data.wellness, 0)} %`, trend)}${tile('Score le plus bas', data.wellnessMin === null ? '—' : `${fr(data.wellnessMin, 0)} %`)}${tile('Questionnaires remplis', data.wellnessCount)}</div></section>
+${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment">${html(comment)}</p></section>` : ''}
+<footer class="rp-foot">Document généré le ${dateText(todayKey())} · Suivi U14 Lyon-La Duchère · Données personnelles : usage réservé au joueur et à sa famille.</footer></article>`;
+  }
+
+  function openMonthReportDialog(playerId) {
+    const player = admin.players.find((item) => item.id === playerId);
+    if (!player) return;
+    const months = [...new Set([...admin.sessions.map((session) => session.session_date.slice(0, 7)), todayKey().slice(0, 7)])].sort().reverse();
+    const current = todayKey().slice(0, 7);
+    const previous = new Date(); previous.setDate(1); previous.setMonth(previous.getMonth() - 1);
+    const defaultMonth = new Date().getDate() <= 7 ? previous.toLocaleDateString('sv-SE').slice(0, 7) : current;
+    if (!months.includes(defaultMonth)) months.push(defaultMonth);
+    months.sort().reverse();
+    const dialog = openDialog(`<form id="report-form"><h2>Bilan mensuel</h2><p>${html(player.display_name)}</p><label class="secure-field">Mois<select name="month">${months.map((month) => `<option value="${month}" ${month === defaultMonth ? 'selected' : ''}>${html(monthLabel(month).toLowerCase())}</option>`).join('')}</select></label>${isPortal() ? '' : '<label class="secure-field">Le mot du staff <span class="secure-muted">(facultatif, imprimé dans le bilan)</span><textarea name="comment" rows="3" maxlength="800" placeholder="Ex. Très bon mois, investissement remarquable aux entraînements."></textarea></label>'}<p class="secure-muted">Le bilan s’ouvre en mode impression : choisis « Enregistrer en PDF » pour l’envoyer à la famille (par WhatsApp, e-mail…).</p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Créer le PDF</button></div></form>`);
+    one('#report-form', dialog).onsubmit = (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const markup = renderMonthReport(player, form.elements.month.value, form.elements.comment?.value.trim() || '');
+      dialog.close();
+      one('#print-report')?.remove();
+      document.body.insertAdjacentHTML('beforeend', `<div id="print-report">${markup}</div>`);
+      document.body.classList.add('printing-report');
+      const done = () => { document.body.classList.remove('printing-report'); one('#print-report')?.remove(); window.removeEventListener('afterprint', done); };
+      window.addEventListener('afterprint', done);
+      const previousTitle = document.title;
+      document.title = `Bilan ${monthLabel(form.elements.month.value).toLowerCase()} - ${player.display_name}`;
+      setTimeout(() => { window.print(); document.title = previousTitle; }, 150);
+    };
+  }
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-report-player]');
+    if (button) openMonthReportDialog(button.dataset.reportPlayer);
+  });
+
+  // ——— Blessures ———
+  const INJURY_TYPES = ['Musculaire', 'Entorse / articulaire', 'Contusion', 'Tendinite', 'Fracture', 'Croissance', 'Commotion', 'Autre'];
+  const INJURY_CONTEXTS = ['Entraînement', 'Match', 'Hors football'];
+  const INJURY_STATUS = { out: ['Indisponible', 'red'], progressive: ['Reprise progressive', 'orange'], recovered: ['Rétabli', 'green'] };
+  const dayDiff = (from, to) => Math.round((new Date(`${to}T12:00:00`) - new Date(`${from}T12:00:00`)) / 86400000);
+  function injuryStatus(injury, today = todayKey()) {
+    if (injury.return_date && injury.return_date <= today) return 'recovered';
+    if (injury.progressive_from && injury.progressive_from <= today) return 'progressive';
+    return 'out';
+  }
+  // Jours d’indisponibilité : de la blessure à la reprise (progressive ou complète), ou jusqu’à aujourd’hui.
+  function injuryDaysOut(injury, today = todayKey()) {
+    const end = [injury.progressive_from, injury.return_date].filter(Boolean).filter((date) => date <= today).sort()[0] || today;
+    return Math.max(0, dayDiff(injury.injury_date, end));
+  }
+  const currentInjury = (playerId) => (admin.injuries || []).find((injury) => injury.player_id === playerId && injuryStatus(injury) !== 'recovered') || null;
+  const injuryLabel = (injury) => [injury.injury_type, injury.body_area].filter(Boolean).join(' · ');
+
+  function renderInfirmary() {
+    if (!admin.injuriesReady) return '';
+    const today = todayKey();
+    const rows = admin.players.filter((player) => player.active)
+      .map((player) => ({ player, injury: currentInjury(player.id) }))
+      .filter((row) => row.injury)
+      .sort((a, b) => (injuryStatus(a.injury, today) === 'out' ? 0 : 1) - (injuryStatus(b.injury, today) === 'out' ? 0 : 1) || a.injury.injury_date.localeCompare(b.injury.injury_date));
+    if (!rows.length) return '';
+    return `<section class="secure-panel infirmary"><div class="secure-title"><div><p class="eyebrow">INFIRMERIE</p><h2>Joueurs blessés ou en reprise <span class="watch-count infirmary-count">${rows.length}</span></h2></div></div><ul class="watch-list">${rows.map(({ player, injury }) => {
+      const status = injuryStatus(injury, today);
+      const [label, tone] = INJURY_STATUS[status];
+      const expected = injury.expected_return ? (injury.expected_return < today ? `retour prévu dépassé (${shortDate(injury.expected_return)})` : `retour prévu le ${shortDate(injury.expected_return)}`) : 'retour à définir';
+      return `<li class="watch-row ${status === 'out' ? 'watch-high' : 'watch-medium'}"><span class="watch-dot" aria-hidden="true"></span><div class="watch-name">${playerLink(player)}<small>${label}</small></div><div class="watch-signals"><span class="watch-chip watch-chip-${tone === 'red' ? 'high' : 'medium'}">${html(injuryLabel(injury))}</span><span class="watch-chip injury-chip">${injuryDaysOut(injury, today)} j depuis le ${shortDate(injury.injury_date)}</span><span class="watch-chip injury-chip">${html(expected)}</span></div></li>`;
+    }).join('')}</ul></section>`;
+  }
+
+  function renderPlayerInjuries(player) {
+    if (!admin.injuriesReady || isPortal()) return '';
+    const list = admin.injuries.filter((injury) => injury.player_id === player.id);
+    const total = list.reduce((sum, injury) => sum + injuryDaysOut(injury), 0);
+    const rows = list.map((injury) => {
+      const status = injuryStatus(injury);
+      const [label, tone] = INJURY_STATUS[status];
+      return `<tr><td>${dateText(injury.injury_date)}</td><td class="cell-wrap"><strong>${html(injuryLabel(injury))}</strong>${injury.notes ? `<div class="secure-muted">${html(injury.notes)}</div>` : ''}</td><td>${html(injury.context)}</td><td>${toneBadge(tone, label)}</td><td>${injuryDaysOut(injury)} j</td><td>${injury.progressive_from ? dateText(injury.progressive_from) : '—'}</td><td>${injury.return_date ? dateText(injury.return_date) : injury.expected_return ? `<span class="secure-muted">prévu ${dateText(injury.expected_return)}</span>` : '—'}</td><td><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-injury" data-id="${html(injury.id)}">Modifier</button><button class="btn button-secondary secure-small" data-action="delete-injury" data-id="${html(injury.id)}">Supprimer</button></div></td></tr>`;
+    }).join('');
+    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SANTÉ</p><h2>Blessures</h2><p>${list.length ? `${list.length} blessure${list.length > 1 ? 's' : ''} · ${total} jour${total > 1 ? 's' : ''} d’indisponibilité au total` : 'Aucune blessure enregistrée.'}</p></div><button class="btn" data-action="new-injury" data-id="${html(player.id)}">+ Déclarer une blessure</button></div>${list.length ? `<div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>BLESSURE</th><th>CONTEXTE</th><th>ÉTAT</th><th>INDISPONIBILITÉ</th><th>REPRISE PROGRESSIVE</th><th>RETOUR COMPLET</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}</section>`;
+  }
+
+  function openInjuryDialog(playerId, injury, defaults = {}) {
+    const player = admin.players.find((item) => item.id === playerId);
+    if (!player) return;
+    const editing = !!injury?.id;
+    const value = (name) => html(injury?.[name] ?? defaults[name] ?? '');
+    const option = (list, current) => list.map((item) => `<option ${item === current ? 'selected' : ''}>${html(item)}</option>`).join('');
+    const dialog = openDialog(`<form id="injury-form"><h2>${editing ? 'Modifier la blessure' : 'Déclarer une blessure'}</h2><p>${html(player.display_name)}</p><div class="measure-fields"><label class="secure-field">Date de la blessure<input name="injury_date" type="date" required value="${value('injury_date') || todayKey()}"></label><label class="secure-field">Contexte<select name="context">${option(INJURY_CONTEXTS, injury?.context || defaults.context || 'Entraînement')}</select></label><label class="secure-field">Type<select name="injury_type">${option(INJURY_TYPES, injury?.injury_type || 'Musculaire')}</select></label><label class="secure-field">Zone<input name="body_area" maxlength="60" value="${value('body_area')}" placeholder="Ex. Ischio droit, cheville gauche"></label><label class="secure-field">Retour prévu<input name="expected_return" type="date" value="${value('expected_return')}"></label><label class="secure-field">Reprise progressive dès le<input name="progressive_from" type="date" value="${value('progressive_from')}"></label><label class="secure-field">Retour complet le<input name="return_date" type="date" value="${value('return_date')}"></label></div><label class="secure-field">Notes <span class="secure-muted">(diagnostic, consignes, avis médical…)</span><textarea name="notes" rows="3" maxlength="1000">${value('notes')}</textarea></label><p class="secure-muted">Tant que la blessure n’est pas rétablie, le joueur est noté « Blessé » dans les nouvelles séances et apparaît dans l’infirmerie du tableau de bord.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    one('#injury-form', dialog).onsubmit = async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (!form.reportValidity()) return;
+      const date = (name) => form.elements[name].value || null;
+      const values = {
+        player_id: player.id,
+        injury_date: form.elements.injury_date.value,
+        injury_type: form.elements.injury_type.value,
+        body_area: form.elements.body_area.value.trim(),
+        context: form.elements.context.value,
+        expected_return: date('expected_return'),
+        progressive_from: date('progressive_from'),
+        return_date: date('return_date'),
+        notes: form.elements.notes.value.trim(),
+        updated_at: new Date().toISOString(),
+      };
+      if ((values.return_date && values.return_date < values.injury_date) || (values.progressive_from && values.progressive_from < values.injury_date)) {
+        one('#dialog-error', dialog).textContent = 'Les dates de reprise doivent être après la date de la blessure.';
+        return;
+      }
+      const result = editing
+        ? await client.from('player_injuries').update(values).eq('id', injury.id)
+        : await client.from('player_injuries').insert(values);
+      if (result.error) { one('#dialog-error', dialog).textContent = 'Enregistrement impossible. Vérifie les dates.'; return; }
+      dialog.close();
+      await loadAdmin();
+      renderAdmin();
+      toast(editing ? 'Blessure mise à jour.' : 'Blessure enregistrée.');
+    };
+  }
+
+  function openDeleteInjuryDialog(injury) {
+    const dialog = openDialog(`<form id="delete-injury-form"><h2>Supprimer cette blessure ?</h2><p>${html(injuryLabel(injury))} du ${dateText(injury.injury_date)}. Cette suppression est définitive.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Supprimer</button></div></form>`);
+    one('#delete-injury-form', dialog).onsubmit = async (event) => {
+      event.preventDefault();
+      const { error } = await client.from('player_injuries').delete().eq('id', injury.id);
+      if (error) { one('#dialog-error', dialog).textContent = 'Suppression impossible.'; return; }
+      dialog.close();
+      await loadAdmin();
+      renderAdmin();
+      toast('Blessure supprimée.');
+    };
+  }
+
+  // Nouvelle séance : les joueurs indisponibles sont notés « Blessé » d’office.
+  async function markInjuredInSession(sessionId) {
+    if (!admin.injuriesReady || !sessionId) return;
+    const injured = admin.players.filter((player) => player.active && currentInjury(player.id) && injuryStatus(currentInjury(player.id)) === 'out');
+    if (!injured.length) return;
+    await client.from('session_attendance').upsert(injured.map((player) => ({ session_id: sessionId, player_id: player.id, status: 'injured', source: 'admin', updated_at: new Date().toISOString() })));
   }
 
   function openMeasurementDialog(playerId, measurement) {
@@ -2566,7 +2841,7 @@
     }).join('');
 
     const details = [player.shirt_number ? `N° ${player.shirt_number}` : '', player.position || '', player.active ? '' : 'RETIRÉ DE L’EFFECTIF'].filter(Boolean).map(html).join(' · ');
-    return `<div class="secure-title"><div><p class="eyebrow">FICHE JOUEUR${details ? ` · ${details}` : ''}</p><h1>${html(player.display_name)}</h1><p>${wellnessBySession.size} réponse${wellnessBySession.size === 1 ? '' : 's'} wellness · ${workloadBySession.size} saisie${workloadBySession.size === 1 ? '' : 's'} de charge</p></div>${isPortal() ? '' : `<div class="secure-actions"><button class="btn button-secondary" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn" data-action="close-profile">Retour</button></div>`}</div>${tiles}${renderPlayerData(player)}${renderPlayerSeason(player)}${renderPlayerMatches(player)}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">WELLNESS · 30 DERNIÈRES RÉPONSES</p><h2>Évolution du score wellness</h2></div></div>${renderWellnessTrend(wellnessPoints, habitual)}${toneLegend(WELLNESS_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE · 12 SEMAINES</p><h2>Charge hebdomadaire</h2></div></div>${renderWeeklyLoadTrend(load.daily)}${toneLegend(WEEK_LOAD_LEGEND)}</section>${isPortal() && !portal.showHistory ? `<section class="secure-panel history-toggle"><button class="btn button-secondary history-button" type="button" data-action="portal-history" aria-expanded="false">Historique des séances <span>${sessions.length}</span></button></section>` : `<section class="secure-panel" id="portal-history"><div class="secure-title"><div><p class="eyebrow">HISTORIQUE</p><h2>Toutes ses séances</h2></div>${isPortal() ? '<button class="btn button-secondary" type="button" data-action="portal-history" aria-expanded="true">Masquer l’historique</button>' : ''}</div><div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>PRÉSENCE</th><th>WELLNESS</th><th>ÉTAT</th><th>RPE</th><th>DURÉE</th><th>CHARGE</th><th>NOTE AU STAFF</th></tr></thead><tbody>${historyRows || '<tr><td colspan="9" class="secure-muted">Aucune séance enregistrée pour ce joueur.</td></tr>'}</tbody></table></div></section>`}`;
+    return `<div class="secure-title"><div><p class="eyebrow">FICHE JOUEUR${details ? ` · ${details}` : ''}</p><h1>${html(player.display_name)}</h1><p>${wellnessBySession.size} réponse${wellnessBySession.size === 1 ? '' : 's'} wellness · ${workloadBySession.size} saisie${workloadBySession.size === 1 ? '' : 's'} de charge</p></div>${isPortal() ? `<div class="secure-actions"><button class="btn" type="button" data-report-player="${html(player.id)}">📄 Bilan mensuel (PDF)</button></div>` : `<div class="secure-actions"><button class="btn button-secondary" type="button" data-report-player="${html(player.id)}">📄 Bilan mensuel</button><button class="btn button-secondary" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn" data-action="close-profile">Retour</button></div>`}</div>${tiles}${renderPlayerData(player)}${renderPlayerInjuries(player)}${renderPlayerSeason(player)}${renderPlayerMatches(player)}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">WELLNESS · 30 DERNIÈRES RÉPONSES</p><h2>Évolution du score wellness</h2></div></div>${renderWellnessTrend(wellnessPoints, habitual)}${toneLegend(WELLNESS_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE · 12 SEMAINES</p><h2>Charge hebdomadaire</h2></div></div>${renderWeeklyLoadTrend(load.daily)}${toneLegend(WEEK_LOAD_LEGEND)}</section>${isPortal() && !portal.showHistory ? `<section class="secure-panel history-toggle"><button class="btn button-secondary history-button" type="button" data-action="portal-history" aria-expanded="false">Historique des séances <span>${sessions.length}</span></button></section>` : `<section class="secure-panel" id="portal-history"><div class="secure-title"><div><p class="eyebrow">HISTORIQUE</p><h2>Toutes ses séances</h2></div>${isPortal() ? '<button class="btn button-secondary" type="button" data-action="portal-history" aria-expanded="true">Masquer l’historique</button>' : ''}</div><div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>PRÉSENCE</th><th>WELLNESS</th><th>ÉTAT</th><th>RPE</th><th>DURÉE</th><th>CHARGE</th><th>NOTE AU STAFF</th></tr></thead><tbody>${historyRows || '<tr><td colspan="9" class="secure-muted">Aucune séance enregistrée pour ce joueur.</td></tr>'}</tbody></table></div></section>`}`;
   }
 
   // Charge par semaine calendaire (lundi → dimanche) : graphique de la moyenne par joueur + tableau joueur × semaine.
@@ -3275,6 +3550,11 @@
     await loadAdmin();
     renderAdmin();
     toast('Présence mise à jour.');
+    // « Blessé » sans blessure en cours : on propose de la déclarer (date de la séance pré-remplie).
+    if (select.value === 'injured' && admin.injuriesReady && !readOnly && !currentInjury(select.dataset.playerId)) {
+      const session = admin.sessions.find((item) => item.id === select.dataset.sessionId);
+      openInjuryDialog(select.dataset.playerId, null, { injury_date: session?.session_date || todayKey(), context: isMatch(session) ? 'Match' : 'Entraînement' });
+    }
   }
 
   async function handleU15MinutesChange(event) {
@@ -3462,6 +3742,7 @@
           if (scheduleError) toast('Séance créée, mais les horaires n’ont pas pu être enregistrés : modifie-la pour les ajouter.');
         }
       }
+      await markInjuredInSession(data.session?.id);
       dialog.close();
       await loadAdmin();
       activeTab = 'home';
@@ -3769,6 +4050,9 @@
     else if (action === 'back-matches') { matchDetailId = ''; renderAdmin(); window.scrollTo(0, 0); }
     else if (action === 'match-team-filter') { matchTeamFilter = button.dataset.team || ''; renderAdmin(); }
     else if (action === 'new-measurement') openMeasurementDialog(id);
+    else if (action === 'new-injury') openInjuryDialog(id);
+    else if (action === 'edit-injury') { const injury = admin.injuries.find((item) => item.id === id); if (injury) openInjuryDialog(injury.player_id, injury); }
+    else if (action === 'delete-injury') { const injury = admin.injuries.find((item) => item.id === id); if (injury) openDeleteInjuryDialog(injury); }
     else if (action === 'edit-measurement' || action === 'delete-measurement') {
       const measurement = (admin.measurements || []).find((item) => item.id === id);
       if (measurement && action === 'edit-measurement') openMeasurementDialog(measurement.player_id, measurement);
