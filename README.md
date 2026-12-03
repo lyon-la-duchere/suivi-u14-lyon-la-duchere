@@ -7,6 +7,7 @@ Frontend statique de suivi wellness. Les donnees et les secrets restent dans Sup
 | Fichier | Contenu |
 | --- | --- |
 | `index.html` | Page d'accueil, connexion, configuration Supabase (clé publique uniquement). |
+| `excel.js` | Fabrication du fichier Excel de la sauvegarde complète (sans bibliothèque externe). |
 | `calculs.js` | Règles de calcul sans affichage : seuils de couleur, score wellness, charge aiguë/chronique, monotonie, blessures, numéros de téléphone, réponses des questionnaires. |
 | `secure-app.js` | Écrans du staff et de l'espace joueurs/parents (utilise `calculs.js`). |
 | `sw.js` | Fonctionnement hors ligne et notifications sur le téléphone. |
@@ -25,3 +26,15 @@ Les deux séries doivent être entièrement vertes avant la mise en ligne :
   connexion à Supabase) et vérifie les écrans principaux du staff et d'un joueur.
 
 Une règle de calcul se modifie dans `calculs.js` ; si elle change volontairement, mettre à jour le test correspondant.
+
+## Maintien en activité de Supabase
+
+La tâche GitHub `.github/workflows/garder-supabase-actif.yml` interroge la base tous les 2 jours pour éviter la
+mise en pause du projet gratuit (pause après ~7 jours sans activité). Elle se lance aussi à la main depuis
+l'onglet « Actions » du dépôt. GitHub désactive les tâches planifiées d'un dépôt resté 60 jours sans
+modification : dans ce cas, la réactiver depuis l'onglet « Actions ».
+
+## Sauvegarde
+
+Staff (accès administrateur) → « Mon profil » → « Télécharger la sauvegarde » : un fichier Excel avec une
+feuille par tableau. À faire une fois par mois et à conserver en lieu sûr (données personnelles de mineurs).

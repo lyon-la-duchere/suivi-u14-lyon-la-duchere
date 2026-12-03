@@ -223,7 +223,7 @@
   const WRITE_ACTIONS = ['new-session', 'edit-session', 'delete-session', 'close-session', 'reopen-session', 'new-player', 'edit-player', 'archive-player', 'restore-player',
     'new-question', 'edit-question', 'archive-question', 'restore-question', 'move-question', 'new-workload-question', 'edit-workload-question', 'archive-workload-question',
     'restore-workload-question', 'new-measurement', 'edit-measurement', 'delete-measurement', 'new-match', 'edit-match', 'delete-match', 'pick-slot', 'remove-sub',
-    'enter-wellness', 'enter-workload', 'copy-reminder', 'open-whatsapp', 'show-link', 'account-approve', 'account-reject', 'account-delete', 'open-accounts', 'apply-questions', 'edit-convocation', 'new-injury', 'edit-injury', 'delete-injury', 'account-password'];
+    'enter-wellness', 'enter-workload', 'copy-reminder', 'open-whatsapp', 'show-link', 'account-approve', 'account-reject', 'account-delete', 'open-accounts', 'apply-questions', 'edit-convocation', 'new-injury', 'edit-injury', 'delete-injury', 'account-password', 'upload-document', 'delete-document'];
   // Champs modifiables directement dans les tableaux (désactivés en lecture seule).
   const EDIT_FIELDS = '.ms-input, select[data-attendance], .secure-answer-edit, .secure-session-duration, .secure-player-duration, .secure-u15-minutes, [data-formation], .sub-form input, .sub-form select, .sub-form button, #account-form input, #account-form select, #account-form button';
   let selectedSessionId = '';
@@ -395,6 +395,9 @@
     .recap-list{display:grid;gap:0}.recap-list>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid #edf1ec}.recap-list>div:first-child{border-top:0}.recap-list span{color:#4b5a53}.recap-list strong{text-align:right;font-variant-numeric:tabular-nums}.recap-note{font-weight:500;white-space:pre-wrap}
     .notif-banner{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:14px 16px;border-radius:16px;background:#eef4ff;border:1px solid #c8d8f5}.notif-icon{font-size:26px}.notif-banner strong{display:block;font-size:15px}.notif-banner p{margin:3px 0 0;color:#3d4a63;font-size:13px}.notif-actions{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}@media(max-width:700px){.notif-banner{flex-wrap:wrap}.notif-actions{margin-left:0;width:100%}.notif-actions .btn{flex:1}}
     #print-report{display:none}.month-report{max-width:780px;margin:0 auto;padding:24px;color:#1d2c26;font:13px/1.45 Inter,system-ui,sans-serif;background:#fff}.rp-head{display:flex;align-items:center;gap:16px;padding-bottom:14px;border-bottom:3px solid #8e1b2c;margin-bottom:14px}.rp-head img{width:64px;height:64px}.rp-head p{margin:0;color:#8e1b2c;font-size:11px;font-weight:800;letter-spacing:.08em}.rp-head h1{margin:2px 0;font-size:22px}.rp-head h2{margin:0;font-size:16px;color:#3d4a43}.month-report section{margin:0 0 14px;break-inside:avoid}.month-report h3{margin:0 0 8px;padding-bottom:4px;border-bottom:1px solid #e2e8e1;font-size:14px;color:#8e1b2c;text-transform:uppercase;letter-spacing:.04em}.rp-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}.rp-tile{padding:8px 10px;border:1px solid #e2e8e1;border-radius:10px;background:#f7f9f6}.rp-tile span{display:block;color:#6b7a72;font-size:10px;font-weight:700;text-transform:uppercase}.rp-tile strong{display:block;font-size:18px}.rp-tile small{display:block;color:#6b7a72;font-size:10px}.rp-table{width:100%;border-collapse:collapse;font-size:11px}.rp-table th,.rp-table td{padding:4px 6px;border-bottom:1px solid #e2e8e1;text-align:left}.rp-weeks{display:grid;gap:4px}.rp-week{display:grid;grid-template-columns:120px 1fr 80px;align-items:center;gap:8px;font-size:11px}.rp-bar{height:10px;border-radius:5px;background:#edf1ec;overflow:hidden}.rp-bar i{display:block;height:100%;-webkit-print-color-adjust:exact;print-color-adjust:exact}.rp-week strong{text-align:right}.rp-muted{margin:0;color:#6b7a72}.rp-list{margin:0;padding-left:18px}.rp-comment{margin:0;padding:10px 12px;border-left:3px solid #8e1b2c;background:#fbf7f2;white-space:pre-wrap}.rp-foot{margin-top:16px;padding-top:8px;border-top:1px solid #e2e8e1;color:#7d8981;font-size:10px}@media print{@page{size:A4;margin:12mm}body.printing-report>*:not(#print-report){display:none!important}body.printing-report #print-report{display:block!important}body.printing-report{background:#fff!important}.month-report{padding:0;max-width:none}.rp-tile,.rp-head{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+    .doc-group h2{margin:0 0 10px;font-size:17px}.doc-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}.doc-item{display:flex;align-items:center;gap:8px}.doc-open{flex:1;display:flex;align-items:center;gap:12px;min-width:0;padding:10px 12px;border:1px solid #e2e8e1;border-radius:12px;background:#fff;text-align:left;font:inherit;color:#1d2c26;cursor:pointer}.doc-open:hover{border-color:#8e1b2c;background:#fbf7f2}.doc-icon{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:#8e1b2c;color:#fff;font-size:11px;font-weight:900}.doc-body{flex:1;display:grid;gap:2px;min-width:0}.doc-body strong{font-size:14px}.doc-body small{color:#6b7a72;font-size:12px}.doc-meta b{color:#8e1b2c}.doc-dl{flex:none;color:#8e1b2c;font-weight:800;font-size:13px}
+    .avail-card{margin:0 0 10px;padding:14px 16px;border-radius:16px;background:#fff;border:1px solid #e2e8e1}.avail-card.avail-ask{border:2px solid #1f6b45;background:#f3faf5}.avail-head{margin:0;color:#1f6b45;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}.avail-card h3{margin:6px 0 2px;font-size:18px;font-weight:900}.avail-when{margin:0;color:#5d6b64;font-size:13px}.avail-btn-available.on{background:#2e9e4f;border-color:#2e9e4f;color:#fff}.avail-btn-unavailable.on{background:#c0392b;border-color:#c0392b;color:#fff}.avail-btn-uncertain.on{background:#d9822b;border-color:#d9822b;color:#fff}.avail-comment{box-sizing:border-box;width:100%;min-height:38px;margin-top:8px;border:1px solid #e2e8e1;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px}.avail-chip{margin-left:6px;padding:2px 8px;font-size:11px;vertical-align:1px}.avail-group{margin-top:8px}.avail-group p{margin:3px 0 0;color:#3d4a43}.avail-group em{color:#6b7a72}.avail-unavailable strong{color:#a1281a}.avail-available strong{color:#2a7a41}.avail-uncertain strong{color:#9a5200}.avail-none strong{color:#6b7a72}
+    .equity-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 12px}.equity-summary>div{padding:10px 12px;border-radius:12px;background:#f7f9f6;border:1px solid #e2e8e1}.equity-summary span{display:block;color:#6b7a72;font-size:11px;font-weight:700;text-transform:uppercase}.equity-summary strong{font-size:20px}.equity-alerts{margin-bottom:12px}.equity-bar{position:relative;min-width:120px;height:22px;border-radius:999px;background:#edf1ec;overflow:hidden}.equity-bar i{position:absolute;inset:0 auto 0 0;background:#3f9a55;border-radius:999px}.equity-low .equity-bar i{background:#e08a2c}.equity-bar span{position:relative;display:block;padding:0 8px;line-height:22px;font-size:12px;font-weight:800}.equity-low td{background:#fffaf0}.equity-recent{white-space:nowrap}.equity-dot{margin-right:3px;padding:2px 6px;font-size:11px}@media(max-width:700px){.equity-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
     .watch-panel{border-top:4px solid #c0392b}.watch-count{display:inline-grid;place-items:center;min-width:26px;height:26px;margin-left:6px;padding:0 8px;border-radius:999px;background:#c0392b;color:#fff;font-size:14px;vertical-align:3px}.watch-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}.watch-row{display:grid;grid-template-columns:auto minmax(140px,200px) 1fr;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#fff7f5;border:1px solid #f3d6cf}.watch-row.watch-medium{background:#fffaf0;border-color:#f2e2b8}.watch-dot{width:12px;height:12px;border-radius:50%;background:#c0392b;box-shadow:0 0 0 4px #c0392b22}.watch-medium .watch-dot{background:#e08a2c;box-shadow:0 0 0 4px #e08a2c22}.watch-name{display:grid}.watch-name small{color:#6b7a72;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}.watch-signals{display:flex;flex-wrap:wrap;gap:6px}.watch-chip{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}.watch-chip-high{background:#f8d7d0;color:#a1281a}.watch-chip-medium{background:#fde9c8;color:#8a5200}.watch-ok{margin:0;padding:12px;border-radius:12px;background:#e6f2e8;color:#2a7a41;font-weight:700}.watch-help{margin:10px 0 0;font-size:12px}.watch-panel:has(.watch-ok){border-top-color:#2e9e4f}@media(max-width:700px){.watch-row{grid-template-columns:auto 1fr}.watch-signals{grid-column:1/-1}}
     .last-match.last-session{border-left-color:#183c32}.last-session-title{margin:10px 0 6px;font-size:20px;font-weight:900}.last-session-facts{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 12px;padding:0;list-style:none;color:#3d4a43;font-size:14px;font-weight:600}.last-session-facts li{display:flex;align-items:center;gap:6px}.last-session-attendance{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.last-session-attendance .att-chip strong{font-size:15px}.att-u15{background:#eef0dc;color:#5d6b2a}
     .session-hero{position:relative;display:block;margin:0 0 12px;padding:18px;border-radius:18px;background:linear-gradient(135deg,#1f6b45 0%,#0f3f28 100%);color:#fff;cursor:pointer;box-shadow:0 10px 24px #1f6b4555;overflow:hidden;animation:session-glow 2.2s ease-in-out infinite}.session-hero::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:#ffffff14;pointer-events:none}.session-hero h3{position:relative;margin:10px 0 2px;font-size:22px;font-weight:900}.session-hero .convoc-hero-new{background:#ffd23f;color:#0f3f28}.session-hero-details{position:relative;margin:0 0 8px;font-size:13px;opacity:.9;white-space:pre-wrap}.session-hero-ask{position:relative;margin:4px 0 0;font-size:15px;font-weight:900}.session-hero .rsvp-group{position:relative}.session-hero .rsvp{background:#fff;border-color:#fff;color:#0f3f28;font-weight:800;min-height:42px;padding:0 18px}.session-hero .rsvp:hover{background:#ffd23f;border-color:#ffd23f}.session-hero .q-group{position:relative}.session-hero:focus-visible{outline:3px solid #ffd23f;outline-offset:3px}@keyframes session-glow{50%{box-shadow:0 10px 30px #1f6b4590,0 0 0 4px #ffd23f66}}@media(prefers-reduced-motion:reduce){.session-hero{animation:none}}
@@ -578,6 +581,19 @@
         }
       }
     }
+    // Disponibilités et documents (après « 2026-12-04_complements.sql »).
+    admin.availability = [];
+    admin.availabilityReady = false;
+    admin.documents = [];
+    admin.documentsReady = false;
+    {
+      const [availability, documents] = await Promise.all([
+        selectAll(() => client.from('match_availability').select('match_id,player_id,status,comment,updated_at').order('match_id').order('player_id')),
+        selectAll(() => client.from('team_documents').select('id,title,category,description,file_path,file_name,mime_type,size_bytes,audience,created_at').order('created_at', { ascending: false }).order('id')),
+      ]);
+      if (!availability.error) { admin.availability = availability.data || []; admin.availabilityReady = true; }
+      if (!documents.error) { admin.documents = documents.data || []; admin.documentsReady = true; }
+    }
     // Blessures (après « 2026-12-03_blessures.sql »).
     admin.injuries = [];
     admin.injuriesReady = false;
@@ -627,7 +643,7 @@
     one('.shell').hidden = true;
     let root = one('#secure-admin');
     if (!root) {
-      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Tableau de bord</button><button data-tab="players">Effectif</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge & RPE</button><button data-tab="wellness">Wellness</button><button data-tab="questions">Questionnaires</button><button data-tab="accounts">Espace joueurs</button><button data-tab="messages">Messagerie</button></nav><main class="secure-content" id="secure-content"></main></div>`);
+      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Tableau de bord</button><button data-tab="players">Effectif</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge & RPE</button><button data-tab="wellness">Wellness</button><button data-tab="questions">Questionnaires</button><button data-tab="accounts">Espace joueurs</button><button data-tab="messages">Messagerie</button><button data-tab="documents">Documents</button></nav><main class="secure-content" id="secure-content"></main></div>`);
       root = one('#secure-admin');
       root.addEventListener('click', handleAction);
       root.addEventListener('change', (event) => {
@@ -710,6 +726,7 @@
     const profile = profilePlayerId ? renderPlayerProfile(profilePlayerId) : '';
     if (profile) content.innerHTML = profile;
     else if (activeTab === 'messages') content.innerHTML = renderMessaging();
+    else if (activeTab === 'documents') content.innerHTML = renderDocuments();
     else if (activeTab === 'questions') content.innerHTML = renderQuestions() + renderWorkloadQuestions();
     else if (activeTab === 'players') content.innerHTML = renderPlayers();
     else if (activeTab === 'accounts') content.innerHTML = renderAccountsPage();
@@ -1330,6 +1347,68 @@
   }
 
   // Page « Temps de jeu » : trois classements (total, U14R1 + U15D2, U14R1) avec la moyenne de l’effectif.
+  // Équité du temps de jeu : part du temps de match jouée quand le joueur est convoqué (titulaire ou remplaçant),
+  // comparée à la médiane du groupe, avec des alertes sur les joueurs peu utilisés.
+  let equityScope = 'U14R1';
+  function playtimeEquity(scope = equityScope) {
+    const teams = scope === 'U14R1' ? ['U14R1'] : ['U14R1', 'Amical'];
+    const played = (admin.matches || []).filter((match) => teams.includes(match.team) && matchResult(match))
+      .sort((a, b) => b.match_date.localeCompare(a.match_date));
+    const rows = admin.players.filter((player) => player.active).map((player) => {
+      const lines = played.map((match) => ({ match, row: admin.matchPlayers.find((item) => item.match_id === match.id && item.player_id === player.id) }));
+      const called = lines.filter(({ row }) => row && PLAYED_STATUSES.has(row.status));
+      const minutes = called.reduce((sum, { row }) => sum + (Number(row.minutes) || 0), 0);
+      const possible = called.reduce((sum, { match }) => sum + (Number(match.duration_minutes) || 80), 0);
+      const recentCalled = called.slice(0, 2);
+      const recentStatuses = lines.slice(0, 3).map(({ row }) => row?.status || 'Non convoqué');
+      return {
+        player, called: called.length, starts: called.filter(({ row }) => row.status === 'Titulaire').length, minutes, possible,
+        share: possible ? minutes / possible : null,
+        perMatch: called.length ? minutes / called.length : null,
+        unavailable: lines.filter(({ row }) => row && ['Blessé', 'Absent', 'Suspendu'].includes(row.status)).length,
+        benchedTwice: recentCalled.length === 2 && recentCalled.every(({ row }) => !(Number(row.minutes) > 0)),
+        notCalledThree: played.length >= 3 && recentStatuses.every((status) => status === 'Non convoqué'),
+        recent: lines.slice(0, 5),
+      };
+    });
+    const shares = rows.map((row) => row.share).filter((value) => value !== null).sort((a, b) => a - b);
+    const median = shares.length ? (shares.length % 2 ? shares[(shares.length - 1) / 2] : (shares[shares.length / 2 - 1] + shares[shares.length / 2]) / 2) : null;
+    rows.forEach((row) => {
+      row.alerts = [];
+      if (median && row.share !== null && row.called >= 2 && row.share < median * 0.6) row.alerts.push(`Joue ${fr(row.share * 100, 0)} % du temps quand il est convoqué (médiane ${fr(median * 100, 0)} %)`);
+      if (row.benchedTwice) row.alerts.push('Convoqué sans jouer aux 2 derniers matchs');
+      if (row.notCalledThree) row.alerts.push('Non convoqué aux 3 derniers matchs');
+    });
+    return { played, rows, median };
+  }
+
+  function renderPlaytimeEquity() {
+    const { played, rows, median } = playtimeEquity();
+    if (!played.length) return '';
+    const ordered = [...rows].sort((a, b) => (a.share ?? -1) - (b.share ?? -1) || a.player.display_name.localeCompare(b.player.display_name, 'fr'));
+    const withShare = rows.filter((row) => row.share !== null);
+    const max = withShare.length ? Math.max(...withShare.map((row) => row.share)) : null;
+    const min = withShare.length ? Math.min(...withShare.map((row) => row.share)) : null;
+    const alerts = ordered.filter((row) => row.alerts.length);
+    const statusChip = ({ match, row }) => {
+      const status = row?.status || 'Non convoqué';
+      const tone = status === 'Titulaire' ? 'present' : status === 'Remplaçant' ? (Number(row.minutes) > 0 ? 'u15' : 'pending') : ['Blessé', 'Absent', 'Suspendu'].includes(status) ? 'injured' : 'not_called';
+      return `<span class="att-chip att-${tone} equity-dot" title="${html(`${shortDate(match.match_date)} · ${matchTitle(match)} · ${status}${row && PLAYED_STATUSES.has(status) ? ` · ${Number(row.minutes) || 0} min` : ''}`)}">${row && PLAYED_STATUSES.has(status) ? `${Number(row.minutes) || 0}′` : status === 'Non convoqué' ? 'NC' : status.slice(0, 3)}</span>`;
+    };
+    const tableRows = ordered.map((row) => {
+      const width = row.share === null ? 0 : Math.round(row.share * 100);
+      const low = row.alerts.length > 0;
+      return `<tr class="${low ? 'equity-low' : ''}"><td>${playerLink(row.player)}</td><td>${row.called}</td><td>${row.starts}</td><td>${row.minutes} min</td><td><div class="equity-bar"><i style="width:${width}%"></i><span>${row.share === null ? '—' : `${fr(row.share * 100, 0)} %`}</span></div></td><td>${row.perMatch === null ? '—' : `${fr(row.perMatch, 0)} min`}</td><td>${row.unavailable || '—'}</td><td class="equity-recent">${row.recent.map(statusChip).join('')}</td></tr>`;
+    }).join('');
+    return `<section class="secure-panel equity-panel"><div class="secure-title"><div><p class="eyebrow">ÉQUITÉ DU TEMPS DE JEU · ${played.length} MATCH${played.length > 1 ? 'S' : ''}</p><h2>Temps joué quand le joueur est convoqué</h2><p>Part des minutes jouées sur les minutes possibles des matchs où il était titulaire ou remplaçant (les absences, blessures et non-convocations ne comptent pas contre lui).</p></div><label class="metric-chart-toolbar">Matchs<select data-equity-scope><option value="U14R1" ${equityScope === 'U14R1' ? 'selected' : ''}>U14R1 (championnat)</option><option value="U14" ${equityScope === 'U14' ? 'selected' : ''}>U14R1 + amicaux</option></select></label></div><div class="equity-summary"><div><span>Médiane du groupe</span><strong>${median === null ? '—' : `${fr(median * 100, 0)} %`}</strong></div><div><span>Le plus utilisé</span><strong>${max === null ? '—' : `${fr(max * 100, 0)} %`}</strong></div><div><span>Le moins utilisé</span><strong>${min === null ? '—' : `${fr(min * 100, 0)} %`}</strong></div><div><span>Joueurs à surveiller</span><strong>${alerts.length}</strong></div></div>${alerts.length ? `<ul class="watch-list equity-alerts">${alerts.map((row) => `<li class="watch-row watch-medium"><span class="watch-dot" aria-hidden="true"></span><div class="watch-name">${playerLink(row.player)}<small>Peu utilisé</small></div><div class="watch-signals">${row.alerts.map((text) => `<span class="watch-chip watch-chip-medium">${html(text)}</span>`).join('')}</div></li>`).join('')}</ul>` : '<p class="watch-ok">✓ Temps de jeu équilibré : aucun joueur nettement en dessous du groupe.</p>'}<div class="tablewrap"><table class="secure-table equity-table"><thead><tr><th>JOUEUR</th><th>CONVOCATIONS</th><th>TITULAIRE</th><th>MINUTES</th><th>% DU TEMPS POSSIBLE</th><th>MOY. / MATCH</th><th>ABSENT / BLESSÉ</th><th>5 DERNIERS MATCHS</th></tr></thead><tbody>${tableRows}</tbody></table></div><p class="secure-muted watch-help">Alerte quand un joueur convoqué au moins 2 fois joue moins de 60 % de la médiane du groupe, reste sur le banc 2 matchs de suite ou n’est pas convoqué 3 matchs de suite. 5 derniers matchs : minutes jouées, NC = non convoqué.</p></section>`;
+  }
+  document.addEventListener('change', (event) => {
+    if (!event.target.matches('select[data-equity-scope]')) return;
+    equityScope = event.target.value;
+    const panel = event.target.closest('.equity-panel');
+    if (panel) { panel.outerHTML = renderPlaytimeEquity(); markStickyColumns(one('.equity-panel')); }
+  });
+
   function renderPlayingTime() {
     if (!admin.matchesSchemaReady) {
       return '<div class="secure-title"><div><h1>Temps de jeu</h1><p>Disponible après l’exécution du script Supabase « 2026-11-30_feuilles_de_match.sql ».</p></div></div>';
@@ -1357,7 +1436,7 @@
     const rows = stats.sort((a, b) => b.stats.minutes - a.stats.minutes || a.player.display_name.localeCompare(b.player.display_name, 'fr'))
       .map(({ player, stats: value }) => `<tr><td>${playerLink(player)}</td><td>${value.matches}</td><td>${value.byTeam.U14R1}</td><td>${value.byTeam.U15D2}</td><td>${value.byTeam.U15R1}</td><td>${value.byTeam.Amical}</td><td>${value.byTeam.U14R1 + value.byTeam.U15D2}</td><td><strong>${value.minutes}</strong></td></tr>`).join('');
     const matchCount = admin.matches.filter((match) => matchResult(match)).length;
-    return `<div class="secure-title"><div><h1>Temps de jeu</h1><p>${players.length} joueurs · ${matchCount} matchs joués</p></div></div>${chart('Temps de jeu total', 'TOUS LES MATCHS · U14R1, U15D2, U15R1, AMICAUX', total, '#8e1b2c')}${chart('Temps de jeu U14R1 + U15D2', 'CHAMPIONNAT U14R1 ET U15D2', u14u15, '#1760a8')}${chart('Temps de jeu U14R1', 'CHAMPIONNAT U14R1', u14, '#3f9a55')}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">DÉTAIL PAR ÉQUIPE</p><h2>Minutes jouées</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>MATCHS</th><th>U14R1</th><th>U15D2</th><th>U15R1</th><th>AMICAL</th><th>U14R1 + U15D2</th><th>TOTAL</th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="secure-muted">Aucun joueur actif.</td></tr>'}</tbody></table></div></section>`;
+    return `<div class="secure-title"><div><h1>Temps de jeu</h1><p>${players.length} joueurs · ${matchCount} matchs joués</p></div></div>${renderPlaytimeEquity()}${chart('Temps de jeu total', 'TOUS LES MATCHS · U14R1, U15D2, U15R1, AMICAUX', total, '#8e1b2c')}${chart('Temps de jeu U14R1 + U15D2', 'CHAMPIONNAT U14R1 ET U15D2', u14u15, '#1760a8')}${chart('Temps de jeu U14R1', 'CHAMPIONNAT U14R1', u14, '#3f9a55')}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">DÉTAIL PAR ÉQUIPE</p><h2>Minutes jouées</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>MATCHS</th><th>U14R1</th><th>U15D2</th><th>U15R1</th><th>AMICAL</th><th>U14R1 + U15D2</th><th>TOTAL</th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="secure-muted">Aucun joueur actif.</td></tr>'}</tbody></table></div></section>`;
   }
 
   function renderAttendance() {
@@ -2292,6 +2371,24 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     return 'non_convoque';
   }
 
+  // ——— Disponibilités avant la convocation ———
+  const AVAILABILITY = { available: ['Disponible', 'present', '✓'], unavailable: ['Pas disponible', 'absent', '✗'], uncertain: ['Incertain', 'pending', '?'] };
+  const availabilityOf = (matchId, playerId) => (admin.availability || []).find((row) => row.match_id === matchId && row.player_id === playerId) || null;
+  const availabilityChip = (row) => (row ? `<span class="att-chip att-${AVAILABILITY[row.status][1]} avail-chip" title="${html(`${AVAILABILITY[row.status][0]}${row.comment ? ` · ${row.comment}` : ''}`)}">${AVAILABILITY[row.status][2]} ${AVAILABILITY[row.status][0]}${row.comment ? ' 💬' : ''}</span>` : '<span class="att-chip att-not_called avail-chip">Sans réponse</span>');
+
+  function renderAvailabilityPanel(match) {
+    if (!admin.availabilityReady || !['U14R1', 'Amical'].includes(match.team)) return '';
+    const players = admin.players.filter((player) => player.active).sort((a, b) => a.display_name.localeCompare(b.display_name, 'fr'));
+    const groups = { available: [], unavailable: [], uncertain: [], none: [] };
+    players.forEach((player) => {
+      const row = availabilityOf(match.id, player.id);
+      groups[row ? row.status : 'none'].push({ player, row });
+    });
+    if (match.match_date < todayKey() && players.every((player) => !availabilityOf(match.id, player.id))) return '';
+    const list = (key, title) => (groups[key].length ? `<div class="avail-group avail-${key}"><strong>${title} (${groups[key].length})</strong><p>${groups[key].map(({ player, row }) => `${html(shortName(player.display_name))}${row?.comment ? ` <em>(${html(row.comment)})</em>` : ''}`).join(', ')}</p></div>` : '');
+    return `<section class="secure-panel avail-panel"><div class="secure-title"><div><p class="eyebrow">DISPONIBILITÉS</p><h2>Réponses des joueurs</h2><p>${groups.available.length} disponible${groups.available.length > 1 ? 's' : ''} · ${groups.unavailable.length} pas disponible${groups.unavailable.length > 1 ? 's' : ''} · ${groups.uncertain.length} incertain${groups.uncertain.length > 1 ? 's' : ''} · ${groups.none.length} sans réponse</p></div></div>${list('unavailable', 'Pas disponibles')}${list('uncertain', 'Incertains')}${list('available', 'Disponibles')}${list('none', 'Sans réponse')}</section>`;
+  }
+
   function renderConvocationPanel(match) {
     if (!admin.convocationSchemaReady) return '';
     const rows = convocationRowsOf(match.id);
@@ -2345,7 +2442,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const defaultPlace = match.meeting_place || (match.home_away === 'DOM' ? 'Stade de La Duchère' : '');
     const playerRows = players.map((player) => {
       const current = defaultConvocationStatus(match, player.id);
-      return `<div class="convoc-player"><span>${html(player.display_name)}</span><div class="convoc-choice" role="radiogroup" aria-label="Convocation de ${html(player.display_name)}">${CONVOCATION_STATUSES.map(([value, label]) => `<label class="convoc-opt convoc-${value}"><input type="radio" name="c-${html(player.id)}" value="${value}" ${value === current ? 'checked' : ''}><span>${value === 'convoque' ? 'Convoqué' : value === 'non_convoque' ? 'Non' : value === 'u15_d2' ? 'U15-D2' : 'U15-R1'}</span></label>`).join('')}</div></div>`;
+      return `<div class="convoc-player"><span>${html(player.display_name)}${admin.availabilityReady && ['U14R1', 'Amical'].includes(match.team) ? ` ${availabilityChip(availabilityOf(match.id, player.id))}` : ''}</span><div class="convoc-choice" role="radiogroup" aria-label="Convocation de ${html(player.display_name)}">${CONVOCATION_STATUSES.map(([value, label]) => `<label class="convoc-opt convoc-${value}"><input type="radio" name="c-${html(player.id)}" value="${value}" ${value === current ? 'checked' : ''}><span>${value === 'convoque' ? 'Convoqué' : value === 'non_convoque' ? 'Non' : value === 'u15_d2' ? 'U15-D2' : 'U15-R1'}</span></label>`).join('')}</div></div>`;
     }).join('');
     const dialog = openDialog(`<form id="convocation-form" class="convoc-form"><h2>Convocation · ${html(matchTitle(match))}</h2><p class="secure-muted">${html(fullDateText(match.match_date))} · ${html(HOME_AWAY[match.home_away] || '')}${match.venue ? ` · ${html(match.venue)}` : ''}</p><div class="measure-fields"><label class="secure-field">Coup d’envoi<input name="kickoff_time" type="time" value="${html(timeText(match.kickoff_time))}"></label><label class="secure-field">Heure de rendez-vous<input name="meeting_time" type="time" value="${html(timeText(match.meeting_time))}"></label></div><label class="secure-field">Lieu de rendez-vous<input name="meeting_place" maxlength="120" value="${html(defaultPlace)}" placeholder="Ex. Parking du stade de La Duchère"></label><label class="secure-field">Infos pour les joueurs <span class="secure-muted">(facultatif)</span><textarea name="convocation_note" maxlength="1000" rows="3" placeholder="Ex. Tenue du club, protège-tibias, gourde. Transport en minibus.">${html(match.convocation_note || '')}</textarea></label><div class="convoc-head"><strong>Joueurs</strong><span id="convoc-count"></span><div class="secure-actions"><button class="btn button-secondary secure-small" type="button" data-convoc-all="convoque">Tous convoqués</button><button class="btn button-secondary secure-small" type="button" data-convoc-all="non_convoque">Aucun</button></div></div><div class="convoc-players">${playerRows || '<p class="secure-muted">Aucun joueur actif dans l’effectif.</p>'}</div>${admin.u15InfoReady ? `${u15Fieldset('u15_d2', 'U15-D2', match.u15_d2_info)}${u15Fieldset('u15_r1', 'U15-R1', match.u15_r1_info)}` : ''}<p class="secure-muted">Tous les joueurs voient la convocation dans leur espace. Les joueurs convoqués (U14, U15-D2 ou U15-R1) reçoivent une notification ; les autres voient « Non convoqué ».</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn button-secondary" type="submit" value="draft">Enregistrer sans envoyer</button><button class="btn" type="submit" value="send">${sent ? 'Renvoyer aux joueurs' : 'Envoyer aux joueurs'}</button></div></form>`);
     const form = one('#convocation-form', dialog);
@@ -2421,7 +2518,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     }).join('');
     const totals = matchTotals(match);
     const details = [dateText(match.match_date), match.competition, HOME_AWAY[match.home_away], match.venue].filter(Boolean).map(html).join(' · ');
-    return `<div class="secure-title"><div><p class="eyebrow">FEUILLE DE MATCH · ${html(match.team)}</p><h1>${html(matchTitle(match))}</h1><p>${details}</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="edit-match" data-id="${html(match.id)}">Modifier le match</button><button class="btn button-secondary" data-action="delete-match" data-id="${html(match.id)}">Supprimer</button><button class="btn" data-action="back-matches">Retour aux matchs</button></div></div><div class="match-hero"><div>${teamBadge(match.team)}<span>La Duchère</span></div><strong>${scoreText(match)}</strong><div><span>${html(match.opponent)}</span>${resultBadge(match)}</div></div>${renderConvocationPanel(match)}${match.video_url ? `<p class="match-link"><a href="${html(match.video_url)}" target="_blank" rel="noopener">Voir la vidéo du match</a></p>` : ''}${match.notes ? `<section class="secure-panel"><p class="eyebrow">NOTES</p><p class="match-notes">${html(match.notes)}</p></section>` : ''}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">FEUILLE DE MATCH · ${duration} MIN</p><h2>Joueurs</h2></div></div><div class="tablewrap"><table class="secure-table match-sheet"><thead><tr><th>JOUEUR</th><th>STATUT</th><th>POSTE</th><th>ENTRÉE 1</th><th>SORTIE 1</th><th>ENTRÉE 2</th><th>SORTIE 2</th><th>ENTRÉE 3</th><th>SORTIE 3</th><th>MINUTES</th><th>BUTS</th><th>PASSES</th><th>JAUNE</th><th>ROUGE</th><th>OBSERVATION</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="ms-total"><td colspan="9"><strong>Total équipe</strong> · <span data-total="players">${totals.players}</span> joueurs utilisés</td><td data-total="minutes">${totals.minutes}</td><td data-total="goals">${totals.goals}</td><td data-total="assists">${totals.assists}</td><td data-total="yellow">${totals.yellow}</td><td data-total="red">${totals.red}</td><td></td></tr></tfoot></table></div></section><div class="match-columns"><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">COMPOSITION</p><h2>Équipe alignée</h2></div></div><div id="match-composition">${renderComposition(match)}</div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHANGEMENTS</p><h2>Entrées et sorties</h2></div></div><div id="match-substitutions">${renderSubstitutions(match)}</div></section></div>`;
+    return `<div class="secure-title"><div><p class="eyebrow">FEUILLE DE MATCH · ${html(match.team)}</p><h1>${html(matchTitle(match))}</h1><p>${details}</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="edit-match" data-id="${html(match.id)}">Modifier le match</button><button class="btn button-secondary" data-action="delete-match" data-id="${html(match.id)}">Supprimer</button><button class="btn" data-action="back-matches">Retour aux matchs</button></div></div><div class="match-hero"><div>${teamBadge(match.team)}<span>La Duchère</span></div><strong>${scoreText(match)}</strong><div><span>${html(match.opponent)}</span>${resultBadge(match)}</div></div>${renderAvailabilityPanel(match)}${renderConvocationPanel(match)}${match.video_url ? `<p class="match-link"><a href="${html(match.video_url)}" target="_blank" rel="noopener">Voir la vidéo du match</a></p>` : ''}${match.notes ? `<section class="secure-panel"><p class="eyebrow">NOTES</p><p class="match-notes">${html(match.notes)}</p></section>` : ''}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">FEUILLE DE MATCH · ${duration} MIN</p><h2>Joueurs</h2></div></div><div class="tablewrap"><table class="secure-table match-sheet"><thead><tr><th>JOUEUR</th><th>STATUT</th><th>POSTE</th><th>ENTRÉE 1</th><th>SORTIE 1</th><th>ENTRÉE 2</th><th>SORTIE 2</th><th>ENTRÉE 3</th><th>SORTIE 3</th><th>MINUTES</th><th>BUTS</th><th>PASSES</th><th>JAUNE</th><th>ROUGE</th><th>OBSERVATION</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="ms-total"><td colspan="9"><strong>Total équipe</strong> · <span data-total="players">${totals.players}</span> joueurs utilisés</td><td data-total="minutes">${totals.minutes}</td><td data-total="goals">${totals.goals}</td><td data-total="assists">${totals.assists}</td><td data-total="yellow">${totals.yellow}</td><td data-total="red">${totals.red}</td><td></td></tr></tfoot></table></div></section><div class="match-columns"><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">COMPOSITION</p><h2>Équipe alignée</h2></div></div><div id="match-composition">${renderComposition(match)}</div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHANGEMENTS</p><h2>Entrées et sorties</h2></div></div><div id="match-substitutions">${renderSubstitutions(match)}</div></section></div>`;
   }
 
   // Met à jour les valeurs calculées sans re-rendre la feuille (le focus et la saisie au clavier sont préservés).
@@ -2542,6 +2639,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       window.scrollTo(0, 0);
       toast(editing ? 'Match modifié.' : 'Match créé.');
       // Nouveau match : on enchaîne directement sur la convocation des joueurs.
+      if (!editing && ['U14R1', 'Amical'].includes(values.team) && values.match_date >= todayKey()) notifyPush('match', matchDetailId);
       const created = !editing && admin.convocationSchemaReady ? admin.matches.find((item) => item.id === matchDetailId) : null;
       if (created) openConvocationDialog(created);
     };
@@ -3339,8 +3437,67 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const form = account.schemaReady
       ? `<form id="account-form" class="account-form"><label class="secure-field">Nom et prénom<input name="full_name" maxlength="80" autocomplete="name" value="${html(name)}" placeholder="Ex. Prénom NOM"></label><label class="secure-field">Statut<select name="role">${ACCOUNT_ROLES.map(([value, label]) => `<option value="${value}" ${value === (profile.role || 'entraineur') ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label class="secure-field">Adresse e-mail<input type="email" value="${html(contactText(account.email))}" readonly aria-readonly="true"></label><p class="secure-error" id="account-error" role="alert"></p><div class="secure-actions"><button class="btn" type="submit">Enregistrer le profil</button></div></form>`
       : '<p class="secure-muted">Le nom et le statut seront disponibles après l’exécution du script Supabase « 2026-12-01_profils.sql ».</p>';
-    return `<div class="secure-title"><div><p class="eyebrow">MON PROFIL</p><h1>${html(name || 'Profil administrateur')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(avatar)}</span><div><strong>${html(name || 'Nom non renseigné')}</strong><span class="account-role">${html(account.schemaReady ? roleLabel(profile.role || 'entraineur') : '—')}</span><span class="secure-muted">${html(contactText(account.email))}</span></div><span class="secure-tag account-access">${readOnly ? 'Accès staff · lecture seule' : admin.isOwner ? 'Administrateur principal' : 'Accès administrateur'}</span></div>${form}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SÉCURITÉ</p><h2>Connexion</h2>${lastSignIn ? `<p>Dernière connexion : ${html(lastSignIn)}</p>` : ''}</div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div></section>${notifSettings()}<section class="secure-panel account-logout"><button class="btn" type="button" data-action="logout">Déconnexion</button></section>`;
+    return `<div class="secure-title"><div><p class="eyebrow">MON PROFIL</p><h1>${html(name || 'Profil administrateur')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(avatar)}</span><div><strong>${html(name || 'Nom non renseigné')}</strong><span class="account-role">${html(account.schemaReady ? roleLabel(profile.role || 'entraineur') : '—')}</span><span class="secure-muted">${html(contactText(account.email))}</span></div><span class="secure-tag account-access">${readOnly ? 'Accès staff · lecture seule' : admin.isOwner ? 'Administrateur principal' : 'Accès administrateur'}</span></div>${form}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SÉCURITÉ</p><h2>Connexion</h2>${lastSignIn ? `<p>Dernière connexion : ${html(lastSignIn)}</p>` : ''}</div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div></section>${notifSettings()}${isPortal() || readOnly ? '' : '<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SAUVEGARDE</p><h2>Sauvegarde complète</h2><p>Télécharge toutes les données de l’équipe dans un fichier Excel (une feuille par tableau) : effectif, séances, présences, wellness, charge, matchs, convocations, blessures, mesures, comptes. À faire une fois par mois et à garder en lieu sûr : il contient des données personnelles de mineurs.</p></div><button class="btn" type="button" data-backup="full">Télécharger la sauvegarde</button></div></section>'}<section class="secure-panel account-logout"><button class="btn" type="button" data-action="logout">Déconnexion</button></section>`;
   }
+
+  // Sauvegarde complète : toutes les données lisibles par l’administrateur, une feuille Excel par tableau.
+  async function exportFullBackup(button) {
+    if (!window.SuiviExcel) { toast('Module Excel indisponible : recharge la page.'); return; }
+    button.disabled = true;
+    const label = button.textContent;
+    button.textContent = 'Préparation…';
+    try {
+      await loadAdmin();
+      const players = new Map(admin.players.map((player) => [player.id, player.display_name]));
+      const sessions = new Map(admin.sessions.map((session) => [session.id, session]));
+      const matches = new Map((admin.matches || []).map((match) => [match.id, match]));
+      const withNames = (rows) => rows.map((row) => ({
+        ...(row.session_id ? { date_seance: sessions.get(row.session_id)?.session_date || '', seance: sessions.get(row.session_id)?.title || '' } : {}),
+        ...(row.match_id ? { date_match: matches.get(row.match_id)?.match_date || '', match: matches.get(row.match_id) ? `${matches.get(row.match_id).team} · ${matchTitle(matches.get(row.match_id))}` : '' } : {}),
+        ...(row.player_id ? { joueur: players.get(row.player_id) || '' } : {}),
+        ...row,
+      }));
+      const wellness = admin.responses.map((response) => ({ ...response, score_wellness: wellnessScore(sessions.get(response.session_id), response) }));
+      const { buildXlsx, sheetFromObjects } = window.SuiviExcel;
+      const sheets = [
+        sheetFromObjects('Effectif', admin.players),
+        sheetFromObjects('Séances', admin.sessions.map(({ form_snapshot, workload_snapshot, shared_token, ...session }) => session)),
+        sheetFromObjects('Présences', withNames(admin.attendance)),
+        sheetFromObjects('Wellness', withNames(wellness)),
+        sheetFromObjects('Charge', withNames(admin.workloadResponses)),
+        sheetFromObjects('Mesures', withNames(admin.measurements || [])),
+        sheetFromObjects('Matchs', admin.matches || []),
+        sheetFromObjects('Feuilles de match', withNames(admin.matchPlayers || [])),
+        sheetFromObjects('Convocations', withNames(admin.convocations || [])),
+        sheetFromObjects('Disponibilités', withNames(admin.availability || [])),
+        sheetFromObjects('Blessures', withNames(admin.injuries || [])),
+        sheetFromObjects('Questions wellness', admin.questions),
+        sheetFromObjects('Questions charge', admin.workloadQuestions),
+        sheetFromObjects('Comptes', (admin.accounts || []).map((account) => ({ ...account, email: contactText(account.email) }))),
+        sheetFromObjects('Liens comptes-joueurs', (admin.accountLinks || []).map((link) => ({ ...link, joueur: players.get(link.player_id) || '' }))),
+        sheetFromObjects('Documents', (admin.documents || []).map(({ file_path, ...document }) => document)),
+      ];
+      const bytes = buildXlsx(sheets);
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `sauvegarde-suivi-u14-${todayKey()}.xlsx`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast(`Sauvegarde téléchargée (${sheets.length} feuilles).`);
+    } catch {
+      toast('Sauvegarde impossible. Vérifie ta connexion et réessaie.');
+    } finally {
+      button.disabled = false;
+      button.textContent = label;
+    }
+  }
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-backup="full"]');
+    if (button && !readOnly) exportFullBackup(button);
+  });
 
   async function saveAccountProfile(form) {
     const account = admin.account || {};
@@ -3929,6 +4086,8 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     else if (action === 'match-team-filter') { matchTeamFilter = button.dataset.team || ''; renderAdmin(); }
     else if (action === 'new-measurement') openMeasurementDialog(id);
     else if (action === 'new-injury') openInjuryDialog(id);
+    else if (action === 'upload-document') openDocumentDialog();
+    else if (action === 'delete-document') { const item = (admin.documents || []).find((doc) => doc.id === id); if (item) openDeleteDocumentDialog(item); }
     else if (action === 'edit-injury') { const injury = admin.injuries.find((item) => item.id === id); if (injury) openInjuryDialog(injury.player_id, injury); }
     else if (action === 'delete-injury') { const injury = admin.injuries.find((item) => item.id === id); if (injury) openDeleteInjuryDialog(injury); }
     else if (action === 'edit-measurement' || action === 'delete-measurement') {
@@ -3997,6 +4156,97 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   // ═══════════════ Espace joueurs et parents ═══════════════
   // Les joueurs ne lisent ni n’écrivent aucune table : tout passe par les fonctions serveur player_portal,
   // player_set_attendance, player_submit_wellness et player_submit_workload, qui contrôlent l’accès et les créneaux.
+  // ——— Documents partagés (espace de stockage privé « documents ») ———
+  const DOCUMENT_CATEGORIES = ['Calendrier', 'Règlement', 'Autorisation', 'Exercices', 'Infos pratiques', 'Autre'];
+  const DOCUMENT_ICONS = { Calendrier: '📅', Règlement: '📘', Autorisation: '✍️', Exercices: '🏃', 'Infos pratiques': 'ℹ️', Autre: '📄' };
+  const DOCUMENT_TYPES = 'application/pdf,image/jpeg,image/png,image/webp,image/heic,text/plain,.doc,.docx,.xls,.xlsx,.pptx';
+  const fileSize = (bytes) => (bytes >= 1048576 ? `${fr(bytes / 1048576, 1)} Mo` : `${Math.max(1, Math.round(bytes / 1024))} Ko`);
+  const slug = (text) => String(text).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9.]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase().slice(0, 80) || 'document';
+
+  function renderDocuments() {
+    const ready = isPortal() ? Array.isArray(portal.documents) : admin.documentsReady;
+    const list = (isPortal() ? portal.documents : admin.documents) || [];
+    const canEdit = !isPortal() && !readOnly;
+    const intro = isPortal() ? 'Les documents de l’équipe : calendrier, règlement, autorisations, exercices…' : 'Dépose ici les documents à partager avec les joueurs et les parents (ou réservés au staff).';
+    if (!ready) return `<div class="secure-title"><div><p class="eyebrow">DOCUMENTS</p><h1>Documents</h1><p>${intro}</p></div></div><section class="secure-panel"><p class="secure-muted">Les documents ne sont pas encore activés.</p></section>`;
+    const grouped = DOCUMENT_CATEGORIES.map((category) => ({ category, items: list.filter((item) => item.category === category) })).filter((group) => group.items.length);
+    const cards = grouped.map(({ category, items }) => `<section class="secure-panel doc-group"><h2>${DOCUMENT_ICONS[category]} ${html(category)}</h2><ul class="doc-list">${items.map((item) => `<li class="doc-item"><button type="button" class="doc-open" data-doc-open="${html(item.id)}"><span class="doc-icon" aria-hidden="true">${/pdf/.test(item.mime_type) ? 'PDF' : /image/.test(item.mime_type) ? 'IMG' : /sheet|excel/.test(item.mime_type) ? 'XLS' : /word/.test(item.mime_type) ? 'DOC' : 'FICH'}</span><span class="doc-body"><strong>${html(item.title)}</strong>${item.description ? `<small>${html(item.description)}</small>` : ''}<small class="doc-meta">${html(dateText(item.created_at.slice(0, 10)))} · ${fileSize(item.size_bytes)}${item.audience === 'staff' ? ' · <b>réservé au staff</b>' : ''}</small></span><span class="doc-dl">Ouvrir ↗</span></button>${canEdit ? `<button type="button" class="btn button-secondary secure-small" data-action="delete-document" data-id="${html(item.id)}" aria-label="Supprimer ${html(item.title)}">Supprimer</button>` : ''}</li>`).join('')}</ul></section>`).join('');
+    const upload = canEdit ? '<button class="btn" type="button" data-action="upload-document">+ Ajouter un document</button>' : '';
+    return `<div class="secure-title"><div><p class="eyebrow">DOCUMENTS</p><h1>Documents</h1><p>${intro}</p></div>${upload}</div>${cards || '<section class="secure-panel"><p class="secure-muted">Aucun document pour le moment.</p></section>'}`;
+  }
+
+  function openDocumentDialog() {
+    const dialog = openDialog(`<form id="document-form"><h2>Ajouter un document</h2><label class="secure-field">Fichier <span class="secure-muted">(PDF, image, Word, Excel… 10 Mo maximum)</span><input name="file" type="file" required accept="${DOCUMENT_TYPES}"></label><label class="secure-field">Titre<input name="title" required maxlength="120" placeholder="Ex. Calendrier des matchs – phase 2"></label><div class="measure-fields"><label class="secure-field">Catégorie<select name="category">${DOCUMENT_CATEGORIES.map((category) => `<option>${category}</option>`).join('')}</select></label><label class="secure-field">Visible par<select name="audience"><option value="all">Toute l’équipe (joueurs, parents, staff)</option><option value="staff">Staff uniquement</option></select></label></div><label class="secure-field">Description <span class="secure-muted">(facultatif)</span><textarea name="description" rows="2" maxlength="500"></textarea></label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Envoyer</button></div></form>`);
+    const form = one('#document-form', dialog);
+    form.elements.file.addEventListener('change', () => {
+      const file = form.elements.file.files[0];
+      if (file && !form.elements.title.value) form.elements.title.value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 120);
+    });
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const error = one('#dialog-error', dialog);
+      const file = form.elements.file.files[0];
+      if (!file) { error.textContent = 'Choisis un fichier.'; return; }
+      if (file.size > 10485760) { error.textContent = 'Fichier trop lourd (10 Mo maximum).'; return; }
+      const submit = one('button[type="submit"]', form);
+      submit.disabled = true;
+      submit.textContent = 'Envoi…';
+      const category = form.elements.category.value;
+      const path = `${slug(category)}/${Date.now()}-${slug(file.name)}`;
+      const { error: uploadError } = await client.storage.from('documents').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
+      if (uploadError) {
+        submit.disabled = false;
+        submit.textContent = 'Envoyer';
+        error.textContent = /mime|type/i.test(uploadError.message || '') ? 'Type de fichier non accepté (PDF, image, Word, Excel, PowerPoint ou texte).' : /size|large/i.test(uploadError.message || '') ? 'Fichier trop lourd (10 Mo maximum).' : 'Envoi impossible. Réessaie.';
+        return;
+      }
+      const { data: userData } = await client.auth.getUser();
+      const { error: insertError } = await client.from('team_documents').insert({
+        title: form.elements.title.value.trim(), category, description: form.elements.description.value.trim(), file_path: path,
+        file_name: file.name.slice(0, 200), mime_type: (file.type || '').slice(0, 120), size_bytes: file.size, audience: form.elements.audience.value, created_by: userData?.user?.id || null,
+      });
+      if (insertError) {
+        await client.storage.from('documents').remove([path]);
+        submit.disabled = false;
+        submit.textContent = 'Envoyer';
+        error.textContent = 'Enregistrement impossible. Réessaie.';
+        return;
+      }
+      dialog.close();
+      await loadAdmin();
+      renderAdmin();
+      toast('Document ajouté.');
+    };
+  }
+
+  function openDeleteDocumentDialog(item) {
+    const dialog = openDialog(`<form id="delete-document-form"><h2>Supprimer ce document ?</h2><p>« ${html(item.title)} » ne sera plus visible. Cette suppression est définitive.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Supprimer</button></div></form>`);
+    one('#delete-document-form', dialog).onsubmit = async (event) => {
+      event.preventDefault();
+      const { error } = await client.from('team_documents').delete().eq('id', item.id);
+      if (error) { one('#dialog-error', dialog).textContent = 'Suppression impossible.'; return; }
+      await client.storage.from('documents').remove([item.file_path]);
+      dialog.close();
+      await loadAdmin();
+      renderAdmin();
+      toast('Document supprimé.');
+    };
+  }
+
+  // Ouverture : lien temporaire (5 minutes) vers le fichier privé.
+  document.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-doc-open]');
+    if (!button) return;
+    const list = (isPortal() ? portal.documents : admin.documents) || [];
+    const item = list.find((doc) => doc.id === button.dataset.docOpen);
+    if (!item) return;
+    const opened = window.open('', '_blank');
+    const { data, error } = await client.storage.from('documents').createSignedUrl(item.file_path, 300);
+    if (error || !data?.signedUrl) { opened?.close(); toast('Document indisponible pour le moment.'); return; }
+    if (opened) opened.location.href = data.signedUrl;
+    else location.href = data.signedUrl;
+  });
+
   // ——— Notifications sur le téléphone (Web Push, fonction Supabase « push ») ———
   const NOTIF_DISMISS_KEY = 'wellness-notif-later';
   const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -4399,6 +4649,11 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const { data, error } = await client.rpc('player_portal');
     if (error) throw error;
     portal.data = data || {};
+    // Documents de l’équipe (lecture directe, filtrée par les règles d’accès de Supabase).
+    try {
+      const documents = await client.from('team_documents').select('id,title,category,description,file_path,file_name,mime_type,size_bytes,audience,created_at').order('created_at', { ascending: false });
+      portal.documents = documents.error ? null : (documents.data || []);
+    } catch { portal.documents = null; }
     portal.offset = data?.now ? new Date(data.now).getTime() - Date.now() : 0;
     const players = data?.players || [];
     if (!players.some((player) => player.id === portal.playerId)) portal.playerId = players[0]?.id || '';
@@ -4458,7 +4713,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     one('.shell').hidden = true;
     let root = one('#portal-app');
     if (!root) {
-      document.body.insertAdjacentHTML('beforeend', '<div id="portal-app" class="portal-app"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><span id="portal-child"></span><button class="secure-account" type="button" data-action="portal-account" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Espace joueur"><button data-portal-tab="dashboard">Tableau de bord</button><button data-portal-tab="fiche">Fiche joueur</button><button data-portal-tab="messages">Messagerie</button></nav><main class="secure-content" id="portal-content"></main></div>');
+      document.body.insertAdjacentHTML('beforeend', '<div id="portal-app" class="portal-app"><header class="secure-header"><div class="secure-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><span id="portal-child"></span><button class="secure-account" type="button" data-action="portal-account" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Espace joueur"><button data-portal-tab="dashboard">Tableau de bord</button><button data-portal-tab="fiche">Fiche joueur</button><button data-portal-tab="messages">Messagerie</button><button data-portal-tab="documents">Documents</button></nav><main class="secure-content" id="portal-content"></main></div>');
       root = one('#portal-app');
       root.addEventListener('click', handlePortalClick);
       root.addEventListener('change', (event) => {
@@ -4483,7 +4738,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const ficheLabel = profile.role === 'joueur' ? 'Ma fiche' : `Fiche de ${player ? shortName(player.display_name) : 'joueur'}`;
     many('[data-portal-tab]', root).forEach((button) => {
       if (button.dataset.portalTab === 'fiche') button.textContent = ficheLabel;
-      if (button.dataset.portalTab === 'dashboard') { const unseen = unseenConvocations() + admin.players.reduce((sum, item) => sum + admin.sessions.filter((session) => needsAnswer(session, item.id)).length, 0); button.innerHTML = `Tableau de bord${unseen ? ` <span class="nav-count" title="Nouveautés : convocation ou séance à confirmer">${unseen}</span>` : ''}`; }
+      if (button.dataset.portalTab === 'dashboard') { const unseen = unseenConvocations() + admin.players.reduce((sum, item) => sum + admin.sessions.filter((session) => needsAnswer(session, item.id)).length + missingAvailability(item.id), 0); button.innerHTML = `Tableau de bord${unseen ? ` <span class="nav-count" title="Nouveautés : convocation ou séance à confirmer">${unseen}</span>` : ''}`; }
       button.classList.toggle('active', button.dataset.portalTab === portal.tab || ((portal.tab === 'session' || portal.tab === 'convocation') && button.dataset.portalTab === 'dashboard') || (portal.tab === 'match' && button.dataset.portalTab === (portal.matchFrom === 'dashboard' ? 'dashboard' : 'fiche')));
     });
     const content = one('#portal-content');
@@ -4493,6 +4748,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     else if (portal.tab === 'match') content.innerHTML = renderPortalMatch();
     else if (portal.tab === 'convocation') content.innerHTML = renderPortalConvocation(portal.convocationId);
     else if (portal.tab === 'messages') content.innerHTML = renderMessaging();
+    else if (portal.tab === 'documents') content.innerHTML = renderDocuments();
     else content.innerHTML = renderPortalDashboard();
     markStickyColumns(content);
     updateMessagingBadges();
@@ -4524,6 +4780,28 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   function needsAnswer(session, playerId) {
     const record = attendanceOf(session.id, playerId);
     return !!record && record.source === 'initial' && isConvoked(record) && !isElsewhere(record) && !portalWindows(session).over;
+  }
+
+  // Disponibilités : prochains matchs U14R1 / amicaux sans convocation envoyée.
+  const portalAvailability = (matchId, playerId) => (portal.data?.availability || []).find((row) => row.match_id === matchId && row.player_id === playerId) || null;
+  function availabilityMatches() {
+    if (!Array.isArray(portal.data?.availability)) return [];
+    const sent = new Set((portal.data?.convocations || []).map((convocation) => convocation.id));
+    return (admin.matches || []).filter((match) => ['U14R1', 'Amical'].includes(match.team) && match.match_date >= portalTodayKey() && !sent.has(match.id))
+      .sort((a, b) => a.match_date.localeCompare(b.match_date));
+  }
+  const missingAvailability = (playerId) => availabilityMatches().filter((match) => !portalAvailability(match.id, playerId)).length;
+
+  function renderPortalAvailability(playerId) {
+    const matches = availabilityMatches();
+    if (!matches.length) return '';
+    const cards = matches.map((match) => {
+      const answer = portalAvailability(match.id, playerId);
+      const title = match.home_away === 'EXT' ? `${match.opponent} – La Duchère` : `La Duchère – ${match.opponent}`;
+      const buttons = Object.entries(AVAILABILITY).map(([status, [label]]) => `<button type="button" class="rsvp avail-btn avail-btn-${status} ${answer?.status === status ? 'on' : ''}" data-action="portal-availability" data-id="${html(match.id)}" data-status="${status}" aria-pressed="${answer?.status === status}">${label}</button>`).join('');
+      return `<article class="avail-card ${answer ? '' : 'avail-ask'}"><p class="avail-head">🗓️ ${answer ? 'Disponibilité donnée' : 'Es-tu disponible ?'} · ${[...new Set([match.team, match.competition])].map(html).join(' · ')}</p><h3>${html(title)}</h3><p class="avail-when">${html(fullDateText(match.match_date))}${match.venue ? ` · ${html(match.venue)}` : ''}</p><div class="rsvp-group" role="group" aria-label="Disponibilité">${buttons}</div><input class="avail-comment" data-avail-comment="${html(match.id)}" maxlength="200" placeholder="Un mot pour le staff ? (facultatif, ex. retour de vacances le samedi)" value="${html(answer?.comment || '')}"></article>`;
+    }).join('');
+    return `<section class="portal-section"><h2>Disponibilités pour les prochains matchs</h2>${cards}</section>`;
   }
 
   // Bandeau « nouvelle séance » : même mise en avant qu’une convocation, avec les boutons de présence.
@@ -4588,7 +4866,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const pendingBlock = pending.length ? `<section class="portal-section"><h2>Nouvelle${pending.length > 1 ? 's' : ''} séance${pending.length > 1 ? 's' : ''} à confirmer</h2>${pending.map((session) => portalSessionHero(session, playerId)).join('')}</section>` : '';
     const past = sessions.filter((session) => new Date(session.ends_at).getTime() < now).sort((a, b) => b.starts_at.localeCompare(a.starts_at)).slice(0, 5);
     const greeting = portal.data?.profile?.role === 'joueur' ? `Salut ${html(shortName(player?.display_name || ''))} !` : `Suivi de ${html(shortName(player?.display_name || ''))}`;
-    return `<div class="secure-title"><div><p class="eyebrow">TABLEAU DE BORD</p><h1>${greeting}</h1></div></div>${notifBanner()}${pendingBlock}${renderPortalConvocations(playerId)}${lastPlayedMatch() ? `<section class="portal-section"><h2>Dernier match</h2>${lastMatchCard(lastPlayedMatch(), 'portal-match')}</section>` : ''}<section class="portal-section"><h2>Prochaines séances</h2>${others.length ? others.map((session) => portalSessionCard(session, playerId)).join('') : `<p class="secure-muted portal-empty">${pending.length ? 'Aucune autre séance prévue.' : 'Aucune séance prévue pour le moment.'}</p>`}</section>${past.length ? `<section class="portal-section"><h2>Dernières séances</h2>${past.map((session) => portalSessionCard(session, playerId)).join('')}</section>` : ''}`;
+    return `<div class="secure-title"><div><p class="eyebrow">TABLEAU DE BORD</p><h1>${greeting}</h1></div></div>${notifBanner()}${pendingBlock}${renderPortalConvocations(playerId)}${renderPortalAvailability(playerId)}${lastPlayedMatch() ? `<section class="portal-section"><h2>Dernier match</h2>${lastMatchCard(lastPlayedMatch(), 'portal-match')}</section>` : ''}<section class="portal-section"><h2>Prochaines séances</h2>${others.length ? others.map((session) => portalSessionCard(session, playerId)).join('') : `<p class="secure-muted portal-empty">${pending.length ? 'Aucune autre séance prévue.' : 'Aucune séance prévue pour le moment.'}</p>`}</section>${past.length ? `<section class="portal-section"><h2>Dernières séances</h2>${past.map((session) => portalSessionCard(session, playerId)).join('')}</section>` : ''}`;
   }
 
   // ——— Convocations dans l’espace joueur ———
@@ -4705,7 +4983,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   function renderPortalAccount() {
     const profile = portal.data?.profile || {};
     const linked = admin.players.map((player) => html(player.display_name)).join(', ');
-    return `<div class="secure-title"><div><p class="eyebrow">MON PROFIL</p><h1>${html(profile.full_name || 'Mon profil')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(profile.full_name ? initials(profile.full_name) : (profile.email || '?').slice(0, 2).toUpperCase())}</span><div><strong>${html(profile.full_name || 'Nom non renseigné')}</strong><span class="account-role">${html(roleLabel(profile.role))}</span><span class="secure-muted">${html(contactText(profile.email))}</span></div></div><div class="portal-info">${linked ? `<div><span>${profile.role === 'parent' ? 'Enfant(s) suivi(s)' : 'Fiche joueur'}</span><strong>${linked}</strong></div>` : ''}</div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SÉCURITÉ</p><h2>Connexion</h2></div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div></section>${notifSettings()}<section class="secure-panel account-logout"><button class="btn" type="button" data-action="logout">Déconnexion</button></section>`;
+    return `<div class="secure-title"><div><p class="eyebrow">MON PROFIL</p><h1>${html(profile.full_name || 'Mon profil')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(profile.full_name ? initials(profile.full_name) : (profile.email || '?').slice(0, 2).toUpperCase())}</span><div><strong>${html(profile.full_name || 'Nom non renseigné')}</strong><span class="account-role">${html(roleLabel(profile.role))}</span><span class="secure-muted">${html(contactText(profile.email))}</span></div></div><div class="portal-info">${linked ? `<div><span>${profile.role === 'parent' ? 'Enfant(s) suivi(s)' : 'Fiche joueur'}</span><strong>${linked}</strong></div>` : ''}</div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SÉCURITÉ</p><h2>Connexion</h2></div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div></section>${notifSettings()}${isPortal() || readOnly ? '' : '<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SAUVEGARDE</p><h2>Sauvegarde complète</h2><p>Télécharge toutes les données de l’équipe dans un fichier Excel (une feuille par tableau) : effectif, séances, présences, wellness, charge, matchs, convocations, blessures, mesures, comptes. À faire une fois par mois et à garder en lieu sûr : il contient des données personnelles de mineurs.</p></div><button class="btn" type="button" data-backup="full">Télécharger la sauvegarde</button></div></section>'}<section class="secure-panel account-logout"><button class="btn" type="button" data-action="logout">Déconnexion</button></section>`;
   }
 
   // Questionnaire construit d’après les questions figées dans la séance ; le serveur valide et contrôle le créneau.
@@ -4766,6 +5044,18 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     if (action === 'portal-session' && session) { portal.tab = 'session'; portal.sessionId = session.id; renderPortal(); window.scrollTo(0, 0); }
     else if (action === 'portal-tab') { portal.tab = button.dataset.tab; portal.sessionId = ''; renderPortal(); window.scrollTo(0, 0); }
     else if (action === 'portal-account') { portal.tab = 'account'; renderPortal(); window.scrollTo(0, 0); }
+    else if (action === 'portal-availability') {
+      const comment = one(`[data-avail-comment="${CSS.escape(button.dataset.id)}"]`)?.value.trim() || '';
+      button.disabled = true;
+      const { error } = await client.rpc('player_set_availability', { p_match_id: button.dataset.id, p_player_id: portal.playerId, p_status: button.dataset.status, p_comment: comment });
+      button.disabled = false;
+      if (error) { toast(rpcMessage(error, { ...PORTAL_ERRORS, match_closed: 'Ce match est passé : la disponibilité ne peut plus être modifiée.' }, 'Enregistrement impossible. Réessaie.')); return; }
+      const list = portal.data.availability || (portal.data.availability = []);
+      const existing = list.find((row) => row.match_id === button.dataset.id && row.player_id === portal.playerId);
+      if (existing) Object.assign(existing, { status: button.dataset.status, comment }); else list.push({ match_id: button.dataset.id, player_id: portal.playerId, status: button.dataset.status, comment });
+      renderPortal();
+      toast('Disponibilité envoyée au staff. Merci !');
+    }
     else if (action === 'portal-history') {
       portal.showHistory = !portal.showHistory;
       renderPortal();

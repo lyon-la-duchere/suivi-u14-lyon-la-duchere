@@ -122,6 +122,44 @@
     must(doc.querySelectorAll('.msg-bubble').length > 0, 'messages non affichés');
   });
 
+  await check('Staff : équité du temps de jeu', async () => {
+    await click(doc, '.secure-nav [data-tab="playtime"]', 500);
+    const panel = doc.querySelector('.equity-panel');
+    must(panel, 'section « Équité » absente');
+    must(panel.querySelectorAll('tbody tr').length > 0, 'tableau vide');
+    return text(doc, '.equity-summary').replace(/\s+/g, ' ');
+  });
+  await check('Staff : disponibilités sur la feuille de match', async () => {
+    await click(doc, '.secure-nav [data-tab="matches"]');
+    const link = [...doc.querySelectorAll('[data-action="view-match"]')].find((item) => item.dataset.id === 'mt3');
+    must(link, 'match à venir introuvable');
+    link.click();
+    await wait(500);
+    must(/Vacances en famille/.test(text(doc, '.avail-panel')), 'disponibilités non affichées');
+    await click(doc, '[data-action="edit-convocation"]');
+    must(doc.querySelectorAll('#convocation-form .avail-chip').length > 0, 'disponibilités absentes de la convocation');
+    doc.querySelector('dialog[open]')?.close();
+  });
+  await check('Staff : documents (liste, réservés au staff)', async () => {
+    await click(doc, '.secure-nav [data-tab="documents"]', 500);
+    must(doc.querySelectorAll('.doc-item').length === 2, `${doc.querySelectorAll('.doc-item').length} document(s) affiché(s)`);
+    must(/réservé au staff/.test(text(doc, '#secure-content')), 'mention « réservé au staff » absente');
+    await click(doc, '[data-action="upload-document"]');
+    must(doc.querySelector('#document-form input[type="file"]'), 'formulaire d’envoi absent');
+    doc.querySelector('dialog[open]')?.close();
+  });
+  await check('Staff : sauvegarde complète (fichier Excel)', async () => {
+    let downloaded = null;
+    const win = frame.contentWindow;
+    const original = win.HTMLAnchorElement.prototype.click;
+    win.HTMLAnchorElement.prototype.click = function () { if (this.download) downloaded = this.download; else original.call(this); };
+    await click(doc, '#secure-account', 400);
+    await click(doc, '[data-backup="full"]', 1500);
+    win.HTMLAnchorElement.prototype.click = original;
+    must(downloaded && /^sauvegarde-suivi-u14-.*\.xlsx$/.test(downloaded), 'aucun fichier téléchargé');
+    return downloaded;
+  });
+
   // ——— Compte joueur ———
   doc = await open('maquettes/joueur.html');
   await check('Joueur : tableau de bord (séance à confirmer, convocations, dernier match)', async () => {
@@ -133,6 +171,21 @@
   await check('Joueur : répondre « Présent » remet la séance dans la liste', async () => {
     await click(doc, '.session-hero .rsvp-present', 900);
     must(!doc.querySelector('.session-hero'), 'le bandeau est resté');
+  });
+  await check('Joueur : disponibilité pour le prochain match', async () => {
+    const card = doc.querySelector('.avail-card.avail-ask');
+    must(card, 'demande de disponibilité absente');
+    card.querySelector('.avail-comment').value = 'Retour de vacances samedi matin';
+    await click(doc, '.avail-card .avail-btn-uncertain', 600);
+    const sent = frame.contentWindow.__availability;
+    must(sent?.p_status === 'uncertain' && /vacances/.test(sent.p_comment), 'réponse non envoyée');
+    must(!doc.querySelector('.avail-card.avail-ask'), 'la carte reste en attente de réponse');
+  });
+  await check('Joueur : documents de l’équipe', async () => {
+    await click(doc, '[data-portal-tab="documents"]', 500);
+    must(doc.querySelectorAll('.doc-item').length === 1, 'document non affiché');
+    must(!doc.querySelector('[data-action="upload-document"]'), 'un joueur ne doit pas pouvoir déposer de document');
+    await click(doc, '[data-portal-tab="dashboard"]');
   });
   await check('Joueur : convocation détaillée', async () => {
     await click(doc, '.convoc-hero', 600);

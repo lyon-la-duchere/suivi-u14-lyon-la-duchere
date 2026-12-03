@@ -7,7 +7,7 @@
 <p class="intro">Vérifie les règles de calcul de <code>calculs.js</code> (seuils, scores, charge, blessures, téléphone…). Aucune donnée réelle n’est utilisée.</p>
 <div id="summary" class="summary">Tests en cours…</div>
 <table><thead><tr><th>Résultat</th><th>Test</th><th>Détail</th></tr></thead><tbody id="results"></tbody></table>
-<script src="../calculs.js"></script>
+<script src="../calculs.js"></script><script src="../excel.js"></script>
 <script>
 (function () {
   const C = window.SuiviCalc;
@@ -176,6 +176,24 @@
   test('Questionnaires : comparaison indépendante de l’ordre des champs', () => {
     eq(C.stableJson({ b: 1, a: [1, { d: 2, c: 3 }] }), C.stableJson({ a: [1, { c: 3, d: 2 }], b: 1 }));
     eq(C.stableJson({ a: 1, b: null, c: '' }), C.stableJson({ a: 1 }));
+  });
+
+  // ——— Fichier Excel de la sauvegarde ———
+  test('Excel : lettres de colonnes', () => {
+    const X = window.SuiviExcel;
+    eq([0, 25, 26, 27, 701, 702].map(X.column), ['A', 'Z', 'AA', 'AB', 'ZZ', 'AAA']);
+  });
+  test('Excel : somme de contrôle CRC-32 (valeur de référence)', () => {
+    eq(window.SuiviExcel.crc32(new TextEncoder().encode('123456789')).toString(16), 'cbf43926');
+  });
+  test('Excel : fichier .xlsx avec une feuille par tableau', () => {
+    const X = window.SuiviExcel;
+    const bytes = X.buildXlsx([X.sheetFromObjects('Effectif', [{ nom: 'Test & <Co>', age: 13 }]), X.sheetFromObjects('Séances', [{ titre: 'Entraînement', infos: { a: 1 } }])]);
+    eq(String.fromCharCode(bytes[0], bytes[1]), 'PK');
+    const content = new TextDecoder().decode(bytes);
+    if (!content.includes('xl/worksheets/sheet2.xml')) throw new Error('feuille 2 absente');
+    if (!content.includes('Test &amp; &lt;Co&gt;')) throw new Error('caractères spéciaux mal échappés');
+    if (!content.includes('name="Séances"')) throw new Error('nom de feuille absent');
   });
 
   // ——— Affichage ———

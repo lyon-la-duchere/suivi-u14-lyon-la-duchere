@@ -173,6 +173,21 @@ Deno.serve(async (request) => {
       return reply(200, { ok: true, sent });
     }
 
+    if (payload.type === 'match') {
+      // Nouveau match : on demande aux joueurs (et parents) leurs disponibilités.
+      const { data: match } = await admin.from('matches').select('id, team, opponent, home_away, match_date').eq('id', id).maybeSingle();
+      if (!match || !['U14R1', 'Amical'].includes(match.team)) return reply(404, { error: 'Match introuvable.' });
+      const { data: players } = await admin.from('players').select('id').eq('active', true);
+      const accounts = await accountsOf(admin, (players || []).map((player: { id: string }) => player.id));
+      const title = match.home_away === 'EXT' ? `${match.opponent} – La Duchère` : `La Duchère – ${match.opponent}`;
+      const sent = await sendToUsers(admin, accounts.map((account) => account.user_id), {
+        title: '🗓️ Es-tu disponible ?',
+        body: `${title} · ${dayText(match.match_date)}. Indique ta disponibilité dans l’appli.`,
+        tag: `match-${id}`,
+      });
+      return reply(200, { ok: true, sent });
+    }
+
     if (payload.type === 'convocation') {
       const { data: match } = await admin.from('matches').select('id, team, opponent, home_away, match_date, kickoff_time, meeting_time, meeting_place, convocation_sent_at, u15_d2_info, u15_r1_info').eq('id', id).maybeSingle();
       if (!match?.convocation_sent_at) return reply(404, { error: 'Convocation introuvable.' });
