@@ -38,3 +38,19 @@ modification : dans ce cas, la réactiver depuis l'onglet « Actions ».
 
 Staff (accès administrateur) → « Mon profil » → « Télécharger la sauvegarde » : un fichier Excel avec une
 feuille par tableau. À faire une fois par mois et à conserver en lieu sûr (données personnelles de mineurs).
+
+## Saisons
+
+Script `supabase/2026-12-05_saisons_croissance.sql`. Rien n'est supprimé au changement de saison : l'appli n'affiche que les dates de la saison choisie (compteurs à zéro). Passage à la saison suivante depuis « Mon profil » (administrateurs) : la saison en cours est clôturée, les joueurs décochés sont archivés. Les saisons passées se consultent en lecture seule (choix en haut de chaque page). Les mesures (taille, poids, tests) ne sont pas filtrées : elles servent au suivi de croissance sur plusieurs saisons.
+
+## Croissance et maturation
+
+Date de naissance (fiche joueur, visible du staff uniquement) + taille, taille assise et poids mesurés le même jour → position par rapport au pic de croissance (équation de Mirwald, garçons, ± 6 mois) ; vitesse de croissance entre deux tailles à 3–15 mois d'écart (≥ 7 cm/an = pleine poussée). Les joueurs en période sensible apparaissent dans « Joueurs à surveiller ».
+
+## Présences sans réseau
+
+Une présence pointée sans connexion est gardée sur le téléphone (identifiants uniquement) et envoyée au retour du réseau. Pour ouvrir l'appli sans réseau, il faut l'avoir ouverte une fois avec réseau sur ce téléphone (compte administrateur) : une copie réduite des séances récentes y est gardée et effacée à la déconnexion.
+
+## Temps de jeu
+
+Les joueurs et les parents ne voient pas le temps de jeu : le serveur ne leur envoie que « a joué / n'a pas joué » ; pas de minutes sur la fiche, la feuille de match (ni entrées / sorties) ou le bilan mensuel.

@@ -160,6 +160,83 @@
     return downloaded;
   });
 
+  await check('Staff : statistiques d’équipe', async () => {
+    await click(doc, '.secure-nav [data-tab="matches"]', 500);
+    const panel = doc.querySelector('.team-stats');
+    must(panel, 'panneau « Bilan de l’équipe » absent');
+    must(panel.querySelectorAll('.form-chip').length >= 1, 'forme (5 derniers matchs) absente');
+    must(/Domicile/.test(panel.innerText) && /Mois par mois/.test(panel.innerText), 'tableaux domicile / mois absents');
+    return panel.querySelector('.secure-title p')?.innerText || '';
+  });
+  await check('Staff : croissance et maturation', async () => {
+    await click(doc, '.secure-nav [data-tab="players"]', 500);
+    must(/Pic de croissance/.test(text(doc, '#secure-content')), 'panneau croissance absent de l’effectif');
+    must(doc.querySelector('.growth-chip.growth-red'), 'joueur en pleine poussée non signalé');
+    const link = [...doc.querySelectorAll('[data-action="view-player"]')].find((item) => item.dataset.id === 'p0');
+    link.click();
+    await wait(500);
+    must(/CROISSANCE ET MATURATION/.test(text(doc, '#secure-content')), 'section croissance absente de la fiche');
+    must(/cm\/an/.test(text(doc, '#secure-content')), 'vitesse de croissance absente');
+    await click(doc, '[data-action="edit-player"]');
+    must(doc.querySelector('#player-edit-form [name="birth_date"]'), 'champ date de naissance absent');
+    doc.querySelector('dialog[open]')?.close();
+    await click(doc, '[data-action="new-measurement"]');
+    must(doc.querySelector('#measurement-form [name="sitting_height_cm"]'), 'champ taille assise absent');
+    doc.querySelector('dialog[open]')?.close();
+    await click(doc, '.secure-nav [data-tab="home"]', 400);
+    must(/pleine poussée|pic de croissance/i.test(text(doc, '.watch-panel')), 'signal croissance absent de « Joueurs à surveiller »');
+  });
+  await check('Staff : saison archivée en lecture seule', async () => {
+    const select = doc.querySelector('[data-season-select]');
+    must(select, 'choix de la saison absent');
+    select.value = 'se0';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await wait(900);
+    must(doc.querySelector('.season-banner.is-archive'), 'bandeau « saison archivée » absent');
+    must(doc.querySelector('#secure-admin.read-only'), 'saison archivée modifiable');
+    const again = doc.querySelector('[data-season-select]');
+    again.value = 'se1';
+    again.dispatchEvent(new Event('change', { bubbles: true }));
+    await wait(900);
+    must(!doc.querySelector('#secure-admin.read-only'), 'saison en cours restée en lecture seule');
+  });
+  await check('Staff : passage à la saison suivante', async () => {
+    await click(doc, '#secure-account', 400);
+    await click(doc, '[data-action="new-season"]');
+    const form = doc.querySelector('#season-form');
+    must(form, 'fenêtre « Nouvelle saison » absente');
+    must(form.elements.label.value === '2027-2028', `nom proposé : ${form.elements.label.value}`);
+    const boxes = form.querySelectorAll('input[name="keep"]');
+    must(boxes.length === 6, `${boxes.length} joueur(s) proposé(s)`);
+    boxes[0].click();
+    form.requestSubmit();
+    await wait(900);
+    const call = (frame.contentWindow.__rpc || []).find(([name]) => name === 'admin_start_season');
+    must(call && call[1].p_keep_player_ids.length === 5, 'appel de changement de saison incorrect');
+  });
+  await check('Staff : présences pointées sans réseau', async () => {
+    const win = frame.contentWindow;
+    win.localStorage.removeItem('suivi-u14-presences-en-attente');
+    await click(doc, '.secure-nav [data-tab="sessions"]', 400);
+    await click(doc, '[data-action="view-session"]', 600);
+    const select = doc.querySelector('select[data-attendance]');
+    must(select, 'liste des présences absente');
+    Object.defineProperty(win.navigator, 'onLine', { configurable: true, get: () => false });
+    const before = win.__upserts.length;
+    select.value = 'absent';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await wait(500);
+    const queue = JSON.parse(win.localStorage.getItem('suivi-u14-presences-en-attente') || '[]');
+    must(queue.length === 1 && queue[0].status === 'absent', 'présence non gardée sur le téléphone');
+    must(win.__upserts.length === before, 'envoi tenté sans réseau');
+    must(doc.querySelector('.offline-banner'), 'bandeau hors connexion absent');
+    Object.defineProperty(win.navigator, 'onLine', { configurable: true, get: () => true });
+    win.dispatchEvent(new Event('online'));
+    await wait(1200);
+    must(win.__upserts.length === before + 1, 'présence non envoyée au retour du réseau');
+    must(!win.localStorage.getItem('suivi-u14-presences-en-attente'), 'file d’attente non vidée');
+  });
+
   // ——— Compte joueur ———
   doc = await open('maquettes/joueur.html');
   await check('Joueur : tableau de bord (séance à confirmer, convocations, dernier match)', async () => {
@@ -198,6 +275,20 @@
     must(!doc.querySelector('#portal-history'), 'l’historique est affiché d’office');
     await click(doc, '[data-action="portal-history"]');
     must(doc.querySelector('#portal-history table'), 'historique non affiché après clic');
+  });
+  await check('Joueur : pas de temps de jeu (fiche, feuille de match, bilan)', async () => {
+    await click(doc, '[data-portal-tab="fiche"]', 500);
+    const content = text(doc, '#portal-content');
+    must(/Matchs joués/.test(content), 'section matchs absente');
+    must(!/\bMIN\b|\d+\s*min\b|Temps de jeu/i.test(content.replace(/Toutes ses séances[\s\S]*$/, '')), 'du temps de jeu est affiché sur la fiche');
+    await click(doc, '[data-action="portal-match"]', 800);
+    const sheet = text(doc, '#portal-content');
+    must(/COMPOSITION/.test(sheet), 'feuille de match absente');
+    must(!/′/.test(sheet) && !/Entrées et sorties/.test(sheet), 'minutes affichées sur la feuille de match');
+  });
+  await check('Joueur : disponibilité demandée pour le seul prochain match', async () => {
+    await click(doc, '[data-portal-tab="dashboard"]', 500);
+    must(doc.querySelectorAll('.avail-card').length === 1, `${doc.querySelectorAll('.avail-card').length} match(s) proposé(s)`);
   });
   await check('Joueur : messagerie (contacts = staff uniquement)', async () => {
     await click(doc, '[data-portal-tab="messages"]', 900);

@@ -196,6 +196,76 @@
     if (!content.includes('name="Séances"')) throw new Error('nom de feuille absent');
   });
 
+  // ——— Statistiques d’équipe ———
+  const games = [
+    { match_date: '2026-09-06', home_away: 'DOM', score_for: 3, score_against: 0 },
+    { match_date: '2026-09-13', home_away: 'EXT', score_for: 1, score_against: 2 },
+    { match_date: '2026-10-04', home_away: 'DOM', score_for: 2, score_against: 2 },
+    { match_date: '2026-10-11', home_away: 'EXT', score_for: 4, score_against: 1 },
+    { match_date: '2026-10-18', home_away: 'DOM', score_for: 1, score_against: 0 },
+    { match_date: '2026-11-08', home_away: 'EXT', score_for: null, score_against: null },
+  ];
+  test('Équipe : bilan V/N/D, buts, points', () => {
+    const s = C.teamStats(games);
+    eq([s.played, s.wins, s.draws, s.losses, s.goalsFor, s.goalsAgainst, s.points, s.diff, s.cleanSheets], [5, 3, 1, 1, 11, 5, 10, 6, 2]);
+    near(s.avgFor, 2.2);
+  });
+  test('Équipe : forme (5 derniers, du plus récent), série en cours', () => {
+    const s = C.teamStats(games);
+    eq(s.form.map((item) => item.result), ['V', 'V', 'N', 'D', 'V']);
+    eq(s.streak, { result: 'V', count: 2 });
+    eq(s.unbeaten, 3);
+  });
+  test('Équipe : domicile / extérieur, par mois, plus large victoire', () => {
+    const s = C.teamStats(games);
+    eq([s.home.played, s.home.wins, s.home.goalsFor, s.away.played, s.away.losses], [3, 2, 6, 2, 1]);
+    eq(s.months.map((month) => `${month.month}:${month.played}`), ['2026-09:2', '2026-10:3']);
+    eq([s.biggestWin.score_for, s.biggestLoss.score_against], [3, 2]);
+  });
+  test('Équipe : aucun match joué', () => {
+    const s = C.teamStats([]);
+    eq([s.played, s.avgFor, s.streak, s.form.length], [0, null, null, 0]);
+  });
+
+  // ——— Croissance et maturation ———
+  test('Maturation : âge décimal', () => {
+    near(C.ageOn('2013-03-15', '2026-09-15'), 13.5, 0.01);
+  });
+  test('Maturation : équation de Mirwald (garçons)', () => {
+    // 13,5 ans, 160 cm, 82 cm assis, 48 kg → environ 0,58 an avant le pic.
+    near(C.maturityOffset({ age: 13.5, height: 160, sitting: 82, weight: 48 }), -0.579, 0.01);
+    eq(C.maturityOffset({ age: 13.5, height: 160, sitting: 165, weight: 48 }), null, 'taille assise > taille');
+    eq(C.maturityOffset({ age: 13.5, height: 160, sitting: null, weight: 48 }), null, 'taille assise manquante');
+  });
+  test('Maturation : vitesse de croissance sur environ un an', () => {
+    const v = C.heightVelocity([
+      { measured_on: '2025-09-01', height_cm: 150 },
+      { measured_on: '2026-03-01', height_cm: 154 },
+      { measured_on: '2026-09-01', height_cm: 158 },
+    ]);
+    near(v.value, 8, 0.05);
+    eq(v.from, '2025-09-01');
+    eq(C.heightVelocity([{ measured_on: '2026-08-01', height_cm: 150 }, { measured_on: '2026-09-01', height_cm: 151 }]), null, 'moins de 3 mois');
+  });
+  test('Maturation : phases et alertes', () => {
+    eq(C.growthStatus(-2, null).phase, 'pre');
+    eq(C.growthStatus(-2, null).alert, false);
+    eq(C.growthStatus(-0.8, null).tone, 'orange');
+    eq(C.growthStatus(0.2, null).tone, 'red');
+    eq(C.growthStatus(-2, { value: 8 }).label, 'En pleine poussée');
+    eq(C.growthStatus(1.8, { value: 3 }).phase, 'post');
+    eq(C.growthStatus(null, null), null);
+  });
+
+  // ——— Saisons ———
+  test('Saisons : saison en cours, dates, saison suivante', () => {
+    const seasons = [{ label: '2025-2026', starts_on: '2025-07-01', ends_on: '2026-06-30' }, { label: '2026-2027', starts_on: '2026-07-01', ends_on: null }];
+    eq(C.currentSeason(seasons).label, '2026-2027');
+    eq([C.inSeason(seasons[0], '2026-06-30'), C.inSeason(seasons[0], '2026-07-01'), C.inSeason(seasons[1], '2027-05-01')], [true, false, true]);
+    eq(C.nextSeasonLabel('2026-2027'), '2027-2028');
+    eq(C.nextSeasonLabel('Saison A', '2027-07-02'), '2027-2028');
+  });
+
   // ——— Affichage ———
   const failed = results.filter((result) => !result.ok);
   document.getElementById('results').innerHTML = results.map((result) => `<tr class="${result.ok ? 'ok' : 'ko'}"><td>${result.ok ? '✓ OK' : '✗ ÉCHEC'}</td><td>${result.name}</td><td>${result.detail || ''}</td></tr>`).join('');

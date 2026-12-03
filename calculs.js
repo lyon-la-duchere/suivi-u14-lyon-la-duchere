@@ -169,6 +169,119 @@
       ? `{${Object.keys(value).filter((key) => value[key] !== undefined && value[key] !== null && value[key] !== '').sort().map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`).join(',')}}`
       : JSON.stringify(value ?? null));
 
+  // ——— Statistiques d’équipe (matchs dont le score est saisi) ———
+  const matchOutcome = (match) => (match.score_for == null || match.score_against == null ? null
+    : match.score_for > match.score_against ? 'V' : match.score_for === match.score_against ? 'N' : 'D');
+  const emptyRecord = () => ({ played: 0, wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0 });
+  const addToRecord = (record, match, result) => {
+    record.played += 1;
+    if (result === 'V') record.wins += 1; else if (result === 'N') record.draws += 1; else record.losses += 1;
+    record.goalsFor += Number(match.score_for);
+    record.goalsAgainst += Number(match.score_against);
+  };
+  function teamStats(matches) {
+    const played = (matches || []).filter((match) => matchOutcome(match))
+      .sort((a, b) => a.match_date.localeCompare(b.match_date) || String(a.created_at || '').localeCompare(String(b.created_at || '')));
+    const total = emptyRecord();
+    const home = emptyRecord();
+    const away = emptyRecord();
+    const months = new Map();
+    let cleanSheets = 0;
+    let biggestWin = null;
+    let biggestLoss = null;
+    for (const match of played) {
+      const result = matchOutcome(match);
+      const gap = match.score_for - match.score_against;
+      addToRecord(total, match, result);
+      if (match.home_away === 'DOM') addToRecord(home, match, result);
+      else if (match.home_away === 'EXT') addToRecord(away, match, result);
+      const month = match.match_date.slice(0, 7);
+      if (!months.has(month)) months.set(month, emptyRecord());
+      addToRecord(months.get(month), match, result);
+      if (Number(match.score_against) === 0) cleanSheets += 1;
+      if (gap > 0 && (!biggestWin || gap > biggestWin.score_for - biggestWin.score_against)) biggestWin = match;
+      if (gap < 0 && (!biggestLoss || gap < biggestLoss.score_for - biggestLoss.score_against)) biggestLoss = match;
+    }
+    const results = played.map(matchOutcome);
+    let streak = null;
+    if (results.length) {
+      const last = results.at(-1);
+      let count = 0;
+      for (let index = results.length - 1; index >= 0 && results[index] === last; index -= 1) count += 1;
+      streak = { result: last, count };
+    }
+    // Série sans défaite en cours (victoires et nuls).
+    let unbeaten = 0;
+    for (let index = results.length - 1; index >= 0 && results[index] !== 'D'; index -= 1) unbeaten += 1;
+    return {
+      ...total,
+      points: total.wins * 3 + total.draws,
+      diff: total.goalsFor - total.goalsAgainst,
+      avgFor: total.played ? total.goalsFor / total.played : null,
+      avgAgainst: total.played ? total.goalsAgainst / total.played : null,
+      cleanSheets,
+      form: played.slice(-5).reverse().map((match) => ({ match, result: matchOutcome(match) })),
+      streak,
+      unbeaten,
+      home,
+      away,
+      months: [...months.entries()].map(([month, record]) => ({ month, ...record })),
+      biggestWin,
+      biggestLoss,
+    };
+  }
+
+  // ——— Croissance et maturation ———
+  // Âge en années décimales à une date donnée.
+  const ageOn = (birthDate, date) => (birthDate && date ? dayDiff(birthDate, date) / 365.25 : null);
+  // Équation de Mirwald et al. (2002) pour les garçons : années avant (–) ou après (+) le pic de croissance.
+  function maturityOffset({ age, height, sitting, weight }) {
+    if (![age, height, sitting, weight].every((value) => Number.isFinite(value) && value > 0)) return null;
+    if (sitting >= height || sitting / height < 0.42 || sitting / height > 0.62 || age < 8 || age > 20) return null;
+    const leg = height - sitting;
+    return -9.236 + 0.0002708 * leg * sitting - 0.001663 * age * leg + 0.007216 * age * sitting + 0.02292 * (weight / height) * 100;
+  }
+  // Vitesse de croissance (cm/an) entre la dernière taille et une taille mesurée 3 à 15 mois avant (au plus près d’un an).
+  function heightVelocity(measurements) {
+    const list = (measurements || []).filter((item) => Number(item.height_cm) > 0)
+      .sort((a, b) => a.measured_on.localeCompare(b.measured_on));
+    const last = list.at(-1);
+    if (!last) return null;
+    const candidates = list.filter((item) => {
+      const days = dayDiff(item.measured_on, last.measured_on);
+      return days >= 90 && days <= 456;
+    });
+    if (!candidates.length) return null;
+    const reference = candidates.reduce((best, item) => (Math.abs(dayDiff(item.measured_on, last.measured_on) - 365) < Math.abs(dayDiff(best.measured_on, last.measured_on) - 365) ? item : best));
+    const days = dayDiff(reference.measured_on, last.measured_on);
+    return { value: (Number(last.height_cm) - Number(reference.height_cm)) / (days / 365.25), from: reference.measured_on, to: last.measured_on, days };
+  }
+  // Phase de maturation et niveau d’alerte pour le staff.
+  const GROWTH_FAST = 7; // cm/an : poussée de croissance
+  function growthStatus(offset, velocity) {
+    const speed = velocity && Number.isFinite(velocity.value) ? velocity.value : null;
+    if (offset === null && speed === null) return null;
+    const phase = offset === null ? null : offset < -1 ? 'pre' : offset <= 1 ? 'peak' : 'post';
+    const fast = speed !== null && speed >= GROWTH_FAST;
+    const nearPeak = offset !== null && Math.abs(offset) <= 0.5;
+    const tone = fast || nearPeak ? 'red' : phase === 'peak' ? 'orange' : 'green';
+    const label = fast ? 'En pleine poussée' : phase === 'peak' ? 'Autour du pic de croissance' : phase === 'pre' ? 'Avant le pic de croissance' : phase === 'post' ? 'Après le pic de croissance' : 'Croissance normale';
+    return { phase, tone, label, alert: tone !== 'green', fast, speed };
+  }
+
+  // ——— Saisons ———
+  // Saison en cours : celle sans date de fin (sinon la plus récente).
+  const currentSeason = (seasons) => [...(seasons || [])].sort((a, b) => b.starts_on.localeCompare(a.starts_on)).find((season) => !season.ends_on)
+    || [...(seasons || [])].sort((a, b) => b.starts_on.localeCompare(a.starts_on))[0] || null;
+  const inSeason = (season, date) => !season || (!!date && date >= season.starts_on && (!season.ends_on || date <= season.ends_on));
+  // Libellé de la saison suivante : « 2026-2027 » → « 2027-2028 ».
+  const nextSeasonLabel = (label, today = todayKey()) => {
+    const match = /^(\d{4})\s*[-/]\s*(\d{4})$/.exec(String(label || '').trim());
+    if (match) return `${Number(match[1]) + 1}-${Number(match[2]) + 1}`;
+    const year = Number(today.slice(0, 4)) + (Number(today.slice(5, 7)) >= 6 ? 0 : -1);
+    return `${year}-${year + 1}`;
+  };
+
   window.SuiviCalc = {
     todayKey, shiftDays, dayDiff, mondayOf,
     isMatch, weekLoadTone, sessionLoadTone, wellnessTone,
@@ -177,5 +290,8 @@
     SCALE_PRESETS, RPE_LABELS, WELLNESS_COLORS, RPE_COLORS, mixColor, scaleOptions,
     PHONE_DOMAIN, phoneDigits, phoneLogin, loginIdentifier, contactText,
     stableJson,
+    matchOutcome, teamStats,
+    ageOn, maturityOffset, heightVelocity, growthStatus, GROWTH_FAST,
+    currentSeason, inSeason, nextSeasonLabel,
   };
 })();
