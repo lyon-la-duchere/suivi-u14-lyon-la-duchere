@@ -1,4 +1,4 @@
-const CACHE = 'wellness-u14-v4';
+const CACHE = 'wellness-u14-v5';
 const SHELL = ['./', 'index.html', 'secure-app.js', 'manifest.webmanifest', 'Logo_Lyon_La_Duchère_-_2021 (1).svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', event => {
@@ -28,5 +28,33 @@ self.addEventListener('fetch', event => {
         return response;
       })
       .catch(() => caches.match(request).then(hit => hit || caches.match('index.html')))
+  );
+});
+
+// Notifications (nouvelle séance, convocation, message, rappel) envoyées par la fonction Supabase « push ».
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data ? event.data.text() : '' }; }
+  const title = data.title || 'Suivi U14 · La Duchère';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: data.body || '',
+    icon: 'icon-192.png',
+    badge: 'icon-192.png',
+    tag: data.tag || undefined,
+    renotify: !!data.tag,
+    data: { url: data.url || './' },
+  }));
+});
+
+// Un appui sur la notification ouvre (ou ramène au premier plan) l'appli.
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || './', self.registration.scope).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+      const open = list.find(client => client.url.startsWith(self.registration.scope));
+      if (open) { open.focus(); return open.navigate ? open.navigate(target).catch(() => open) : open; }
+      return self.clients.openWindow(target);
+    })
   );
 });

@@ -1,0 +1,204 @@
+import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import * as webpush from 'jsr:@negrel/webpush@0.5.0';
+
+// Notifications sur le téléphone (Web Push).
+//   action « public-key »  : clé publique à donner au navigateur pour s'abonner (aucune connexion requise) ;
+//   action « notify »      : nouvelle séance / convocation (administrateurs) ou nouveau message (membres) ;
+//   action « reminders »   : rappels 1 h avant la séance, appelée toutes les 10 min par la tâche planifiée.
+// À déployer SANS vérification du JWT (la tâche planifiée n'a pas de jeton) : chaque action fait ses contrôles.
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, apikey, x-client-info, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+function reply(status: number, body: Record<string, unknown>) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' },
+  });
+}
+
+const APP_URL = Deno.env.get('APP_PUBLIC_URL') || 'https://lyon-la-duchere.github.io/suivi-u14-lyon-la-duchere/';
+const AWAY_STATUSES = ['not_called', 'injured', 'called_u15', 'called_u15r1'];
+const dayText = (date: string) => new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }).format(new Date(`${date}T12:00:00Z`));
+const timeText = (value?: string | null) => (value ? String(value).slice(0, 5).replace(':', 'h') : '');
+
+type Payload = { title: string; body: string; tag?: string; url?: string };
+
+// Clés VAPID : créées au premier appel et rangées dans app_secrets (jamais visibles des comptes).
+async function vapidKeys(admin: SupabaseClient): Promise<CryptoKeyPair> {
+  const read = async () => (await admin.from('app_secrets').select('value').eq('key', 'vapid_keys').maybeSingle()).data?.value as string | undefined;
+  const stored = await read();
+  if (stored) return webpush.importVapidKeys(JSON.parse(stored));
+  const keys = await webpush.generateVapidKeys({ extractable: true });
+  const exported = await webpush.exportVapidKeys(keys);
+  const { error } = await admin.from('app_secrets').insert({ key: 'vapid_keys', value: JSON.stringify(exported) });
+  if (error) {
+    const again = await read();
+    if (again) return webpush.importVapidKeys(JSON.parse(again));
+    throw error;
+  }
+  return keys;
+}
+
+async function sendToUsers(admin: SupabaseClient, userIds: string[], payload: Payload) {
+  const ids = [...new Set(userIds)].filter(Boolean);
+  if (!ids.length) return 0;
+  const { data: subscriptions } = await admin.from('push_subscriptions').select('id, endpoint, p256dh, auth').in('user_id', ids);
+  if (!subscriptions?.length) return 0;
+  const server = await webpush.ApplicationServer.new({ contactInformation: APP_URL, vapidKeys: await vapidKeys(admin) });
+  const message = JSON.stringify({ ...payload, url: payload.url || APP_URL });
+  let sent = 0;
+  await Promise.all(subscriptions.map(async (subscription: { id: string; endpoint: string; p256dh: string; auth: string }) => {
+    try {
+      await server.subscribe({ endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } })
+        .pushTextMessage(message, { ttl: 12 * 3600 } as webpush.PushMessageOptions);
+      sent += 1;
+      await admin.from('push_subscriptions').update({ last_used_at: new Date().toISOString() }).eq('id', subscription.id);
+    } catch (error) {
+      // Appareil désabonné ou application désinstallée : on oublie l'abonnement.
+      if (error instanceof webpush.PushMessageError && error.isGone()) await admin.from('push_subscriptions').delete().eq('id', subscription.id);
+    }
+  }));
+  return sent;
+}
+
+// Comptes validés reliés à des joueurs.
+async function accountsOf(admin: SupabaseClient, playerIds: string[]) {
+  if (!playerIds.length) return [];
+  const { data: links } = await admin.from('account_players').select('user_id, player_id').in('player_id', playerIds);
+  const userIds = [...new Set((links || []).map((link: { user_id: string }) => link.user_id))];
+  if (!userIds.length) return [];
+  const { data: approved } = await admin.from('user_profiles').select('user_id').in('user_id', userIds).eq('status', 'approved');
+  const ok = new Set((approved || []).map((row: { user_id: string }) => row.user_id));
+  return ((links || []) as { user_id: string; player_id: string }[]).filter((link) => ok.has(link.user_id));
+}
+
+Deno.serve(async (request) => {
+  if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (request.method !== 'POST') return reply(405, { error: 'Méthode non autorisée.' });
+
+  const url = Deno.env.get('SUPABASE_URL');
+  const publishableKeys = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') || '{}');
+  const secretKeys = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}');
+  const anonKey = publishableKeys.default || Object.values(publishableKeys)[0];
+  const serviceRoleKey = secretKeys.default || Object.values(secretKeys)[0];
+  if (!url || !anonKey || !serviceRoleKey) return reply(503, { error: 'Service non configuré.' });
+  const admin = createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  let payload: { action?: string; type?: string; id?: string; token?: string };
+  try {
+    payload = await request.json();
+  } catch {
+    return reply(400, { error: 'Requête invalide.' });
+  }
+
+  try {
+    if (payload.action === 'public-key') {
+      return reply(200, { publicKey: await webpush.exportApplicationServerKey(await vapidKeys(admin)) });
+    }
+
+    if (payload.action === 'reminders') {
+      const { data: token } = await admin.from('app_secrets').select('value').eq('key', 'cron_token').maybeSingle();
+      if (!token?.value || payload.token !== token.value) return reply(403, { error: 'Accès refusé.' });
+      const { data: rows, error } = await admin.rpc('due_session_reminders');
+      if (error) return reply(500, { error: 'Rappels indisponibles.' });
+      const groups = new Map<string, { session_id: string; user_id: string; title: string; starts_at: string; players: string[]; presence: boolean; wellness: boolean }>();
+      for (const row of rows || []) {
+        const key = `${row.session_id}|${row.user_id}`;
+        const group = groups.get(key) || { session_id: row.session_id, user_id: row.user_id, title: row.title, starts_at: row.starts_at, players: [], presence: false, wellness: false };
+        group.players.push(String(row.player_name || '').split(/\s+/).slice(-1)[0]);
+        group.presence ||= row.needs_presence;
+        group.wellness ||= row.needs_wellness;
+        groups.set(key, group);
+      }
+      let sent = 0;
+      for (const group of groups.values()) {
+        const time = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(group.starts_at)).replace(':', 'h');
+        const todo = [group.presence ? 'confirme ta présence' : '', group.wellness ? 'remplis le wellness' : ''].filter(Boolean).join(' et ');
+        sent += await sendToUsers(admin, [group.user_id], {
+          title: `⏰ ${group.title} à ${time}`,
+          body: `Séance dans moins d’une heure : ${todo}.`,
+          tag: `reminder-${group.session_id}`,
+        });
+        await admin.from('notification_log').upsert({ kind: 'reminder', ref_id: group.session_id, user_id: group.user_id });
+      }
+      return reply(200, { ok: true, reminders: groups.size, sent });
+    }
+
+    if (payload.action !== 'notify') return reply(400, { error: 'Action inconnue.' });
+    const authorization = request.headers.get('Authorization');
+    if (!authorization) return reply(401, { error: 'Connexion requise.' });
+    const userClient = createClient(url, anonKey, { global: { headers: { Authorization: authorization } } });
+    const { data: userResult, error: userError } = await userClient.auth.getUser();
+    if (userError || !userResult.user) return reply(401, { error: 'Connexion requise.' });
+    const me = userResult.user.id;
+    const id = String(payload.id || '');
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return reply(400, { error: 'Identifiant invalide.' });
+
+    if (payload.type === 'message') {
+      const { data: members } = await admin.from('conversation_members').select('user_id').eq('conversation_id', id);
+      if (!members?.some((member: { user_id: string }) => member.user_id === me)) return reply(403, { error: 'Accès refusé.' });
+      const [{ data: last }, { data: profile }] = await Promise.all([
+        admin.from('messages').select('body, sender_id').eq('conversation_id', id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+        admin.from('user_profiles').select('full_name').eq('user_id', me).maybeSingle(),
+      ]);
+      if (!last || last.sender_id !== me) return reply(200, { ok: true, sent: 0 });
+      const text = String(last.body || '');
+      const sent = await sendToUsers(admin, members.map((member: { user_id: string }) => member.user_id).filter((userId: string) => userId !== me), {
+        title: `💬 ${profile?.full_name || 'Nouveau message'}`,
+        body: text.length > 140 ? `${text.slice(0, 140)}…` : text,
+        tag: `conversation-${id}`,
+      });
+      return reply(200, { ok: true, sent });
+    }
+
+    const { data: isAdmin } = await userClient.rpc('is_app_admin');
+    if (isAdmin !== true) return reply(403, { error: 'Accès réservé aux administrateurs.' });
+
+    if (payload.type === 'session') {
+      const { data: session } = await admin.from('sessions').select('id, title, session_date, start_time, location, status').eq('id', id).maybeSingle();
+      if (!session || session.status !== 'open') return reply(404, { error: 'Séance introuvable.' });
+      const { data: attendance } = await admin.from('session_attendance').select('player_id, status').eq('session_id', id);
+      const playerIds = (attendance || []).filter((row: { status: string }) => !AWAY_STATUSES.includes(row.status)).map((row: { player_id: string }) => row.player_id);
+      const accounts = await accountsOf(admin, playerIds);
+      const when = [dayText(session.session_date), timeText(session.start_time)].filter(Boolean).join(' à ');
+      const sent = await sendToUsers(admin, accounts.map((account) => account.user_id), {
+        title: '📅 Nouvelle séance',
+        body: `${session.title} · ${when}${session.location ? ` · ${session.location}` : ''}. Indique ta présence dans l’appli.`,
+        tag: `session-${id}`,
+      });
+      return reply(200, { ok: true, sent });
+    }
+
+    if (payload.type === 'convocation') {
+      const { data: match } = await admin.from('matches').select('id, team, opponent, home_away, match_date, kickoff_time, meeting_time, meeting_place, convocation_sent_at, u15_d2_info, u15_r1_info').eq('id', id).maybeSingle();
+      if (!match?.convocation_sent_at) return reply(404, { error: 'Convocation introuvable.' });
+      const { data: rows } = await admin.from('match_convocations').select('player_id, status').eq('match_id', id).neq('status', 'non_convoque');
+      const statusByPlayer = new Map((rows || []).map((row: { player_id: string; status: string }) => [row.player_id, row.status]));
+      const accounts = await accountsOf(admin, [...statusByPlayer.keys()]);
+      const byUser = new Map<string, string>();
+      accounts.forEach((account) => byUser.set(account.user_id, statusByPlayer.get(account.player_id) || 'convoque'));
+      let sent = 0;
+      for (const [userId, status] of byUser) {
+        const u15 = status === 'u15_d2' ? 'U15-D2' : status === 'u15_r1' ? 'U15-R1' : '';
+        const info = (u15 ? (status === 'u15_d2' ? match.u15_d2_info : match.u15_r1_info) : null) || {};
+        const date = u15 ? info.match_date || match.match_date : match.match_date;
+        const meeting = u15 ? [timeText(info.meeting_time), info.meeting_place].filter(Boolean).join(' · ') : [timeText(match.meeting_time), match.meeting_place].filter(Boolean).join(' · ');
+        const opponent = u15 ? info.opponent : match.opponent;
+        sent += await sendToUsers(admin, [userId], {
+          title: u15 ? `📣 Convoqué en ${u15}` : '📣 Convocation',
+          body: `${opponent ? `${u15 ? `La Duchère ${u15}` : 'La Duchère'} – ${opponent} · ` : ''}${dayText(date)}${meeting ? ` · RDV ${meeting}` : ''}`,
+          tag: `convocation-${id}`,
+        });
+      }
+      return reply(200, { ok: true, sent });
+    }
+
+    return reply(400, { error: 'Type de notification inconnu.' });
+  } catch (_error) {
+    return reply(500, { error: 'Envoi des notifications impossible.' });
+  }
+});

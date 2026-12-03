@@ -482,6 +482,7 @@
     .q-group{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.q-chip{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600}.q-done{background:#d9efdc;color:#2a7a41}.q-later{background:#f3f5f3;color:#5d6b64}.q-closed{background:#edf0ed;color:#8a948f}
     .portal-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.portal-info>div{padding:10px 12px;border-radius:12px;background:#f7f9f6}.portal-info span{display:block;color:#6b7a72;font-size:12px;font-weight:600}.portal-info strong{display:block;margin-top:3px;font-size:14px;text-transform:none}
     .recap-list{display:grid;gap:0}.recap-list>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid #edf1ec}.recap-list>div:first-child{border-top:0}.recap-list span{color:#4b5a53}.recap-list strong{text-align:right;font-variant-numeric:tabular-nums}.recap-note{font-weight:500;white-space:pre-wrap}
+    .notif-banner{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:14px 16px;border-radius:16px;background:#eef4ff;border:1px solid #c8d8f5}.notif-icon{font-size:26px}.notif-banner strong{display:block;font-size:15px}.notif-banner p{margin:3px 0 0;color:#3d4a63;font-size:13px}.notif-actions{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}@media(max-width:700px){.notif-banner{flex-wrap:wrap}.notif-actions{margin-left:0;width:100%}.notif-actions .btn{flex:1}}
     #print-report{display:none}.month-report{max-width:780px;margin:0 auto;padding:24px;color:#1d2c26;font:13px/1.45 Inter,system-ui,sans-serif;background:#fff}.rp-head{display:flex;align-items:center;gap:16px;padding-bottom:14px;border-bottom:3px solid #8e1b2c;margin-bottom:14px}.rp-head img{width:64px;height:64px}.rp-head p{margin:0;color:#8e1b2c;font-size:11px;font-weight:800;letter-spacing:.08em}.rp-head h1{margin:2px 0;font-size:22px}.rp-head h2{margin:0;font-size:16px;color:#3d4a43}.month-report section{margin:0 0 14px;break-inside:avoid}.month-report h3{margin:0 0 8px;padding-bottom:4px;border-bottom:1px solid #e2e8e1;font-size:14px;color:#8e1b2c;text-transform:uppercase;letter-spacing:.04em}.rp-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}.rp-tile{padding:8px 10px;border:1px solid #e2e8e1;border-radius:10px;background:#f7f9f6}.rp-tile span{display:block;color:#6b7a72;font-size:10px;font-weight:700;text-transform:uppercase}.rp-tile strong{display:block;font-size:18px}.rp-tile small{display:block;color:#6b7a72;font-size:10px}.rp-table{width:100%;border-collapse:collapse;font-size:11px}.rp-table th,.rp-table td{padding:4px 6px;border-bottom:1px solid #e2e8e1;text-align:left}.rp-weeks{display:grid;gap:4px}.rp-week{display:grid;grid-template-columns:120px 1fr 80px;align-items:center;gap:8px;font-size:11px}.rp-bar{height:10px;border-radius:5px;background:#edf1ec;overflow:hidden}.rp-bar i{display:block;height:100%;-webkit-print-color-adjust:exact;print-color-adjust:exact}.rp-week strong{text-align:right}.rp-muted{margin:0;color:#6b7a72}.rp-list{margin:0;padding-left:18px}.rp-comment{margin:0;padding:10px 12px;border-left:3px solid #8e1b2c;background:#fbf7f2;white-space:pre-wrap}.rp-foot{margin-top:16px;padding-top:8px;border-top:1px solid #e2e8e1;color:#7d8981;font-size:10px}@media print{@page{size:A4;margin:12mm}body.printing-report>*:not(#print-report){display:none!important}body.printing-report #print-report{display:block!important}body.printing-report{background:#fff!important}.month-report{padding:0;max-width:none}.rp-tile,.rp-head{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
     .watch-panel{border-top:4px solid #c0392b}.watch-count{display:inline-grid;place-items:center;min-width:26px;height:26px;margin-left:6px;padding:0 8px;border-radius:999px;background:#c0392b;color:#fff;font-size:14px;vertical-align:3px}.watch-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}.watch-row{display:grid;grid-template-columns:auto minmax(140px,200px) 1fr;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#fff7f5;border:1px solid #f3d6cf}.watch-row.watch-medium{background:#fffaf0;border-color:#f2e2b8}.watch-dot{width:12px;height:12px;border-radius:50%;background:#c0392b;box-shadow:0 0 0 4px #c0392b22}.watch-medium .watch-dot{background:#e08a2c;box-shadow:0 0 0 4px #e08a2c22}.watch-name{display:grid}.watch-name small{color:#6b7a72;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}.watch-signals{display:flex;flex-wrap:wrap;gap:6px}.watch-chip{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}.watch-chip-high{background:#f8d7d0;color:#a1281a}.watch-chip-medium{background:#fde9c8;color:#8a5200}.watch-ok{margin:0;padding:12px;border-radius:12px;background:#e6f2e8;color:#2a7a41;font-weight:700}.watch-help{margin:10px 0 0;font-size:12px}.watch-panel:has(.watch-ok){border-top-color:#2e9e4f}@media(max-width:700px){.watch-row{grid-template-columns:auto 1fr}.watch-signals{grid-column:1/-1}}
     .last-match.last-session{border-left-color:#183c32}.last-session-title{margin:10px 0 6px;font-size:20px;font-weight:900}.last-session-facts{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 12px;padding:0;list-style:none;color:#3d4a43;font-size:14px;font-weight:600}.last-session-facts li{display:flex;align-items:center;gap:6px}.last-session-attendance{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.last-session-attendance .att-chip strong{font-size:15px}.att-u15{background:#eef0dc;color:#5d6b2a}
@@ -1186,7 +1187,7 @@
     const latest = admin.sessions[0];
     // Tableau de bord : convocation envoyée, dernière séance (résumé cliquable) et dernier résultat.
     const highlights = [staffConvocationCard(), lastSessionCard(latest), lastMatchCard(lastPlayedMatch(), 'view-match')].filter(Boolean);
-    return `<div class="secure-title"><div><p class="eyebrow">TABLEAU DE BORD</p><h1>Tableau de bord</h1>${latest ? '' : '<p>Aucune séance enregistrée.</p>'}</div><button class="btn" data-action="new-session">+ Nouvelle séance</button></div>${renderWatchlist()}${renderInfirmary()}${highlights.length ? `<div class="home-highlights">${highlights.join('')}</div>` : ''}`;
+    return `<div class="secure-title"><div><p class="eyebrow">TABLEAU DE BORD</p><h1>Tableau de bord</h1>${latest ? '' : '<p>Aucune séance enregistrée.</p>'}</div><button class="btn" data-action="new-session">+ Nouvelle séance</button></div>${notifBanner()}${renderWatchlist()}${renderInfirmary()}${highlights.length ? `<div class="home-highlights">${highlights.join('')}</div>` : ''}`;
   }
 
   // « Joueurs à surveiller » : signaux des 7 derniers jours croisés pour chaque joueur actif.
@@ -2546,6 +2547,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       dialog.close();
       await loadAdmin();
       renderAdmin();
+      if (send) notifyPush('convocation', match.id);
       toast(send ? 'Convocation envoyée : les joueurs la voient dans leur espace.' : 'Convocation enregistrée (pas encore envoyée).');
     };
   }
@@ -3490,7 +3492,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const form = account.schemaReady
       ? `<form id="account-form" class="account-form"><label class="secure-field">Nom et prénom<input name="full_name" maxlength="80" autocomplete="name" value="${html(name)}" placeholder="Ex. Prénom NOM"></label><label class="secure-field">Statut<select name="role">${ACCOUNT_ROLES.map(([value, label]) => `<option value="${value}" ${value === (profile.role || 'entraineur') ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label class="secure-field">Adresse e-mail<input type="email" value="${html(contactText(account.email))}" readonly aria-readonly="true"></label><p class="secure-error" id="account-error" role="alert"></p><div class="secure-actions"><button class="btn" type="submit">Enregistrer le profil</button></div></form>`
       : '<p class="secure-muted">Le nom et le statut seront disponibles après l’exécution du script Supabase « 2026-12-01_profils.sql ».</p>';
-    return `<div class="secure-title"><div><p class="eyebrow">MON PROFIL</p><h1>${html(name || 'Profil administrateur')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(avatar)}</span><div><strong>${html(name || 'Nom non renseigné')}</strong><span class="account-role">${html(account.schemaReady ? roleLabel(profile.role || 'entraineur') : '—')}</span><span class="secure-muted">${html(contactText(account.email))}</span></div><span class="secure-tag account-access">${readOnly ? 'Accès staff · lecture seule' : admin.isOwner ? 'Administrateur principal' : 'Accès administrateur'}</span></div>${form}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SÉCURITÉ</p><h2>Connexion</h2>${lastSignIn ? `<p>Dernière connexion : ${html(lastSignIn)}</p>` : ''}</div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div></section><section class="secure-panel account-logout"><button class="btn" type="button" data-action="logout">Déconnexion</button></section>`;
+    return `<div class="secure-title"><div><p class="eyebrow">MON PROFIL</p><h1>${html(name || 'Profil administrateur')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(avatar)}</span><div><strong>${html(name || 'Nom non renseigné')}</strong><span class="account-role">${html(account.schemaReady ? roleLabel(profile.role || 'entraineur') : '—')}</span><span class="secure-muted">${html(contactText(account.email))}</span></div><span class="secure-tag account-access">${readOnly ? 'Accès staff · lecture seule' : admin.isOwner ? 'Administrateur principal' : 'Accès administrateur'}</span></div>${form}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SÉCURITÉ</p><h2>Connexion</h2>${lastSignIn ? `<p>Dernière connexion : ${html(lastSignIn)}</p>` : ''}</div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div></section>${notifSettings()}<section class="secure-panel account-logout"><button class="btn" type="button" data-action="logout">Déconnexion</button></section>`;
   }
 
   async function saveAccountProfile(form) {
@@ -3770,6 +3772,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
         }
       }
       await markInjuredInSession(data.session?.id);
+      notifyPush('session', data.session?.id);
       dialog.close();
       await loadAdmin();
       activeTab = 'home';
@@ -4147,6 +4150,127 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   // ═══════════════ Espace joueurs et parents ═══════════════
   // Les joueurs ne lisent ni n’écrivent aucune table : tout passe par les fonctions serveur player_portal,
   // player_set_attendance, player_submit_wellness et player_submit_workload, qui contrôlent l’accès et les créneaux.
+  // ——— Notifications sur le téléphone (Web Push, fonction Supabase « push ») ———
+  const NOTIF_DISMISS_KEY = 'wellness-notif-later';
+  const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
+  const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const notifState = { subscribed: null, busy: false };
+  const base64UrlToBytes = (value) => {
+    const padded = `${value}${'='.repeat((4 - (value.length % 4)) % 4)}`.replace(/-/g, '+').replace(/_/g, '/');
+    return Uint8Array.from(atob(padded), (character) => character.charCodeAt(0));
+  };
+
+  async function currentPushSubscription() {
+    if (!pushSupported()) return null;
+    const registration = await navigator.serviceWorker.getRegistration();
+    return registration ? registration.pushManager.getSubscription() : null;
+  }
+
+  async function saveSubscription(subscription) {
+    const json = subscription.toJSON();
+    const { data: userData } = await client.auth.getUser();
+    const userId = userData?.user?.id;
+    if (!userId || !json.keys) return false;
+    const { error } = await client.from('push_subscriptions').upsert({ user_id: userId, endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth }, { onConflict: 'endpoint' });
+    return !error;
+  }
+
+  async function enableNotifications() {
+    if (notifState.busy) return;
+    if (!pushSupported()) {
+      toast(isIos() && !isStandalone() ? 'Sur iPhone : installe d’abord l’appli sur l’écran d’accueil (Partager → « Sur l’écran d’accueil »).' : 'Ce navigateur ne gère pas les notifications.');
+      return;
+    }
+    notifState.busy = true;
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') { toast('Notifications refusées. Tu peux les autoriser dans les réglages du téléphone.'); return; }
+      const { data, error } = await client.functions.invoke('push', { body: { action: 'public-key' } });
+      if (error || !data?.publicKey) { toast('Notifications indisponibles pour le moment.'); return; }
+      const registration = await navigator.serviceWorker.register('sw.js');
+      await navigator.serviceWorker.ready;
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToBytes(data.publicKey) });
+      if (!(await saveSubscription(subscription))) { toast('Enregistrement de l’appareil impossible. Réessaie.'); return; }
+      notifState.subscribed = true;
+      toast('Notifications activées sur cet appareil.');
+    } catch {
+      toast('Activation des notifications impossible sur cet appareil.');
+    } finally {
+      notifState.busy = false;
+      refreshNotifBlocks();
+    }
+  }
+
+  async function disableNotifications() {
+    const subscription = await currentPushSubscription();
+    if (subscription) {
+      await client.from('push_subscriptions').delete().eq('endpoint', subscription.endpoint);
+      await subscription.unsubscribe().catch(() => {});
+    }
+    notifState.subscribed = false;
+    toast('Notifications désactivées sur cet appareil.');
+    refreshNotifBlocks();
+  }
+
+  // Au démarrage : si l’appareil est déjà abonné, on s’assure qu’il est bien enregistré pour ce compte.
+  async function syncNotifications() {
+    try {
+      const subscription = await currentPushSubscription();
+      notifState.subscribed = !!subscription && Notification.permission === 'granted';
+      if (notifState.subscribed) await saveSubscription(subscription);
+    } catch { notifState.subscribed = false; }
+    refreshNotifBlocks();
+  }
+
+  // Bandeau d’invitation (tableau de bord) : tant que les notifications ne sont ni activées ni refusées.
+  function notifBanner() {
+    let later = 0;
+    try { later = Number(localStorage.getItem(NOTIF_DISMISS_KEY)) || 0; } catch { later = 0; }
+    if (later > Date.now()) return '<div data-notif-block="banner"></div>';
+    const iosHint = isIos() && !isStandalone();
+    if (!iosHint && (!pushSupported() || Notification.permission !== 'default' || notifState.subscribed)) return '<div data-notif-block="banner"></div>';
+    const text = iosHint
+      ? 'Sur iPhone, installe l’appli sur l’écran d’accueil (bouton Partager → « Sur l’écran d’accueil ») puis ouvre-la depuis l’icône pour recevoir les notifications.'
+      : (isPortal() ? 'Sois prévenu des nouvelles séances, des convocations, des messages du staff et des rappels avant l’entraînement.' : 'Sois prévenu des nouveaux messages des joueurs et des parents.');
+    return `<div data-notif-block="banner"><section class="notif-banner"><span class="notif-icon" aria-hidden="true">🔔</span><div><strong>Activer les notifications</strong><p>${text}</p></div><div class="notif-actions">${iosHint ? '' : '<button class="btn" type="button" data-notif-action="enable">Activer</button>'}<button class="btn button-secondary" type="button" data-notif-action="later">Plus tard</button></div></section></div>`;
+  }
+
+  // Réglage dans « Mon profil ».
+  function notifSettings() {
+    let status;
+    let button = '';
+    if (!pushSupported()) status = isIos() && !isStandalone() ? 'Installe l’appli sur l’écran d’accueil pour pouvoir activer les notifications.' : 'Ce navigateur ne gère pas les notifications.';
+    else if (Notification.permission === 'denied') status = 'Notifications bloquées : autorise-les dans les réglages du téléphone (Notifications → navigateur ou appli).';
+    else if (notifState.subscribed) { status = 'Activées sur cet appareil.'; button = '<button class="btn button-secondary" type="button" data-notif-action="disable">Désactiver</button>'; }
+    else { status = 'Désactivées sur cet appareil.'; button = '<button class="btn" type="button" data-notif-action="enable">Activer les notifications</button>'; }
+    return `<div data-notif-block="settings"><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">NOTIFICATIONS</p><h2>Sur cet appareil</h2><p>${status}</p></div>${button}</div></section></div>`;
+  }
+
+  function refreshNotifBlocks() {
+    many('[data-notif-block="banner"]').forEach((block) => { block.outerHTML = notifBanner(); });
+    many('[data-notif-block="settings"]').forEach((block) => { block.outerHTML = notifSettings(); });
+  }
+
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-notif-action]');
+    if (!button) return;
+    const action = button.dataset.notifAction;
+    if (action === 'enable') enableNotifications();
+    else if (action === 'disable') disableNotifications();
+    else if (action === 'later') {
+      try { localStorage.setItem(NOTIF_DISMISS_KEY, String(Date.now() + 7 * 86400000)); } catch { /* stockage indisponible */ }
+      refreshNotifBlocks();
+    }
+  });
+
+  // Envoi d’une notification après une action (sans bloquer l’appli si le service est indisponible).
+  function notifyPush(type, id) {
+    if (!id) return;
+    client.functions.invoke('push', { body: { action: 'notify', type, id } }).catch(() => {});
+  }
+
   // ——— Messagerie (staff, joueurs et parents) ———
   // Toutes les données passent par les fonctions serveur du script « 2026-12-02_messagerie.sql ».
   const msg = { ready: null, me: '', conversations: [], activeId: '', messages: [], loadedAt: 0, timer: null, busy: false };
@@ -4277,6 +4401,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   // Actualisation automatique : toutes les 15 s sur la messagerie, toutes les minutes ailleurs (badge).
   function startMessagingPolling() {
     if (msg.timer) return;
+    syncNotifications();
     let tick = 0;
     msg.timer = setInterval(() => {
       tick += 1;
@@ -4296,6 +4421,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const { error } = await client.rpc('send_message', { p_conversation_id: msg.activeId, p_body: body });
     if (button) button.disabled = false;
     if (error) { toast(msgError(error, 'Message non envoyé. Réessaie.')); return; }
+    notifyPush('message', msg.activeId);
     input.value = '';
     await loadConversations();
     await loadActiveMessages();
@@ -4336,6 +4462,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       const { data: id, error: createError } = await client.rpc('create_conversation', { p_member_ids: members, p_title: members.length > 1 ? form.elements.title.value.trim() : '', p_body: form.elements.body.value });
       submit.disabled = false;
       if (createError) { one('#dialog-error', dialog).textContent = msgError(createError, 'Discussion non créée. Réessaie.'); return; }
+      notifyPush('message', id);
       dialog.close();
       msg.activeId = id;
       await loadConversations();
@@ -4614,7 +4741,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const pendingBlock = pending.length ? `<section class="portal-section"><h2>Nouvelle${pending.length > 1 ? 's' : ''} séance${pending.length > 1 ? 's' : ''} à confirmer</h2>${pending.map((session) => portalSessionHero(session, playerId)).join('')}</section>` : '';
     const past = sessions.filter((session) => new Date(session.ends_at).getTime() < now).sort((a, b) => b.starts_at.localeCompare(a.starts_at)).slice(0, 5);
     const greeting = portal.data?.profile?.role === 'joueur' ? `Salut ${html(shortName(player?.display_name || ''))} !` : `Suivi de ${html(shortName(player?.display_name || ''))}`;
-    return `<div class="secure-title"><div><p class="eyebrow">TABLEAU DE BORD</p><h1>${greeting}</h1></div></div>${pendingBlock}${renderPortalConvocations(playerId)}${lastPlayedMatch() ? `<section class="portal-section"><h2>Dernier match</h2>${lastMatchCard(lastPlayedMatch(), 'portal-match')}</section>` : ''}<section class="portal-section"><h2>Prochaines séances</h2>${others.length ? others.map((session) => portalSessionCard(session, playerId)).join('') : `<p class="secure-muted portal-empty">${pending.length ? 'Aucune autre séance prévue.' : 'Aucune séance prévue pour le moment.'}</p>`}</section>${past.length ? `<section class="portal-section"><h2>Dernières séances</h2>${past.map((session) => portalSessionCard(session, playerId)).join('')}</section>` : ''}`;
+    return `<div class="secure-title"><div><p class="eyebrow">TABLEAU DE BORD</p><h1>${greeting}</h1></div></div>${notifBanner()}${pendingBlock}${renderPortalConvocations(playerId)}${lastPlayedMatch() ? `<section class="portal-section"><h2>Dernier match</h2>${lastMatchCard(lastPlayedMatch(), 'portal-match')}</section>` : ''}<section class="portal-section"><h2>Prochaines séances</h2>${others.length ? others.map((session) => portalSessionCard(session, playerId)).join('') : `<p class="secure-muted portal-empty">${pending.length ? 'Aucune autre séance prévue.' : 'Aucune séance prévue pour le moment.'}</p>`}</section>${past.length ? `<section class="portal-section"><h2>Dernières séances</h2>${past.map((session) => portalSessionCard(session, playerId)).join('')}</section>` : ''}`;
   }
 
   // ——— Convocations dans l’espace joueur ———
@@ -4731,7 +4858,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   function renderPortalAccount() {
     const profile = portal.data?.profile || {};
     const linked = admin.players.map((player) => html(player.display_name)).join(', ');
-    return `<div class="secure-title"><div><p class="eyebrow">MON PROFIL</p><h1>${html(profile.full_name || 'Mon profil')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(profile.full_name ? initials(profile.full_name) : (profile.email || '?').slice(0, 2).toUpperCase())}</span><div><strong>${html(profile.full_name || 'Nom non renseigné')}</strong><span class="account-role">${html(roleLabel(profile.role))}</span><span class="secure-muted">${html(contactText(profile.email))}</span></div></div><div class="portal-info">${linked ? `<div><span>${profile.role === 'parent' ? 'Enfant(s) suivi(s)' : 'Fiche joueur'}</span><strong>${linked}</strong></div>` : ''}</div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SÉCURITÉ</p><h2>Connexion</h2></div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div></section><section class="secure-panel account-logout"><button class="btn" type="button" data-action="logout">Déconnexion</button></section>`;
+    return `<div class="secure-title"><div><p class="eyebrow">MON PROFIL</p><h1>${html(profile.full_name || 'Mon profil')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(profile.full_name ? initials(profile.full_name) : (profile.email || '?').slice(0, 2).toUpperCase())}</span><div><strong>${html(profile.full_name || 'Nom non renseigné')}</strong><span class="account-role">${html(roleLabel(profile.role))}</span><span class="secure-muted">${html(contactText(profile.email))}</span></div></div><div class="portal-info">${linked ? `<div><span>${profile.role === 'parent' ? 'Enfant(s) suivi(s)' : 'Fiche joueur'}</span><strong>${linked}</strong></div>` : ''}</div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SÉCURITÉ</p><h2>Connexion</h2></div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div></section>${notifSettings()}<section class="secure-panel account-logout"><button class="btn" type="button" data-action="logout">Déconnexion</button></section>`;
   }
 
   // Questionnaire construit d’après les questions figées dans la séance ; le serveur valide et contrôle le créneau.

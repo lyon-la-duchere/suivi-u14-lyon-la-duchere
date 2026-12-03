@@ -9,6 +9,7 @@ Supabase → Edge Functions → (fonction) → Code, puis « Deploy ».
 | `create-session-links` | Crée une séance (questions figées, présences initiales, lien joueurs). Réservée aux administrateurs. | Staff, bouton « Nouvelle séance » |
 | `get-questionnaire` | Renvoie les questions d'une séance à partir du lien partagé. | Lien de séance envoyé aux joueurs |
 | `submit-wellness` | Enregistre une réponse wellness ou charge envoyée par le lien partagé. | Lien de séance envoyé aux joueurs |
+| `push` | Notifications sur le téléphone : clé publique, nouvelle séance, convocation, message, rappels 1 h avant (tâche planifiée toutes les 10 min). Déployée sans vérification du JWT. | Appli + tâche planifiée `rappels-seances` |
 | `admin-set-password` | Définit un nouveau mot de passe pour un compte (staff uniquement). | Staff, page Comptes |
 | `wellness-app` | Ancien hébergement de l'appli (avant GitHub Pages). N'est plus utilisée. | — |
 
