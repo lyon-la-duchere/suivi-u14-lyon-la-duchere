@@ -238,6 +238,50 @@
 
   const login = one('#admin-login');
   if (!login) return;
+
+  // Comptes créés avec un numéro de téléphone (sans SMS) : le numéro devient un identifiant technique
+  // « tel.33612345678@lyon-la-duchere.github.io ». Aucun e-mail n’y est jamais envoyé.
+  const PHONE_DOMAIN = 'lyon-la-duchere.github.io';
+  const phoneDigits = (value) => {
+    const compact = String(value || '').replace(/[\s.\-()/]/g, '');
+    if (/^\+\d{8,15}$/.test(compact)) return compact.slice(1);
+    if (/^00\d{8,15}$/.test(compact)) return compact.slice(2);
+    if (/^0\d{9}$/.test(compact)) return `33${compact.slice(1)}`;
+    return null;
+  };
+  const phoneLogin = (digits) => `tel.${digits}@${PHONE_DOMAIN}`;
+  const loginIdentifier = (value) => {
+    const text = String(value || '').trim();
+    if (text.includes('@')) return text.toLowerCase();
+    const digits = phoneDigits(text);
+    return digits ? phoneLogin(digits) : null;
+  };
+  const contactText = (email) => {
+    const match = /^tel\.(\d+)@lyon-la-duchere\.github\.io$/i.exec(email || '');
+    if (!match) return email || '';
+    const digits = match[1];
+    return digits.startsWith('33') && digits.length === 11 ? `0${digits.slice(2)}`.replace(/(\d{2})(?=\d)/g, '$1 ') : `+${digits}`;
+  };
+  // Bouton « œil » pour afficher ou masquer un mot de passe.
+  function addPasswordToggles(root) {
+    many('input[type="password"]', root).forEach((input) => {
+      if (input.parentElement.classList.contains('pw-wrap')) return;
+      const wrap = document.createElement('span');
+      wrap.className = 'pw-wrap';
+      input.replaceWith(wrap);
+      wrap.append(input);
+      wrap.insertAdjacentHTML('beforeend', '<button type="button" class="pw-toggle" aria-label="Afficher le mot de passe" aria-pressed="false">👁</button>');
+      const button = wrap.lastElementChild;
+      button.onclick = () => {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        button.setAttribute('aria-pressed', String(show));
+        button.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+        button.textContent = show ? '🙈' : '👁';
+        input.focus();
+      };
+    });
+  }
   try {
     if (sessionStorage.getItem('wellness-relogin')) {
       sessionStorage.removeItem('wellness-relogin');
@@ -424,7 +468,7 @@
     .account-form{display:grid;gap:2px}.account-form input[readonly]{background:#f7f9f6;color:#5d6b64}
     @media(max-width:700px){.account-head{flex-wrap:wrap}.account-access{margin-left:0}}
     .signup-form select{height:40px;border:1px solid #e2e8e1;background:#fff;padding:0 10px;font:inherit}.signup-form[hidden],#admin-login[hidden]{display:none}
-    .signup-consent{display:flex!important;align-items:flex-start;gap:8px;line-height:1.4}.signup-consent input{height:auto!important;margin:2px 0 0;flex:none}.signup-note{margin:6px 0 0;font-size:11px!important}
+    .signup-consent{display:flex!important;align-items:flex-start;gap:8px;line-height:1.4}.signup-consent input{height:auto!important;margin:2px 0 0;flex:none}.signup-note{margin:6px 0 0;font-size:11px!important}.signup-form [hidden]{display:none!important}.pw-wrap{position:relative;display:block}.pw-wrap input{width:100%;box-sizing:border-box;padding-right:46px!important}.pw-toggle{position:absolute!important;right:4px;left:auto!important;top:50%;transform:translateY(-50%);width:38px!important;min-width:0!important;height:34px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:8px;background:transparent!important;color:inherit!important;font-size:17px;line-height:1;cursor:pointer}.pw-toggle:hover,.pw-toggle:focus-visible{background:#f1f4f0}.signup-method{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:14px 0 0}.signup-method label{position:relative;display:block!important;margin:0!important}.signup-method input{position:absolute;opacity:0;inset:0}.signup-method span{display:block;padding:10px 8px;border:1px solid #e2e8e1;border-radius:10px;background:#fff;color:#4b5a53;font-size:12px;font-weight:700;text-align:center;cursor:pointer}.signup-method input:checked+span{border-color:#8e1b2c;background:#fbeff0;color:#8e1b2c}.signup-method input:focus-visible+span{outline:3px solid #8e1b2c55}
     .access-switch{margin:14px 0 0;text-align:center}.access-switch button{width:auto!important;margin:0!important;border:0;background:none;color:#8e1b2c;font-weight:700;font-size:12px;text-decoration:underline;cursor:pointer}
     .portal-app{min-height:100vh;background:#f4f6f3;color:#17231e;font-family:'Inter','Segoe UI',system-ui,sans-serif;font-size:14px}.portal-app .secure-content{max-width:760px}
     .portal-child-select{min-height:34px;border:1px solid #e2e8e1;border-radius:999px;background:#fff;padding:0 12px;font:600 13px 'Inter',system-ui,sans-serif;color:#8e1b2c}
@@ -728,7 +772,7 @@
     const name = admin.account?.profile?.full_name || '';
     const email = admin.account?.email || '';
     badge.textContent = name ? initials(name) : (email.slice(0, 2).toUpperCase() || '?');
-    badge.title = `Mon profil${name ? ` · ${name}` : email ? ` · ${email}` : ''}`;
+    badge.title = `Mon profil${name ? ` · ${name}` : email ? ` · ${contactText(email)}` : ''}`;
     badge.classList.toggle('active', activeTab === 'account');
   }
 
@@ -2969,7 +3013,7 @@
   }
 
   // ——— Mon profil (compte connecté) ———
-  const ACCOUNT_ROLES = [['joueur', 'Joueur'], ['entraineur', 'Entraîneur'], ['preparateur_physique', 'Préparateur physique'], ['adjoint', 'Adjoint'], ['parent', 'Parent']];
+  const ACCOUNT_ROLES = [['joueur', 'Joueur'], ['entraineur', 'Entraîneur'], ['preparateur_physique', 'Préparateur physique'], ['adjoint', 'Entraîneur adjoint'], ['parent', 'Parent']];
 
   // ——— Comptes joueurs et parents (validation par l’admin) ———
   const ACCOUNT_STATUS = { pending: 'En attente', approved: 'Validé', rejected: 'Refusé' };
@@ -3031,7 +3075,7 @@
         : `${account.status === 'approved'
           ? `<button class="btn button-secondary secure-small" data-action="account-approve" data-id="${id}">Modifier l’accès</button><button class="btn button-secondary secure-small" data-action="account-reject" data-id="${id}">Retirer l’accès</button>`
           : `<button class="btn secure-small" data-action="account-approve" data-id="${id}">Valider</button>${account.status === 'pending' ? `<button class="btn button-secondary secure-small" data-action="account-reject" data-id="${id}">Refuser</button>` : ''}`}<button class="btn button-secondary secure-small account-delete" data-action="account-delete" data-id="${id}">Supprimer</button>`;
-      return `<tr class="${account.status === 'pending' ? 'account-pending' : ''}"><td><strong>${html(account.full_name || 'Sans nom')}</strong><div class="secure-muted">${html(account.email || '')}</div></td><td>${html(roleLabel(account.role))}</td><td>${access ? `<span class="access-tag access-${access}">${ACCESS_LABEL[access]}</span>` : '<span class="secure-muted">—</span>'}</td><td><span class="account-status status-${html(account.status)}">${ACCOUNT_STATUS[account.status] || account.status}</span></td><td><div class="secure-actions">${actions}</div></td></tr>`;
+      return `<tr class="${account.status === 'pending' ? 'account-pending' : ''}"><td><strong>${html(account.full_name || 'Sans nom')}</strong><div class="secure-muted">${html(contactText(account.email))}</div></td><td>${html(roleLabel(account.role))}</td><td>${access ? `<span class="access-tag access-${access}">${ACCESS_LABEL[access]}</span>` : '<span class="secure-muted">—</span>'}</td><td><span class="account-status status-${html(account.status)}">${ACCOUNT_STATUS[account.status] || account.status}</span></td><td><div class="secure-actions">${actions}</div></td></tr>`;
     }).join('');
     const intro = admin.isOwner ? '' : '<p class="secure-muted">Seul l’administrateur principal (qui a créé l’équipe) peut valider les comptes staff et choisir leur accès.</p>';
     return `<section class="secure-panel accounts-panel"><div class="secure-title"><div><p class="eyebrow">STAFF</p><h2>Comptes staff${pending ? ` <span class="pending-count">${pending} en attente</span>` : ''}</h2></div></div>${intro}${rows ? `<div class="tablewrap"><table class="secure-table accounts-table"><thead><tr><th>COMPTE</th><th>STATUT</th><th>ACCÈS</th><th>ÉTAT</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="secure-muted">Aucun compte staff créé pour l’instant.</p>'}</section>`;
@@ -3041,7 +3085,7 @@
   function openStaffAccountDialog(account) {
     const current = accessOf(account.user_id) || 'staff';
     const choice = (value, title, text) => `<label class="account-choice access-choice"><input type="radio" name="access" value="${value}" ${value === current ? 'checked' : ''}><span><strong>${title}</strong><small>${text}</small></span></label>`;
-    const dialog = openDialog(`<form id="staff-review-form"><h2>${account.status === 'approved' ? 'Modifier l’accès' : 'Valider le compte staff'}</h2><p><strong>${html(account.full_name || 'Sans nom')}</strong> · ${html(roleLabel(account.role))}<br>${html(account.email || '')}</p><p class="picker-title">Niveau d’accès</p><div class="account-choices">${choice('admin', 'Administrateur', 'Toutes les autorisations : créer et modifier les séances, les joueurs, les matchs, les questionnaires et valider les comptes joueurs.')}${choice('staff', 'Staff', 'Consultation de toutes les données, sans pouvoir les modifier.')}</div><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Valider l’accès</button></div></form>`);
+    const dialog = openDialog(`<form id="staff-review-form"><h2>${account.status === 'approved' ? 'Modifier l’accès' : 'Valider le compte staff'}</h2><p><strong>${html(account.full_name || 'Sans nom')}</strong> · ${html(roleLabel(account.role))}<br>${html(contactText(account.email))}</p><p class="picker-title">Niveau d’accès</p><div class="account-choices">${choice('admin', 'Administrateur', 'Toutes les autorisations : créer et modifier les séances, les joueurs, les matchs, les questionnaires et valider les comptes joueurs.')}${choice('staff', 'Staff', 'Consultation de toutes les données, sans pouvoir les modifier.')}</div><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Valider l’accès</button></div></form>`);
     one('#staff-review-form', dialog).onsubmit = async (event) => {
       event.preventDefault();
       const access = one('input[name="access"]:checked', dialog)?.value;
@@ -3068,7 +3112,7 @@
         ? `<button class="btn button-secondary secure-small" data-action="account-approve" data-id="${html(account.user_id)}">Modifier</button><button class="btn button-secondary secure-small" data-action="account-reject" data-id="${html(account.user_id)}">Retirer l’accès</button>`
         : `<button class="btn secure-small" data-action="account-approve" data-id="${html(account.user_id)}">Valider</button>${account.status === 'pending' ? `<button class="btn button-secondary secure-small" data-action="account-reject" data-id="${html(account.user_id)}">Refuser</button>` : ''}`;
       const remove = `<button class="btn button-secondary secure-small account-delete" data-action="account-delete" data-id="${html(account.user_id)}">Supprimer</button>`;
-      return `<tr class="${account.status === 'pending' ? 'account-pending' : ''}"><td><strong>${html(account.full_name || 'Sans nom')}</strong><div class="secure-muted">${html(account.email || '')}</div></td><td>${html(roleLabel(account.role))}</td><td class="cell-wrap">${html(account.requested_players || '—')}</td><td>${linked.length ? linked.map((player) => html(shortName(player.display_name))).join(', ') : '<span class="secure-muted">—</span>'}</td><td><span class="account-status status-${html(account.status)}">${ACCOUNT_STATUS[account.status] || account.status}</span></td><td><div class="secure-actions">${actions}${remove}</div></td></tr>`;
+      return `<tr class="${account.status === 'pending' ? 'account-pending' : ''}"><td><strong>${html(account.full_name || 'Sans nom')}</strong><div class="secure-muted">${html(contactText(account.email))}</div></td><td>${html(roleLabel(account.role))}</td><td class="cell-wrap">${html(account.requested_players || '—')}</td><td>${linked.length ? linked.map((player) => html(shortName(player.display_name))).join(', ') : '<span class="secure-muted">—</span>'}</td><td><span class="account-status status-${html(account.status)}">${ACCOUNT_STATUS[account.status] || account.status}</span></td><td><div class="secure-actions">${actions}${remove}</div></td></tr>`;
     }).join('');
     return `<section class="secure-panel accounts-panel"><div class="secure-title"><div><p class="eyebrow">DEMANDES ET ACCÈS</p><h2>Comptes${pending ? ` <span class="pending-count">${pending} en attente</span>` : ''}</h2></div></div>${rows ? `<div class="tablewrap"><table class="secure-table accounts-table"><thead><tr><th>COMPTE</th><th>STATUT</th><th>JOUEUR(S) INDIQUÉ(S)</th><th>FICHE(S) RELIÉE(S)</th><th>ÉTAT</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="secure-muted">Aucun compte créé pour l’instant.</p>'}</section>`;
   }
@@ -3084,7 +3128,7 @@
       const checked = linked.size ? linked.has(player.id) : guess(player);
       return `<label class="account-choice"><input type="${multiple ? 'checkbox' : 'radio'}" name="player" value="${html(player.id)}" ${checked ? 'checked' : ''}><span>${html(player.display_name)}</span></label>`;
     }).join('');
-    const dialog = openDialog(`<form id="account-review-form"><h2>Valider le compte</h2><p><strong>${html(account.full_name || 'Sans nom')}</strong> · ${html(roleLabel(account.role))}<br>${html(account.email || '')}${account.requested_players ? `<br>Joueur(s) indiqué(s) : « ${html(account.requested_players)} »` : ''}</p><p class="picker-title">${multiple ? 'Fiche(s) joueur à relier' : 'Fiche joueur à relier'}</p><div class="account-choices">${options}</div><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Valider l’accès</button></div></form>`);
+    const dialog = openDialog(`<form id="account-review-form"><h2>Valider le compte</h2><p><strong>${html(account.full_name || 'Sans nom')}</strong> · ${html(roleLabel(account.role))}<br>${html(contactText(account.email))}${account.requested_players ? `<br>Joueur(s) indiqué(s) : « ${html(account.requested_players)} »` : ''}</p><p class="picker-title">${multiple ? 'Fiche(s) joueur à relier' : 'Fiche joueur à relier'}</p><div class="account-choices">${options}</div><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Valider l’accès</button></div></form>`);
     one('#account-review-form', dialog).onsubmit = async (event) => {
       event.preventDefault();
       const ids = many('input[name="player"]:checked', dialog).map((input) => input.value);
@@ -3100,7 +3144,7 @@
 
   function openRejectAccountDialog(account) {
     const approved = account.status === 'approved';
-    const dialog = openDialog(`<form id="account-reject-form"><h2>${approved ? 'Retirer l’accès ?' : 'Refuser ce compte ?'}</h2><p><strong>${html(account.full_name || 'Sans nom')}</strong> (${html(account.email || '')}) ${STAFF_ROLES.has(account.role) ? (approved ? 'n’aura plus accès aux données de l’équipe.' : 'n’aura pas accès aux données de l’équipe.') : approved ? 'n’aura plus accès à son espace joueur.' : 'n’aura pas accès à l’espace joueur.'} Tu pourras le valider plus tard.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">${approved ? 'Retirer l’accès' : 'Refuser'}</button></div></form>`);
+    const dialog = openDialog(`<form id="account-reject-form"><h2>${approved ? 'Retirer l’accès ?' : 'Refuser ce compte ?'}</h2><p><strong>${html(account.full_name || 'Sans nom')}</strong> (${html(contactText(account.email))}) ${STAFF_ROLES.has(account.role) ? (approved ? 'n’aura plus accès aux données de l’équipe.' : 'n’aura pas accès aux données de l’équipe.') : approved ? 'n’aura plus accès à son espace joueur.' : 'n’aura pas accès à l’espace joueur.'} Tu pourras le valider plus tard.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">${approved ? 'Retirer l’accès' : 'Refuser'}</button></div></form>`);
     one('#account-reject-form', dialog).onsubmit = async (event) => {
       event.preventDefault();
       const { error } = await client.rpc('admin_review_account', { p_user_id: account.user_id, p_status: 'rejected', p_player_ids: [] });
@@ -3114,7 +3158,7 @@
 
   // Suppression définitive du compte de connexion : l’adresse e-mail peut ensuite servir à une nouvelle inscription.
   function openDeleteAccountDialog(account) {
-    const dialog = openDialog(`<form id="account-delete-form"><h2>Supprimer ce compte ?</h2><p><strong>${html(account.full_name || 'Sans nom')}</strong> (${html(account.email || '')}) ne pourra plus se connecter. Son adresse e-mail est effacée de la base : elle pourra servir à créer un nouveau compte.</p><p class="secure-muted">${STAFF_ROLES.has(account.role) ? 'Les données de l’équipe ne sont pas touchées.' : 'La fiche joueur et les réponses aux questionnaires sont conservées.'} Cette suppression est définitive.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Supprimer le compte</button></div></form>`);
+    const dialog = openDialog(`<form id="account-delete-form"><h2>Supprimer ce compte ?</h2><p><strong>${html(account.full_name || 'Sans nom')}</strong> (${html(contactText(account.email))}) ne pourra plus se connecter. Son adresse e-mail est effacée de la base : elle pourra servir à créer un nouveau compte.</p><p class="secure-muted">${STAFF_ROLES.has(account.role) ? 'Les données de l’équipe ne sont pas touchées.' : 'La fiche joueur et les réponses aux questionnaires sont conservées.'} Cette suppression est définitive.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Supprimer le compte</button></div></form>`);
     one('#account-delete-form', dialog).onsubmit = async (event) => {
       event.preventDefault();
       const submit = one('button[type="submit"]', dialog);
@@ -3142,9 +3186,9 @@
     const avatar = name ? initials(name) : (account.email || '?').slice(0, 2).toUpperCase();
     const lastSignIn = account.lastSignIn ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(account.lastSignIn)) : '';
     const form = account.schemaReady
-      ? `<form id="account-form" class="account-form"><label class="secure-field">Nom et prénom<input name="full_name" maxlength="80" autocomplete="name" value="${html(name)}" placeholder="Ex. Prénom NOM"></label><label class="secure-field">Statut<select name="role">${ACCOUNT_ROLES.map(([value, label]) => `<option value="${value}" ${value === (profile.role || 'entraineur') ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label class="secure-field">Adresse e-mail<input type="email" value="${html(account.email || '')}" readonly aria-readonly="true"></label><p class="secure-error" id="account-error" role="alert"></p><div class="secure-actions"><button class="btn" type="submit">Enregistrer le profil</button></div></form>`
+      ? `<form id="account-form" class="account-form"><label class="secure-field">Nom et prénom<input name="full_name" maxlength="80" autocomplete="name" value="${html(name)}" placeholder="Ex. Prénom NOM"></label><label class="secure-field">Statut<select name="role">${ACCOUNT_ROLES.map(([value, label]) => `<option value="${value}" ${value === (profile.role || 'entraineur') ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label class="secure-field">Adresse e-mail<input type="email" value="${html(contactText(account.email))}" readonly aria-readonly="true"></label><p class="secure-error" id="account-error" role="alert"></p><div class="secure-actions"><button class="btn" type="submit">Enregistrer le profil</button></div></form>`
       : '<p class="secure-muted">Le nom et le statut seront disponibles après l’exécution du script Supabase « 2026-12-01_profils.sql ».</p>';
-    return `<div class="secure-title"><div><p class="eyebrow">MON PROFIL</p><h1>${html(name || 'Profil administrateur')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(avatar)}</span><div><strong>${html(name || 'Nom non renseigné')}</strong><span class="account-role">${html(account.schemaReady ? roleLabel(profile.role || 'entraineur') : '—')}</span><span class="secure-muted">${html(account.email || '')}</span></div><span class="secure-tag account-access">${readOnly ? 'Accès staff · lecture seule' : admin.isOwner ? 'Administrateur principal' : 'Accès administrateur'}</span></div>${form}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SÉCURITÉ</p><h2>Connexion</h2>${lastSignIn ? `<p>Dernière connexion : ${html(lastSignIn)}</p>` : ''}</div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div></section><section class="secure-panel account-logout"><button class="btn" type="button" data-action="logout">Déconnexion</button></section>`;
+    return `<div class="secure-title"><div><p class="eyebrow">MON PROFIL</p><h1>${html(name || 'Profil administrateur')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(avatar)}</span><div><strong>${html(name || 'Nom non renseigné')}</strong><span class="account-role">${html(account.schemaReady ? roleLabel(profile.role || 'entraineur') : '—')}</span><span class="secure-muted">${html(contactText(account.email))}</span></div><span class="secure-tag account-access">${readOnly ? 'Accès staff · lecture seule' : admin.isOwner ? 'Administrateur principal' : 'Accès administrateur'}</span></div>${form}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SÉCURITÉ</p><h2>Connexion</h2>${lastSignIn ? `<p>Dernière connexion : ${html(lastSignIn)}</p>` : ''}</div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div></section><section class="secure-panel account-logout"><button class="btn" type="button" data-action="logout">Déconnexion</button></section>`;
   }
 
   async function saveAccountProfile(form) {
@@ -4375,7 +4419,7 @@
   function renderPortalAccount() {
     const profile = portal.data?.profile || {};
     const linked = admin.players.map((player) => html(player.display_name)).join(', ');
-    return `<div class="secure-title"><div><p class="eyebrow">MON PROFIL</p><h1>${html(profile.full_name || 'Mon profil')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(profile.full_name ? initials(profile.full_name) : (profile.email || '?').slice(0, 2).toUpperCase())}</span><div><strong>${html(profile.full_name || 'Nom non renseigné')}</strong><span class="account-role">${html(roleLabel(profile.role))}</span><span class="secure-muted">${html(profile.email || '')}</span></div></div><div class="portal-info">${linked ? `<div><span>${profile.role === 'parent' ? 'Enfant(s) suivi(s)' : 'Fiche joueur'}</span><strong>${linked}</strong></div>` : ''}</div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SÉCURITÉ</p><h2>Connexion</h2></div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div></section><section class="secure-panel account-logout"><button class="btn" type="button" data-action="logout">Déconnexion</button></section>`;
+    return `<div class="secure-title"><div><p class="eyebrow">MON PROFIL</p><h1>${html(profile.full_name || 'Mon profil')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(profile.full_name ? initials(profile.full_name) : (profile.email || '?').slice(0, 2).toUpperCase())}</span><div><strong>${html(profile.full_name || 'Nom non renseigné')}</strong><span class="account-role">${html(roleLabel(profile.role))}</span><span class="secure-muted">${html(contactText(profile.email))}</span></div></div><div class="portal-info">${linked ? `<div><span>${profile.role === 'parent' ? 'Enfant(s) suivi(s)' : 'Fiche joueur'}</span><strong>${linked}</strong></div>` : ''}</div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SÉCURITÉ</p><h2>Connexion</h2></div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div></section><section class="secure-panel account-logout"><button class="btn" type="button" data-action="logout">Déconnexion</button></section>`;
   }
 
   // Questionnaire construit d’après les questions figées dans la séance ; le serveur valide et contrôle le créneau.
@@ -4518,7 +4562,17 @@
     if (title) title.textContent = 'Connexion';
     if (intro) intro.textContent = 'Staff, joueurs et parents du groupe U14.';
     if (brand) brand.textContent = 'Suivi U14';
-    card.insertAdjacentHTML('beforeend', `<form id="signup-form" class="signup-form" hidden><label>Nom et prénom<input name="full_name" required maxlength="80" autocomplete="name"></label><label>Je suis<select name="role"><option value="joueur">Joueur</option><option value="parent">Parent</option><option value="entraineur">Entraîneur</option><option value="preparateur_physique">Préparateur physique</option><option value="adjoint">Adjoint</option></select></label><label id="signup-players-field"><span id="signup-players-label">Mon nom de joueur</span><input name="requested_players" required maxlength="200" placeholder="Ex. NOM Prénom"></label><label>Adresse e-mail<input name="email" type="email" required autocomplete="email"></label><label>Mot de passe<input name="password" type="password" minlength="10" required autocomplete="new-password"></label><label>Confirmer le mot de passe<input name="confirm" type="password" minlength="10" required autocomplete="new-password"></label><label class="signup-consent" id="signup-consent-field"><input name="consent" type="checkbox" required><span id="signup-consent-text">J’ai l’accord d’un parent pour créer ce compte (obligatoire pour les moins de 15 ans).</span></label><p class="signup-note" id="signup-note">Ton compte sera validé par le staff avant de donner accès à ta fiche.</p><p class="access-error" id="signup-error" role="alert"></p><button class="btn" type="submit">Créer mon compte</button></form><p class="access-switch"><button type="button" id="auth-switch">Créer un compte</button></p>`);
+    const loginEmail = one('#admin-email');
+    if (loginEmail) {
+      loginEmail.type = 'text';
+      loginEmail.setAttribute('autocomplete', 'username');
+      loginEmail.setAttribute('autocapitalize', 'none');
+      loginEmail.placeholder = 'nom@exemple.fr ou 06 12 34 56 78';
+      const label = loginEmail.closest('label');
+      if (label?.firstChild?.nodeType === Node.TEXT_NODE) label.firstChild.textContent = 'E-mail ou numéro de téléphone';
+    }
+    addPasswordToggles(login);
+    card.insertAdjacentHTML('beforeend', `<form id="signup-form" class="signup-form" hidden><label>Nom et prénom<input name="full_name" required maxlength="80" autocomplete="name" placeholder="Ex. NOM Prénom"></label><label>Je suis<select name="role"><option value="joueur">Joueur</option><option value="parent">Parent</option><option value="entraineur">Entraîneur</option><option value="preparateur_physique">Préparateur physique</option><option value="adjoint">Entraîneur adjoint</option></select></label><label id="signup-players-field"><span id="signup-players-label">Nom de mon ou mes enfants</span><input name="requested_players" maxlength="200" placeholder="Ex. NOM Prénom, NOM Prénom"></label><div class="signup-method" role="radiogroup" aria-label="Identifiant du compte"><label><input type="radio" name="method" value="email" checked><span>Avec mon e-mail</span></label><label><input type="radio" name="method" value="phone"><span>Avec mon téléphone</span></label></div><label id="signup-email-field">Adresse e-mail<input name="email" type="email" autocomplete="email" autocapitalize="none" placeholder="nom@exemple.fr"></label><label id="signup-phone-field" hidden>Numéro de téléphone<input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="06 12 34 56 78"></label><label>Mot de passe<input name="password" type="password" minlength="10" required autocomplete="new-password"></label><label>Confirmer le mot de passe<input name="confirm" type="password" minlength="10" required autocomplete="new-password"></label><label class="signup-consent" id="signup-consent-field" hidden><input name="consent" type="checkbox"><span id="signup-consent-text">Je suis le parent ou le responsable légal du ou des joueurs indiqués.</span></label><p class="signup-note" id="signup-note">Ton compte sera validé par le staff avant de donner accès à ta fiche.</p><p class="access-error" id="signup-error" role="alert"></p><button class="btn" type="submit">Créer mon compte</button></form><p class="access-switch"><button type="button" id="auth-switch">Créer un compte</button></p>`);
     const signup = one('#signup-form', card);
     const toggle = one('#auth-switch', card);
     toggle.onclick = () => {
@@ -4529,51 +4583,74 @@
       if (intro) intro.textContent = toSignup ? 'Pour le staff, les joueurs du groupe U14 et leurs parents.' : 'Staff, joueurs et parents du groupe U14.';
       toggle.textContent = toSignup ? 'J’ai déjà un compte' : 'Créer un compte';
     };
-    signup.elements.role.onchange = () => {
-      const parent = signup.elements.role.value === 'parent';
-      // Staff : pas de joueur à indiquer ni d’accord parental ; validation par l’administrateur de l’équipe.
-      const staff = STAFF_ROLES.has(signup.elements.role.value);
-      one('#signup-players-field', card).hidden = staff;
-      signup.elements.requested_players.required = !staff;
-      one('#signup-consent-field', card).hidden = staff;
-      signup.elements.consent.required = !staff;
+    addPasswordToggles(signup);
+    // Joueur : juste « Nom et prénom ». Parent : nom du ou des enfants + attestation. Staff : rien de plus.
+    const syncRole = () => {
+      const role = signup.elements.role.value;
+      const parent = role === 'parent';
+      const staff = STAFF_ROLES.has(role);
+      one('#signup-players-field', card).hidden = !parent;
+      signup.elements.requested_players.required = parent;
+      one('#signup-consent-field', card).hidden = !parent;
+      signup.elements.consent.required = parent;
       one('#signup-note', card).textContent = staff
         ? 'Ton compte sera validé par l’administrateur de l’équipe, qui choisira ton niveau d’accès.'
         : 'Ton compte sera validé par le staff avant de donner accès à ta fiche.';
-      one('#signup-players-label', card).textContent = parent ? 'Nom de mon ou mes enfants' : 'Mon nom de joueur';
-      signup.elements.requested_players.placeholder = parent ? 'Ex. NOM Prénom, NOM Prénom' : 'Ex. NOM Prénom';
-      one('#signup-consent-text', card).textContent = parent
-        ? 'Je suis le parent ou le responsable légal du ou des joueurs indiqués.'
-        : 'J’ai l’accord d’un parent pour créer ce compte (obligatoire pour les moins de 15 ans).';
     };
+    const syncMethod = () => {
+      const phone = signup.elements.method.value === 'phone';
+      one('#signup-email-field', card).hidden = phone;
+      one('#signup-phone-field', card).hidden = !phone;
+      signup.elements.email.required = !phone;
+      signup.elements.phone.required = phone;
+    };
+    signup.elements.role.onchange = syncRole;
+    many('input[name="method"]', signup).forEach((input) => { input.onchange = syncMethod; });
+    syncRole();
+    syncMethod();
     signup.onsubmit = async (event) => {
       event.preventDefault();
       const error = one('#signup-error', card);
       const values = Object.fromEntries(new FormData(signup));
       error.textContent = '';
+      const byPhone = values.method === 'phone';
+      let identifier = '';
+      if (byPhone) {
+        const digits = phoneDigits(values.phone);
+        if (!digits) { error.textContent = 'Numéro de téléphone invalide. Exemple : 06 12 34 56 78.'; return; }
+        identifier = phoneLogin(digits);
+      } else {
+        identifier = String(values.email || '').trim().toLowerCase();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(identifier)) { error.textContent = 'Adresse e-mail invalide.'; return; }
+      }
       if (values.password !== values.confirm) { error.textContent = 'Les deux mots de passe ne sont pas identiques.'; return; }
       if (values.password.length < 10 || !/[A-Za-zÀ-ÿ]/.test(values.password) || !/\d/.test(values.password)) { error.textContent = 'Le mot de passe doit faire au moins 10 caractères, avec une lettre et un chiffre.'; return; }
+      // Joueur : le joueur à relier est celui indiqué dans « Nom et prénom ».
+      const requested = values.role === 'parent' ? String(values.requested_players || '').trim() : values.role === 'joueur' ? values.full_name.trim() : '';
       const submit = one('button[type="submit"]', signup);
       submit.disabled = true;
       const { data, error: signUpError } = await client.auth.signUp({
-        email: values.email.trim(),
+        email: identifier,
         password: values.password,
         options: {
-          data: { full_name: values.full_name.trim(), role: values.role, requested_players: values.requested_players.trim() },
+          data: { full_name: values.full_name.trim(), role: values.role, requested_players: requested, ...(byPhone ? { phone: contactText(identifier) } : {}) },
           emailRedirectTo: `${location.origin}${location.pathname}`,
         },
       });
       submit.disabled = false;
       if (signUpError) {
         const text = String(signUpError.message || '');
-        error.textContent = /already|registered|exists/i.test(text) ? 'Un compte existe déjà avec cette adresse e-mail.'
+        error.textContent = /already|registered|exists/i.test(text) ? `Un compte existe déjà avec ${byPhone ? 'ce numéro' : 'cette adresse e-mail'}.`
           : /signups? not allowed|disabled/i.test(text) ? 'Les inscriptions ne sont pas ouvertes pour le moment.'
             : /password/i.test(text) ? 'Mot de passe refusé : choisis-en un plus long ou plus complexe.'
-              : 'Création du compte impossible. Réessaie dans un instant.';
+              : /email|invalid/i.test(text) && byPhone ? 'Création par téléphone refusée par le serveur. Préviens le staff ou utilise une adresse e-mail.'
+                : 'Création du compte impossible. Réessaie dans un instant.';
         return;
       }
       if (data?.session) { await routeSignedIn(); return; }
-      showAccessMessage('Compte créé', `Un e-mail de confirmation a été envoyé à <strong>${html(values.email.trim())}</strong>. Ouvre-le pour confirmer ton adresse, puis reviens te connecter. Le staff validera ensuite ton accès.`);
+      showAccessMessage('Compte créé', byPhone
+        ? 'Ton compte a été créé. Connecte-toi avec ton numéro de téléphone et ton mot de passe. Le staff validera ensuite ton accès.'
+        : `Un e-mail de confirmation a été envoyé à <strong>${html(identifier)}</strong>. Ouvre-le pour confirmer ton adresse, puis reviens te connecter. Le staff validera ensuite ton accès.`);
     };
   })();
 
@@ -4582,9 +4659,15 @@
     const button = one('#admin-login button');
     button.disabled = true;
     one('#login-error').textContent = '';
-    const { data, error } = await client.auth.signInWithPassword({ email: one('#admin-email').value.trim(), password: one('#admin-password').value });
+    const identifier = loginIdentifier(one('#admin-email').value);
+    if (!identifier) {
+      one('#login-error').textContent = 'Saisis ton adresse e-mail ou ton numéro de téléphone (ex. 06 12 34 56 78).';
+      button.disabled = false;
+      return;
+    }
+    const { data, error } = await client.auth.signInWithPassword({ email: identifier, password: one('#admin-password').value });
     if (error || !data.user) {
-      one('#login-error').textContent = /confirm/i.test(String(error?.message || '')) ? 'Confirme d’abord ton adresse e-mail grâce au lien reçu.' : 'Connexion impossible : vérifie l’e-mail et le mot de passe.';
+      one('#login-error').textContent = /confirm/i.test(String(error?.message || '')) ? 'Confirme d’abord ton adresse e-mail grâce au lien reçu.' : 'Connexion impossible : vérifie ton identifiant (e-mail ou téléphone) et ton mot de passe.';
       button.disabled = false;
       return;
     }
