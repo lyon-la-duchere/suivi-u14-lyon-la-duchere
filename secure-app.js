@@ -298,7 +298,7 @@
   const WRITE_ACTIONS = ['new-session', 'edit-session', 'delete-session', 'close-session', 'reopen-session', 'new-player', 'edit-player', 'archive-player', 'restore-player',
     'new-question', 'edit-question', 'archive-question', 'restore-question', 'move-question', 'new-workload-question', 'edit-workload-question', 'archive-workload-question',
     'restore-workload-question', 'new-measurement', 'edit-measurement', 'delete-measurement', 'new-match', 'edit-match', 'delete-match', 'pick-slot', 'remove-sub',
-    'enter-wellness', 'enter-workload', 'copy-reminder', 'open-whatsapp', 'show-link', 'account-approve', 'account-reject', 'account-delete', 'open-accounts', 'apply-questions', 'edit-convocation', 'new-injury', 'edit-injury', 'delete-injury'];
+    'enter-wellness', 'enter-workload', 'copy-reminder', 'open-whatsapp', 'show-link', 'account-approve', 'account-reject', 'account-delete', 'open-accounts', 'apply-questions', 'edit-convocation', 'new-injury', 'edit-injury', 'delete-injury', 'account-password'];
   // Champs modifiables directement dans les tableaux (désactivés en lecture seule).
   const EDIT_FIELDS = '.ms-input, select[data-attendance], .secure-answer-edit, .secure-session-duration, .secure-player-duration, .secure-u15-minutes, [data-formation], .sub-form input, .sub-form select, .sub-form button, #account-form input, #account-form select, #account-form button';
   let selectedSessionId = '';
@@ -3349,7 +3349,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
         ? '<span class="secure-muted">Réservé à l’administrateur principal</span>'
         : `${account.status === 'approved'
           ? `<button class="btn button-secondary secure-small" data-action="account-approve" data-id="${id}">Modifier l’accès</button><button class="btn button-secondary secure-small" data-action="account-reject" data-id="${id}">Retirer l’accès</button>`
-          : `<button class="btn secure-small" data-action="account-approve" data-id="${id}">Valider</button>${account.status === 'pending' ? `<button class="btn button-secondary secure-small" data-action="account-reject" data-id="${id}">Refuser</button>` : ''}`}<button class="btn button-secondary secure-small account-delete" data-action="account-delete" data-id="${id}">Supprimer</button>`;
+          : `<button class="btn secure-small" data-action="account-approve" data-id="${id}">Valider</button>${account.status === 'pending' ? `<button class="btn button-secondary secure-small" data-action="account-reject" data-id="${id}">Refuser</button>` : ''}`}<button class="btn button-secondary secure-small" data-action="account-password" data-id="${id}">Mot de passe</button><button class="btn button-secondary secure-small account-delete" data-action="account-delete" data-id="${id}">Supprimer</button>`;
       return `<tr class="${account.status === 'pending' ? 'account-pending' : ''}"><td><strong>${html(account.full_name || 'Sans nom')}</strong><div class="secure-muted">${html(contactText(account.email))}</div></td><td>${html(roleLabel(account.role))}</td><td>${access ? `<span class="access-tag access-${access}">${ACCESS_LABEL[access]}</span>` : '<span class="secure-muted">—</span>'}</td><td><span class="account-status status-${html(account.status)}">${ACCOUNT_STATUS[account.status] || account.status}</span></td><td><div class="secure-actions">${actions}</div></td></tr>`;
     }).join('');
     const intro = admin.isOwner ? '' : '<p class="secure-muted">Seul l’administrateur principal (qui a créé l’équipe) peut valider les comptes staff et choisir leur accès.</p>';
@@ -3386,7 +3386,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       const actions = account.status === 'approved'
         ? `<button class="btn button-secondary secure-small" data-action="account-approve" data-id="${html(account.user_id)}">Modifier</button><button class="btn button-secondary secure-small" data-action="account-reject" data-id="${html(account.user_id)}">Retirer l’accès</button>`
         : `<button class="btn secure-small" data-action="account-approve" data-id="${html(account.user_id)}">Valider</button>${account.status === 'pending' ? `<button class="btn button-secondary secure-small" data-action="account-reject" data-id="${html(account.user_id)}">Refuser</button>` : ''}`;
-      const remove = `<button class="btn button-secondary secure-small account-delete" data-action="account-delete" data-id="${html(account.user_id)}">Supprimer</button>`;
+      const remove = `<button class="btn button-secondary secure-small" data-action="account-password" data-id="${html(account.user_id)}">Mot de passe</button><button class="btn button-secondary secure-small account-delete" data-action="account-delete" data-id="${html(account.user_id)}">Supprimer</button>`;
       return `<tr class="${account.status === 'pending' ? 'account-pending' : ''}"><td><strong>${html(account.full_name || 'Sans nom')}</strong><div class="secure-muted">${html(contactText(account.email))}</div></td><td>${html(roleLabel(account.role))}</td><td class="cell-wrap">${html(account.requested_players || '—')}</td><td>${linked.length ? linked.map((player) => html(shortName(player.display_name))).join(', ') : '<span class="secure-muted">—</span>'}</td><td><span class="account-status status-${html(account.status)}">${ACCOUNT_STATUS[account.status] || account.status}</span></td><td><div class="secure-actions">${actions}${remove}</div></td></tr>`;
     }).join('');
     return `<section class="secure-panel accounts-panel"><div class="secure-title"><div><p class="eyebrow">DEMANDES ET ACCÈS</p><h2>Comptes${pending ? ` <span class="pending-count">${pending} en attente</span>` : ''}</h2></div></div>${rows ? `<div class="tablewrap"><table class="secure-table accounts-table"><thead><tr><th>COMPTE</th><th>STATUT</th><th>JOUEUR(S) INDIQUÉ(S)</th><th>FICHE(S) RELIÉE(S)</th><th>ÉTAT</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="secure-muted">Aucun compte créé pour l’instant.</p>'}</section>`;
@@ -3432,6 +3432,33 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   }
 
   // Suppression définitive du compte de connexion : l’adresse e-mail peut ensuite servir à une nouvelle inscription.
+  // Mot de passe oublié (comptes par téléphone notamment) : le staff définit un nouveau mot de passe
+  // et le transmet à la personne. Passe par la fonction serveur « admin-set-password ».
+  function openPasswordResetDialog(account) {
+    const dialog = openDialog(`<form id="password-reset-form"><h2>Nouveau mot de passe</h2><p><strong>${html(account.full_name || 'Sans nom')}</strong> · ${html(roleLabel(account.role))}<br><span class="secure-muted">${html(contactText(account.email))}</span></p><label class="secure-field">Nouveau mot de passe<input name="password" type="password" minlength="10" required autocomplete="new-password"></label><label class="secure-field">Confirmer<input name="confirm" type="password" minlength="10" required autocomplete="new-password"></label><p class="secure-muted">Au moins 10 caractères, avec une lettre et un chiffre. Communique-le ensuite à la personne (en main propre ou par message) : elle pourra le changer depuis son profil.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    const form = one('#password-reset-form', dialog);
+    addPasswordToggles(form);
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const error = one('#dialog-error', dialog);
+      const password = form.elements.password.value;
+      if (password !== form.elements.confirm.value) { error.textContent = 'Les deux mots de passe ne sont pas identiques.'; return; }
+      if (password.length < 10 || !/[A-Za-zÀ-ÿ]/.test(password) || !/\d/.test(password)) { error.textContent = 'Au moins 10 caractères, avec une lettre et un chiffre.'; return; }
+      const submit = one('button[type="submit"]', form);
+      submit.disabled = true;
+      const { data, error: invokeError } = await client.functions.invoke('admin-set-password', { body: { userId: account.user_id, password } });
+      submit.disabled = false;
+      if (invokeError || !data?.ok) {
+        let message = data?.error || '';
+        if (!message && invokeError?.context?.json) { try { message = (await invokeError.context.clone().json())?.error || ''; } catch { message = ''; } }
+        error.textContent = message || 'Modification impossible. Réessaie dans un instant.';
+        return;
+      }
+      dialog.close();
+      toast('Mot de passe modifié. Transmets-le à la personne.');
+    };
+  }
+
   function openDeleteAccountDialog(account) {
     const dialog = openDialog(`<form id="account-delete-form"><h2>Supprimer ce compte ?</h2><p><strong>${html(account.full_name || 'Sans nom')}</strong> (${html(contactText(account.email))}) ne pourra plus se connecter. Son adresse e-mail est effacée de la base : elle pourra servir à créer un nouveau compte.</p><p class="secure-muted">${STAFF_ROLES.has(account.role) ? 'Les données de l’équipe ne sont pas touchées.' : 'La fiche joueur et les réponses aux questionnaires sont conservées.'} Cette suppression est définitive.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Supprimer le compte</button></div></form>`);
     one('#account-delete-form', dialog).onsubmit = async (event) => {
@@ -4023,6 +4050,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     }
     else if (action === 'cal-today') { calendarMonth = todayKey().slice(0, 7); renderAdmin(); }
     else if (action === 'change-password') openPasswordDialog();
+    else if (action === 'account-password') { const account = admin.accounts.find((item) => item.user_id === id); if (account) openPasswordResetDialog(account); }
     else if (action === 'account-approve' || action === 'account-reject' || action === 'account-delete') {
       const account = (admin.accounts || []).find((item) => item.user_id === id);
       if (account && action === 'account-approve') (STAFF_ROLES.has(account.role) ? openStaffAccountDialog : openAccountDialog)(account);

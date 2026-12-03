@@ -1,0 +1,18 @@
+# Fonctions Supabase (Edge Functions)
+
+Copie exacte du code déployé sur le projet Supabase « Wellness U14 - Lyon La Duchère ».
+Ce dossier sert de sauvegarde : en cas de problème, le code peut être recollé dans
+Supabase → Edge Functions → (fonction) → Code, puis « Deploy ».
+
+| Fonction | Rôle | Appelée par |
+| --- | --- | --- |
+| `create-session-links` | Crée une séance (questions figées, présences initiales, lien joueurs). Réservée aux administrateurs. | Staff, bouton « Nouvelle séance » |
+| `get-questionnaire` | Renvoie les questions d'une séance à partir du lien partagé. | Lien de séance envoyé aux joueurs |
+| `submit-wellness` | Enregistre une réponse wellness ou charge envoyée par le lien partagé. | Lien de séance envoyé aux joueurs |
+| `admin-set-password` | Définit un nouveau mot de passe pour un compte (staff uniquement). | Staff, page Comptes |
+| `wellness-app` | Ancien hébergement de l'appli (avant GitHub Pages). N'est plus utilisée. | — |
+
+Secrets utilisés (Supabase → Edge Functions → Secrets) : `APP_PUBLIC_URL` (adresse de l'appli).
+`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEYS` et `SUPABASE_SECRET_KEYS` sont fournis automatiquement par Supabase.
+
+Après toute modification d'une fonction dans Supabase, recopier ici son nouveau code.
