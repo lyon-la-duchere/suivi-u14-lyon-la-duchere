@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tests automatiques · Suivi U14</title>
+<link rel="stylesheet" href="tests.css">
+</head><body>
+<h1>Tests automatiques</h1>
+<p class="intro">À lancer après chaque modification de l’appli : les deux séries doivent être entièrement vertes avant la mise en ligne. Données fictives uniquement, aucune connexion à Supabase.</p>
+<div id="summary" class="summary">Tests en cours…</div>
+<table><thead><tr><th>Série</th><th>Résultat</th><th>Échecs</th></tr></thead><tbody id="series"></tbody></table>
+<p><a href="calculs.html">Voir le détail des tests de calcul</a> · <a href="parcours.html">Voir le détail des tests de parcours</a></p>
+<iframe src="calculs.html" title="Tests de calcul" width="1" height="1" style="opacity:0"></iframe>
+<iframe src="parcours.html" title="Tests de parcours" width="460" height="760" style="opacity:0;position:absolute;left:-9999px"></iframe>
+<script>
+  const series = {};
+  const labels = { calculs: 'Calculs', parcours: 'Parcours (staff et joueur)' };
+  window.addEventListener('message', (event) => {
+    if (event.data?.type !== 'tests') return;
+    series[event.data.page] = event.data;
+    document.getElementById('series').innerHTML = Object.entries(series).map(([page, data]) => `<tr class="${data.failed.length ? 'ko' : 'ok'}"><td>${labels[page]}</td><td>${data.failed.length ? `✗ ${data.failed.length} échec(s) / ${data.total}` : `✓ ${data.total} réussis`}</td><td>${data.failed.join('<br>')}</td></tr>`).join('');
+    if (Object.keys(series).length === 2) {
+      const failed = Object.values(series).reduce((sum, data) => sum + data.failed.length, 0);
+      const total = Object.values(series).reduce((sum, data) => sum + data.total, 0);
+      const summary = document.getElementById('summary');
+      summary.textContent = failed ? `✗ ${failed} test(s) en échec sur ${total}` : `✓ Tout est vert : ${total} tests réussis`;
+      summary.className = `summary ${failed ? 'ko' : 'ok'}`;
+      window.testResults = { total, failed };
+    }
+  });
+</script>
+</body></html>

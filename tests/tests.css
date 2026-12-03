@@ -1,0 +1,14 @@
+body{margin:0 auto;max-width:980px;padding:24px;font:14px/1.45 Inter,system-ui,sans-serif;color:#1d2c26;background:#f3f5ef}
+h1{margin:0 0 6px;font-size:24px}
+.intro{margin:0 0 14px;color:#5d6b64}
+.summary{margin:0 0 14px;padding:12px 16px;border-radius:12px;background:#edf0ed;font-weight:800}
+.summary.ok{background:#d9efdc;color:#2a7a41}
+.summary.ko{background:#f8d7d0;color:#a1281a}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}
+th,td{padding:8px 10px;border-bottom:1px solid #edf1ec;text-align:left;vertical-align:top}
+th{background:#f7f8f4;font-size:12px;text-transform:uppercase;color:#6b7a72}
+tr.ok td:first-child{color:#2a7a41;font-weight:800;white-space:nowrap}
+tr.ko td:first-child{color:#a1281a;font-weight:800;white-space:nowrap}
+tr.ko{background:#fff7f5}
+iframe{margin-top:16px;border:1px solid #e2e8e1;border-radius:12px;background:#fff}
+a{color:#8e1b2c;font-weight:700}

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tests · parcours de l’appli</title>
+<link rel="stylesheet" href="tests.css">
+</head><body>
+<h1>Tests des parcours</h1>
+<p class="intro">Ouvre l’appli sur des données fictives (dossier <code>maquettes</code>, sans connexion à Supabase), parcourt les écrans principaux du staff et d’un joueur, et vérifie qu’ils s’affichent sans erreur.</p>
+<div id="summary" class="summary">Tests en cours…</div>
+<table><thead><tr><th>Résultat</th><th>Test</th><th>Détail</th></tr></thead><tbody id="results"></tbody></table>
+<iframe id="app" title="Appli de test" width="420" height="700"></iframe>
+<script>
+(async function () {
+  const frame = document.getElementById('app');
+  const results = [];
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const show = () => {
+    document.getElementById('results').innerHTML = results.map((result) => `<tr class="${result.ok ? 'ok' : 'ko'}"><td>${result.ok ? '✓ OK' : '✗ ÉCHEC'}</td><td>${result.name}</td><td>${result.detail || ''}</td></tr>`).join('');
+  };
+  const record = (name, ok, detail = '') => { results.push({ name, ok, detail }); show(); };
+  let errors = [];
+  async function open(url) {
+    errors = [];
+    await new Promise((resolve) => { frame.onload = resolve; frame.src = url; });
+    const win = frame.contentWindow;
+    win.addEventListener('error', (event) => errors.push(event.message));
+    win.addEventListener('unhandledrejection', (event) => errors.push(String(event.reason?.message || event.reason)));
+    win.print = () => {};
+    await wait(1800);
+    return win.document;
+  }
+  async function check(name, fn) {
+    const before = errors.length;
+    try {
+      const detail = await fn();
+      if (errors.length > before) throw new Error(`erreur JavaScript : ${errors.slice(before).join(' / ')}`);
+      record(name, true, detail || '');
+    } catch (error) {
+      record(name, false, error.message);
+    }
+  }
+  const must = (condition, message) => { if (!condition) throw new Error(message); };
+  const click = async (doc, selector, delay = 350) => {
+    const element = doc.querySelector(selector);
+    must(element, `élément introuvable : ${selector}`);
+    element.click();
+    await wait(delay);
+    return element;
+  };
+  const text = (doc, selector) => doc.querySelector(selector)?.innerText || '';
+
+  // ——— Compte staff ———
+  let doc = await open('maquettes/staff.html?convoc');
+  await check('Staff : tableau de bord complet', async () => {
+    must(text(doc, '#secure-content').includes('Tableau de bord'), 'titre absent');
+    must(doc.querySelector('.watch-panel'), '« Joueurs à surveiller » absent');
+    must(doc.querySelector('.last-session'), 'carte « Dernière séance » absente');
+    must(doc.querySelector('.last-match'), 'carte « Dernier match » absente');
+    must(doc.querySelector('.convoc-hero'), 'convocation envoyée absente');
+    return `${doc.querySelectorAll('.watch-row').length} joueur(s) à surveiller`;
+  });
+  const tabs = [...doc.querySelectorAll('.secure-nav [data-tab]')].map((button) => button.dataset.tab);
+  for (const tab of tabs) {
+    await check(`Staff : onglet « ${doc.querySelector(`.secure-nav [data-tab="${tab}"]`)?.innerText.split('\n')[0]} »`, async () => {
+      await click(doc, `.secure-nav [data-tab="${tab}"]`, 600);
+      const content = text(doc, '#secure-content');
+      must(content.trim().length > 20, 'page vide');
+      must(!/Chargement des données impossible/.test(content), 'erreur de chargement affichée');
+    });
+  }
+  await check('Staff : séances du mois en cours, recherche sur tous les mois', async () => {
+    await click(doc, '.secure-nav [data-tab="sessions"]');
+    const visibleMonths = () => [...new Set([...doc.querySelectorAll('.session-row')].filter((row) => !row.hidden).map((row) => row.dataset.month))];
+    must(visibleMonths().length <= 1, `plusieurs mois affichés : ${visibleMonths().join(', ')}`);
+    const search = doc.querySelector('[data-session-filter="q"]');
+    search.value = 'entraînement';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(200);
+    const months = visibleMonths().length;
+    search.value = '';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    must(months > 1, 'la recherche ne porte pas sur tous les mois');
+    return `${months} mois trouvés par la recherche`;
+  });
+  await check('Staff : fiche joueur (blessures, bilan mensuel)', async () => {
+    await click(doc, '.secure-nav [data-tab="players"]');
+    await click(doc, '[data-action="view-player"]', 500);
+    must(/Blessures/.test(text(doc, '#secure-content')), 'section Blessures absente');
+    await click(doc, '[data-report-player]');
+    const form = doc.querySelector('#report-form');
+    must(form, 'fenêtre du bilan absente');
+    form.requestSubmit();
+    await wait(400);
+    must(/Bilan mensuel/.test(doc.querySelector('#print-report')?.innerText || ''), 'bilan non généré');
+    doc.querySelector('#print-report')?.remove();
+    doc.body.classList.remove('printing-report');
+  });
+  await check('Staff : création de séance (fenêtre et champs)', async () => {
+    await click(doc, '.secure-nav [data-tab="home"]');
+    await click(doc, '[data-action="new-session"]');
+    const form = doc.querySelector('#session-form');
+    must(form, 'fenêtre absente');
+    must(!form.querySelector('[name="session_type"]'), 'le choix « Match » est revenu');
+    must(form.querySelector('[name="details"]'), 'champ « Infos complémentaires » absent');
+    doc.querySelector('dialog[open]')?.close();
+  });
+  await check('Staff : convocation de match', async () => {
+    await click(doc, '.secure-nav [data-tab="matches"]');
+    await click(doc, '[data-action="view-match"]', 500);
+    await click(doc, '[data-action="edit-convocation"]');
+    const form = doc.querySelector('#convocation-form');
+    must(form, 'fenêtre de convocation absente');
+    must(form.querySelectorAll('.convoc-player').length > 0, 'aucun joueur dans la convocation');
+    form.querySelector('.convoc-player input[value="u15_r1"]').click();
+    await wait(100);
+    must(!form.querySelector('[data-u15-fieldset="u15_r1"]')?.hidden, 'encadré U15-R1 non affiché');
+    doc.querySelector('dialog[open]')?.close();
+  });
+  await check('Staff : messagerie', async () => {
+    await click(doc, '.secure-nav [data-tab="messages"]', 900);
+    must(doc.querySelector('.msg-item'), 'aucune discussion affichée');
+    await click(doc, '[data-msg-action="open"]', 600);
+    must(doc.querySelectorAll('.msg-bubble').length > 0, 'messages non affichés');
+  });
+
+  // ——— Compte joueur ———
+  doc = await open('maquettes/joueur.html');
+  await check('Joueur : tableau de bord (séance à confirmer, convocations, dernier match)', async () => {
+    must(doc.querySelector('.session-hero'), 'nouvelle séance non mise en avant');
+    must(doc.querySelector('.convoc-hero'), 'convocations absentes');
+    must(doc.querySelector('.convoc-hero.is-u15'), 'convocation U15 non distinguée');
+    must(doc.querySelector('.last-match'), 'dernier match absent');
+  });
+  await check('Joueur : répondre « Présent » remet la séance dans la liste', async () => {
+    await click(doc, '.session-hero .rsvp-present', 900);
+    must(!doc.querySelector('.session-hero'), 'le bandeau est resté');
+  });
+  await check('Joueur : convocation détaillée', async () => {
+    await click(doc, '.convoc-hero', 600);
+    must(/CONVOCATION/.test(text(doc, '#portal-content')), 'page de convocation absente');
+    await click(doc, '[data-action="portal-tab"][data-tab="dashboard"]');
+  });
+  await check('Joueur : Ma fiche (historique sur bouton)', async () => {
+    await click(doc, '[data-portal-tab="fiche"]', 500);
+    must(doc.querySelector('[data-action="portal-history"]'), 'bouton Historique absent');
+    must(!doc.querySelector('#portal-history'), 'l’historique est affiché d’office');
+    await click(doc, '[data-action="portal-history"]');
+    must(doc.querySelector('#portal-history table'), 'historique non affiché après clic');
+  });
+  await check('Joueur : messagerie (contacts = staff uniquement)', async () => {
+    await click(doc, '[data-portal-tab="messages"]', 900);
+    await click(doc, '[data-msg-action="new"]', 500);
+    const groups = [...doc.querySelectorAll('.msg-contact-group strong')].map((item) => item.innerText);
+    doc.querySelector('dialog[open]')?.close();
+    must(groups.length === 1 && /Staff/.test(groups[0]), `groupes proposés : ${groups.join(', ')}`);
+  });
+
+  const failed = results.filter((result) => !result.ok);
+  const summary = document.getElementById('summary');
+  summary.textContent = failed.length ? `${failed.length} test(s) en échec sur ${results.length}` : `✓ ${results.length} tests réussis`;
+  summary.className = `summary ${failed.length ? 'ko' : 'ok'}`;
+  window.testResults = { total: results.length, failed: failed.map((result) => `${result.name} : ${result.detail}`) };
+  window.parent?.postMessage?.({ type: 'tests', page: 'parcours', ...window.testResults }, '*');
+})();
+</script>
+</body></html>

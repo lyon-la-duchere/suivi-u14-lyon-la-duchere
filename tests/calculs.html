@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tests · calculs du suivi U14</title>
+<link rel="stylesheet" href="tests.css">
+</head><body>
+<h1>Tests des calculs</h1>
+<p class="intro">Vérifie les règles de calcul de <code>calculs.js</code> (seuils, scores, charge, blessures, téléphone…). Aucune donnée réelle n’est utilisée.</p>
+<div id="summary" class="summary">Tests en cours…</div>
+<table><thead><tr><th>Résultat</th><th>Test</th><th>Détail</th></tr></thead><tbody id="results"></tbody></table>
+<script src="../calculs.js"></script>
+<script>
+(function () {
+  const C = window.SuiviCalc;
+  const results = [];
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const test = (name, fn) => {
+    try { fn(); results.push({ name, ok: true }); }
+    catch (error) { results.push({ name, ok: false, detail: error.message }); }
+  };
+  const eq = (actual, expected, label = '') => { if (!same(actual, expected)) throw new Error(`${label} attendu ${JSON.stringify(expected)}, obtenu ${JSON.stringify(actual)}`); };
+  const near = (actual, expected, tolerance = 0.01, label = '') => { if (actual === null || Math.abs(actual - expected) > tolerance) throw new Error(`${label} attendu ≈ ${expected}, obtenu ${actual}`); };
+
+  // ——— Téléphone (comptes créés avec un numéro) ———
+  test('Téléphone : formats français acceptés', () => {
+    eq(C.phoneDigits('06 12 34 56 78'), '33612345678');
+    eq(C.phoneDigits('06.12.34.56.78'), '33612345678');
+    eq(C.phoneDigits('+33 6 12 34 56 78'), '33612345678');
+    eq(C.phoneDigits('0033612345678'), '33612345678');
+  });
+  test('Téléphone : numéros invalides refusés', () => {
+    eq(C.phoneDigits('1234'), null);
+    eq(C.phoneDigits('abc'), null);
+    eq(C.phoneDigits(''), null);
+  });
+  test('Identifiant de connexion : e-mail ou téléphone', () => {
+    eq(C.loginIdentifier('  Coach@Club.FR '), 'coach@club.fr');
+    eq(C.loginIdentifier('06 12 34 56 78'), 'tel.33612345678@lyon-la-duchere.github.io');
+    eq(C.loginIdentifier('bonjour'), null);
+  });
+  test('Affichage du contact : numéro lisible, e-mail inchangé', () => {
+    eq(C.contactText('tel.33612345678@lyon-la-duchere.github.io'), '06 12 34 56 78');
+    eq(C.contactText('tel.4915123456789@lyon-la-duchere.github.io'), '+4915123456789');
+    eq(C.contactText('parent@exemple.fr'), 'parent@exemple.fr');
+    eq(C.contactText(null), '');
+  });
+
+  // ——— Dates ———
+  test('Dates : décalage de jours (fin de mois, d’année, changement d’heure)', () => {
+    eq(C.shiftDays('2026-12-01', 1), '2026-12-02');
+    eq(C.shiftDays('2026-12-31', 1), '2027-01-01');
+    eq(C.shiftDays('2026-03-30', -1), '2026-03-29');
+    eq(C.shiftDays('2026-10-25', 1), '2026-10-26');
+  });
+  test('Dates : écart en jours', () => {
+    eq(C.dayDiff('2026-11-27', '2026-12-03'), 6);
+    eq(C.dayDiff('2026-12-03', '2026-12-03'), 0);
+  });
+  test('Dates : lundi de la semaine', () => {
+    eq(C.mondayOf('2026-12-03'), '2026-11-30');
+    eq(C.mondayOf('2026-11-30'), '2026-11-30');
+    eq(C.mondayOf('2026-12-06'), '2026-11-30');
+  });
+
+  // ——— Seuils de couleur ———
+  test('Charge hebdomadaire : seuils 1500 / 1900 / 2300 UA', () => {
+    eq([1499, 1500, 1899, 1900, 2300, 2301].map(C.weekLoadTone), ['blue', 'green', 'green', 'orange', 'orange', 'red']);
+  });
+  test('Charge de séance : seuils entraînement et match', () => {
+    const training = { session_type: 'training' };
+    const match = { session_type: 'match' };
+    eq([199, 200, 450, 451, 700, 701].map((value) => C.sessionLoadTone(value, training)), ['blue', 'green', 'green', 'orange', 'orange', 'red']);
+    eq([399, 400, 550, 551, 701].map((value) => C.sessionLoadTone(value, match)), ['blue', 'green', 'green', 'orange', 'red']);
+  });
+  test('Wellness : seuils 48 / 62 / 77 %', () => {
+    eq([47.9, 48, 61.9, 62, 76.9, 77, 100].map(C.wellnessTone), ['red', 'yellow', 'yellow', 'lime', 'lime', 'green', 'green']);
+  });
+
+  // ——— Score wellness ———
+  const ids = Object.keys(C.WELLNESS_WEIGHTS);
+  const session = { form_snapshot: ids.map((id) => ({ id })) };
+  const answers = (values) => ({ answers: Object.fromEntries(ids.map((id, index) => [id, values[index]])) });
+  test('Score wellness : les 6 poids font 100 %', () => {
+    eq(Object.values(C.WELLNESS_WEIGHTS).reduce((sum, value) => sum + value, 0), 100);
+  });
+  test('Score wellness : tout à 5 = 100 %, tout à 1 = 20 %', () => {
+    eq(C.wellnessScore(session, answers([5, 5, 5, 5, 5, 5])), 100);
+    eq(C.wellnessScore(session, answers([1, 1, 1, 1, 1, 1])), 20);
+  });
+  test('Score wellness : moyenne pondérée', () => {
+    // Humeur 14 %, sommeil 19 %, énergie 20 %, douleurs 19 %, alimentation 14 %, stress 14 %.
+    // (5×14 + 4×19 + 3×20 + 2×19 + 1×14 + 5×14) / 5 = 328 / 5 = 65,6 %.
+    eq(C.wellnessScore(session, answers([5, 4, 3, 2, 1, 5])), 65.6);
+  });
+  test('Score wellness : réponse manquante = pas de score', () => {
+    eq(C.wellnessScore(session, answers([5, 5, 5, 5, 5, undefined])), null);
+    eq(C.wellnessScore({ form_snapshot: [] }, answers([5, 5, 5, 5, 5, 5])), null);
+  });
+
+  // ——— Indicateurs de charge ———
+  const today = '2026-12-06';
+  test('Charge : semaine plus dure que d’habitude = risque élevé (ratio 1,6)', () => {
+    const daily = new Map([['2026-11-09', 1000], ['2026-11-16', 1000], ['2026-11-23', 1000], ['2026-12-01', 1000], ['2026-12-03', 1000]]);
+    const result = C.loadIndicators(daily, today);
+    eq(result.weeklyLoad, 2000, 'charge aiguë');
+    eq(result.chronic, 1250, 'charge chronique');
+    eq(result.chronicWeeks, 4, 'semaines mesurées');
+    near(result.ratio, 1.6, 0.001, 'ratio');
+    eq(result.loadState, 'load-risk', 'zone');
+    near(result.monotony, 0.632, 0.005, 'monotonie');
+    near(result.strain, 1265, 10, 'contrainte');
+  });
+  test('Charge : semaine habituelle = zone optimale', () => {
+    const daily = new Map(['2026-11-10', '2026-11-17', '2026-11-24', '2026-12-01'].map((date) => [date, 1500]));
+    const result = C.loadIndicators(daily, today);
+    near(result.ratio, 1, 0.001, 'ratio');
+    eq(result.loadState, 'load-normal');
+  });
+  test('Charge : semaine plus légère = sous-charge', () => {
+    const daily = new Map([['2026-11-10', 1500], ['2026-11-17', 1500], ['2026-11-24', 1500], ['2026-12-01', 500]]);
+    eq(C.loadIndicators(daily, today).loadState, 'load-under');
+  });
+  test('Charge : moins de 3 semaines mesurées = pas de ratio', () => {
+    const daily = new Map([['2026-12-01', 1000], ['2026-12-03', 1000]]);
+    const result = C.loadIndicators(daily, today);
+    eq(result.ratio, null);
+    eq(result.loadState, 'load-pending');
+  });
+  test('Charge : même charge chaque jour = monotonie non calculable', () => {
+    const daily = new Map(Array.from({ length: 35 }, (_, index) => [C.shiftDays(today, -index), 300]));
+    const result = C.loadIndicators(daily, today);
+    eq(result.weeklyLoad, 2100);
+    eq(result.monotony, null);
+    eq(result.strain, null);
+  });
+
+  // ——— Blessures ———
+  test('Blessure : indisponible, reprise progressive, rétabli', () => {
+    const injury = { injury_date: '2026-11-27' };
+    eq(C.injuryStatus(injury, '2026-12-03'), 'out');
+    eq(C.injuryDaysOut(injury, '2026-12-03'), 6);
+    const progressive = { ...injury, progressive_from: '2026-12-01' };
+    eq(C.injuryStatus(progressive, '2026-12-03'), 'progressive');
+    eq(C.injuryDaysOut(progressive, '2026-12-03'), 4);
+    const back = { ...progressive, return_date: '2026-12-02' };
+    eq(C.injuryStatus(back, '2026-12-03'), 'recovered');
+    eq(C.injuryDaysOut(back, '2026-12-03'), 4);
+  });
+  test('Blessure : dates de reprise futures ignorées', () => {
+    const injury = { injury_date: '2026-11-27', progressive_from: '2026-12-10', return_date: '2026-12-20' };
+    eq(C.injuryStatus(injury, '2026-12-03'), 'out');
+    eq(C.injuryDaysOut(injury, '2026-12-03'), 6);
+  });
+
+  // ——— Réponses des questionnaires ———
+  test('Échelles : RPE 0 à 10 avec ses 11 phrases', () => {
+    const options = C.scaleOptions({ metricKey: 'rpe', scaleMin: 0, scaleMax: 10 });
+    eq(options.length, 11);
+    eq(options[0].label, 'Repos');
+    eq(options[10].label, 'Effort maximal');
+  });
+  test('Échelles : phrases prédéfinies d’une question wellness', () => {
+    const options = C.scaleOptions({ id: '00000000-0000-4000-8000-0000000000a1', prompt: 'Humeur', scaleMin: 1, scaleMax: 5 });
+    eq(options.map((option) => option.value), [1, 2, 3, 4, 5]);
+    eq(options[4].label, 'Très positif');
+  });
+  test('Échelles : phrases saisies par le staff (« Titre | précision »)', () => {
+    const options = C.scaleOptions({ scaleMin: 1, scaleMax: 3, options: ['Mal', 'Moyen | Ça va', 'Bien'] });
+    eq(options.map((option) => [option.label, option.detail]), [['Mal', ''], ['Moyen', 'Ça va'], ['Bien', '']]);
+  });
+  test('Échelles : question libre avec libellés mini et maxi', () => {
+    const options = C.scaleOptions({ prompt: 'Motivation', scaleMin: 1, scaleMax: 4, minLabel: 'Faible', maxLabel: 'Forte' });
+    eq(options.map((option) => option.label), ['Faible', '', '', 'Forte']);
+  });
+
+  // ——— Comparaison des questionnaires ———
+  test('Questionnaires : comparaison indépendante de l’ordre des champs', () => {
+    eq(C.stableJson({ b: 1, a: [1, { d: 2, c: 3 }] }), C.stableJson({ a: [1, { c: 3, d: 2 }], b: 1 }));
+    eq(C.stableJson({ a: 1, b: null, c: '' }), C.stableJson({ a: 1 }));
+  });
+
+  // ——— Affichage ———
+  const failed = results.filter((result) => !result.ok);
+  document.getElementById('results').innerHTML = results.map((result) => `<tr class="${result.ok ? 'ok' : 'ko'}"><td>${result.ok ? '✓ OK' : '✗ ÉCHEC'}</td><td>${result.name}</td><td>${result.detail || ''}</td></tr>`).join('');
+  const summary = document.getElementById('summary');
+  summary.textContent = failed.length ? `${failed.length} test(s) en échec sur ${results.length}` : `✓ ${results.length} tests réussis`;
+  summary.className = `summary ${failed.length ? 'ko' : 'ok'}`;
+  window.testResults = { total: results.length, failed: failed.map((result) => `${result.name} : ${result.detail}`) };
+  window.parent?.postMessage?.({ type: 'tests', page: 'calculs', ...window.testResults }, '*');
+})();
+</script>
+</body></html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<title>Test espace joueur</title>
+<style>
+body{margin:0;font-family:'Inter',sans-serif}
+.btn{min-height:38px;border:0;background:#8e1b2c;color:#fff;padding:0 14px;font-size:12px;cursor:pointer}
+.button-secondary{background:#fff;color:#8e1b2c;border:1px solid #e2e8e1}
+.eyebrow{margin:0;font-size:10px;letter-spacing:.6px;color:#8e1b2c}
+.access-screen{min-height:100vh;display:grid;place-items:center;padding:20px;background:#f3f5ef}.access-card{width:min(420px,100%);background:#fff;border:1px solid #e2e8e1;padding:26px}.access-brand{display:flex;align-items:center;gap:12px;margin-bottom:24px}.access-brand img{width:46px;height:46px}.access-card label{display:grid;gap:6px;margin:14px 0;color:#58665d;font-size:11px}.access-card input{height:40px;border:1px solid #e2e8e1;padding:0 10px}.access-card button{margin-top:8px;width:100%}.access-error{color:#a84433!important;min-height:16px}
+</style></head>
+<body>
+<div class="shell"></div>
+<main class="access-screen"><section class="access-card"><div class="access-brand"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><div><strong>LA DUCHÈRE · U14</strong><span>Administration wellness</span></div></div><h1>Connexion staff</h1><p>Accès réservé à l’administrateur du suivi.</p><form id="admin-login"><label for="admin-email">Adresse e-mail<input id="admin-email" type="email" required></label><label for="admin-password">Mot de passe<input id="admin-password" type="password" required></label><p class="access-error" id="login-error" role="alert"></p><button class="btn" type="submit">Se connecter</button></form></section></main>
+<script src="msgmock.js"></script><script>
+(function () {
+  const q = location.search;
+  const signedIn = !q.includes('signedout');
+  const status = q.includes('pending') ? 'pending' : q.includes('rejected') ? 'rejected' : 'approved';
+  const role = q.includes('parent') ? 'parent' : q.includes('coach') ? 'entraineur' : 'joueur';
+  const now = Date.now();
+  const iso = (offsetMin) => new Date(now + offsetMin * 60000).toISOString();
+  const paris = (offsetMin) => { const d = new Date(now + offsetMin * 60000); const p = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d).reduce((m, x) => (m[x.type] = x.value, m), {}); return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}:00` }; };
+  const ids = ['a1','a2','a3','a4','a5','a6'].map((s) => `00000000-0000-4000-8000-0000000000${s}`);
+  const prompts = ['Humeur','Sommeil','Énergie','Douleurs','Alimentation','Stress'];
+  const form = ids.map((id, i) => ({ id, prompt: prompts[i], type: 'scale', scaleMin: 1, scaleMax: 5, required: true, minLabel: 'Pas bien', maxLabel: 'Très bien' }));
+  const workload = [{ id: 'dur', prompt: 'Durée', type: 'number', metricKey: 'duration_minutes', required: true }, { id: 'rpe', prompt: 'RPE', type: 'scale', scaleMin: 0, scaleMax: 10, metricKey: 'rpe', required: true, minLabel: 'Repos', maxLabel: 'Maximal' }];
+  const session = (id, title, startMin, endMin, extra = {}) => { const s = paris(startMin), e = paris(endMin); return { id, title, session_date: s.date, session_type: 'training', status: 'open', duration_minutes: Math.round(endMin - startMin), start_time: s.time, end_time: e.time, location: 'Stade de La Duchère', form_snapshot: form, workload_snapshot: workload, created_at: iso(startMin - 600), starts_at: iso(startMin), ends_at: iso(endMin), ...extra }; };
+  const players = role === 'parent' ? [{ id: 'p1', display_name: 'DUPONT Liam', active: true }, { id: 'p2', display_name: 'DUPONT Jules', active: true }] : [{ id: 'p1', display_name: 'DUPONT Liam', active: true }];
+  const data = {
+    now: new Date(now).toISOString(),
+    profile: { full_name: role === 'parent' ? 'Parent DUPONT' : 'DUPONT Liam', role, status, email: 'joueur@test.local' },
+    players: status === 'approved' ? players : [],
+    sessions: [
+      session('s1', 'Entraînement collectif', 30, 120, { details: 'Prévoir la tenue blanche et une gourde.' }),
+      session('s2', 'Séance vitesse', 60 * 24, 60 * 25.5),
+      session('s3', 'Entraînement tactique', -150, -60),
+      session('s4', 'Entraînement du samedi', -60 * 72, -60 * 70.5),
+      session('s5', 'Séance gardiens', 60 * 48, 60 * 49),
+      session('s6', 'Match U15D2', 60 * 50, 60 * 51.5, { session_type: 'match' }),
+    ],
+    attendance: [
+      { session_id: 's1', player_id: 'p1', status: 'absent', source: 'initial' },
+      { session_id: 's2', player_id: 'p1', status: 'present', source: 'player' },
+      { session_id: 's3', player_id: 'p1', status: 'present', source: 'questionnaire' },
+      { session_id: 's4', player_id: 'p1', status: 'present', source: 'questionnaire' },
+      { session_id: 's5', player_id: 'p1', status: 'not_called', source: 'admin' },
+      { session_id: 's6', player_id: 'p1', status: 'called_u15', source: 'admin' },
+      { session_id: 's1', player_id: 'p2', status: 'absent', source: 'initial' },
+    ],
+    wellness: [
+      { id: 'w3', session_id: 's3', player_id: 'p1', answers: Object.fromEntries(ids.map((id) => [id, 4])), note: 'Un peu fatigué', submitted_at: iso(-170) },
+      { id: 'w4', session_id: 's4', player_id: 'p1', answers: Object.fromEntries(ids.map((id) => [id, 5])), note: '', submitted_at: iso(-60 * 73) },
+    ],
+    workload: [{ id: 'l4', session_id: 's4', player_id: 'p1', answers: { rpe: 7 }, duration_minutes: 90, rpe: 7, training_load: 630, submitted_at: iso(-60 * 70) }],
+    measurements: [{ id: 'm0', player_id: 'p1', measured_on: '2026-08-14', weight_kg: 41, height_cm: 150, vma: 14.5, vmi: 18.5, note: '', created_at: '2026-08-14' }, { id: 'm1', player_id: 'p1', measured_on: '2026-10-28', weight_kg: 43, height_cm: 153, vma: null, vmi: 19.5, note: '', created_at: '2026-10-28' }],
+    matches: [{ id: 'mt1', match_date: '2026-11-21', team: 'U14R1', competition: 'Championnat', label: 'J8', opponent: 'Rive de Gier', home_away: 'EXT', score_for: 2, score_against: 1, venue: 'Rive de Gier', duration_minutes: 80, created_at: '2026-11-21' }, { id: 'mt2', match_date: '2026-11-28', team: 'U14R1', competition: 'Championnat', label: 'J9', opponent: 'Monchat', home_away: 'DOM', score_for: 0, score_against: 0, venue: '', duration_minutes: 80, created_at: '2026-11-28' }],
+    match_players: [{ match_id: 'mt1', player_id: 'p1', status: 'Titulaire', position: 'DC', periods: [{ in: 0, out: 55 }, { in: null, out: null }, { in: null, out: null }], minutes: 55, goals: 1, assists: 0, yellow_cards: 0, red_cards: 0 }, { match_id: 'mt2', player_id: 'p1', status: 'Blessé', position: '', periods: [], minutes: 0, goals: 0, assists: 0, yellow_cards: 0, red_cards: 0 }],
+    convocations: [{ id: 'mc1', match_date: '2026-12-05', team: 'U14R1', competition: 'Championnat', label: 'J10', opponent: 'AS Saint-Priest', home_away: 'DOM', venue: 'Stade de La Duchère', kickoff_time: '15:00:00', meeting_time: '13:45:00', meeting_place: 'Vestiaires du stade', convocation_note: 'Tenue du club, protège-tibias. Gourde obligatoire.', convocation_sent_at: '2026-12-02T08:00:00Z', mine: [{ player_id: 'p1', status: 'convoque', seen: false }, { player_id: 'p2', status: 'u15_d2', seen: false }], squad: [{ name: 'BENALI Adam', status: 'convoque' }, { name: 'MARTIN Lucas', status: 'convoque' }, { name: 'DURAND Noah', status: 'u15_d2' }] }, { id: 'mc2', match_date: '2026-12-06', team: 'Amical', competition: 'Amical', label: '', opponent: 'FC Lyon', home_away: 'EXT', venue: 'Lyon', kickoff_time: '10:00:00', meeting_time: null, meeting_place: '', convocation_note: '', convocation_sent_at: '2026-12-02T08:00:00Z', mine: [{ player_id: 'p1', status: 'u15_r1', seen: false }], squad: [{ name: 'DURAND Noah', status: 'convoque' }, { name: 'DUPONT Liam', status: 'u15_r1' }], u15_r1_info: { match_date: '2026-12-05', opponent: 'FC Villefranche', home_away: 'EXT', venue: 'Villefranche-sur-Saône', kickoff_time: '14:30', meeting_time: '12:45', meeting_place: 'Parking du stade de La Duchère', note: 'Tenue U15 fournie. Retour vers 18h.' } }],
+    measurements2: [{ id: 'm0', player_id: 'p1', measured_on: '2026-08-14', weight_kg: 41, height_cm: 150, vma: 14.5, vmi: 18.5, note: '', created_at: '2026-08-14' }],
+  };
+  window.__calls = [];
+  const fail = (message) => ({ data: null, error: { message } });
+  const rpc = async (name, params) => {
+    window.__calls.push([name, params]); const mm = window.__msgMock && window.__msgMock(name, params); if (mm) return mm;
+    if (name === 'is_app_admin' || name === 'is_app_staff') return { data: false, error: null };
+    if (name === 'player_seen_convocation') return { data: null, error: null };
+    if (name === 'player_match') { const P = (i, o) => ({ in: i, out: o }); const E = P(null, null); const names = ['DUPONT Liam','BENALI Adam','MARTIN Lucas','DURAND Noah','HADDAD Yanis','MOREAU Ethan','PETIT Sacha','ROUX Hugo','BLANC Léo','FAURE Nolan','GIRARD Tom','LEROY Sam','COLIN Max']; const pos = ['DC','GB','DD','DC','DG','MDC','MC','MC','AG','BU','AD','','']; const players = names.map((n, i) => ({ id: i ? 'q' + i : 'p1', display_name: n })); const rows = players.map((p, i) => ({ match_id: 'mt1', player_id: p.id, status: i < 11 ? 'Titulaire' : 'Remplaçant', position: pos[i], periods: i === 0 ? [P(0, 55), E, E] : i === 11 ? [P(55, null), E, E] : i === 12 ? [P(70, null), E, E] : i === 9 ? [P(0, 70), E, E] : [P(0, null), E, E], minutes: 0, goals: i === 9 ? 1 : 0, assists: 0, yellow_cards: 0, red_cards: 0, slot: null })); return { data: { match: { ...data.matches[0], formation: '4-3-3' }, rows, players }, error: null }; }
+    if (name === 'player_portal') return { data: JSON.parse(JSON.stringify(data)), error: null };
+    const s = data.sessions.find((x) => x.id === params.p_session_id);
+    const att = data.attendance.find((x) => x.session_id === params.p_session_id && x.player_id === params.p_player_id);
+    if (name === 'player_set_attendance') { if (new Date(s.ends_at) < new Date()) return fail('session_over'); att.status = params.p_status; att.source = 'player'; return { data: null, error: null }; }
+    if (name === 'player_submit_wellness') { data.wellness.push({ id: 'new', session_id: s.id, player_id: params.p_player_id, answers: params.p_answers, note: params.p_note, submitted_at: iso(0) }); att.status = 'present'; att.source = 'questionnaire'; return { data: null, error: null }; }
+    if (name === 'player_submit_workload') { const rpe = params.p_answers.rpe; data.workload.push({ id: 'new2', session_id: s.id, player_id: params.p_player_id, answers: params.p_answers, duration_minutes: s.duration_minutes, rpe, training_load: rpe * s.duration_minutes, submitted_at: iso(0) }); return { data: null, error: null }; }
+    return fail('unknown');
+  };
+  window.WellnessRuntime = { configured: true, token: null, client: {
+    rpc,
+    from: () => { throw new Error('Un joueur ne doit lire aucune table directement'); },
+    auth: {
+      getSession: async () => ({ data: { session: signedIn ? {} : null } }),
+      signOut: async () => { sessionStorage.setItem('signedOut', '1'); },
+      signInWithPassword: async () => ({ data: { user: {} }, error: null }),
+      signUp: async (payload) => { window.__signup = payload; return { data: { session: null }, error: null }; },
+      getUser: async () => ({ data: { user: { id: 'u2', email: 'joueur@test.local' } }, error: null }),
+      updateUser: async () => ({ data: {}, error: null }),
+    },
+    functions: { invoke: async () => fail('mock') },
+  } };
+})();
+</script>
+<script src="../../calculs.js"></script><script src="../../secure-app.js"></script>
+</body></html>
