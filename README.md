@@ -54,3 +54,21 @@ Une présence pointée sans connexion est gardée sur le téléphone (identifian
 ## Temps de jeu
 
 Les joueurs et les parents ne voient pas le temps de jeu : le serveur ne leur envoie que « a joué / n'a pas joué » ; pas de minutes sur la fiche, la feuille de match (ni entrées / sorties) ou le bilan mensuel.
+
+## Tests physiques
+
+Script `supabase/2026-12-09_tests_physiques.sql`. Onglet « Tests » (staff) :
+
+- **Résultats** par catégorie (endurance, vitesse, agilité, force haut et bas, FMS, plis cutanés), moyenne de l'effectif et classement par test. VMA et VMI déjà saisies dans les mesures sont reprises.
+- **Saisie collective** d'un jour de tests ; chaque mesure est datée et s'ajoute à l'historique.
+- **Import** d'un export MySprint, MyJump ou de tout fichier CSV / Excel (.xlsx) : colonnes reconnues automatiquement, à vérifier ; joueurs retrouvés par leur nom (prénom seul accepté s'il est unique) ; meilleur essai du jour gardé.
+- **Gérer les tests** : masquer un test non fait cette saison, ajouter un test.
+
+Fiche joueur : historique de chaque test, évaluation FMS (score /21, asymétries, tests d'exclusion), plis cutanés (masse grasse estimée par l'équation de Slaughter selon la maturation), toile d'araignée (joueur comparé à l'effectif, vue globale ou par catégorie) et statistiques vidéo. Rien de tout cela n'est visible des joueurs et des parents.
+
+## Statistiques vidéo, blessures, liste de joueurs
+
+- Feuille de match → « Statistiques vidéo » : import de l'export joueurs Veo / Eyeball ; totaux, moyennes et taux de réussite dans la fiche du joueur, encaissés et clean sheets pour un gardien.
+- Blessures : gravité et mécanisme (contact, sans contact, surutilisation) ; bilan « Suivi traumatologique » de la saison dans l'Effectif.
+- Effectif → « Importer une liste » : une ligne par joueur (Nom Prénom ; Poste ; N° ; date de naissance).
+- Charge : la colonne « Fitness » (charge aiguë − contrainte) complète monotonie et contrainte.

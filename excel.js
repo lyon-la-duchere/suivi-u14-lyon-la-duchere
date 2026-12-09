@@ -126,5 +126,80 @@
     return { name, headers: keys, rows: objects.map((object) => keys.map((key) => object?.[key])) };
   }
 
-  window.SuiviExcel = { buildXlsx, sheetFromObjects, crc32, column };
+  // ——— Lecture d'un fichier Excel (.xlsx) : première feuille → lignes de cellules ———
+  // Le ZIP est lu par son répertoire central ; les fichiers compressés sont décompressés par le navigateur.
+  async function unzipEntry(bytes, wanted) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let end = -1;
+    for (let k = bytes.length - 22; k >= Math.max(0, bytes.length - 65557); k -= 1) {
+      if (view.getUint32(k, true) === 0x06054b50) { end = k; break; }
+    }
+    if (end < 0) throw new Error('zip');
+    const count = view.getUint16(end + 10, true);
+    let offset = view.getUint32(end + 16, true);
+    const decoder = new TextDecoder();
+    for (let n = 0; n < count; n += 1) {
+      if (view.getUint32(offset, true) !== 0x02014b50) throw new Error('zip');
+      const method = view.getUint16(offset + 10, true);
+      const size = view.getUint32(offset + 20, true);
+      const nameLength = view.getUint16(offset + 28, true);
+      const extraLength = view.getUint16(offset + 30, true);
+      const commentLength = view.getUint16(offset + 32, true);
+      const local = view.getUint32(offset + 42, true);
+      const name = decoder.decode(bytes.subarray(offset + 46, offset + 46 + nameLength));
+      offset += 46 + nameLength + extraLength + commentLength;
+      if (name !== wanted) continue;
+      const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+      const data = bytes.subarray(start, start + size);
+      if (method === 0) return decoder.decode(data);
+      if (method !== 8) throw new Error('zip');
+      const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      return new Response(stream).text();
+    }
+    return null;
+  }
+  const xmlText = (node) => (node ? node.textContent : '');
+  const columnIndex = (ref) => {
+    const letters = /^[A-Z]+/.exec(ref || '')?.[0] || 'A';
+    return [...letters].reduce((total, letter) => total * 26 + letter.charCodeAt(0) - 64, 0) - 1;
+  };
+  async function readXlsx(buffer) {
+    const bytes = new Uint8Array(buffer);
+    const parser = new DOMParser();
+    const parse = (text) => parser.parseFromString(text, 'application/xml');
+    const sharedXml = await unzipEntry(bytes, 'xl/sharedStrings.xml');
+    const shared = sharedXml ? [...parse(sharedXml).getElementsByTagName('si')].map((item) => [...item.getElementsByTagName('t')].map(xmlText).join('')) : [];
+    // Première feuille du classeur (ordre du classeur, pas forcément sheet1.xml).
+    let sheetPath = 'xl/worksheets/sheet1.xml';
+    const workbookXml = await unzipEntry(bytes, 'xl/workbook.xml');
+    const relsXml = await unzipEntry(bytes, 'xl/_rels/workbook.xml.rels');
+    if (workbookXml && relsXml) {
+      const first = parse(workbookXml).getElementsByTagName('sheet')[0];
+      const relId = first?.getAttribute('r:id') || first?.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+      const rel = [...parse(relsXml).getElementsByTagName('Relationship')].find((item) => item.getAttribute('Id') === relId);
+      if (rel) {
+        const target = rel.getAttribute('Target');
+        sheetPath = target.startsWith('/') ? target.slice(1) : `xl/${target.replace(/^\.\//, '')}`;
+      }
+    }
+    const sheetXml = await unzipEntry(bytes, sheetPath);
+    if (!sheetXml) throw new Error('sheet');
+    return [...parse(sheetXml).getElementsByTagName('row')].map((row) => {
+      const cells = [];
+      [...row.getElementsByTagName('c')].forEach((cell) => {
+        const type = cell.getAttribute('t');
+        const raw = xmlText(cell.getElementsByTagName('v')[0]);
+        let value;
+        if (type === 's') value = shared[Number(raw)] ?? '';
+        else if (type === 'inlineStr') value = [...cell.getElementsByTagName('t')].map(xmlText).join('');
+        else if (type === 'str' || type === 'e') value = raw;
+        else if (type === 'b') value = raw === '1' ? 1 : 0;
+        else value = raw === '' ? null : Number(raw);
+        cells[columnIndex(cell.getAttribute('r'))] = value;
+      });
+      return Array.from(cells, (value) => (value === undefined ? null : value));
+    });
+  }
+
+  window.SuiviExcel = { buildXlsx, sheetFromObjects, crc32, column, readXlsx };
 })();

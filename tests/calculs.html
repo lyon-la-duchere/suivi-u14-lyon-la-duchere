@@ -266,6 +266,68 @@
     eq(C.nextSeasonLabel('Saison A', '2027-07-02'), '2027-2028');
   });
 
+  // ——— Tests physiques ———
+  test('Tests : catalogue, tests masqués et ajoutés', () => {
+    const cats = C.testCatalog({ hidden: ['t5'], custom: [{ key: 'x_gainage', label: 'Gainage', unit: 's', cat: 'Gainage', lower: false }] });
+    const speed = cats.find(([name]) => name === 'Vitesse')[1].map(([key]) => key);
+    eq([speed.includes('t5'), speed.includes('t10')], [false, true]);
+    eq(cats.at(-1)[0], 'Gainage');
+    eq(C.testIndex().t10.lower, true);
+    eq(C.customTestKey('Yo-Yo IR2', ['x_yo_yo_ir2']), 'x_yo_yo_ir2_2');
+  });
+  test('Tests : FMS (côté le plus faible, douleur = 0, asymétries)', () => {
+    const values = { fms_ds: 2, fms_hs_g: 2, fms_hs_d: 3, fms_il_g: 2, fms_il_d: 2, fms_sm_g: 3, fms_sm_d: 3, fms_aslr_g: 2, fms_aslr_d: 2, fms_tspu: 2, fms_rs_g: 2, fms_rs_d: 2 };
+    const fms = C.fmsScore(values);
+    eq([fms.total, fms.asymmetries, fms.painful], [15, 1, 0]);
+    eq(C.fmsScore({ ...values, fms_cs_d: 1 }).total, 12, 'douleur épaule');
+    eq(C.fmsScore({ fms_ds: 3 }).total, null, 'évaluation incomplète');
+  });
+  test('Tests : masse grasse (Slaughter selon la maturation)', () => {
+    const folds = { pli_bi: 5, pli_tri: 9, pli_sub: 7, pli_sup: 8 };
+    eq(C.bodyFat(folds).percent, 13.9);
+    eq(C.bodyFat(folds, -2).percent, 15.6);
+    eq(C.bodyFat(folds, 2).percent, 11.8);
+    eq(C.bodyFat({ pli_tri: 20, pli_sub: 20 }).percent, 32.9, 'somme > 35 mm');
+    eq(C.bodyFat({ pli_bi: 4 }), { sum4: 4, percent: null, stage: null });
+  });
+  test('Tests : note dans l’effectif (0 à 100, chrono inversé)', () => {
+    eq(C.squadScores([10, 15, 20, null]), [0, 50, 100, null]);
+    eq(C.squadScores([1.9, 2.1, 2.0], true), [100, 0, 50]);
+    eq(C.squadScores([5, 5]), [50, 50]);
+  });
+  test('Import : CSV (point-virgule, guillemets, décimales)', () => {
+    const table = C.parseCsv('﻿Nom;Temps;Note\n"Dupont; Léo";1,95;"a ""b"""\n\nMartin;2,01;\n');
+    eq(table.headers, ['Nom', 'Temps', 'Note']);
+    eq(table.rows[0], { Nom: 'Dupont; Léo', Temps: '1,95', Note: 'a "b"' });
+    eq([C.parseNumber('1,95'), C.parseNumber('71%'), C.parseNumber('abc')], [1.95, 71, null]);
+    eq([C.toIsoDate('12/11/2026'), C.toIsoDate('2026-1-5'), C.toIsoDate(46000)], ['2026-11-12', '2026-01-05', '2025-12-09']);
+  });
+  test('Import : colonnes MySprint / MyJump reconnues', () => {
+    eq(['Athlete', 'Date', '10m', 'Time 30 m', 'Vmax (m/s)', 'F0 (N/kg)'].map((h) => C.guessColumn(h, 'sprint')), ['name', 'date', 't10', 't30', 'vmax@ms', 'f0kg']);
+    eq(['Name', 'Jump type', 'Height (cm)', 'Flight time', 'RSI'].map((h) => C.guessColumn(h, 'jump')), ['name', 'type', 'J:h', 'J:tv', 'J:rsi']);
+    eq(C.guessColumn('CMJ hauteur', 'autre'), 'cmj_h');
+  });
+  test('Import : joueurs retrouvés, meilleur essai gardé, saut selon la ligne', () => {
+    const players = [{ id: 'a', display_name: 'Adam Benali' }, { id: 'b', display_name: 'Lucas Martin' }, { id: 'c', display_name: 'Lucas Petit' }];
+    const find = C.playerMatcher(players);
+    eq([find('BENALI Adam'), find('adam'), find('Lucas'), find('Petit')], ['a', 'a', null, 'c']);
+    const rows = [{ Nom: 'Adam', Type: 'CMJ', H: '31,5' }, { Nom: 'Adam', Type: 'CMJ', H: '33' }, { Nom: 'Lucas Martin', Type: 'SJ', H: '28' }, { Nom: 'Inconnu', Type: 'CMJ', H: '20' }];
+    const plan = C.planImport({ rows, headers: ['Nom', 'Type', 'H'], mapping: { Nom: 'name', Type: 'type', H: 'J:h' }, players, defaultDate: '2026-12-01' });
+    eq(plan.list.map((m) => `${m.player_id}:${m.test_key}:${m.value}`).sort(), ['a:cmj_h:33', 'b:sj_h:28']);
+    eq(plan.unknown, ['Inconnu']);
+  });
+  test('Vidéo : réussites / tentatives, moyennes, totaux', () => {
+    const summary = C.videoSummary([{ 'Success Passes': 20, 'Total Passes': 25, Note: 7, Tirs: 2 }, { 'Success Passes': 10, 'Total Passes': 15, Note: 6, Tirs: 1 }]);
+    const row = (label) => summary.rows.find((item) => item.label === label);
+    eq([summary.matches, Math.round(row('Passes').rate), row('Note').value, row('Tirs').value, row('Tirs').perMatch], [2, 75, 6.5, 3, 1.5]);
+    eq(C.videoRow({ Joueur: 'X', Minutes: '80', 'Tirs cadrés': '2', Note: '6,5', Vide: '' }, ['Joueur', 'Minutes', 'Tirs cadrés', 'Note', 'Vide'], []), { 'Tirs cadrés': 2, Note: 6.5 });
+  });
+  test('Charge : fitness = charge aiguë − contrainte', () => {
+    const daily = new Map([['2026-12-01', 400], ['2026-12-03', 500], ['2026-12-05', 300]]);
+    const load = C.loadIndicators(daily, '2026-12-07');
+    eq(Math.round(load.fitness), Math.round(load.weeklyLoad - load.strain));
+  });
+
   // ——— Affichage ———
   const failed = results.filter((result) => !result.ok);
   document.getElementById('results').innerHTML = results.map((result) => `<tr class="${result.ok ? 'ok' : 'ko'}"><td>${result.ok ? '✓ OK' : '✗ ÉCHEC'}</td><td>${result.name}</td><td>${result.detail || ''}</td></tr>`).join('');

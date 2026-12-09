@@ -186,6 +186,58 @@
     await click(doc, '.secure-nav [data-tab="home"]', 400);
     must(/pleine poussée|pic de croissance/i.test(text(doc, '.watch-panel')), 'signal croissance absent de « Joueurs à surveiller »');
   });
+  await check('Staff : tests physiques (résultats, FMS, plis, saisie collective)', async () => {
+    await click(doc, '.secure-nav [data-tab="tests"]', 500);
+    must(/Tests physiques/.test(text(doc, '#secure-content')), 'onglet Tests absent');
+    await click(doc, '[data-action="tests-cat"][data-cat="Vitesse"]', 300);
+    must(/10 M/.test(text(doc, '.test-table')) && !/5 M\b/.test(text(doc, '.test-table').replace(/25 M/g, '')), 'colonnes vitesse incorrectes');
+    must(/CLASSEMENT/.test(text(doc, '#secure-content')), 'classement absent');
+    await click(doc, '[data-action="tests-cat"][data-cat="FMS"]', 300);
+    must(/15 \/ 21/.test(text(doc, '.test-table')), 'score FMS absent');
+    await click(doc, '[data-action="tests-cat"][data-cat="Plis cutanés"]', 300);
+    must(/13,9 %/.test(text(doc, '.test-table')), 'masse grasse absente');
+    await click(doc, '[data-action="tests-view"][data-view="entry"]', 300);
+    const inputs = [...doc.querySelectorAll('[data-test-entry]')];
+    inputs[0].value = '18,5';
+    const win = frame.contentWindow;
+    const before = win.__upserts.length;
+    await click(doc, '[data-action="save-test-entry"]', 600);
+    const saved = win.__upserts[before];
+    must(saved && saved.length === 1 && saved[0].value === 18.5 && saved[0].test_key === 'vma', 'saisie collective non enregistrée');
+  });
+  await check('Staff : import d’un fichier de tests (CSV et Excel)', async () => {
+    const win = frame.contentWindow;
+    await click(doc, '[data-action="tests-view"][data-view="import"]', 300);
+    const input = doc.querySelector('[data-import-file]');
+    const transfer = new win.DataTransfer();
+    transfer.items.add(new win.File(['Athlete;Date;10m;Vmax (m/s)\nAdam;12/11/2026;1,90;7,5\nAdam;12/11/2026;1,88;7,6\nInconnu;12/11/2026;2;7\n'], 'sprint.csv'));
+    input.files = transfer.files;
+    input.dispatchEvent(new win.Event('change', { bubbles: true }));
+    await wait(800);
+    must(/2 mesures prêtes pour 1 joueur/.test(text(doc, '#secure-content')), 'plan d’import incorrect');
+    must(/Inconnu/.test(text(doc, '#secure-content')), 'nom inconnu non signalé');
+    const before = win.__upserts.length;
+    await click(doc, '[data-action="run-test-import"]', 700);
+    const rows = win.__upserts[before] || [];
+    must(rows.some((row) => row.test_key === 't10' && row.value === 1.88) && rows.some((row) => row.test_key === 'vmax' && row.value === 27.36), 'meilleur essai ou conversion m/s incorrects');
+    const X = win.SuiviExcel;
+    const back = win.SuiviCalc.rowsToObjects(await X.readXlsx(X.buildXlsx([X.sheetFromObjects('S', [{ Nom: 'Lucas', 'CMJ hauteur': 33.4 }])])));
+    must(back.rows[0]?.Nom === 'Lucas' && back.rows[0]['CMJ hauteur'] === 33.4, 'lecture Excel incorrecte');
+  });
+  await check('Staff : fiche joueur (tests, FMS, toile d’araignée, vidéo)', async () => {
+    await click(doc, '.secure-nav [data-tab="players"]', 500);
+    must(/Suivi traumatologique/.test(text(doc, '#secure-content')), 'suivi traumatologique absent');
+    [...doc.querySelectorAll('[data-action="view-player"]')].find((item) => item.dataset.id === 'p1').click();
+    await wait(500);
+    const content = text(doc, '#secure-content');
+    must(/Tests physiques/.test(content) && /Toile d’araignée/.test(content), 'tests ou toile absents');
+    must(doc.querySelector('.radar-svg'), 'toile non dessinée');
+    must(/Statistiques vidéo/.test(content) && /21 \/ 27/.test(content), 'statistiques vidéo absentes');
+    await click(doc, '[data-action="profile-test-cat"][data-cat="FMS"]', 300);
+    await click(doc, '[data-action="new-fms"]', 300);
+    must(doc.querySelector('#fms-form [name="fms_hs_g"]') && doc.querySelector('#fms-form [name="fms_cs_g"]'), 'formulaire FMS incomplet');
+    doc.querySelector('dialog[open]')?.close();
+  });
   await check('Staff : saison archivée en lecture seule', async () => {
     const select = doc.querySelector('[data-season-select]');
     must(select, 'choix de la saison absent');

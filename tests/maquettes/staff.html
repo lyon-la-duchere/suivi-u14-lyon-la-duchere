@@ -51,7 +51,7 @@ body{margin:0;font-family:'DM Sans','Segoe UI',sans-serif}
   tables.matches = [
     { id: 'mt1', match_date: '2026-11-21', team: 'U14R1', competition: 'Championnat', label: 'J8', opponent: 'Rive de Gier', home_away: 'EXT', score_for: 2, score_against: 1, venue: 'Rive de Gier', duration_minutes: 80, video_url: '', notes: '', created_at: '2026-11-21' },
     { id: 'mt2', match_date: '2026-11-22', team: 'U15D2', competition: 'Championnat', label: 'U15D2 · J8', opponent: 'Monchat', home_away: 'DOM', score_for: 0, score_against: 3, venue: '', duration_minutes: 80, video_url: '', notes: '', created_at: '2026-11-22' },
-    { id: 'mt3', match_date: '2026-12-06', team: 'U14R1', competition: 'Championnat', label: 'J9', opponent: 'Cluses Scionzier', home_away: 'DOM', score_for: null, score_against: null, venue: '', duration_minutes: 80, video_url: '', notes: '', created_at: '2026-11-30' },
+    { id: 'mt3', match_date: new Date(Date.now() + 4 * 864e5).toLocaleDateString('sv-SE'), team: 'U14R1', competition: 'Championnat', label: 'J9', opponent: 'Cluses Scionzier', home_away: 'DOM', score_for: null, score_against: null, venue: '', duration_minutes: 80, video_url: '', notes: '', created_at: '2026-11-30' },
   ];
   const P = (i, o) => ({ in: i, out: o });
   tables.match_players = [
@@ -70,12 +70,25 @@ body{margin:0;font-family:'DM Sans','Segoe UI',sans-serif}
   window.__boardDemo = true; const demo = { p3: 'called_u15r1', p4: 'not_called', p5: 'absent', p1: 'called_u15' }; tables.session_attendance.forEach((r) => { if (r.session_id === 's0' && demo[r.player_id]) r.status = demo[r.player_id]; });
   tables.user_profiles = [{ user_id: 'u1', full_name: 'Coach', role: 'entraineur', email: 'admin@test.local', requested_players: '', status: 'approved', created_at: '2026-11-01' }, { user_id: 'u2', full_name: 'Lucas Martin', role: 'joueur', email: 'lucas@test.local', requested_players: 'MARTIN Lucas', status: 'pending', created_at: '2026-12-01T08:00:00Z' }, { user_id: 'u3', full_name: 'Maman Durand', role: 'parent', email: 'parent@test.local', requested_players: 'Noah Durand, Sacha Petit', status: 'pending', created_at: '2026-12-01T09:00:00Z' }, { user_id: 'u4', full_name: 'Adam Benali', role: 'joueur', email: 'adam@test.local', requested_players: 'Adam', status: 'approved', created_at: '2026-11-20' }]; tables.account_players = [{ user_id: 'u4', player_id: 'p0' }]; tables.user_profiles.push({ user_id: 'u5', full_name: 'Karim Coach', role: 'entraineur', email: 'karim@test.local', requested_players: '', status: 'pending', created_at: '2026-12-01T10:00:00Z' }, { user_id: 'u6', full_name: 'Julie Adjointe', role: 'adjoint', email: 'julie@test.local', requested_players: '', status: 'approved', created_at: '2026-11-25' }); tables.team_members = [{ user_id: 'u6', access: 'staff' }]; tables.sessions.forEach((s, i) => { if (!i) { s.start_time = '18:00:00'; s.end_time = '19:30:00'; s.location = 'Stade Balmont'; } });
   tables.seasons = [{ id: 'se0', label: '2025-2026', starts_on: '2025-07-01', ends_on: '2026-06-30', created_at: '' }, { id: 'se1', label: '2026-2027', starts_on: '2026-07-01', ends_on: null, created_at: '' }];
+  // Tests physiques fictifs : sprints, sauts, FMS (p0), plis cutanés (p1), statistiques vidéo (mt1).
+  tables.player_tests = [
+    ...players.flatMap((p, i) => [['t10', 1.95 + i * 0.03], ['t30', 4.6 + i * 0.05], ['cmj_h', 30 + i * 1.5], ['a505', 2.6 + i * 0.04]].flatMap(([k, v], j) => [
+      { id: `pt${i}${j}a`, player_id: p.id, test_key: k, measured_on: '2026-09-10', value: +(v * 1.02).toFixed(2), source: 'Saisie' },
+      { id: `pt${i}${j}b`, player_id: p.id, test_key: k, measured_on: '2026-11-18', value: +v.toFixed(2), source: 'MySprint' }])),
+    ...[['fms_ds', 2], ['fms_hs_g', 2], ['fms_hs_d', 3], ['fms_il_g', 2], ['fms_il_d', 2], ['fms_sm_g', 3], ['fms_sm_d', 3], ['fms_aslr_g', 2], ['fms_aslr_d', 2], ['fms_tspu', 2], ['fms_rs_g', 2], ['fms_rs_d', 2], ['fms_cs_g', 0], ['fms_cs_d', 0], ['fms_ce', 0], ['fms_cf', 0]]
+      .map(([k, v], j) => ({ id: `fm${j}`, player_id: 'p0', test_key: k, measured_on: '2026-10-01', value: v, source: 'FMS' })),
+    ...[['pli_bi', 5], ['pli_tri', 9], ['pli_sub', 7], ['pli_sup', 8]].map(([k, v], j) => ({ id: `pl${j}`, player_id: 'p1', test_key: k, measured_on: '2026-11-05', value: v, source: 'Plis' })),
+  ];
+  tables.app_settings = [];
+  tables.match_players.forEach((r) => { r.video_stats = r.match_id === 'mt1' && r.player_id === 'p1' ? { 'Note': 7.2, 'Success Passes': 21, 'Total Passes': 27, 'Tirs': 2, 'Interceptions': 4 } : null; });
+  tables.player_injuries.forEach((r, i) => { r.severity = ['Modérée', 'Légère'][i] || ''; r.mechanism = ['Sans contact', 'Contact'][i] || ''; });
+  if (location.search.includes('notests')) { delete tables.player_tests; }
   window.__upserts = [];
   window.__rangeCalls = 0;
   const builder = (table) => {
     let rows = tables[table] || [];
     const b = {
-      select: (cols) => { b.__cols = cols; return b; }, order: () => b, eq: () => b, in: () => b, update: () => b, insert: () => b, delete: () => b, upsert: (payload) => { window.__upserts.push(payload); return b; }, single: () => b, maybeSingle: () => b,
+      select: (cols) => { b.__cols = cols; return b; }, order: () => b, eq: () => b, in: () => b, not: () => b, update: () => b, insert: () => b, delete: () => b, upsert: (payload) => { window.__upserts.push(payload); return b; }, single: () => b, maybeSingle: () => b,
       range: (from, to) => { window.__rangeCalls++; rows = rows.slice(from, to + 1); return b; }, __table: table,
       then: (resolve) => resolve(noProfile && table === 'user_profiles' ? { data: null, error: { message: 'missing table' } } : noLineup && b.__cols && (/formation/.test(b.__cols) || /,slot/.test(b.__cols)) ? { data: null, error: { message: 'missing column' } } : noSchema && (table === 'player_measurements' || table === 'matches' || table === 'match_players' || (table === 'session_attendance' && b.__cols && b.__cols.includes('minutes_played'))) ? { data: null, error: { message: 'missing' } } : { data: rows, error: null }),
     };

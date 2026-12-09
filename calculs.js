@@ -60,10 +60,12 @@
     const chronic = rolling35.slice(7).reduce((sum, value) => sum + value, 0) / 4;
     const ratio = chronicWeeks >= 3 && chronic > 0 ? weeklyLoad / chronic : null;
     const strain = monotony === null ? null : weeklyLoad * monotony;
+    // Fitness (Gazzano) = charge aiguë − contrainte.
+    const fitness = strain === null ? null : weeklyLoad - strain;
     const loadState = ratio === null
       ? 'load-pending'
       : ratio < 0.8 ? 'load-under' : ratio > 1.5 ? 'load-risk' : ratio > 1.3 ? 'load-over' : 'load-normal';
-    return { rollingDates, weeklyLoad, chronic, chronicWeeks, ratio, monotony, strain, loadState };
+    return { rollingDates, weeklyLoad, chronic, chronicWeeks, ratio, monotony, strain, fitness, loadState };
   }
 
   // ——— Blessures ———
@@ -282,6 +284,282 @@
     return `${year}-${year + 1}`;
   };
 
+  // ——— Tests physiques ———
+  // Catalogue : [clé, libellé, unité, plus bas = meilleur]. Chaque test garde toutes ses mesures datées.
+  // VMA et VMI viennent aussi des mesures (taille, poids…) déjà saisies : les deux sources sont fusionnées.
+  const TEST_CATALOG = [
+    ['Endurance', [['vma', 'VMA', 'km/h'], ['vmi', 'VMI (30-15 IFT)', 'km/h'], ['vo2', 'VO2max', 'ml/kg/min'], ['yoyo', 'Yo-Yo IR1', 'm']]],
+    ['Vitesse', [['t5', '5 m', 's', true], ['t10', '10 m', 's', true], ['t15', '15 m', 's', true], ['t20', '20 m', 's', true], ['t25', '25 m', 's', true], ['t30', '30 m', 's', true], ['vmax', 'V max', 'km/h'], ['f0', 'F0', 'N'], ['f0kg', 'F0', 'N/kg'], ['v0', 'V0', 'm/s'], ['pmax', 'P max', 'W'], ['pmaxkg', 'P max', 'W/kg'], ['drf', 'DRF', '%'], ['rf10', 'RF 10 m', '%'], ['rfp', 'RF pic', '%']]],
+    ['Agilité', [['a505', '505 Agility', 's', true], ['ill', 'Test de l’Illinois', 's', true]]],
+    ['Force haut', [['shirado', 'Shirado-Ito (abdos)', 's'], ['sorensen', 'Sorensen (lombaires)', 's'], ['pompes', 'Pompes', 'rép.']]],
+    ['Force bas', [['cmj_h', 'CMJ hauteur', 'cm'], ['cmj_tv', 'CMJ temps de vol', 'ms'], ['cmj_pm', 'CMJ P max', 'W'], ['sj_h', 'SJ hauteur', 'cm'], ['sj_tv', 'SJ temps de vol', 'ms'], ['sj_pm', 'SJ P max', 'W'], ['dj_h', 'DJ hauteur', 'cm'], ['dj_tc', 'DJ temps de contact', 'ms', true], ['dj_rsi', 'DJ RSI', ''], ['slh_g', 'Single leg hop gauche', 'cm'], ['slh_d', 'Single leg hop droit', 'cm'], ['bj', 'Broad jump', 'cm']]],
+  ];
+  // FMS (Cook) : 7 tests notés de 0 à 3 (côté le plus faible retenu) ; un test d’exclusion douloureux met 0 au test associé.
+  const FMS_TESTS = [['ds', 'Deep squat', false], ['hs', 'Hurdle step', true], ['il', 'Inline lunge', true], ['sm', 'Shoulder mobility', true, 'cs'], ['aslr', 'Active straight leg raise', true], ['tspu', 'Trunk stability push-up', false, 'ce'], ['rs', 'Rotary stability', true, 'cf']];
+  const FMS_CLEARING = [['cs_g', 'Clearing épaule gauche'], ['cs_d', 'Clearing épaule droite'], ['ce', 'Clearing extension (press-up)'], ['cf', 'Clearing flexion (rocking)']];
+  const FMS_KEYS = [...FMS_TESTS.flatMap(([key, , both]) => (both ? [`fms_${key}_g`, `fms_${key}_d`] : [`fms_${key}`])), ...FMS_CLEARING.map(([key]) => `fms_${key}`)];
+  // Plis cutanés (mm) et masse grasse manuelle (%).
+  const SKINFOLDS = [['pli_bi', 'Bicipital'], ['pli_tri', 'Tricipital'], ['pli_sub', 'Sous-scapulaire'], ['pli_sup', 'Supra-iliaque']];
+  const BODY_KEYS = [...SKINFOLDS.map(([key]) => key), 'mg_manual'];
+
+  // Catalogue de la saison : tests masqués retirés, tests ajoutés par le staff dans leur catégorie.
+  function testCatalog(settings = {}) {
+    const hidden = new Set(settings.hidden || []);
+    const cats = TEST_CATALOG.map(([name, tests]) => [name, tests.filter(([key]) => !hidden.has(key))]);
+    (settings.custom || []).forEach((test) => {
+      if (hidden.has(test.key)) return;
+      let cat = cats.find(([name]) => name === test.cat);
+      if (!cat) { cat = [test.cat, []]; cats.push(cat); }
+      cat[1].push([test.key, test.label, test.unit || '', !!test.lower]);
+    });
+    return cats.filter(([, tests]) => tests.length);
+  }
+  const testIndex = (settings) => {
+    const index = {};
+    TEST_CATALOG.forEach(([cat, tests]) => tests.forEach(([key, label, unit, lower]) => { index[key] = { key, label, unit, lower: !!lower, cat }; }));
+    (settings?.custom || []).forEach((test) => { index[test.key] = { key: test.key, label: test.label, unit: test.unit || '', lower: !!test.lower, cat: test.cat }; });
+    return index;
+  };
+  // Clé d’un test ajouté : lettres et chiffres du nom, préfixe « x_ », unique.
+  const customTestKey = (label, existing = []) => {
+    const base = `x_${String(label || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 30) || 'test'}`;
+    let key = base;
+    for (let n = 2; existing.includes(key); n += 1) key = `${base}_${n}`;
+    return key;
+  };
+
+  // Évaluation FMS à une date : values = { fms_ds: 2, fms_hs_g: 3, …, fms_cs_g: 1 (douleur) }.
+  function fmsScore(values) {
+    const num = (key) => (values[key] === null || values[key] === undefined || values[key] === '' ? null : Number(values[key]));
+    const pain = { cs: num('fms_cs_g') === 1 || num('fms_cs_d') === 1, ce: num('fms_ce') === 1, cf: num('fms_cf') === 1 };
+    const rows = FMS_TESTS.map(([key, label, both, clearing]) => {
+      const left = both ? num(`fms_${key}_g`) : num(`fms_${key}`);
+      const right = both ? num(`fms_${key}_d`) : null;
+      const raw = both ? (left === null || right === null ? (left ?? right) : Math.min(left, right)) : left;
+      const painful = clearing ? pain[clearing] : false;
+      return { key, label, both, left, right, raw, painful, score: raw === null ? null : painful ? 0 : raw, asymmetry: both && left !== null && right !== null && left !== right };
+    });
+    const scored = rows.filter((row) => row.score !== null);
+    return {
+      rows,
+      total: scored.length === FMS_TESTS.length ? scored.reduce((sum, row) => sum + row.score, 0) : null,
+      asymmetries: rows.filter((row) => row.asymmetry).length,
+      painful: Object.values(pain).filter(Boolean).length,
+    };
+  }
+
+  // Masse grasse chez l’enfant et l’adolescent (Slaughter, 1988, garçons) à partir des plis tricipital et
+  // sous-scapulaire ; constante selon la maturation (avant, pendant, après le pic de croissance).
+  function bodyFat(folds, offset = null) {
+    const tri = Number(folds.pli_tri), sub = Number(folds.pli_sub);
+    const sum4 = SKINFOLDS.reduce((total, [key]) => total + (Number(folds[key]) || 0), 0) || null;
+    if (!(tri > 0 && sub > 0)) return { sum4, percent: null, stage: null };
+    const sum = tri + sub;
+    const stage = offset === null || offset === undefined ? 'pendant' : offset < -1 ? 'avant' : offset > 1 ? 'après' : 'pendant';
+    const constant = { avant: 1.7, pendant: 3.4, après: 5.5 }[stage];
+    const percent = sum > 35 ? 0.783 * sum + 1.6 : 1.21 * sum - 0.008 * sum * sum - constant;
+    return { sum4, percent: Math.round(percent * 10) / 10, stage };
+  }
+
+  // Note de 0 (plus faible de l’effectif) à 100 (meilleur) ; null si pas de mesure.
+  function squadScores(values, lower = false) {
+    const known = values.filter((value) => value !== null && value !== undefined && Number.isFinite(value));
+    if (!known.length) return values.map(() => null);
+    const min = Math.min(...known), max = Math.max(...known);
+    return values.map((value) => (value === null || value === undefined || !Number.isFinite(value) ? null
+      : min === max ? 50 : Math.round(((lower ? max - value : value - min) / (max - min)) * 100)));
+  }
+
+  // ——— Lecture de fichiers d’export (CSV) ———
+  const normalizeText = (value) => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
+  const nameKey = (value) => normalizeText(value).replace(/[^a-z]/g, '');
+  function parseCsv(text) {
+    let source = String(text || '').replace(/^﻿/, '');
+    let separator = null;
+    const declared = /^sep=(.)\r?\n/i.exec(source);
+    if (declared) { separator = declared[1]; source = source.slice(declared[0].length); }
+    if (!separator) {
+      const first = source.split(/\r?\n/)[0];
+      separator = [';', ',', '\t'].sort((a, b) => first.split(b).length - first.split(a).length)[0];
+    }
+    const lines = [];
+    let row = [], field = '', quoted = false;
+    for (let k = 0; k < source.length; k += 1) {
+      const ch = source[k];
+      if (quoted) {
+        if (ch === '"') { if (source[k + 1] === '"') { field += '"'; k += 1; } else quoted = false; } else field += ch;
+      } else if (ch === '"') quoted = true;
+      else if (ch === separator) { row.push(field); field = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && source[k + 1] === '\n') k += 1; row.push(field); lines.push(row); row = []; field = ''; }
+      else field += ch;
+    }
+    if (field !== '' || row.length) { row.push(field); lines.push(row); }
+    return rowsToObjects(lines);
+  }
+  // Tableau de lignes (la première = en-têtes) → objets ; lignes vides ignorées.
+  function rowsToObjects(lines) {
+    const filled = lines.filter((line) => line.some((cell) => String(cell ?? '').trim() !== ''));
+    if (!filled.length) return { headers: [], rows: [] };
+    const headers = filled[0].map((cell) => String(cell ?? '').trim());
+    const rows = filled.slice(1).map((line) => {
+      const object = {};
+      headers.forEach((header, index) => {
+        if (!header) return;
+        const value = line[index];
+        object[header] = value === undefined || value === null || String(value).trim() === '' ? null : typeof value === 'number' ? value : String(value).trim();
+      });
+      return object;
+    });
+    return { headers: headers.filter(Boolean), rows };
+  }
+  // « 12,5 », « 71% », 12.5 → nombre ; sinon null.
+  const parseNumber = (value) => {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+    const text = String(value ?? '').replace(/\s/g, '').replace('%', '').replace(',', '.');
+    if (!/^[-+]?\d*\.?\d+(e[-+]?\d+)?$/i.test(text)) return null;
+    return Number(text);
+  };
+  // Date d’un fichier : AAAA-MM-JJ, JJ/MM/AAAA, numéro de série Excel.
+  const toIsoDate = (value) => {
+    if (typeof value === 'number' && value > 20000 && value < 80000) return new Date(Date.UTC(1899, 11, 30) + value * 86400000).toISOString().slice(0, 10);
+    const text = String(value ?? '').trim();
+    let match = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(text);
+    if (match) return `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
+    match = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/.exec(text);
+    if (match) return `${match[3].length === 2 ? `20${match[3]}` : match[3]}-${match[2].padStart(2, '0')}-${match[1].padStart(2, '0')}`;
+    return null;
+  };
+  // Type de saut écrit dans une ligne MyJump.
+  const jumpType = (value) => {
+    const text = normalizeText(value).replace(/\s/g, '');
+    return /(cmj|counter|contramov|abalakov)/.test(text) ? 'cmj' : /(^sj|squat)/.test(text) ? 'sj' : /(dj|drop|reactive|bosco)/.test(text) ? 'dj'
+      : /(broad|horizontal|longueur|standinglong)/.test(text) ? 'bj' : null;
+  };
+  // Colonne d’un export → donnée de l’appli : name, first, last, date, type, J:… (selon le type de saut), clé de test, ign.
+  function guessColumn(header, source, index = testIndex()) {
+    const y = normalizeText(header).replace(/[\s_\-().\/%]/g, '');
+    if (/^(prenom|firstname)$/.test(y)) return 'first';
+    if (/^(nomdefamille|lastname|surname)$/.test(y)) return 'last';
+    if (/^(nom|name|athlete|player|joueur|sujet|subject|nomdujoueur|fullname|athletename)$/.test(y)) return 'name';
+    if (/^(date|day|jour|datetime|dateheure)/.test(y)) return 'date';
+    if (/^(type|jumptype|typedesaut|test|testtype|exercise|exercice|protocol|protocole|jump)$/.test(y)) return 'type';
+    if (source === 'jump') {
+      if (/(height|hauteur)/.test(y)) return 'J:h';
+      if (/(flight|vol)/.test(y)) return 'J:tv';
+      if (/contact/.test(y)) return 'J:tc';
+      if (/rsi/.test(y)) return 'J:rsi';
+      if (/(power|puissance|pmax)/.test(y)) return 'J:pm';
+      if (/(distance|longueur|length)/.test(y)) return 'J:dist';
+      return 'ign';
+    }
+    if (source === 'sprint') {
+      const split = /^(?:t|time|temps|split|tps)?(5|10|15|20|25|30)m?(?:s|sec|time|temps)?$/.exec(y);
+      if (split) return `t${split[1]}`;
+      if (/(vmax|maxspeed|maxvelocity|vitessemax|topspeed)/.test(y)) return /(ms$|mps)/.test(y) && !/kmh/.test(y) ? 'vmax@ms' : 'vmax';
+      if (/^f0/.test(y)) return /kg/.test(y) ? 'f0kg' : 'f0';
+      if (/^v0/.test(y)) return 'v0';
+      if (/^(pmax|maxpower|puissancemax)/.test(y)) return /kg/.test(y) ? 'pmaxkg' : 'pmax';
+      if (/^drf/.test(y)) return 'drf';
+      if (/(rf10|rfat10)/.test(y)) return 'rf10';
+      if (/(rfmax|rfpeak|rfpic)/.test(y)) return 'rfp';
+      return 'ign';
+    }
+    for (const key of Object.keys(index)) {
+      const label = normalizeText(index[key].label).replace(/[\s_\-().\/%]/g, '');
+      if (y === label || y === key.replace(/_/g, '')) return key;
+    }
+    return 'ign';
+  }
+  const JUMP_KEY = { cmj: { h: 'cmj_h', tv: 'cmj_tv', pm: 'cmj_pm' }, sj: { h: 'sj_h', tv: 'sj_tv', pm: 'sj_pm' }, dj: { h: 'dj_h', tc: 'dj_tc', rsi: 'dj_rsi' }, bj: { dist: 'bj', h: 'bj' } };
+  // Retrouve un joueur par son nom dans un fichier : « Prénom Nom », « Nom Prénom », ou le prénom (ou le nom)
+  // seul s’il n’appartient qu’à un joueur. Renvoie une fonction nom → identifiant (ou null).
+  function playerMatcher(players) {
+    const full = new Map();
+    const single = new Map();
+    players.forEach((player) => {
+      const parts = String(player.display_name || '').trim().split(/\s+/).filter(Boolean);
+      full.set(nameKey(parts.join(' ')), player.id);
+      if (parts.length > 1) full.set(nameKey([...parts.slice(1), parts[0]].join(' ')), player.id);
+      parts.forEach((part) => { const key = nameKey(part); if (key.length > 1) single.set(key, single.has(key) && single.get(key) !== player.id ? false : player.id); });
+    });
+    return (name) => full.get(nameKey(name)) || single.get(nameKey(name)) || null;
+  }
+  // Mesures prêtes à importer : un joueur reconnu par son nom ; plusieurs essais le même jour → le meilleur.
+  function planImport({ rows, headers, mapping, players, defaultDate, defaultJump = 'cmj', index = testIndex() }) {
+    const findPlayer = playerMatcher(players);
+    const columns = (kind) => headers.filter((header) => mapping[header] === kind);
+    const out = new Map();
+    const unknown = new Set();
+    rows.forEach((row) => {
+      let name = columns('name').map((header) => row[header]).filter(Boolean).join(' ');
+      if (!name) name = [...columns('first'), ...columns('last')].map((header) => row[header]).filter(Boolean).join(' ');
+      if (!name) return;
+      const playerId = findPlayer(name);
+      if (!playerId) { unknown.add(String(name)); return; }
+      const date = toIsoDate(columns('date').map((header) => row[header])[0]) || defaultDate;
+      const jump = jumpType(columns('type').map((header) => row[header])[0]) || defaultJump;
+      headers.forEach((header) => {
+        let key = mapping[header];
+        if (!key || ['ign', 'name', 'first', 'last', 'date', 'type'].includes(key)) return;
+        if (key.startsWith('J:')) key = JUMP_KEY[jump]?.[key.slice(2)] || null;
+        let value = parseNumber(row[header]);
+        if (!key || value === null) return;
+        if (key === 'vmax@ms') { key = 'vmax'; value = Math.round(value * 3.6 * 100) / 100; }
+        if (!index[key]) return;
+        const id = `${playerId}|${key}|${date}`;
+        const lower = index[key].lower;
+        const previous = out.get(id);
+        if (!previous || (lower ? value < previous.value : value > previous.value)) out.set(id, { player_id: playerId, test_key: key, measured_on: date, value });
+      });
+    });
+    const list = [...out.values()];
+    return { list, players: new Set(list.map((item) => item.player_id)).size, unknown: [...unknown] };
+  }
+
+  // ——— Statistiques vidéo (Veo / Eyeball) ———
+  // Colonnes « Success X » + « Total X » regroupées en taux ; notes et pourcentages en moyenne ; le reste en total.
+  const VIDEO_SKIP = /^(equipe|team|numero|number|nom du joueur|poste|position|joueur|player|nom|name|prenom|minutes?|temps de jeu)$/i;
+  const isPercentHeader = (header) => /%|taux|precision|ratio/i.test(normalizeText(header));
+  const isAverageHeader = (header) => isPercentHeader(header) || /^note|moy\.|moyen|rating/i.test(normalizeText(header));
+  function videoSummary(statsList, headerOrder = []) {
+    const list = statsList.filter((stats) => stats && Object.keys(stats).length);
+    const headers = [...new Set([...headerOrder, ...list.flatMap((stats) => Object.keys(stats))])];
+    const done = new Set();
+    const rows = [];
+    headers.forEach((header) => {
+      if (done.has(header)) return;
+      const pair = /^success (.+)$/i.exec(header);
+      if (pair) {
+        const total = headers.find((other) => other.toLowerCase() === `total ${pair[1].toLowerCase()}`);
+        if (total) {
+          done.add(header); done.add(total);
+          let success = 0, attempts = 0, matches = 0;
+          list.forEach((stats) => { if (stats[header] !== undefined || stats[total] !== undefined) { success += Number(stats[header]) || 0; attempts += Number(stats[total]) || 0; matches += 1; } });
+          if (matches && attempts) rows.push({ label: pair[1].charAt(0).toUpperCase() + pair[1].slice(1), kind: 'pair', success, attempts, rate: (success / attempts) * 100, matches });
+          return;
+        }
+      }
+      done.add(header);
+      const values = list.map((stats) => stats[header]).filter((value) => value !== undefined && value !== null && Number.isFinite(Number(value))).map(Number);
+      if (!values.length) return;
+      const average = values.reduce((sum, value) => sum + value, 0) / values.length;
+      if (isAverageHeader(header)) rows.push({ label: header, kind: 'avg', value: average, percent: isPercentHeader(header), matches: values.length });
+      else rows.push({ label: header, kind: 'sum', value: values.reduce((sum, value) => sum + value, 0), perMatch: average, matches: values.length });
+    });
+    return { matches: list.length, rows };
+  }
+  // Ligne d’un export vidéo → { nom du joueur, statistiques numériques } (colonnes d’identification ignorées).
+  function videoRow(row, headers, nameHeaders) {
+    const stats = {};
+    headers.forEach((header) => {
+      if (nameHeaders.includes(header) || VIDEO_SKIP.test(normalizeText(header))) return;
+      const raw = row[header];
+      const value = typeof raw === 'string' && /^(true|vrai|oui|yes)$/i.test(raw.trim()) ? 1 : parseNumber(raw);
+      if (value !== null) stats[header.slice(0, 60)] = Math.round(value * 1000) / 1000;
+    });
+    return stats;
+  }
+
   window.SuiviCalc = {
     todayKey, shiftDays, dayDiff, mondayOf,
     isMatch, weekLoadTone, sessionLoadTone, wellnessTone,
@@ -293,5 +571,9 @@
     matchOutcome, teamStats,
     ageOn, maturityOffset, heightVelocity, growthStatus, GROWTH_FAST,
     currentSeason, inSeason, nextSeasonLabel,
+    TEST_CATALOG, FMS_TESTS, FMS_CLEARING, FMS_KEYS, SKINFOLDS, BODY_KEYS, testCatalog, testIndex, customTestKey,
+    fmsScore, bodyFat, squadScores,
+    normalizeText, nameKey, parseCsv, rowsToObjects, parseNumber, toIsoDate, jumpType, guessColumn, planImport,
+    playerMatcher, videoSummary, videoRow, isPercentHeader,
   };
 })();
