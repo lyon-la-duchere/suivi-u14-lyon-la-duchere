@@ -75,7 +75,7 @@ Fiche joueur : historique de chaque test, évaluation FMS (score /21, asymétrie
 
 ## Fiche joueur détaillée (staff)
 
-Script `supabase/2026-12-10_fiche_detaillee.sql`. La fiche joueur du staff est rangée en onglets :
+Script `supabase/2026-12-10_fiche_detaillee.sql`. La fiche joueur du staff commence par un en-tête (photo de profil, nom, date de naissance et âge, pied fort, poste, numéro) puis est rangée en onglets, Morpho et Stats en premier :
 
 - **Forme** : dernier questionnaire item par item (avec la note au staff), évolution de chaque item, courbe wellness, charge de la semaine (aiguë, chronique, ratio A/C, monotonie, contrainte, fitness) et ratio A/C semaine par semaine.
 - **Profil** : identité, pied fort, poste secondaire, club précédent, pratique depuis, poids de forme, antécédents, objectifs, observations du staff ; croissance et maturation.
@@ -84,3 +84,8 @@ Script `supabase/2026-12-10_fiche_detaillee.sql`. La fiche joueur du staff est r
 - **🖨 Fiche complète** : toutes les parties à la suite, à imprimer ou enregistrer en PDF.
 
 L'espace joueurs et parents ne change pas : le profil détaillé n'y est jamais envoyé.
+
+### Photo de profil et bilan sur une période au choix
+
+- Script `supabase/2026-12-10_photos.sql`. Bouton 📷 sur la photo de la fiche : l'image est recadrée et allégée (320 × 400, ~20 Ko) avant l'envoi. Visible du staff uniquement, jamais envoyée à l'espace joueurs/parents.
+- « 📄 Bilan » : période au choix (du … au …), avec raccourcis ce mois-ci, mois dernier, 30 derniers jours, depuis le début de la saison. Un mois entier reste un « bilan mensuel » comparé au mois précédent ; sinon, la comparaison se fait avec la période précédente de même durée.

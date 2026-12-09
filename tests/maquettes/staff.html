@@ -80,6 +80,7 @@ body{margin:0;font-family:'DM Sans','Segoe UI',sans-serif}
     ...[['pli_bi', 5], ['pli_tri', 9], ['pli_sub', 7], ['pli_sup', 8]].map(([k, v], j) => ({ id: `pl${j}`, player_id: 'p1', test_key: k, measured_on: '2026-11-05', value: v, source: 'Plis' })),
   ];
   tables.app_settings = [];
+  tables.player_photos = [];
   tables.match_players.forEach((r) => { r.video_stats = r.match_id === 'mt1' && r.player_id === 'p1' ? { 'Note': 7.2, 'Success Passes': 21, 'Total Passes': 27, 'Tirs': 2, 'Interceptions': 4 } : null; });
   tables.player_injuries.forEach((r, i) => { r.severity = ['Modérée', 'Légère'][i] || ''; r.mechanism = ['Sans contact', 'Contact'][i] || ''; });
   if (location.search.includes('notests')) { delete tables.player_tests; }

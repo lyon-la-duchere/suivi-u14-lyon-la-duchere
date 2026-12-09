@@ -225,7 +225,7 @@
   let offlineMode = false; // appli ouverte sans réseau, à partir des données gardées sur le téléphone
   const STAFF_ROLES = new Set(['entraineur', 'preparateur_physique', 'adjoint']);
   // Actions qui modifient des données (masquées et bloquées en lecture seule).
-  const WRITE_ACTIONS = ['edit-player-profile', 'new-session', 'new-season', 'edit-session', 'delete-session', 'close-session', 'reopen-session', 'new-player', 'edit-player', 'archive-player', 'restore-player',
+  const WRITE_ACTIONS = ['edit-player-profile', 'delete-photo', 'new-session', 'new-season', 'edit-session', 'delete-session', 'close-session', 'reopen-session', 'new-player', 'edit-player', 'archive-player', 'restore-player',
     'new-question', 'edit-question', 'archive-question', 'restore-question', 'move-question', 'new-workload-question', 'edit-workload-question', 'archive-workload-question',
     'restore-workload-question', 'new-measurement', 'edit-measurement', 'delete-measurement', 'new-match', 'edit-match', 'delete-match', 'pick-slot', 'remove-sub',
     'enter-wellness', 'enter-workload', 'copy-reminder', 'open-whatsapp', 'show-link', 'account-approve', 'account-reject', 'account-delete', 'open-accounts', 'apply-questions', 'edit-convocation', 'new-injury', 'edit-injury', 'delete-injury', 'account-password', 'upload-document', 'delete-document',
@@ -406,6 +406,8 @@
     .team-form{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 12px}.team-form>span:first-child{margin-right:6px;color:#6b7a72;font-size:12px;font-weight:700;text-transform:uppercase}.form-chip{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;font-size:13px}.form-V{background:#1f8a4c}.form-N{background:#8a8f8c}.form-D{background:#c0392b}.team-stats-tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.team-stats-tables h3{margin:6px 0;font-size:14px}@media(max-width:800px){.team-stats-tables{grid-template-columns:1fr}}
     .growth-advice{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fff1dc;color:#6b4300;font-size:13px}.growth-chip{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}.growth-red{background:#fde8e6;color:#a32a1d}.growth-orange{background:#fff1dc;color:#9a5a00}.growth-green{background:#e6f4ea;color:#1f6b45}.growth-note{margin:8px 0 0;color:#6b7a72;font-size:12px}
     .season-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:12px 16px;border-radius:14px;background:#fff6e0;border:1px solid #f0d58a;font-weight:600}.season-banner.is-current{background:#f7f9f6;border-color:#e2e8e1;font-weight:700;color:#183c32}.season-picker{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}.season-picker select{min-height:32px;border-radius:8px;border:1px solid #cfd8ce;padding:0 8px;font:inherit;font-weight:700;background:#fff}.season-players{margin:10px 0;padding:10px 12px;border:1px solid #e2e8e1;border-radius:12px;max-height:280px;overflow:auto}.season-players legend{font-weight:700;padding:0 4px}.season-player{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px}.offline-banner{margin:0 0 14px;padding:12px 16px;border-radius:14px;background:#eef4ff;border:1px solid #c8d8f5;font-weight:600}
+    .report-presets{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.report-preset{cursor:pointer;border:1px solid #d7dfd8;font:inherit;font-size:12px}
+    .id-title{align-items:flex-start}.id-card{display:flex;gap:18px;align-items:flex-start;min-width:0}.id-photo{position:relative;flex:none;width:104px;height:130px;border-radius:14px;overflow:hidden;background:linear-gradient(160deg,#1d2c26,#3c5a4c);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(29,44,38,.15)}.id-photo img{width:100%;height:100%;object-fit:cover;display:block}.id-initials{color:#fff;font-size:34px;font-weight:700;letter-spacing:1px}.id-photo-btn,.id-photo-del{position:absolute;bottom:6px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.2)}.id-photo-btn{right:6px}.id-photo-del{left:6px;font-size:12px;color:#b42318}.id-info h1{margin:2px 0 10px}.id-facts{display:flex;flex-wrap:wrap;gap:8px 22px}.id-facts div{display:flex;flex-direction:column}.id-facts small{color:#58665d;font-size:11px;text-transform:uppercase;letter-spacing:.04em}.id-facts strong{font-size:15px}.id-summary{margin:10px 0 0;font-size:12px}@media (max-width:560px){.id-photo{width:84px;height:105px}.id-card{gap:12px}.id-facts{gap:6px 16px}}
     .profile-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 4px}.profile-tabs button{border:1px solid #d7dfd8;background:#fff;color:#1d2c26;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}.profile-tabs button.active{background:#1d2c26;border-color:#1d2c26;color:#fff}.profile-tab-body>.secure-panel:first-child{margin-top:12px}
     .item-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.item-row{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid #e2e8e1;border-radius:10px;background:#fbfcfa}.item-dot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:4px}.item-note{margin:12px 0 0;padding:10px 12px;border-left:3px solid #c9a227;background:#fdf8e8;border-radius:6px}.item-title{margin:18px 0 8px;font-size:14px}
     .profile-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 24px}.profile-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #edf1ec}.profile-row span{color:#58665d}.profile-row strong{text-align:right;font-weight:600}.profile-wide{grid-column:1/-1}
@@ -760,6 +762,13 @@
         admin.playerProfileReady = true;
       }
     }
+    // Photos de profil : seule la liste des joueurs qui en ont une est chargée ici (après « 2026-12-10_photos.sql »).
+    admin.photosReady = false;
+    admin.photoIds = new Set();
+    {
+      const photos = await selectAll(() => client.from('player_photos').select('player_id').order('player_id'));
+      if (!photos.error) { admin.photoIds = new Set((photos.data || []).map((row) => row.player_id)); admin.photosReady = true; }
+    }
     // Comptes joueurs et parents à valider (après le script de l’espace joueurs).
     if (portalSchemaReady) {
       const [accounts, links] = await Promise.all([
@@ -828,6 +837,7 @@
           renderAdmin();
           return;
         }
+        if (event.target.matches('[data-photo-file]')) { if (event.target.files[0]) uploadPlayerPhoto(event.target.dataset.photoFile, event.target.files[0]); return; }
         if (event.target.matches('[data-import-file]')) { if (event.target.files[0]) loadImportFile(event.target.files[0]); return; }
         if (event.target.matches('[data-import-map]')) { importState.mapping[event.target.dataset.importMap] = event.target.value; renderAdmin(); return; }
         if (readOnly && event.target.matches(EDIT_FIELDS)) { renderAdmin(); return; }
@@ -2496,9 +2506,28 @@
     return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SAISON</p><h2>${isPortal() ? 'Présences' : 'Présences et temps de jeu'}</h2></div></div><div class="season-grid"><div class="season-block"><h3>Entraînements</h3>${item('Présences', stats.trainingPresent)}${item('Absences', stats.trainingAbsent)}${item('Blessures', stats.trainingInjured)}${item('Taux de présence', percent(stats.trainingRate))}</div><div class="season-block"><h3>Matchs</h3>${item('Convoqué', stats.matchCalled)}${item('Non convoqué', stats.matchNotCalled)}${item('dont U15D2', stats.matchU15)}${item('dont blessé', stats.matchInjured)}</div>${admin.matchesSchemaReady || isPortal() ? '' : `<div class="season-block"><h3>Temps de jeu</h3>${item('U14R1', `${stats.u14Minutes} min`)}${item('U15D2', `${stats.u15Minutes} min`)}${item('Total', `${stats.totalMinutes} min`)}${item('Ratio', percent(stats.playRatio))}</div>`}</div></section>`;
   }
 
-  // ——— Bilan mensuel d’un joueur (impression ou « Enregistrer en PDF » du téléphone / ordinateur) ———
+  // ——— Bilan d’un joueur sur une période au choix (impression ou « Enregistrer en PDF » du téléphone / ordinateur) ———
+  // `month` est soit un mois « AAAA-MM », soit une période { start, end } (dates « AAAA-MM-JJ »).
+  const reportRange = (month) => (typeof month === 'string'
+    ? { start: `${month}-01`, end: shiftDays(`${new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 1).toLocaleDateString('sv-SE').slice(0, 7)}-01`, -1) }
+    : month);
+  function reportTitle(month) {
+    const range = reportRange(month);
+    const long = (date) => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${date}T12:00:00`));
+    const monthStart = range.start.slice(0, 7);
+    // Un mois entier : « Bilan mensuel · Novembre 2026 » ; sinon « Bilan du 1er septembre au 9 décembre 2026 ».
+    if (range.start === `${monthStart}-01` && range.end === reportRange(monthStart).end) {
+      const label = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(new Date(`${monthStart}-15T12:00:00`));
+      return `Bilan mensuel · ${label.charAt(0).toUpperCase()}${label.slice(1)}`;
+    }
+    const first = long(range.start).replace(/^1 /, '1er ');
+    if (range.start === range.end) return `Bilan du ${first}`;
+    // Même année : « du 1er septembre au 15 novembre 2026 ».
+    return `Bilan du ${range.start.slice(0, 4) === range.end.slice(0, 4) ? first.replace(/ \d{4}$/, '') : first} au ${long(range.end).replace(/^1 /, '1er ')}`;
+  }
   function playerMonthReport(player, month) {
-    const inMonth = (date) => String(date || '').startsWith(month);
+    const range = reportRange(month);
+    const inMonth = (date) => Boolean(date) && String(date).slice(0, 10) >= range.start && String(date).slice(0, 10) <= range.end;
     const sessionById = new Map(admin.sessions.map((session) => [session.id, session]));
     const monthSessions = admin.sessions.filter((session) => inMonth(session.session_date) && session.session_date <= todayKey());
     const records = admin.attendance.filter((item) => item.player_id === player.id && sessionById.has(item.session_id) && inMonth(sessionById.get(item.session_id).session_date) && sessionById.get(item.session_id).session_date <= todayKey());
@@ -2522,9 +2551,12 @@
     const rpes = loads.map(({ response }) => Number(response.rpe)).filter(Number.isFinite);
     const wellness = admin.responses.filter((response) => response.player_id === player.id && inMonth(sessionById.get(response.session_id)?.session_date))
       .map((response) => wellnessScore(sessionById.get(response.session_id), response)).filter((value) => value !== null);
-    const [year, monthNumber] = month.split('-').map(Number);
-    const previousMonth = new Date(year, monthNumber - 2, 15).toLocaleDateString('sv-SE').slice(0, 7);
-    const previousWellness = admin.responses.filter((response) => response.player_id === player.id && String(sessionById.get(response.session_id)?.session_date || '').startsWith(previousMonth))
+    // Période précédente de même durée (le mois précédent pour un bilan mensuel).
+    const previousRange = typeof month === 'string'
+      ? reportRange(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 2, 15).toLocaleDateString('sv-SE').slice(0, 7))
+      : { start: shiftDays(range.start, -(dayDiff(range.start, range.end) + 1)), end: shiftDays(range.start, -1) };
+    const inPrevious = (date) => Boolean(date) && date >= previousRange.start && date <= previousRange.end;
+    const previousWellness = admin.responses.filter((response) => response.player_id === player.id && inPrevious(sessionById.get(response.session_id)?.session_date))
       .map((response) => wellnessScore(sessionById.get(response.session_id), response)).filter((value) => value !== null);
     const mean = (values) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null);
     // Charge par semaine (lundi) du mois.
@@ -2534,7 +2566,7 @@
       weeks.set(monday, (weeks.get(monday) || 0) + (Number(response.training_load) || 0));
     });
     const injuries = (admin.injuries || []).filter((injury) => injury.player_id === player.id
-      && injury.injury_date <= `${month}-31` && (!injury.return_date || injury.return_date >= `${month}-01`));
+      && injury.injury_date <= range.end && (!injury.return_date || injury.return_date >= range.start));
     return {
       monthSessions: monthSessions.length, attendance, games, loadTotal: loadValues.reduce((sum, value) => sum + value, 0),
       loadCount: loadValues.length, rpe: mean(rpes), weeks: [...weeks].sort((a, b) => a[0].localeCompare(b[0])),
@@ -2544,24 +2576,24 @@
 
   function renderMonthReport(player, month, comment) {
     const data = playerMonthReport(player, month);
-    const title = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(new Date(`${month}-15T12:00:00`));
+    const title = reportTitle(month);
     const rate = data.attendance.total ? Math.round(data.attendance.present / data.attendance.total * 100) : null;
     // Le bilan est destiné à la famille : pas de temps de jeu.
     const goals = data.games.reduce((sum, { row }) => sum + (Number(row.goals) || 0), 0);
     const assists = data.games.reduce((sum, { row }) => sum + (Number(row.assists) || 0), 0);
     const tile = (label, value, sub = '') => `<div class="rp-tile"><span>${label}</span><strong>${value}</strong>${sub ? `<small>${sub}</small>` : ''}</div>`;
-    const trend = data.wellness !== null && data.previousWellness !== null ? `${data.wellness >= data.previousWellness ? '▲' : '▼'} ${fr(Math.abs(data.wellness - data.previousWellness), 0)} pts vs mois précédent` : '';
+    const trend = data.wellness !== null && data.previousWellness !== null ? `${data.wellness >= data.previousWellness ? '▲' : '▼'} ${fr(Math.abs(data.wellness - data.previousWellness), 0)} pts vs ${typeof month === 'string' ? 'mois précédent' : 'période précédente'}` : '';
     const maxWeek = Math.max(1, ...data.weeks.map(([, value]) => value));
     const weekBars = data.weeks.length
       ? `<div class="rp-weeks">${data.weeks.map(([monday, value]) => `<div class="rp-week"><span>Sem. du ${shortDate(monday)}</span><div class="rp-bar"><i style="width:${Math.round(value / maxWeek * 100)}%;background:${TONES[weekLoadTone(value)].bar}"></i></div><strong>${fr(value, 0)} UA</strong></div>`).join('')}</div>`
-      : '<p class="rp-muted">Aucune charge saisie ce mois-ci.</p>';
+      : '<p class="rp-muted">Aucune charge saisie sur la période.</p>';
     const gameRows = data.games.length
       ? `<table class="rp-table"><thead><tr><th>Date</th><th>Match</th><th>Statut</th><th>Buts</th><th>Passes</th></tr></thead><tbody>${data.games.map(({ row, match }) => `<tr><td>${shortDate(match.match_date)}</td><td>${html(match.team)} · ${html(matchTitle(match))}${matchResult(match) ? ` (${scoreText(match)})` : ''}</td><td>${html(row.status)}</td><td>${Number(row.goals) || 0}</td><td>${Number(row.assists) || 0}</td></tr>`).join('')}</tbody></table>`
-      : '<p class="rp-muted">Aucun match joué ce mois-ci.</p>';
+      : '<p class="rp-muted">Aucun match joué sur la période.</p>';
     const injuryBlock = data.injuries.length && !isPortal()
       ? `<section><h3>Blessures</h3><ul class="rp-list">${data.injuries.map((injury) => `<li>${dateText(injury.injury_date)} · ${html(injuryLabel(injury))} · ${INJURY_STATUS[injuryStatus(injury)][0]}${injury.return_date ? ` (retour le ${dateText(injury.return_date)})` : ''}</li>`).join('')}</ul></section>`
       : '';
-    return `<article class="month-report"><header class="rp-head"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><div><p>LYON-LA DUCHÈRE · U14</p><h1>Bilan mensuel · ${html(title.charAt(0).toUpperCase() + title.slice(1))}</h1><h2>${html(player.display_name)}${player.position ? ` · ${html(player.position)}` : ''}</h2></div></header>
+    return `<article class="month-report"><header class="rp-head"><img src="https://www.lyonladuchere.fr/app/uploads/2023/08/logo.svg" alt=""><div><p>LYON-LA DUCHÈRE · U14</p><h1>${html(title)}</h1><h2>${html(player.display_name)}${player.position ? ` · ${html(player.position)}` : ''}</h2></div></header>
 <section><h3>Présences aux entraînements</h3><div class="rp-tiles">${tile('Taux de présence', rate === null ? '—' : `${rate} %`, `${data.attendance.present} / ${data.attendance.total} séances`)}${tile('Absences', data.attendance.absent)}${tile('Blessé', data.attendance.injured)}${tile('Avec les U15', data.attendance.u15)}</div></section>
 <section><h3>Matchs</h3><div class="rp-tiles">${tile('Matchs joués', data.games.length)}${tile('Buts', goals)}${tile('Passes décisives', assists)}</div>${gameRows}</section>
 <section><h3>Charge d’entraînement</h3><div class="rp-tiles">${tile('Charge totale', `${fr(data.loadTotal, 0)} UA`, `${data.loadCount} séance${data.loadCount > 1 ? 's' : ''} saisie${data.loadCount > 1 ? 's' : ''}`)}${tile('RPE moyen', data.rpe === null ? '—' : `${fr(data.rpe, 1)} / 10`)}${tile('Moyenne / semaine', data.weeks.length ? `${fr(data.loadTotal / data.weeks.length, 0)} UA` : '—')}</div>${weekBars}</section>
@@ -2573,17 +2605,31 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   function openMonthReportDialog(playerId) {
     const player = admin.players.find((item) => item.id === playerId);
     if (!player) return;
-    const months = [...new Set([...admin.sessions.map((session) => session.session_date.slice(0, 7)), todayKey().slice(0, 7)])].sort().reverse();
-    const current = todayKey().slice(0, 7);
+    const today = todayKey();
     const previous = new Date(); previous.setDate(1); previous.setMonth(previous.getMonth() - 1);
-    const defaultMonth = new Date().getDate() <= 7 ? previous.toLocaleDateString('sv-SE').slice(0, 7) : current;
-    if (!months.includes(defaultMonth)) months.push(defaultMonth);
-    months.sort().reverse();
-    const dialog = openDialog(`<form id="report-form"><h2>Bilan mensuel</h2><p>${html(player.display_name)}</p><label class="secure-field">Mois<select name="month">${months.map((month) => `<option value="${month}" ${month === defaultMonth ? 'selected' : ''}>${html(monthLabel(month).toLowerCase())}</option>`).join('')}</select></label>${isPortal() ? '' : '<label class="secure-field">Le mot du staff <span class="secure-muted">(facultatif, imprimé dans le bilan)</span><textarea name="comment" rows="3" maxlength="800" placeholder="Ex. Très bon mois, investissement remarquable aux entraînements."></textarea></label>'}<p class="secure-muted">Le bilan s’ouvre en mode impression : choisis « Enregistrer en PDF » pour l’envoyer à la famille (par WhatsApp, e-mail…).</p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Créer le PDF</button></div></form>`);
+    const lastMonth = reportRange(previous.toLocaleDateString('sv-SE').slice(0, 7));
+    const thisMonth = { start: `${today.slice(0, 7)}-01`, end: today };
+    const seasonStart = activeSeason()?.starts_on && activeSeason().starts_on <= today ? activeSeason().starts_on : shiftDays(today, -90);
+    const presets = { month: thisMonth, last: lastMonth, days30: { start: shiftDays(today, -29), end: today }, season: { start: seasonStart, end: today } };
+    const initial = new Date().getDate() <= 7 ? lastMonth : thisMonth;
+    const chip = (key, label) => `<button type="button" class="test-chip report-preset" data-report-preset="${key}">${label}</button>`;
+    const dialog = openDialog(`<form id="report-form"><h2>Bilan</h2><p>${html(player.display_name)} · choisis la période (n’importe quelles dates).</p><div class="report-presets">${chip('month', 'Ce mois-ci')}${chip('last', 'Mois dernier')}${chip('days30', '30 derniers jours')}${chip('season', 'Depuis le début de la saison')}</div><div class="measure-fields"><label class="secure-field">Du<input type="date" name="start" required value="${initial.start}" max="${today}"></label><label class="secure-field">Au<input type="date" name="end" required value="${initial.end}" max="${today}"></label></div>${isPortal() ? '' : '<label class="secure-field">Le mot du staff <span class="secure-muted">(facultatif, imprimé dans le bilan)</span><textarea name="comment" rows="3" maxlength="800" placeholder="Ex. Très bonne période, investissement remarquable aux entraînements."></textarea></label>'}<p class="secure-error" id="dialog-error" role="alert"></p><p class="secure-muted">Le bilan s’ouvre en mode impression : choisis « Enregistrer en PDF » pour l’envoyer à la famille (par WhatsApp, e-mail…).</p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Créer le PDF</button></div></form>`);
+    dialog.querySelectorAll('[data-report-preset]').forEach((button) => {
+      button.onclick = () => {
+        const range = presets[button.dataset.reportPreset];
+        const form = one('#report-form', dialog);
+        form.elements.start.value = range.start;
+        form.elements.end.value = range.end;
+      };
+    });
     one('#report-form', dialog).onsubmit = (event) => {
       event.preventDefault();
       const form = event.currentTarget;
-      const markup = renderMonthReport(player, form.elements.month.value, form.elements.comment?.value.trim() || '');
+      const range = { start: form.elements.start.value, end: form.elements.end.value };
+      if (!range.start || !range.end || range.start > range.end) { one('#dialog-error', dialog).textContent = 'La date de début doit précéder la date de fin.'; return; }
+      // Un mois entier reste un « bilan mensuel » (comparaison avec le mois précédent).
+      const month = range.start.endsWith('-01') && range.end === reportRange(range.start.slice(0, 7)).end ? range.start.slice(0, 7) : range;
+      const markup = renderMonthReport(player, month, form.elements.comment?.value.trim() || '');
       dialog.close();
       one('#print-report')?.remove();
       document.body.insertAdjacentHTML('beforeend', `<div id="print-report">${markup}</div>`);
@@ -2591,7 +2637,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       const done = () => { document.body.classList.remove('printing-report'); one('#print-report')?.remove(); window.removeEventListener('afterprint', done); };
       window.addEventListener('afterprint', done);
       const previousTitle = document.title;
-      document.title = `Bilan ${monthLabel(form.elements.month.value).toLowerCase()} - ${player.display_name}`;
+      document.title = `${reportTitle(month)} - ${player.display_name}`.replace(/ · /, ' ');
       setTimeout(() => { window.print(); document.title = previousTitle; }, 150);
     };
   }
@@ -3605,8 +3651,8 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   }
 
   // ═══════════════ Fiche joueur détaillée (staff) : onglets ═══════════════
-  const PROFILE_TABS = [['forme', 'Forme'], ['profil', 'Profil'], ['morpho', 'Morpho'], ['tests', 'Tests'], ['stats', 'Stats'], ['presences', 'Présences'], ['toile', 'Toile'], ['blessures', 'Blessures'], ['historique', 'Historique']];
-  let profileTab = 'forme';
+  const PROFILE_TABS = [['morpho', 'Morpho'], ['stats', 'Stats'], ['forme', 'Forme'], ['profil', 'Profil'], ['tests', 'Tests'], ['presences', 'Présences'], ['toile', 'Toile'], ['blessures', 'Blessures'], ['historique', 'Historique']];
+  let profileTab = 'morpho';
   const PROFILE_FIELDS = [
     ['foot', 'Pied fort', 'select', ['Droit', 'Gauche', 'Les deux']],
     ['second_position', 'Poste secondaire', 'text'],
@@ -3764,7 +3810,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
 
   // Fiche staff : en-tête, onglets, et impression de la fiche complète.
   function renderStaffProfile(player, parts) {
-    if (!PROFILE_TABS.some(([key]) => key === profileTab)) profileTab = 'forme';
+    if (!PROFILE_TABS.some(([key]) => key === profileTab)) profileTab = 'morpho';
     const sections = {
       forme: () => `${renderWellnessDetail(player)}${parts.wellnessChart}${renderLoadDetail(player, parts.load)}${parts.loadChart}`,
       profil: () => `${renderProfileCard(player)}${renderPlayerGrowth(player)}`,
@@ -3777,16 +3823,87 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       historique: () => parts.history,
     };
     const tabs = `<div class="profile-tabs" role="tablist" aria-label="Parties de la fiche">${PROFILE_TABS.map(([key, label]) => `<button type="button" role="tab" class="${key === profileTab ? 'active' : ''}" aria-selected="${key === profileTab}" data-action="profile-tab" data-tab-key="${key}">${label}</button>`).join('')}</div>`;
-    const header = `<div class="secure-title"><div><p class="eyebrow">FICHE JOUEUR${parts.details ? ` · ${parts.details}` : ''}</p><h1>${html(player.display_name)}</h1><p>${parts.summary}</p></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="print-profile" data-id="${html(player.id)}">🖨 Fiche complète</button><button class="btn button-secondary" type="button" data-report-player="${html(player.id)}">📄 Bilan mensuel</button><button class="btn button-secondary" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn" data-action="close-profile">Retour</button></div></div>`;
+    const header = `<div class="secure-title id-title">${renderIdCard(player, parts)}<div class="secure-actions"><button class="btn button-secondary" type="button" data-action="print-profile" data-id="${html(player.id)}">🖨 Fiche complète</button><button class="btn button-secondary" type="button" data-report-player="${html(player.id)}">📄 Bilan</button><button class="btn button-secondary" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn" data-action="close-profile">Retour</button></div></div>`;
     renderStaffProfile.all = () => PROFILE_TABS.map(([key, label]) => `<h2 class="print-part">${label}</h2>${sections[key]()}`).join('');
     return `${header}${parts.tiles}${tabs}<div class="profile-tab-body">${sections[profileTab]()}</div>`;
   }
+  // ——— Photo de profil (staff uniquement, table player_photos, chargée à l’ouverture de la fiche) ———
+  const photoCache = new Map();
+  async function loadPlayerPhoto(playerId) {
+    photoCache.set(playerId, 'loading');
+    const { data, error } = await client.from('player_photos').select('player_id,image').eq('player_id', playerId);
+    const row = !error && Array.isArray(data) ? data.find((item) => item.player_id === playerId) : null;
+    photoCache.set(playerId, row?.image || null);
+    if (row?.image && profilePlayerId === playerId) renderAdmin();
+  }
+  function playerPhotoHtml(player) {
+    const initials = player.display_name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join('');
+    if (admin.photosReady && admin.photoIds.has(player.id) && !photoCache.has(player.id)) loadPlayerPhoto(player.id);
+    const src = photoCache.get(player.id);
+    const image = src && src !== 'loading' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src)
+      ? `<img src="${src}" alt="Photo de ${html(player.display_name)}">`
+      : `<span class="id-initials" aria-hidden="true">${html(initials)}</span>`;
+    const canEdit = admin.photosReady && !readOnly;
+    const buttons = canEdit
+      ? `<label class="id-photo-btn" title="${src && src !== 'loading' ? 'Changer la photo' : 'Ajouter une photo'}">📷<input type="file" accept="image/*" data-photo-file="${html(player.id)}" hidden></label>${src && src !== 'loading' ? `<button type="button" class="id-photo-del" title="Supprimer la photo" aria-label="Supprimer la photo" data-action="delete-photo" data-id="${html(player.id)}">✕</button>` : ''}`
+      : '';
+    return `<div class="id-photo">${image}${buttons}</div>`;
+  }
+  // Recadrage 4:5 centré (un peu vers le haut pour garder le visage), JPEG léger (~20 Ko).
+  async function uploadPlayerPhoto(playerId, file) {
+    if (!file || !/^image\//.test(file.type || 'image/')) { toast('Choisis une image (photo JPEG, PNG…).'); return; }
+    const url = URL.createObjectURL(file);
+    try {
+      const image = await new Promise((resolve, reject) => { const item = new Image(); item.onload = () => resolve(item); item.onerror = reject; item.src = url; });
+      const width = 320;
+      const height = 400;
+      const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+      const sw = width / scale;
+      const sh = height / scale;
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, width, height);
+      context.drawImage(image, (image.naturalWidth - sw) / 2, (image.naturalHeight - sh) * 0.3, sw, sh, 0, 0, width, height);
+      const data = canvas.toDataURL('image/jpeg', 0.82);
+      const { error } = await client.from('player_photos').upsert({ player_id: playerId, image: data, updated_at: new Date().toISOString() }, { onConflict: 'player_id' });
+      if (error) { toast('Enregistrement de la photo impossible.'); return; }
+      photoCache.set(playerId, data);
+      admin.photoIds.add(playerId);
+      renderAdmin();
+      toast('Photo enregistrée.');
+    } catch {
+      toast('Image illisible : essaie une photo JPEG ou PNG.');
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  function deletePlayerPhoto(playerId) {
+    confirmDialog('Supprimer la photo ?', 'La photo de profil de ce joueur sera effacée.', async () => {
+    const { error } = await client.from('player_photos').delete().eq('player_id', playerId);
+    if (error) { toast('Suppression impossible.'); return; }
+    photoCache.set(playerId, null);
+    admin.photoIds.delete(playerId);
+    renderAdmin();
+    toast('Photo supprimée.');
+    });
+  }
+  // En-tête de la fiche : photo, nom, date de naissance et âge, pied fort, poste.
+  function renderIdCard(player, parts) {
+    const age = player.birth_date ? ageOn(player.birth_date, todayKey()) : null;
+    const foot = playerProfile(player).foot || '';
+    const fact = (label, value) => `<div><small>${label}</small><strong>${value || '<span class="secure-muted">—</span>'}</strong></div>`;
+    return `<div class="id-card">${playerPhotoHtml(player)}<div class="id-info"><p class="eyebrow">FICHE JOUEUR${player.active ? '' : ' · RETIRÉ DE L’EFFECTIF'}</p><h1>${html(player.display_name)}</h1><div class="id-facts">${fact('Date de naissance', player.birth_date ? `${dateText(player.birth_date)}${age === null ? '' : ` · ${fr(age, 1)} ans`}` : '')}${fact('Pied fort', html(foot))}${fact('Poste', html(player.position || ''))}${fact('Numéro', player.shirt_number ? html(player.shirt_number) : '')}</div><p class="secure-muted id-summary">${parts.summary}</p></div></div>`;
+  }
+
   // Impression (ou PDF) de toutes les parties de la fiche, l’une après l’autre.
   function printPlayerProfile(playerId) {
     const player = admin.players.find((item) => item.id === playerId);
     if (!player || !renderStaffProfile.all) return;
     one('#print-report')?.remove();
-    document.body.insertAdjacentHTML('beforeend', `<div id="print-report"><div class="full-sheet"><h1>${html(player.display_name)}</h1><p class="secure-muted">Fiche complète · éditée le ${dateText(todayKey())} · document confidentiel (données d’un mineur)</p>${renderStaffProfile.all()}</div></div>`);
+    document.body.insertAdjacentHTML('beforeend', `<div id="print-report"><div class="full-sheet">${renderIdCard(player, { details: '', summary: '' }).replace(/<label class="id-photo-btn"[\s\S]*?<\/label>|<button[^>]*id-photo-del[^>]*>✕<\/button>/g, '')}<p class="secure-muted">Fiche complète · éditée le ${dateText(todayKey())} · document confidentiel (données d’un mineur)</p>${renderStaffProfile.all()}</div></div>`);
     document.body.classList.add('printing-report');
     const done = () => { document.body.classList.remove('printing-report'); one('#print-report')?.remove(); window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);
@@ -3858,7 +3975,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
         history: `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">HISTORIQUE</p><h2>Toutes ses séances</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>PRÉSENCE</th><th>WELLNESS</th><th>ÉTAT</th><th>RPE</th><th>DURÉE</th><th>CHARGE</th><th>NOTE AU STAFF</th></tr></thead><tbody>${historyRows || '<tr><td colspan="9" class="secure-muted">Aucune séance enregistrée pour ce joueur.</td></tr>'}</tbody></table></div></section>`,
       });
     }
-    return `<div class="secure-title"><div><p class="eyebrow">FICHE JOUEUR${details ? ` · ${details}` : ''}</p><h1>${html(player.display_name)}</h1><p>${wellnessBySession.size} réponse${wellnessBySession.size === 1 ? '' : 's'} wellness · ${workloadBySession.size} saisie${workloadBySession.size === 1 ? '' : 's'} de charge</p></div>${isPortal() ? `<div class="secure-actions"><button class="btn" type="button" data-report-player="${html(player.id)}">📄 Bilan mensuel (PDF)</button></div>` : `<div class="secure-actions"><button class="btn button-secondary" type="button" data-report-player="${html(player.id)}">📄 Bilan mensuel</button><button class="btn button-secondary" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn" data-action="close-profile">Retour</button></div>`}</div>${tiles}${renderPlayerData(player)}${renderPlayerGrowth(player)}${renderPlayerTests(player)}${renderPlayerRadar(player)}${renderPlayerInjuries(player)}${renderPlayerSeason(player)}${renderPlayerMatches(player)}${renderPlayerVideo(player)}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">WELLNESS · 30 DERNIÈRES RÉPONSES</p><h2>Évolution du score wellness</h2></div></div>${renderWellnessTrend(wellnessPoints, habitual)}${toneLegend(WELLNESS_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE · 12 SEMAINES</p><h2>Charge hebdomadaire</h2></div></div>${renderWeeklyLoadTrend(load.daily)}${toneLegend(WEEK_LOAD_LEGEND)}</section>${isPortal() && !portal.showHistory ? `<section class="secure-panel history-toggle"><button class="btn button-secondary history-button" type="button" data-action="portal-history" aria-expanded="false">Historique des séances <span>${sessions.length}</span></button></section>` : `<section class="secure-panel" id="portal-history"><div class="secure-title"><div><p class="eyebrow">HISTORIQUE</p><h2>Toutes ses séances</h2></div>${isPortal() ? '<button class="btn button-secondary" type="button" data-action="portal-history" aria-expanded="true">Masquer l’historique</button>' : ''}</div><div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>PRÉSENCE</th><th>WELLNESS</th><th>ÉTAT</th><th>RPE</th><th>DURÉE</th><th>CHARGE</th><th>NOTE AU STAFF</th></tr></thead><tbody>${historyRows || '<tr><td colspan="9" class="secure-muted">Aucune séance enregistrée pour ce joueur.</td></tr>'}</tbody></table></div></section>`}`;
+    return `<div class="secure-title"><div><p class="eyebrow">FICHE JOUEUR${details ? ` · ${details}` : ''}</p><h1>${html(player.display_name)}</h1><p>${wellnessBySession.size} réponse${wellnessBySession.size === 1 ? '' : 's'} wellness · ${workloadBySession.size} saisie${workloadBySession.size === 1 ? '' : 's'} de charge</p></div>${isPortal() ? `<div class="secure-actions"><button class="btn" type="button" data-report-player="${html(player.id)}">📄 Bilan (PDF)</button></div>` : `<div class="secure-actions"><button class="btn button-secondary" type="button" data-report-player="${html(player.id)}">📄 Bilan</button><button class="btn button-secondary" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn" data-action="close-profile">Retour</button></div>`}</div>${tiles}${renderPlayerData(player)}${renderPlayerGrowth(player)}${renderPlayerTests(player)}${renderPlayerRadar(player)}${renderPlayerInjuries(player)}${renderPlayerSeason(player)}${renderPlayerMatches(player)}${renderPlayerVideo(player)}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">WELLNESS · 30 DERNIÈRES RÉPONSES</p><h2>Évolution du score wellness</h2></div></div>${renderWellnessTrend(wellnessPoints, habitual)}${toneLegend(WELLNESS_LEGEND)}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE · 12 SEMAINES</p><h2>Charge hebdomadaire</h2></div></div>${renderWeeklyLoadTrend(load.daily)}${toneLegend(WEEK_LOAD_LEGEND)}</section>${isPortal() && !portal.showHistory ? `<section class="secure-panel history-toggle"><button class="btn button-secondary history-button" type="button" data-action="portal-history" aria-expanded="false">Historique des séances <span>${sessions.length}</span></button></section>` : `<section class="secure-panel" id="portal-history"><div class="secure-title"><div><p class="eyebrow">HISTORIQUE</p><h2>Toutes ses séances</h2></div>${isPortal() ? '<button class="btn button-secondary" type="button" data-action="portal-history" aria-expanded="true">Masquer l’historique</button>' : ''}</div><div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>PRÉSENCE</th><th>WELLNESS</th><th>ÉTAT</th><th>RPE</th><th>DURÉE</th><th>CHARGE</th><th>NOTE AU STAFF</th></tr></thead><tbody>${historyRows || '<tr><td colspan="9" class="secure-muted">Aucune séance enregistrée pour ce joueur.</td></tr>'}</tbody></table></div></section>`}`;
   }
 
   // Charge par semaine calendaire (lundi → dimanche) : graphique de la moyenne par joueur + tableau joueur × semaine.
@@ -5193,6 +5310,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     else if (action === 'profile-tab') { profileTab = button.dataset.tabKey; renderAdmin(); }
     else if (action === 'edit-player-profile') openPlayerProfileDialog(id);
     else if (action === 'print-profile') printPlayerProfile(id);
+    else if (action === 'delete-photo') deletePlayerPhoto(id);
     else if (action === 'tests-view') { testsView = button.dataset.view; renderAdmin(); }
     else if (action === 'tests-cat') { testsCat = button.dataset.cat; renderAdmin(); }
     else if (action === 'tests-rank') { testsRankKey = button.dataset.key; renderAdmin(); }
