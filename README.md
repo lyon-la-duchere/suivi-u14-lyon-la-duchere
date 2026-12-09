@@ -72,3 +72,15 @@ Fiche joueur : historique de chaque test, évaluation FMS (score /21, asymétrie
 - Blessures : gravité et mécanisme (contact, sans contact, surutilisation) ; bilan « Suivi traumatologique » de la saison dans l'Effectif.
 - Effectif → « Importer une liste » : une ligne par joueur (Nom Prénom ; Poste ; N° ; date de naissance).
 - Charge : la colonne « Fitness » (charge aiguë − contrainte) complète monotonie et contrainte.
+
+## Fiche joueur détaillée (staff)
+
+Script `supabase/2026-12-10_fiche_detaillee.sql`. La fiche joueur du staff est rangée en onglets :
+
+- **Forme** : dernier questionnaire item par item (avec la note au staff), évolution de chaque item, courbe wellness, charge de la semaine (aiguë, chronique, ratio A/C, monotonie, contrainte, fitness) et ratio A/C semaine par semaine.
+- **Profil** : identité, pied fort, poste secondaire, club précédent, pratique depuis, poids de forme, antécédents, objectifs, observations du staff ; croissance et maturation.
+- **Morpho** : mesures, graphiques, plis cutanés. **Tests** : tests physiques et FMS. **Stats** : titularisation, actions décisives, minutes par compétition, matchs, vidéo.
+- **Présences** : présences, détail par statut, disponibilité et taux mois par mois. **Toile**, **Blessures**, **Historique** des séances.
+- **🖨 Fiche complète** : toutes les parties à la suite, à imprimer ou enregistrer en PDF.
+
+L'espace joueurs et parents ne change pas : le profil détaillé n'y est jamais envoyé.
