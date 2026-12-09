@@ -89,3 +89,10 @@ L'espace joueurs et parents ne change pas : le profil détaillé n'y est jamais 
 
 - Script `supabase/2026-12-10_photos.sql`. Bouton 📷 sur la photo de la fiche : l'image est recadrée et allégée (320 × 400, ~20 Ko) avant l'envoi. Visible du staff uniquement, jamais envoyée à l'espace joueurs/parents.
 - « 📄 Bilan » : période au choix (du … au …), avec raccourcis ce mois-ci, mois dernier, 30 derniers jours, depuis le début de la saison. Un mois entier reste un « bilan mensuel » comparé au mois précédent ; sinon, la comparaison se fait avec la période précédente de même durée.
+
+## Lisibilité
+
+- Menu : les écrans du quotidien (Accueil, Effectif, Séances, Matchs, Temps de jeu, Présences, Charge, Wellness, Tests, Messagerie) ; les réglages (Espace joueurs, Documents, Questionnaires) sont dans « Plus ».
+- Les explications (méthodes de calcul, légendes, mode d'emploi) sont repliées derrière « ⓘ Explications ».
+- Bandeau de saison réduit à un sélecteur quand la saison en cours est affichée (il reste visible et explicite pour une saison archivée).
+- Fiche joueur : wellness et charge en grand, bouton « Retour » discret, compteurs de réponses retirés.

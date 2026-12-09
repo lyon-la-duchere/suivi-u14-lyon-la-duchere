@@ -1,4 +1,4 @@
-const CACHE = 'wellness-u14-v11';
+const CACHE = 'wellness-u14-v12';
 const SHELL = ['./', 'index.html', 'calculs.js', 'excel.js', 'secure-app.js', 'manifest.webmanifest', 'Logo_Lyon_La_Duchère_-_2021 (1).svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 // Bibliothèque Supabase (CDN) : gardée en cache pour pouvoir ouvrir l'appli sans réseau (pointage des présences).
 const SUPABASE_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
