@@ -136,6 +136,7 @@
     const panel = doc.querySelector('.equity-panel');
     must(panel, 'section « Équité » absente');
     must(panel.querySelectorAll('tbody tr').length > 0, 'tableau vide');
+    must(doc.querySelectorAll('.chart-average').length === 3 && /Moyenne/.test(doc.querySelector('.workload-chart')?.textContent || ''), 'moyenne absente des graphiques de temps de jeu');
     return text(doc, '.equity-summary').replace(/\s+/g, ' ');
   });
   await check('Staff : disponibilités sur la feuille de match', async () => {
@@ -287,6 +288,28 @@
     win.dispatchEvent(new win.Event('afterprint'));
     must(/Dernier questionnaire/.test(printed) && /Toile d’araignée/.test(printed) && /Toutes ses séances/.test(printed), 'fiche complète à imprimer incomplète');
   });
+  await check('Staff : feuille de match (titulaire passé remplaçant, minutes saisies à la main)', async () => {
+    const win = frame.contentWindow;
+    await click(doc, '.secure-nav [data-tab="matches"]', 500);
+    [...doc.querySelectorAll('[data-action="view-match"]')].find((item) => item.dataset.id === 'mt1').click();
+    await wait(600);
+    const status = doc.querySelector('.ms-input[data-player="p1"][data-field="status"]');
+    must(status, 'feuille de match non éditable');
+    let before = win.__upserts.length;
+    status.value = 'Remplaçant';
+    status.dispatchEvent(new win.Event('change', { bubbles: true }));
+    await wait(500);
+    const sub = win.__upserts[before];
+    must(sub && sub.minutes === 8 && !sub.periods.some((period) => period.in === 0), `remplaçant : ${sub?.minutes} min (attendu 8, sans le coup d’envoi)`);
+    const minutes = doc.querySelector('.ms-input[data-player="p2"][data-field="minutes"]');
+    must(minutes, 'champ minutes absent');
+    before = win.__upserts.length;
+    minutes.value = '40';
+    minutes.dispatchEvent(new win.Event('change', { bubbles: true }));
+    await wait(500);
+    const manual = win.__upserts[before];
+    must(manual && manual.minutes === 40 && manual.periods.every((period) => period.in === null), 'minutes saisies à la main non conservées');
+  });
   await check('Staff : saison archivée en lecture seule', async () => {
     const select = doc.querySelector('[data-season-select]');
     must(select, 'choix de la saison absent');
@@ -370,15 +393,29 @@
     must(/CONVOCATION/.test(text(doc, '#portal-content')), 'page de convocation absente');
     await click(doc, '[data-action="portal-tab"][data-tab="dashboard"]');
   });
-  await check('Joueur : Ma fiche (historique sur bouton)', async () => {
+  await check('Joueur : Ma fiche au format staff (onglets, sans toile ni temps de jeu)', async () => {
     await click(doc, '[data-portal-tab="fiche"]', 500);
-    must(doc.querySelector('[data-action="portal-history"]'), 'bouton Historique absent');
-    must(!doc.querySelector('#portal-history'), 'l’historique est affiché d’office');
-    await click(doc, '[data-action="portal-history"]');
-    must(doc.querySelector('#portal-history table'), 'historique non affiché après clic');
+    const tabs = [...doc.querySelectorAll('[data-action="profile-tab"]')].map((item) => item.textContent).join(',');
+    must(tabs === 'Morpho,Stats,Forme,Profil,Tests,Présences,Blessures,Historique', `onglets : ${tabs}`);
+    must(/Date de naissance/i.test(text(doc, '.id-card')) && /Gauche/.test(text(doc, '.id-card')), 'en-tête (naissance, pied fort) incomplet');
+    must(!doc.querySelector('[data-action="edit-player"], [data-action="close-profile"]'), 'boutons du staff visibles');
+    for (const key of ['morpho', 'stats', 'forme', 'profil', 'tests', 'presences', 'blessures']) {
+      await click(doc, `[data-tab-key="${key}"]`, 250);
+      must(!/\bMIN\b|Minutes|Temps de jeu|\d+\s*min\b(?! ?\/)/i.test(text(doc, '.profile-tab-body').replace(/Charge[\s\S]*?UA/g, '')) || key === 'forme', `temps de jeu visible (onglet ${key})`);
+      must(![...doc.querySelectorAll('.profile-tab-body [data-action="new-test-value"], .profile-tab-body [data-action="new-injury"], .profile-tab-body [data-action="edit-player-profile"]')].some((item) => item.offsetParent), `bouton de modification visible (onglet ${key})`);
+    }
+    await click(doc, '[data-tab-key="profil"]', 250);
+    must(!/Observations du staff|Antécédents|Objectifs/.test(text(doc, '.profile-tab-body')), 'champs réservés au staff visibles');
+    await click(doc, '[data-tab-key="tests"]', 250);
+    await click(doc, '[data-action="profile-test-cat"][data-cat="Vitesse"]', 250);
+    must(/10 m/i.test(text(doc, '.profile-tab-body')) && !/moyenne de l’équipe/.test(text(doc, '.profile-tab-body')), 'tests absents ou comparés à l’équipe');
+    await click(doc, '[data-tab-key="historique"]', 250);
+    must(doc.querySelector('.profile-tab-body table'), 'historique absent');
+    await click(doc, '[data-tab-key="morpho"]', 250);
   });
   await check('Joueur : pas de temps de jeu (fiche, feuille de match, bilan)', async () => {
     await click(doc, '[data-portal-tab="fiche"]', 500);
+    await click(doc, '[data-tab-key="stats"]', 300);
     const content = text(doc, '#portal-content');
     must(/Matchs joués/.test(content), 'section matchs absente');
     must(!/\bMIN\b|\d+\s*min\b|Temps de jeu/i.test(content.replace(/Toutes ses séances[\s\S]*$/, '')), 'du temps de jeu est affiché sur la fiche');

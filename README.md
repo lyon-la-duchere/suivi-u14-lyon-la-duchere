@@ -96,3 +96,9 @@ L'espace joueurs et parents ne change pas : le profil détaillé n'y est jamais 
 - Les explications (méthodes de calcul, légendes, mode d'emploi) sont repliées derrière « ⓘ Explications ».
 - Bandeau de saison réduit à un sélecteur quand la saison en cours est affichée (il reste visible et explicite pour une saison archivée).
 - Fiche joueur : wellness et charge en grand, bouton « Retour » discret, compteurs de réponses retirés.
+
+## Fiche des joueurs et parents, temps de jeu
+
+- Script `supabase/2026-12-10_espace_joueurs_fiche.sql` (fonction `player_portal_extra`). « Ma fiche » a le même format que la fiche staff (en-tête photo, naissance, pied fort ; onglets Morpho, Stats, Forme, Profil, Tests, Présences, Blessures, Historique), sans temps de jeu, sans toile (elle compare aux autres joueurs), sans moyenne de l'équipe, sans antécédents, objectifs ni observations du staff, et sans les notes des blessures.
+- Feuille de match : un titulaire passé remplaçant perd son entrée à la 0e minute (il gardait le match entier) ; des minutes saisies à la main font foi et ne sont plus recalculées à la modification suivante. Script `supabase/2026-12-10_correction_temps_de_jeu.sql` pour les lignes déjà concernées (minutes conservées).
+- Graphiques du temps de jeu : moyenne de l'effectif affichée en haut de chaque graphique et des deux côtés de la ligne pointillée.

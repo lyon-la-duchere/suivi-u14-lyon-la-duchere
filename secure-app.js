@@ -406,6 +406,8 @@
     .team-form{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 12px}.team-form>span:first-child{margin-right:6px;color:#6b7a72;font-size:12px;font-weight:700;text-transform:uppercase}.form-chip{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;font-size:13px}.form-V{background:#1f8a4c}.form-N{background:#8a8f8c}.form-D{background:#c0392b}.team-stats-tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.team-stats-tables h3{margin:6px 0;font-size:14px}@media(max-width:800px){.team-stats-tables{grid-template-columns:1fr}}
     .growth-advice{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fff1dc;color:#6b4300;font-size:13px}.growth-chip{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}.growth-red{background:#fde8e6;color:#a32a1d}.growth-orange{background:#fff1dc;color:#9a5a00}.growth-green{background:#e6f4ea;color:#1f6b45}.growth-note{margin:8px 0 0;color:#6b7a72;font-size:12px}
     .season-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:12px 16px;border-radius:14px;background:#fff6e0;border:1px solid #f0d58a;font-weight:600}.season-banner.is-current{background:#f7f9f6;border-color:#e2e8e1;font-weight:700;color:#183c32}.season-picker{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}.season-picker select{min-height:32px;border-radius:8px;border:1px solid #cfd8ce;padding:0 8px;font:inherit;font-weight:700;background:#fff}.season-players{margin:10px 0;padding:10px 12px;border:1px solid #e2e8e1;border-radius:12px;max-height:280px;overflow:auto}.season-players legend{font-weight:700;padding:0 4px}.season-player{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px}.offline-banner{margin:0 0 14px;padding:12px 16px;border-radius:14px;background:#eef4ff;border:1px solid #c8d8f5;font-weight:600}
+    #portal-app :is([data-action="new-measurement"],[data-action="new-test-value"],[data-action="delete-test-value"],[data-action="new-fms"],[data-action="delete-fms"],[data-action="new-skinfold"],[data-action="delete-skinfold"],[data-action="new-injury"],[data-action="edit-injury"],[data-action="delete-injury"],[data-action="edit-player-profile"],[data-action="delete-photo"]),#portal-app .test-others,#portal-app .id-photo-btn{display:none!important}
+    .chart-average{display:flex;flex-direction:column;align-items:flex-end;padding:8px 14px;border-radius:12px;background:#f3f5f2;border:1px dashed #17231e}.chart-average span{font-size:11px;color:#58665d;text-transform:uppercase;letter-spacing:.04em}.chart-average strong{font-size:22px;font-weight:800;color:#17231e}
     .secure-nav{overflow-x:auto;scrollbar-width:none}.secure-nav::-webkit-scrollbar{display:none}@media(max-width:1180px){.secure-nav{padding:0 10px}.secure-nav button{padding:14px 8px;font-size:13.5px}}.secure-nav button{white-space:nowrap}.nav-more{display:flex}.nav-more-toggle{display:flex;align-items:center;gap:4px}.nav-more-menu{position:fixed;z-index:60;min-width:220px;padding:6px;background:#fff;border:1px solid #e2e8e1;border-radius:12px;box-shadow:0 10px 30px rgba(29,44,38,.16);display:flex;flex-direction:column}.nav-more-menu[hidden]{display:none}.nav-more-menu button{text-align:left;border-radius:8px;border-bottom:0!important;padding:11px 12px!important}.nav-more-menu button.active,.nav-more-menu button:hover{background:#f6f1f2}
     .eyebrow.page-label{display:none}.secure-panel .eyebrow{color:#9aa59f;font-weight:600}
     .help-tip{margin:6px 0 0;font-size:12.5px;color:#58665d}.help-tip>summary{display:inline-block;cursor:pointer;color:#7d8981;font-size:12px;list-style:none;user-select:none}.help-tip>summary::-webkit-details-marker{display:none}.help-tip>summary:hover{color:#1d2c26}.help-tip[open]>summary{margin-bottom:6px}.help-tip>p,.help-tip>div{margin:0;padding:10px 12px;background:#f6f8f5;border-radius:10px;font-size:12.5px;line-height:1.5;color:#45524b}
@@ -1462,13 +1464,14 @@
     const averageLine = Number.isFinite(average) && average > 0
       ? (() => {
         const y = chartBottom - average / chartMax * plotHeight;
-        return `<line x1="${chartLeft}" y1="${y}" x2="${chartWidth - chartRight}" y2="${y}" stroke="#17231e" stroke-width="1.5" stroke-dasharray="6 4"/><rect x="${chartWidth - chartRight - 112}" y="${y - 19}" width="112" height="16" rx="4" fill="#ffffffd9"/><text x="${chartWidth - chartRight - 4}" y="${y - 7}" text-anchor="end" fill="#17231e" font-size="11" font-weight="700">Moyenne ${fr(average, decimals)} ${unit}</text>`;
+        return `<line x1="${chartLeft}" y1="${y}" x2="${chartWidth - chartRight}" y2="${y}" stroke="#17231e" stroke-width="1.5" stroke-dasharray="6 4"/><rect x="${chartLeft + 4}" y="${y - 19}" width="112" height="16" rx="4" fill="#ffffffe6"/><text x="${chartLeft + 8}" y="${y - 7}" fill="#17231e" font-size="11" font-weight="700">Moyenne ${fr(average, decimals)} ${unit}</text><rect x="${chartWidth - chartRight - 112}" y="${y - 19}" width="112" height="16" rx="4" fill="#ffffffe6"/><text x="${chartWidth - chartRight - 4}" y="${y - 7}" text-anchor="end" fill="#17231e" font-size="11" font-weight="700">Moyenne ${fr(average, decimals)} ${unit}</text>`;
       })()
       : '';
     const chart = ranked.length
       ? `<div class="workload-chart-wrap"><svg class="workload-chart" width="${chartWidth}" height="${chartHeight}" viewBox="0 0 ${chartWidth} ${chartHeight}" role="img" aria-label="${html(title)}"><title>${html(title)}</title>${grid}${bars}${averageLine}</svg></div>`
       : '<p class="workload-chart-empty">Aucun joueur dans l’effectif.</p>';
-    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">${html(subtitle)}</p><h2>${html(title)}</h2></div></div>${chart}${legend || ''}</section>`;
+    const averageTile = Number.isFinite(average) && average > 0 ? `<div class="chart-average"><span>Moyenne de l’effectif</span><strong>${fr(average, decimals)} ${unit}</strong></div>` : '';
+    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">${html(subtitle)}</p><h2>${html(title)}</h2></div>${averageTile}</div>${chart}${legend || ''}</section>`;
   }
 
   function renderSessionLoadCharts(session) {
@@ -2204,7 +2207,7 @@
 
   // ——— Fiche joueur : tests, FMS, plis cutanés ———
   function renderPlayerTests(player) {
-    if (isPortal() || !admin.testsReady) return '';
+    if (!admin.testsReady) return '';
     const names = categoryNames();
     if (!names.includes(profileTestCat)) profileTestCat = names[0];
     let body;
@@ -2218,7 +2221,7 @@
       body = `<div class="test-rows">${measured.map(([key, label, unit]) => {
         const history = testHistory(player.id, key);
         const last = history.at(-1);
-        const mean = teamMean(key);
+        const mean = isPortal() ? null : teamMean(key);
         const delta = history.length > 1 ? last.value - history[0].value : null;
         const chips = history.map((item) => `<span class="test-chip">${shortDate(item.date)} : <strong>${tv(item.value)}</strong>${item.source && item.source !== 'Saisie' ? ` <small>${html(item.source)}</small>` : ''}${item.id ? `<button type="button" data-action="delete-test-value" data-id="${html(item.id)}" aria-label="Supprimer la mesure du ${html(dateText(item.date))}">✕</button>` : ''}</span>`).join('');
         return `<div class="test-row"><div class="test-row-head"><div><strong>${html(label)}</strong>${unit ? ` <span class="secure-muted">(${html(unit)})</span>` : ''}<div class="secure-muted">${last ? `Dernière mesure : <strong class="test-last">${tv(last.value)}</strong> le ${dateText(last.date)}` : 'Aucune mesure'}${mean !== null ? ` · moyenne de l’équipe ${tv(mean)}` : ''}${delta !== null ? ` · évolution ${delta > 0 ? '+' : ''}${tv(delta)}` : ''}</div></div><button class="btn button-secondary secure-small" data-action="new-test-value" data-id="${html(player.id)}" data-key="${key}" aria-label="Ajouter une mesure : ${html(label)}">+ Mesure</button></div>${chips ? `<div class="test-history">${chips}</div>` : ''}</div>`;
@@ -2699,7 +2702,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   }
 
   function renderPlayerInjuries(player) {
-    if (!admin.injuriesReady || isPortal()) return '';
+    if (!admin.injuriesReady) return '';
     const list = admin.injuries.filter((injury) => injury.player_id === player.id);
     const total = list.reduce((sum, injury) => sum + injuryDaysOut(injury), 0);
     const rows = list.map((injury) => {
@@ -3492,6 +3495,12 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     if (key === 'status') {
       row.status = raw;
       if (raw === 'Titulaire' && row.periods.every((period) => period.in === null)) row.periods[0].in = 0;
+      // Un titulaire passé remplaçant n’était pas sur le terrain au coup d’envoi : on retire son entrée à la 0e minute
+      // (sinon il gardait le match entier). Ses entrées en cours de match restent.
+      if (raw === 'Remplaçant') {
+        row.periods = compactPeriods(row.periods.map((period) => (period.in === 0 ? { in: null, out: null } : period)));
+        if (row.periods.every((period) => period.in === null)) row.minutes = 0;
+      }
     } else if (key === 'position' || key === 'observation') {
       row[key] = raw;
     } else if (/^(in|out)[123]$/.test(key)) {
@@ -3506,6 +3515,9 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       const value = raw === '' ? 0 : Number(raw);
       if (!Number.isInteger(value) || value < 0 || value > limits[key]) return revert(`Valeur entre 0 et ${limits[key]}.`);
       row[key] = value;
+      // Minutes saisies à la main (tournoi, temps partagé…) : elles font foi. Les entrées/sorties sont effacées,
+      // sinon la prochaine modification de la ligne (but, statut, composition) recalculerait le temps de jeu.
+      if (key === 'minutes') row.periods = emptyPeriods();
     }
     const hasPeriods = row.periods.some((period) => period.in !== null);
     if (!PLAYED_STATUSES.has(row.status)) row.minutes = 0;
@@ -3743,6 +3755,8 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   }
 
   // Profil (identité, football, santé, objectifs) : modifiable par les administrateurs.
+  // Champs du profil visibles dans l’espace joueurs/parents (antécédents, objectifs et observations du staff restent au staff).
+  const PORTAL_PROFILE_FIELDS = ['foot', 'second_position', 'previous_club', 'playing_since'];
   function renderProfileCard(player) {
     const data = playerProfile(player);
     const age = player.birth_date ? ageOn(player.birth_date, todayKey()) : null;
@@ -3753,10 +3767,10 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       row('Poste', html(player.position || '')),
       row('Date de naissance', player.birth_date ? dateText(player.birth_date) : ''),
       row('Âge', age === null ? '' : `${fr(age, 1)} ans`),
-      ...PROFILE_FIELDS.map(([key, label]) => row(label, key === 'target_weight' && data[key] ? `${html(String(data[key]).replace('.', ','))} kg` : html(data[key] ?? '').replace(/\n/g, '<br>'))),
+      ...PROFILE_FIELDS.filter(([key]) => !isPortal() || PORTAL_PROFILE_FIELDS.includes(key)).map(([key, label]) => row(label, key === 'target_weight' && data[key] ? `${html(String(data[key]).replace('.', ','))} kg` : html(data[key] ?? '').replace(/\n/g, '<br>'))),
     ].join('');
     const edit = admin.playerProfileReady ? `<button class="btn button-secondary" data-action="edit-player-profile" data-id="${html(player.id)}">Modifier le profil</button>` : '';
-    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">IDENTITÉ ET PARCOURS</p><h2>Profil</h2></div>${edit}</div><div class="profile-list">${rows}</div>${admin.playerProfileReady ? '' : '<p class="secure-muted">Pied fort, club précédent, antécédents… : disponibles après le script « 2026-12-10_fiche_detaillee.sql ».</p>'}</section>`;
+    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">IDENTITÉ ET PARCOURS</p><h2>Profil</h2></div>${edit}</div><div class="profile-list">${rows}</div>${admin.playerProfileReady || isPortal() ? '' : '<p class="secure-muted">Pied fort, club précédent, antécédents… : disponibles après le script « 2026-12-10_fiche_detaillee.sql ».</p>'}</section>`;
   }
   function openPlayerProfileDialog(playerId) {
     const player = admin.players.find((item) => item.id === playerId);
@@ -3803,7 +3817,9 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     });
     const tile = (label, value) => `<div class="metric-tile"><span>${label}</span><strong>${value}</strong></div>`;
     const decisive = stats.goals + stats.assists;
-    const tiles = `<div class="metric-grid">${tile('Matchs joués', stats.matches)}${tile('Titulaire / remplaçant', `${stats.starts} / ${stats.subs}`)}${tile('Titularisation', stats.matches ? `${Math.round(stats.starts / stats.matches * 100)} %` : '—')}${tile('Buts', stats.goals)}${tile('Passes décisives', stats.assists)}${tile('Actions décisives / match', stats.matches ? fr(decisive / stats.matches, 2) : '—')}${tile('Minutes', stats.minutes)}${tile('Temps de jeu', stats.available ? `${Math.round(stats.minutes / stats.available * 100)} %` : '—')}${tile('Cartons', `${stats.yellow} 🟨 · ${stats.red} 🟥`)}</div>`;
+    const tiles = `<div class="metric-grid">${tile('Matchs joués', stats.matches)}${tile('Titulaire / remplaçant', `${stats.starts} / ${stats.subs}`)}${tile('Titularisation', stats.matches ? `${Math.round(stats.starts / stats.matches * 100)} %` : '—')}${tile('Buts', stats.goals)}${tile('Passes décisives', stats.assists)}${tile('Actions décisives / match', stats.matches ? fr(decisive / stats.matches, 2) : '—')}${isPortal() ? '' : `${tile('Minutes', stats.minutes)}${tile('Temps de jeu', stats.available ? `${Math.round(stats.minutes / stats.available * 100)} %` : '—')}`}${tile('Cartons', `${stats.yellow} 🟨 · ${stats.red} 🟥`)}</div>`;
+    // Joueurs et parents : jamais de temps de jeu (pas de minutes par compétition).
+    if (isPortal()) return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">MATCHS · SAISON</p><h2>Statistiques de match</h2></div></div>${tiles}</section>`;
     const comp = Object.entries(byCompetition).sort((a, b) => b[1] - a[1]).map(([name, minutes]) => `<span class="test-chip">${html(name)} : <strong>${minutes} min</strong></span>`).join('');
     return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">MATCHS · SAISON</p><h2>Statistiques de match</h2></div></div>${tiles}${comp ? `<div class="test-history">${comp}</div>` : ''}</section>`;
   }
@@ -3836,22 +3852,26 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   }
 
   // Fiche staff : en-tête, onglets, et impression de la fiche complète.
+  // Joueurs et parents : même fiche, sans la toile (elle compare aux autres joueurs) ni le temps de jeu.
+  const portalTabs = () => PROFILE_TABS.filter(([key]) => key !== 'toile');
   function renderStaffProfile(player, parts) {
-    if (!PROFILE_TABS.some(([key]) => key === profileTab)) profileTab = 'morpho';
+    const tabList = isPortal() ? portalTabs() : PROFILE_TABS;
+    if (!tabList.some(([key]) => key === profileTab)) profileTab = 'morpho';
     const sections = {
       forme: () => `${renderWellnessDetail(player)}${parts.wellnessChart}${renderLoadDetail(player, parts.load)}${parts.loadChart}`,
-      profil: () => `${renderProfileCard(player)}${renderPlayerGrowth(player)}`,
+      profil: () => `${renderProfileCard(player)}${isPortal() ? '' : renderPlayerGrowth(player)}`,
       morpho: () => `${renderPlayerData(player)}${admin.testsReady ? `<section class="secure-panel">${renderBodyCard(player)}</section>` : ''}`,
-      tests: () => renderPlayerTests(player),
-      stats: () => `${renderMatchDetail(player)}${renderPlayerMatches(player)}${renderPlayerVideo(player)}`,
+      tests: () => renderPlayerTests(player) || '<section class="secure-panel"><p class="secure-muted">Aucun test physique enregistré.</p></section>',
+      stats: () => `${renderMatchDetail(player)}${renderPlayerMatches(player)}${isPortal() ? '' : renderPlayerVideo(player)}`,
       presences: () => `${renderPlayerSeason(player)}${renderPresenceDetail(player)}`,
       toile: () => renderPlayerRadar(player) || '<section class="secure-panel"><p class="secure-muted">Disponible après le script des tests physiques.</p></section>',
       blessures: () => renderPlayerInjuries(player) || '<section class="secure-panel"><p class="secure-muted">Aucune donnée de blessure.</p></section>',
       historique: () => parts.history,
     };
-    const tabs = `<div class="profile-tabs" role="tablist" aria-label="Parties de la fiche">${PROFILE_TABS.map(([key, label]) => `<button type="button" role="tab" class="${key === profileTab ? 'active' : ''}" aria-selected="${key === profileTab}" data-action="profile-tab" data-tab-key="${key}">${label}</button>`).join('')}</div>`;
-    const header = `<div class="secure-title id-title">${renderIdCard(player, parts)}<div class="secure-actions"><button class="btn button-secondary" type="button" data-action="print-profile" data-id="${html(player.id)}">🖨 Fiche complète</button><button class="btn button-secondary" type="button" data-report-player="${html(player.id)}">📄 Bilan</button><button class="btn button-secondary" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn button-secondary" data-action="close-profile">← Retour</button></div></div>`;
-    renderStaffProfile.all = () => PROFILE_TABS.map(([key, label]) => `<h2 class="print-part">${label}</h2>${sections[key]()}`).join('');
+    const tabs = `<div class="profile-tabs" role="tablist" aria-label="Parties de la fiche">${tabList.map(([key, label]) => `<button type="button" role="tab" class="${key === profileTab ? 'active' : ''}" aria-selected="${key === profileTab}" data-action="profile-tab" data-tab-key="${key}">${label}</button>`).join('')}</div>`;
+    const staffButtons = isPortal() ? '' : `<button class="btn button-secondary" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn button-secondary" data-action="close-profile">← Retour</button>`;
+    const header = `<div class="secure-title id-title">${renderIdCard(player, parts)}<div class="secure-actions"><button class="btn button-secondary" type="button" data-action="print-profile" data-id="${html(player.id)}">🖨 Fiche complète</button><button class="btn button-secondary" type="button" data-report-player="${html(player.id)}">📄 Bilan</button>${staffButtons}</div></div>`;
+    renderStaffProfile.all = () => tabList.map(([key, label]) => `<h2 class="print-part">${label}</h2>${sections[key]()}`).join('');
     return `${header}${parts.tiles}${tabs}<div class="profile-tab-body">${sections[profileTab]()}</div>`;
   }
   // ——— Photo de profil (staff uniquement, table player_photos, chargée à l’ouverture de la fiche) ———
@@ -3990,8 +4010,8 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     }).join('');
 
     const details = [player.shirt_number ? `N° ${player.shirt_number}` : '', player.position || '', player.active ? '' : 'RETIRÉ DE L’EFFECTIF'].filter(Boolean).map(html).join(' · ');
-    if (!isPortal()) {
-      // Staff : fiche détaillée en onglets (Forme, Profil, Morpho, Tests, Stats, Présences, Toile, Blessures, Historique).
+    {
+      // Fiche en onglets (Morpho, Stats, Forme…), la même pour le staff et pour les joueurs/parents (sans temps de jeu ni toile).
       return renderStaffProfile(player, {
         details,
         load,
@@ -6009,6 +6029,26 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       accountLinks: [],
       account: { email: data?.profile?.email || '', profile: data?.profile || null },
     };
+    // Fiche détaillée (après « 2026-12-10_espace_joueurs_fiche.sql ») : date de naissance, pied fort, photo, tests
+    // physiques et blessures des seuls joueurs reliés au compte. Jamais de temps de jeu, ni d’observations du staff.
+    try {
+      const extra = await client.rpc('player_portal_extra');
+      if (!extra.error && extra.data) {
+        const byId = new Map((extra.data.players || []).map((row) => [row.id, row]));
+        admin.players.forEach((player) => {
+          const row = byId.get(player.id) || {};
+          player.birth_date = row.birth_date || null;
+          player.profile = Object.fromEntries(PORTAL_PROFILE_FIELDS.filter((key) => row[key] !== null && row[key] !== undefined && row[key] !== '').map((key) => [key, row[key]]));
+        });
+        (extra.data.photos || []).forEach((row) => photoCache.set(row.player_id, row.image));
+        admin.tests = extra.data.tests || [];
+        const saved = extra.data.test_settings;
+        admin.testSettings = { hidden: saved?.hidden || [], custom: saved?.custom || [] };
+        admin.testsReady = true;
+        admin.injuries = extra.data.injuries || [];
+        admin.injuriesReady = true;
+      }
+    } catch { /* fiche simple si le script n’est pas encore exécuté */ }
   }
 
   // Écran d’accueil d’un compte pas encore validé (ou refusé), dans la carte de connexion.
@@ -6376,6 +6416,9 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     if (action === 'portal-session' && session) { portal.tab = 'session'; portal.sessionId = session.id; renderPortal(); window.scrollTo(0, 0); }
     else if (action === 'portal-tab') { portal.tab = button.dataset.tab; portal.sessionId = ''; renderPortal(); window.scrollTo(0, 0); }
     else if (action === 'portal-account') { portal.tab = 'account'; renderPortal(); window.scrollTo(0, 0); }
+    else if (action === 'profile-tab') { profileTab = button.dataset.tabKey; renderPortal(); }
+    else if (action === 'profile-test-cat') { profileTestCat = button.dataset.cat; renderPortal(); }
+    else if (action === 'print-profile') printPlayerProfile(button.dataset.id);
     else if (action === 'portal-availability') {
       const comment = one(`[data-avail-comment="${CSS.escape(button.dataset.id)}"]`)?.value.trim() || '';
       button.disabled = true;
