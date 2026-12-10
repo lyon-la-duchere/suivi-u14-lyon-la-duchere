@@ -406,7 +406,7 @@
     .team-form{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 12px}.team-form>span:first-child{margin-right:6px;color:#6b7a72;font-size:12px;font-weight:700;text-transform:uppercase}.form-chip{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;font-size:13px}.form-V{background:#1f8a4c}.form-N{background:#8a8f8c}.form-D{background:#c0392b}.team-stats-tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.team-stats-tables h3{margin:6px 0;font-size:14px}@media(max-width:800px){.team-stats-tables{grid-template-columns:1fr}}
     .growth-advice{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fff1dc;color:#6b4300;font-size:13px}.growth-chip{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}.growth-red{background:#fde8e6;color:#a32a1d}.growth-orange{background:#fff1dc;color:#9a5a00}.growth-green{background:#e6f4ea;color:#1f6b45}.growth-note{margin:8px 0 0;color:#6b7a72;font-size:12px}
     .season-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:12px 16px;border-radius:14px;background:#fff6e0;border:1px solid #f0d58a;font-weight:600}.season-banner.is-current{background:#f7f9f6;border-color:#e2e8e1;font-weight:700;color:#183c32}.season-picker{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}.season-picker select{min-height:32px;border-radius:8px;border:1px solid #cfd8ce;padding:0 8px;font:inherit;font-weight:700;background:#fff}.season-players{margin:10px 0;padding:10px 12px;border:1px solid #e2e8e1;border-radius:12px;max-height:280px;overflow:auto}.season-players legend{font-weight:700;padding:0 4px}.season-player{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px}.offline-banner{margin:0 0 14px;padding:12px 16px;border-radius:14px;background:#eef4ff;border:1px solid #c8d8f5;font-weight:600}
-    #portal-app :is([data-action="new-measurement"],[data-action="new-test-value"],[data-action="delete-test-value"],[data-action="new-fms"],[data-action="delete-fms"],[data-action="new-skinfold"],[data-action="delete-skinfold"],[data-action="new-injury"],[data-action="edit-injury"],[data-action="delete-injury"],[data-action="edit-player-profile"],[data-action="delete-photo"]),#portal-app .test-others,#portal-app .id-photo-btn{display:none!important}
+    #portal-app :is([data-action="new-measurement"],[data-action="new-test-value"],[data-action="delete-test-value"],[data-action="new-fms"],[data-action="delete-fms"],[data-action="new-skinfold"],[data-action="delete-skinfold"],[data-action="new-injury"],[data-action="edit-injury"],[data-action="delete-injury"],[data-action="edit-player-profile"]),#portal-app .test-others{display:none!important}
     .chart-average{display:flex;flex-direction:column;align-items:flex-end;padding:8px 14px;border-radius:12px;background:#f3f5f2;border:1px dashed #17231e}.chart-average em{font-style:normal;font-size:11px;color:#5d6b63}.chart-average span{font-size:11px;color:#58665d;text-transform:uppercase;letter-spacing:.04em}.chart-average strong{font-size:22px;font-weight:800;color:#17231e}
     .secure-nav{overflow-x:auto;scrollbar-width:none}.secure-nav::-webkit-scrollbar{display:none}@media(max-width:1180px){.secure-nav{padding:0 10px}.secure-nav button{padding:14px 8px;font-size:13.5px}}.secure-nav button{white-space:nowrap}.nav-more{display:flex}.nav-more-toggle{display:flex;align-items:center;gap:4px}.nav-more-menu{position:fixed;z-index:60;min-width:220px;padding:6px;background:#fff;border:1px solid #e2e8e1;border-radius:12px;box-shadow:0 10px 30px rgba(29,44,38,.16);display:flex;flex-direction:column}.nav-more-menu[hidden]{display:none}.nav-more-menu button{text-align:left;border-radius:8px;border-bottom:0!important;padding:11px 12px!important}.nav-more-menu button.active,.nav-more-menu button:hover{background:#f6f1f2}
     .eyebrow.page-label{display:none}.secure-panel .eyebrow{color:#9aa59f;font-weight:600}
@@ -2708,6 +2708,16 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     }).join('')}</ul></section>`;
   }
 
+  // Recharge les données puis réaffiche : espace joueurs/parents ou espace staff.
+  async function reloadView() {
+    if (isPortal()) {
+      try { await loadPortal(); } catch { toast('Actualisation impossible. Vérifie ta connexion.'); }
+      renderPortal();
+    } else {
+      await loadAdmin();
+      renderAdmin();
+    }
+  }
   function renderPlayerInjuries(player) {
     if (!admin.injuriesReady) return '';
     const list = admin.injuries.filter((injury) => injury.player_id === player.id);
@@ -2715,9 +2725,9 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const rows = list.map((injury) => {
       const status = injuryStatus(injury);
       const [label, tone] = INJURY_STATUS[status];
-      return `<tr><td>${dateText(injury.injury_date)}</td><td class="cell-wrap"><strong>${html(injuryLabel(injury))}</strong>${injury.notes ? `<div class="secure-muted">${html(injury.notes)}</div>` : ''}</td><td>${html(injury.context)}${injury.mechanism ? `<div class="secure-muted">${html(injury.mechanism)}</div>` : ''}${injury.severity ? `<div class="secure-muted">Gravité : ${html(injury.severity.toLowerCase())}</div>` : ''}</td><td>${toneBadge(tone, label)}</td><td>${injuryDaysOut(injury)} j</td><td>${injury.progressive_from ? dateText(injury.progressive_from) : '—'}</td><td>${injury.return_date ? dateText(injury.return_date) : injury.expected_return ? `<span class="secure-muted">prévu ${dateText(injury.expected_return)}</span>` : '—'}</td><td><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-injury" data-id="${html(injury.id)}">Modifier</button><button class="btn button-secondary secure-small" data-action="delete-injury" data-id="${html(injury.id)}">Supprimer</button></div></td></tr>`;
+      return `<tr><td>${dateText(injury.injury_date)}</td><td class="cell-wrap"><strong>${html(injuryLabel(injury))}</strong>${injury.reported_by ? `<div><span class="test-chip">Déclarée par ${injury.reported_by === 'parent' ? 'un parent' : 'le joueur'}</span></div>` : ''}${injury.notes ? `<div class="secure-muted">${html(injury.notes)}</div>` : ''}</td><td>${html(injury.context)}${injury.mechanism ? `<div class="secure-muted">${html(injury.mechanism)}</div>` : ''}${injury.severity ? `<div class="secure-muted">Gravité : ${html(injury.severity.toLowerCase())}</div>` : ''}</td><td>${toneBadge(tone, label)}</td><td>${injuryDaysOut(injury)} j</td><td>${injury.progressive_from ? dateText(injury.progressive_from) : '—'}</td><td>${injury.return_date ? dateText(injury.return_date) : injury.expected_return ? `<span class="secure-muted">prévu ${dateText(injury.expected_return)}</span>` : '—'}</td><td>${isPortal() && !(injury.reported_by && admin.portalCanEdit) ? '' : `<div class="secure-actions"><button class="btn button-secondary secure-small" data-action="${isPortal() ? 'portal-' : ''}edit-injury" data-id="${html(injury.id)}">Modifier</button><button class="btn button-secondary secure-small" data-action="${isPortal() ? 'portal-' : ''}delete-injury" data-id="${html(injury.id)}">Supprimer</button></div>`}</td></tr>`;
     }).join('');
-    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SANTÉ</p><h2>Blessures</h2><p>${list.length ? `${list.length} blessure${list.length > 1 ? 's' : ''} · ${total} jour${total > 1 ? 's' : ''} d’indisponibilité au total` : 'Aucune blessure enregistrée.'}</p></div><button class="btn" data-action="new-injury" data-id="${html(player.id)}">+ Déclarer une blessure</button></div>${list.length ? `<div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>BLESSURE</th><th>CONTEXTE</th><th>ÉTAT</th><th>INDISPONIBILITÉ</th><th>REPRISE PROGRESSIVE</th><th>RETOUR COMPLET</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}</section>`;
+    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SANTÉ</p><h2>Blessures</h2><p>${list.length ? `${list.length} blessure${list.length > 1 ? 's' : ''} · ${total} jour${total > 1 ? 's' : ''} d’indisponibilité au total` : 'Aucune blessure enregistrée.'}</p></div>${isPortal() && !admin.portalCanEdit ? '' : `<button class="btn" data-action="${isPortal() ? 'portal-' : ''}new-injury" data-id="${html(player.id)}">+ Déclarer une blessure</button>`}</div>${list.length ? `<div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>BLESSURE</th><th>CONTEXTE</th><th>ÉTAT</th><th>INDISPONIBILITÉ</th><th>REPRISE PROGRESSIVE</th><th>RETOUR COMPLET</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}</section>`;
   }
 
   function openInjuryDialog(playerId, injury, defaults = {}) {
@@ -2726,7 +2736,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const editing = !!injury?.id;
     const value = (name) => html(injury?.[name] ?? defaults[name] ?? '');
     const option = (list, current) => list.map((item) => `<option ${item === current ? 'selected' : ''}>${html(item)}</option>`).join('');
-    const dialog = openDialog(`<form id="injury-form"><h2>${editing ? 'Modifier la blessure' : 'Déclarer une blessure'}</h2><p>${html(player.display_name)}</p><div class="measure-fields"><label class="secure-field">Date de la blessure<input name="injury_date" type="date" required value="${value('injury_date') || todayKey()}"></label><label class="secure-field">Contexte<select name="context">${option(INJURY_CONTEXTS, injury?.context || defaults.context || 'Entraînement')}</select></label><label class="secure-field">Type<select name="injury_type">${option(INJURY_TYPES, injury?.injury_type || 'Musculaire')}</select></label><label class="secure-field">Zone<input name="body_area" maxlength="60" value="${value('body_area')}" placeholder="Ex. Ischio droit, cheville gauche"></label>${admin.injuryExtraReady ? `<label class="secure-field">Gravité<select name="severity"><option value="">Non précisée</option>${option(INJURY_SEVERITIES, injury?.severity || '')}</select></label><label class="secure-field">Mécanisme<select name="mechanism"><option value="">Non précisé</option>${option(INJURY_MECHANISMS, injury?.mechanism || '')}</select></label>` : ''}<label class="secure-field">Retour prévu<input name="expected_return" type="date" value="${value('expected_return')}"></label><label class="secure-field">Reprise progressive dès le<input name="progressive_from" type="date" value="${value('progressive_from')}"></label><label class="secure-field">Retour complet le<input name="return_date" type="date" value="${value('return_date')}"></label></div><label class="secure-field">Notes <span class="secure-muted">(diagnostic, consignes, avis médical…)</span><textarea name="notes" rows="3" maxlength="1000">${value('notes')}</textarea></label><p class="secure-muted">Tant que la blessure n’est pas rétablie, le joueur est noté « Blessé » dans les nouvelles séances et apparaît dans l’infirmerie du tableau de bord.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    const dialog = openDialog(`<form id="injury-form"><h2>${editing ? 'Modifier la blessure' : 'Déclarer une blessure'}</h2><p>${html(player.display_name)}</p><div class="measure-fields"><label class="secure-field">Date de la blessure<input name="injury_date" type="date" required value="${value('injury_date') || todayKey()}"></label><label class="secure-field">Contexte<select name="context">${option(INJURY_CONTEXTS, injury?.context || defaults.context || 'Entraînement')}</select></label><label class="secure-field">Type<select name="injury_type">${option(INJURY_TYPES, injury?.injury_type || 'Musculaire')}</select></label><label class="secure-field">Zone<input name="body_area" maxlength="60" value="${value('body_area')}" placeholder="Ex. Ischio droit, cheville gauche"></label>${admin.injuryExtraReady ? `<label class="secure-field">Gravité<select name="severity"><option value="">Non précisée</option>${option(INJURY_SEVERITIES, injury?.severity || '')}</select></label><label class="secure-field">Mécanisme<select name="mechanism"><option value="">Non précisé</option>${option(INJURY_MECHANISMS, injury?.mechanism || '')}</select></label>` : ''}<label class="secure-field">Retour prévu<input name="expected_return" type="date" value="${value('expected_return')}"></label>${isPortal() ? '' : `<label class="secure-field">Reprise progressive dès le<input name="progressive_from" type="date" value="${value('progressive_from')}"></label>`}<label class="secure-field">Retour complet le<input name="return_date" type="date" value="${value('return_date')}"></label></div><label class="secure-field">${isPortal() ? 'Précisions pour le staff <span class="secure-muted">(comment c’est arrivé, avis du médecin…)</span>' : 'Notes <span class="secure-muted">(diagnostic, consignes, avis médical…)</span>'}<textarea name="notes" rows="3" maxlength="1000">${value('notes')}</textarea></label><p class="secure-muted">${isPortal() ? 'Le staff est prévenu : ' : ''}Tant que la blessure n’est pas rétablie, le joueur est noté « Blessé » dans les nouvelles séances et apparaît dans l’infirmerie du tableau de bord.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
     one('#injury-form', dialog).onsubmit = async (event) => {
       event.preventDefault();
       const form = event.currentTarget;
@@ -2739,7 +2749,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
         body_area: form.elements.body_area.value.trim(),
         context: form.elements.context.value,
         expected_return: date('expected_return'),
-        progressive_from: date('progressive_from'),
+        progressive_from: isPortal() ? null : date('progressive_from'),
         return_date: date('return_date'),
         notes: form.elements.notes.value.trim(),
         ...(admin.injuryExtraReady ? { severity: form.elements.severity.value, mechanism: form.elements.mechanism.value } : {}),
@@ -2749,14 +2759,16 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
         one('#dialog-error', dialog).textContent = 'Les dates de reprise doivent être après la date de la blessure.';
         return;
       }
-      const result = editing
-        ? await client.from('player_injuries').update(values).eq('id', injury.id)
-        : await client.from('player_injuries').insert(values);
-      if (result.error) { one('#dialog-error', dialog).textContent = 'Enregistrement impossible. Vérifie les dates.'; return; }
+      // Joueurs et parents : fonction dédiée (uniquement leurs joueurs, déclaration marquée « famille »).
+      const result = isPortal()
+        ? await client.rpc('portal_save_injury', { p_player: player.id, p_id: editing ? injury.id : null, p_injury_date: values.injury_date, p_injury_type: values.injury_type, p_body_area: values.body_area, p_context: values.context, p_mechanism: values.mechanism || '', p_severity: values.severity || '', p_expected_return: values.expected_return, p_return_date: values.return_date, p_notes: values.notes })
+        : editing
+          ? await client.from('player_injuries').update(values).eq('id', injury.id)
+          : await client.from('player_injuries').insert(values);
+      if (result.error) { one('#dialog-error', dialog).textContent = 'Enregistrement impossible. Vérifie les dates (pas de date future).'; return; }
       dialog.close();
-      await loadAdmin();
-      renderAdmin();
-      toast(editing ? 'Blessure mise à jour.' : 'Blessure enregistrée.');
+      await reloadView();
+      toast(editing ? 'Blessure mise à jour.' : isPortal() ? 'Blessure déclarée : le staff la verra dans l’infirmerie.' : 'Blessure enregistrée.');
     };
   }
 
@@ -2764,11 +2776,12 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const dialog = openDialog(`<form id="delete-injury-form"><h2>Supprimer cette blessure ?</h2><p>${html(injuryLabel(injury))} du ${dateText(injury.injury_date)}. Cette suppression est définitive.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Supprimer</button></div></form>`);
     one('#delete-injury-form', dialog).onsubmit = async (event) => {
       event.preventDefault();
-      const { error } = await client.from('player_injuries').delete().eq('id', injury.id);
+      const { error } = isPortal()
+        ? await client.rpc('portal_delete_injury', { p_id: injury.id })
+        : await client.from('player_injuries').delete().eq('id', injury.id);
       if (error) { one('#dialog-error', dialog).textContent = 'Suppression impossible.'; return; }
       dialog.close();
-      await loadAdmin();
-      renderAdmin();
+      await reloadView();
       toast('Blessure supprimée.');
     };
   }
@@ -3776,7 +3789,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       row('Âge', age === null ? '' : `${fr(age, 1)} ans`),
       ...PROFILE_FIELDS.filter(([key]) => !isPortal() || PORTAL_PROFILE_FIELDS.includes(key)).map(([key, label]) => row(label, key === 'target_weight' && data[key] ? `${html(String(data[key]).replace('.', ','))} kg` : html(data[key] ?? '').replace(/\n/g, '<br>'))),
     ].join('');
-    const edit = admin.playerProfileReady ? `<button class="btn button-secondary" data-action="edit-player-profile" data-id="${html(player.id)}">Modifier le profil</button>` : '';
+    const edit = isPortal() ? (admin.portalCanEdit ? `<button class="btn button-secondary" data-action="portal-edit-profile" data-id="${html(player.id)}">Modifier mes infos</button>` : '') : admin.playerProfileReady ? `<button class="btn button-secondary" data-action="edit-player-profile" data-id="${html(player.id)}">Modifier le profil</button>` : '';
     return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">IDENTITÉ ET PARCOURS</p><h2>Profil</h2></div>${edit}</div><div class="profile-list">${rows}</div>${admin.playerProfileReady || isPortal() ? '' : '<p class="secure-muted">Pied fort, club précédent, antécédents… : disponibles après le script « 2026-12-10_fiche_detaillee.sql ».</p>'}</section>`;
   }
   function openPlayerProfileDialog(playerId) {
@@ -3812,6 +3825,27 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     };
   }
 
+  // Joueurs et parents : identité et profil modifiables (pas le nom ni les champs réservés au staff).
+  function openPortalProfileDialog(playerId) {
+    const player = admin.players.find((item) => item.id === playerId);
+    if (!player) return;
+    const data = playerProfile(player);
+    const input = (name, label, value, attrs = '') => `<label class="secure-field">${label}<input name="${name}" ${attrs} value="${html(value ?? '')}"></label>`;
+    const foot = PROFILE_FIELDS.find(([key]) => key === 'foot');
+    const dialog = openDialog(`<form id="portal-profile-form"><h2>Modifier mes infos</h2><p>${html(player.display_name)} · le nom ne peut être changé que par le staff.</p><div class="measure-fields">${input('birth_date', 'Date de naissance', player.birth_date, `type="date" min="2005-01-01" max="${todayKey()}"`)}${input('shirt_number', 'Numéro de maillot', player.shirt_number, 'type="number" min="1" max="99" inputmode="numeric"')}${input('position', 'Poste', player.position, 'maxlength="40" placeholder="Ex. Milieu"')}<label class="secure-field">Pied fort<select name="foot"><option value="">—</option>${foot[3].map((option) => `<option ${data.foot === option ? 'selected' : ''}>${option}</option>`).join('')}</select></label>${input('second_position', 'Poste secondaire', data.second_position, 'maxlength="80"')}${input('previous_club', 'Club précédent', data.previous_club, 'maxlength="80"')}${input('playing_since', 'Pratique le football depuis (année)', data.playing_since, `type="number" min="2005" max="${todayKey().slice(0, 4)}" inputmode="numeric"`)}</div><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    one('#portal-profile-form', dialog).onsubmit = async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (!form.reportValidity()) return;
+      const text = (name) => form.elements[name].value.trim();
+      const number = (name) => (text(name) ? Number(text(name)) : null);
+      const { error } = await client.rpc('portal_update_player', { p_player: player.id, p_birth_date: text('birth_date') || null, p_position: text('position'), p_shirt_number: number('shirt_number'), p_foot: text('foot'), p_second_position: text('second_position'), p_previous_club: text('previous_club'), p_playing_since: number('playing_since') });
+      if (error) { one('#dialog-error', dialog).textContent = 'Enregistrement impossible. Vérifie la date de naissance, le numéro (1 à 99) et l’année.'; return; }
+      dialog.close();
+      await reloadView();
+      toast('Infos enregistrées.');
+    };
+  }
   // Statistiques de match détaillées (titularisation, actions décisives, minutes par compétition).
   function renderMatchDetail(player) {
     if (!admin.matchesSchemaReady) return '';
@@ -3876,7 +3910,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       historique: () => parts.history,
     };
     const tabs = `<div class="profile-tabs" role="tablist" aria-label="Parties de la fiche">${tabList.map(([key, label]) => `<button type="button" role="tab" class="${key === profileTab ? 'active' : ''}" aria-selected="${key === profileTab}" data-action="profile-tab" data-tab-key="${key}">${label}</button>`).join('')}</div>`;
-    const staffButtons = isPortal() ? '' : `<button class="btn button-secondary" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn button-secondary" data-action="close-profile">← Retour</button>`;
+    const staffButtons = isPortal() ? (admin.portalCanEdit ? `<button class="btn button-secondary" type="button" data-action="portal-edit-profile" data-id="${html(player.id)}">✏️ Modifier mes infos</button>` : '') : `<button class="btn button-secondary" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn button-secondary" data-action="close-profile">← Retour</button>`;
     const header = `<div class="secure-title id-title">${renderIdCard(player, parts)}<div class="secure-actions"><button class="btn button-secondary" type="button" data-action="print-profile" data-id="${html(player.id)}">🖨 Fiche complète</button><button class="btn button-secondary" type="button" data-report-player="${html(player.id)}">📄 Bilan</button>${staffButtons}</div></div>`;
     renderStaffProfile.all = () => tabList.map(([key, label]) => `<h2 class="print-part">${label}</h2>${sections[key]()}`).join('');
     return `${header}${parts.tiles}${tabs}<div class="profile-tab-body">${sections[profileTab]()}</div>`;
@@ -3897,7 +3931,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const image = src && src !== 'loading' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src)
       ? `<img src="${src}" alt="Photo de ${html(player.display_name)}">`
       : `<span class="id-initials" aria-hidden="true">${html(initials)}</span>`;
-    const canEdit = admin.photosReady && !readOnly;
+    const canEdit = isPortal() ? !!admin.portalCanEdit : admin.photosReady && !readOnly;
     const buttons = canEdit
       ? `<label class="id-photo-btn" title="${src && src !== 'loading' ? 'Changer la photo' : 'Ajouter une photo'}">📷<input type="file" accept="image/*" data-photo-file="${html(player.id)}" hidden></label>${src && src !== 'loading' ? `<button type="button" class="id-photo-del" title="Supprimer la photo" aria-label="Supprimer la photo" data-action="delete-photo" data-id="${html(player.id)}">✕</button>` : ''}`
       : '';
@@ -3922,11 +3956,13 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       context.fillRect(0, 0, width, height);
       context.drawImage(image, (image.naturalWidth - sw) / 2, (image.naturalHeight - sh) * 0.3, sw, sh, 0, 0, width, height);
       const data = canvas.toDataURL('image/jpeg', 0.82);
-      const { error } = await client.from('player_photos').upsert({ player_id: playerId, image: data, updated_at: new Date().toISOString() }, { onConflict: 'player_id' });
+      const { error } = isPortal()
+        ? await client.rpc('portal_set_photo', { p_player: playerId, p_image: data })
+        : await client.from('player_photos').upsert({ player_id: playerId, image: data, updated_at: new Date().toISOString() }, { onConflict: 'player_id' });
       if (error) { toast('Enregistrement de la photo impossible.'); return; }
       photoCache.set(playerId, data);
-      admin.photoIds.add(playerId);
-      renderAdmin();
+      admin.photoIds?.add(playerId);
+      if (isPortal()) renderPortal(); else renderAdmin();
       toast('Photo enregistrée.');
     } catch {
       toast('Image illisible : essaie une photo JPEG ou PNG.');
@@ -3936,11 +3972,13 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   }
   function deletePlayerPhoto(playerId) {
     confirmDialog('Supprimer la photo ?', 'La photo de profil de ce joueur sera effacée.', async () => {
-    const { error } = await client.from('player_photos').delete().eq('player_id', playerId);
+    const { error } = isPortal()
+      ? await client.rpc('portal_set_photo', { p_player: playerId, p_image: null })
+      : await client.from('player_photos').delete().eq('player_id', playerId);
     if (error) { toast('Suppression impossible.'); return; }
     photoCache.set(playerId, null);
-    admin.photoIds.delete(playerId);
-    renderAdmin();
+    admin.photoIds?.delete(playerId);
+    if (isPortal()) renderPortal(); else renderAdmin();
     toast('Photo supprimée.');
     });
   }
@@ -6053,6 +6091,9 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
         admin.testSettings = { hidden: saved?.hidden || [], custom: saved?.custom || [] };
         admin.testsReady = true;
         admin.injuries = extra.data.injuries || [];
+        admin.injuryExtraReady = true;
+        // Modifications par la famille (après « 2026-12-10_espace_joueurs_modif.sql ») : photo, infos, blessures.
+        admin.portalCanEdit = extra.data.can_edit === true;
         admin.injuriesReady = true;
       }
     } catch { /* fiche simple si le script n’est pas encore exécuté */ }
@@ -6096,6 +6137,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       root = one('#portal-app');
       root.addEventListener('click', handlePortalClick);
       root.addEventListener('change', (event) => {
+        if (event.target.matches('[data-photo-file]')) { if (event.target.files[0]) uploadPlayerPhoto(event.target.dataset.photoFile, event.target.files[0]); return; }
         if (event.target.matches('#portal-player')) { portal.playerId = event.target.value; portal.sessionId = ''; portal.match = null; if (portal.tab === 'match') portal.tab = 'fiche'; if (portal.tab === 'session') portal.tab = 'dashboard'; renderPortal(); }
       });
     }
@@ -6426,6 +6468,10 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     else if (action === 'profile-tab') { profileTab = button.dataset.tabKey; renderPortal(); }
     else if (action === 'profile-test-cat') { profileTestCat = button.dataset.cat; renderPortal(); }
     else if (action === 'print-profile') printPlayerProfile(button.dataset.id);
+    else if (action === 'portal-edit-profile') openPortalProfileDialog(button.dataset.id);
+    else if (action === 'delete-photo') deletePlayerPhoto(button.dataset.id);
+    else if (action === 'portal-new-injury') openInjuryDialog(button.dataset.id);
+    else if (action === 'portal-edit-injury' || action === 'portal-delete-injury') { const injury = admin.injuries.find((item) => item.id === button.dataset.id); if (injury) (action === 'portal-edit-injury' ? openInjuryDialog(injury.player_id, injury) : openDeleteInjuryDialog(injury)); }
     else if (action === 'portal-availability') {
       const comment = one(`[data-avail-comment="${CSS.escape(button.dataset.id)}"]`)?.value.trim() || '';
       button.disabled = true;

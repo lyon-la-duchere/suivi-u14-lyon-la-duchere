@@ -413,6 +413,31 @@
     must(doc.querySelector('.profile-tab-body table'), 'historique absent');
     await click(doc, '[data-tab-key="morpho"]', 250);
   });
+  await check('Joueur : modifier ses infos, sa photo et déclarer une blessure', async () => {
+    const win = frame.contentWindow;
+    await click(doc, '[data-portal-tab="fiche"]', 500);
+    await click(doc, '[data-action="portal-edit-profile"]', 300);
+    const form = doc.querySelector('#portal-profile-form');
+    must(form && !form.elements.display_name && form.elements.birth_date && form.elements.shirt_number && form.elements.foot, 'formulaire de modification incomplet (ou nom modifiable)');
+    must(!form.elements.staff_notes && !form.elements.injury_history, 'champs réservés au staff modifiables');
+    form.elements.shirt_number.value = '9';
+    form.elements.foot.value = 'Droit';
+    form.requestSubmit();
+    await wait(700);
+    must(/Droit/.test(text(doc, '.id-card')) && /9/.test(text(doc, '.id-card')), 'infos non mises à jour');
+    must(doc.querySelector('.id-photo-btn') && doc.querySelector('[data-photo-file]'), 'ajout de photo impossible');
+    await click(doc, '[data-tab-key="blessures"]', 250);
+    must(!doc.querySelector('.profile-tab-body [data-action="portal-edit-injury"]'), 'blessure saisie par le staff modifiable');
+    await click(doc, '[data-action="portal-new-injury"]', 300);
+    const injury = doc.querySelector('#injury-form');
+    must(injury && !injury.elements.progressive_from, 'formulaire de blessure incorrect');
+    injury.elements.body_area.value = 'Cheville droite';
+    injury.requestSubmit();
+    await wait(700);
+    must(/Déclarée par le joueur/.test(text(doc, '.profile-tab-body')) && doc.querySelector('.profile-tab-body [data-action="portal-delete-injury"]'), 'blessure déclarée absente');
+    must((win.__portalWrites || []).map((item) => item[0]).join(',') === 'portal_update_player,portal_save_injury', 'appels inattendus');
+    await click(doc, '[data-tab-key="morpho"]', 250);
+  });
   await check('Joueur : pas de temps de jeu (fiche, feuille de match, bilan)', async () => {
     await click(doc, '[data-portal-tab="fiche"]', 500);
     await click(doc, '[data-tab-key="stats"]', 300);
