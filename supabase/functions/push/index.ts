@@ -119,7 +119,7 @@ Deno.serve(async (request) => {
         const time = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(group.starts_at)).replace(':', 'h');
         const todo = [group.presence ? 'confirme ta présence' : '', group.wellness ? 'remplis le wellness' : ''].filter(Boolean).join(' et ');
         sent += await sendToUsers(admin, [group.user_id], {
-          title: `⏰ ${group.title} à ${time}`,
+          title: `${group.title} à ${time}`,
           body: `Séance dans moins d’une heure : ${todo}.`,
           tag: `reminder-${group.session_id}`,
         });
