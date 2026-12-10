@@ -136,7 +136,7 @@
     const panel = doc.querySelector('.equity-panel');
     must(panel, 'section « Équité » absente');
     must(panel.querySelectorAll('tbody tr').length > 0, 'tableau vide');
-    must(doc.querySelectorAll('.chart-average').length === 3 && /Moyenne/.test(doc.querySelector('.workload-chart')?.textContent || ''), 'moyenne absente des graphiques de temps de jeu');
+    must(doc.querySelectorAll('.chart-average').length === 3 && /sur 160 min possibles/.test(text(doc, '.chart-average')) && /Moyenne/.test(doc.querySelector('.workload-chart')?.textContent || ''), 'moyenne absente des graphiques de temps de jeu');
     return text(doc, '.equity-summary').replace(/\s+/g, ' ');
   });
   await check('Staff : disponibilités sur la feuille de match', async () => {
