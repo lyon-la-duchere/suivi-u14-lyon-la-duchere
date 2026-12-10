@@ -288,6 +288,29 @@
     win.dispatchEvent(new win.Event('afterprint'));
     must(/Dernier questionnaire/.test(printed) && /Toile d’araignée/.test(printed) && /Toutes ses séances/.test(printed), 'fiche complète à imprimer incomplète');
   });
+  await check('Staff : créer et modifier un match', async () => {
+    const win = frame.contentWindow;
+    await click(doc, '.secure-nav [data-tab="matches"]', 500);
+    win.__inserts = [];
+    await click(doc, '[data-action="new-match"]', 300);
+    const form = doc.querySelector('#match-form');
+    must(form, 'formulaire de match absent');
+    form.elements.opponent.value = 'FC Test';
+    form.requestSubmit();
+    await wait(800);
+    const inserted = (win.__inserts || []).find(([table]) => table === 'matches');
+    must(inserted && inserted[1].opponent === 'FC Test' && !('severity' in inserted[1]), 'match non créé');
+    doc.querySelectorAll('dialog[open]').forEach((item) => item.close());
+    await click(doc, '.secure-nav [data-tab="matches"]', 500);
+    [...doc.querySelectorAll('[data-action="view-match"]')].find((item) => item.dataset.id === 'mt1').click();
+    await wait(500);
+    await click(doc, '[data-action="edit-match"]', 300);
+    const edit = doc.querySelector('dialog[open] #match-form');
+    must(edit, 'modification du match impossible');
+    edit.requestSubmit();
+    await wait(800);
+    must(!doc.querySelector('dialog[open] #match-form'), 'modification du match non enregistrée');
+  });
   await check('Staff : feuille de match (titulaire passé remplaçant, minutes saisies à la main)', async () => {
     const win = frame.contentWindow;
     await click(doc, '.secure-nav [data-tab="matches"]', 500);

@@ -89,7 +89,7 @@ body{margin:0;font-family:'DM Sans','Segoe UI',sans-serif}
   const builder = (table) => {
     let rows = tables[table] || [];
     const b = {
-      select: (cols) => { b.__cols = cols; return b; }, order: () => b, eq: () => b, in: () => b, not: () => b, update: () => b, insert: () => b, delete: () => b, upsert: (payload) => { window.__upserts.push(payload); return b; }, single: () => b, maybeSingle: () => b,
+      select: (cols) => { b.__cols = cols; return b; }, order: () => b, eq: () => b, in: () => b, not: () => b, update: () => b, insert: (payload) => { (window.__inserts = window.__inserts || []).push([table, payload]); return b; }, delete: () => b, upsert: (payload) => { window.__upserts.push(payload); return b; }, single: () => b, maybeSingle: () => b,
       range: (from, to) => { window.__rangeCalls++; rows = rows.slice(from, to + 1); return b; }, __table: table,
       then: (resolve) => resolve(noProfile && table === 'user_profiles' ? { data: null, error: { message: 'missing table' } } : noLineup && b.__cols && (/formation/.test(b.__cols) || /,slot/.test(b.__cols)) ? { data: null, error: { message: 'missing column' } } : noSchema && (table === 'player_measurements' || table === 'matches' || table === 'match_players' || (table === 'session_attendance' && b.__cols && b.__cols.includes('minutes_played'))) ? { data: null, error: { message: 'missing' } } : { data: rows, error: null }),
     };

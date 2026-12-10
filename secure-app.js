@@ -3579,7 +3579,6 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
         duration_minutes: Number(form.elements.duration_minutes.value),
         video_url: form.elements.video_url.value.trim(),
         notes: form.elements.notes.value.trim(),
-        ...(admin.injuryExtraReady ? { severity: form.elements.severity.value, mechanism: form.elements.mechanism.value } : {}),
       };
       if ((values.score_for === null) !== (values.score_against === null)) {
         one('#dialog-error', dialog).textContent = 'Renseigne les deux scores, ou aucun si le match n’est pas joué.';
