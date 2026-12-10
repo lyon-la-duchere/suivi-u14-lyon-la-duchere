@@ -105,3 +105,13 @@ L'espace joueurs et parents ne change pas : le profil détaillé n'y est jamais 
 - Moyenne des graphiques du temps de jeu exprimée aussi par rapport au temps de jeu total possible (durée cumulée des matchs joués des équipes du graphique) : ex. « 160 min · 50 % sur 320 min possibles ».
 - Script `supabase/2026-12-10_espace_joueurs_modif.sql` : dans « Ma fiche », joueurs et parents peuvent ajouter, changer ou supprimer la photo, modifier date de naissance, numéro, poste, pied fort, poste secondaire, club précédent et année de début (pas le nom), et déclarer une blessure. Fonctions `portal_*` limitées aux joueurs reliés au compte ; une blessure déclarée par la famille est marquée « Déclarée par le joueur / un parent » et seule la famille qui l'a déclarée (ou le staff) peut la modifier ou la supprimer.
 - Téléphone : plus aucune page ne déborde à droite ; liste des matchs en cartes (date, équipe, adversaire, score, résultat) ; bilan d'équipe (domicile/extérieur, mois par mois) tenant dans l'écran ; « Plus large victoire » sur deux lignes ; petits boutons, jours du calendrier et étiquettes du terrain agrandis ; menu de l'espace joueurs sur deux lignes (plus d'onglet caché).
+
+## Outils du staff (décembre 2026)
+- **Téléphone** : menu en bas (Accueil, Effectif, Séances, Matchs, Plus) pour le staff, et menu en bas de l'espace joueurs. Icônes au trait, sans couleur (fonction `icon()` dans `secure-app.js`).
+- **Recherche rapide** (loupe en haut) : taper quelques lettres ouvre la fiche du joueur.
+- **Aide à la convocation** : sous chaque nom, temps de jeu de la saison, part du temps possible, « en manque » (sous 85 % de la moyenne) et les 3 derniers matchs.
+- **Bilan de la semaine** (accueil ou menu Plus) : séances, présences, charge, wellness, blessés, joueurs en manque de temps de jeu ; imprimable.
+- **Charge prévue** à la création d'une séance : durée × intensité prévue ajoutée à la charge réelle ; alerte si un joueur sort de la zone conseillée (ratio > 1,3 ou plus de 2300 UA sur 7 jours).
+- **Accueil** : « Prochaine séance » tant que la séance n'a pas commencé, « Dernière séance » ensuite.
+- **Modifications des familles** (script `supabase/2026-12-11_historique_familles.sql`) : table `player_change_log` remplie par déclencheurs, lecture staff. Badge « Modifié par la famille » sur la fiche, historique dans l'onglet Profil, carte « Nouveautés des familles » à l'accueil. Une blessure déclarée par une famille envoie une notification au staff (fonction `push`, type `injury`).
+- **Erreurs** : tout échec inattendu affiche « rien n'a été enregistré » au lieu d'échouer en silence. Les tests de parcours vérifient aussi la mise en page à 375 px.

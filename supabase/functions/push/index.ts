@@ -148,9 +148,38 @@ Deno.serve(async (request) => {
       if (!last || last.sender_id !== me) return reply(200, { ok: true, sent: 0 });
       const text = String(last.body || '');
       const sent = await sendToUsers(admin, members.map((member: { user_id: string }) => member.user_id).filter((userId: string) => userId !== me), {
-        title: `💬 ${profile?.full_name || 'Nouveau message'}`,
+        title: `${profile?.full_name || 'Nouveau message'}`,
         body: text.length > 140 ? `${text.slice(0, 140)}…` : text,
         tag: `conversation-${id}`,
+      });
+      return reply(200, { ok: true, sent });
+    }
+
+    if (payload.type === 'injury') {
+      // Blessure déclarée par une famille : on prévient le staff (une seule fois par blessure).
+      const { data: injury } = await admin.from('player_injuries').select('id, player_id, injury_type, body_area, injury_date, reported_by, created_at').eq('id', id).maybeSingle();
+      if (!injury || !injury.reported_by) return reply(404, { error: 'Blessure introuvable.' });
+      if (Date.now() - new Date(injury.created_at).getTime() > 15 * 60 * 1000) return reply(200, { ok: true, sent: 0 });
+      const links = await accountsOf(admin, [injury.player_id]);
+      if (!links.some((link) => link.user_id === me)) return reply(403, { error: 'Accès refusé.' });
+      const { data: already } = await admin.from('notification_log').select('ref_id').eq('kind', 'injury').eq('ref_id', id).limit(1);
+      if (already?.length) return reply(200, { ok: true, sent: 0 });
+      const [{ data: owners }, { data: members }, { data: player }] = await Promise.all([
+        admin.from('app_admins').select('user_id'),
+        admin.from('team_members').select('user_id, access').in('access', ['admin', 'staff']),
+        admin.from('players').select('display_name').eq('id', injury.player_id).maybeSingle(),
+      ]);
+      const memberIds = (members || []).map((row: { user_id: string }) => row.user_id);
+      const { data: approved } = memberIds.length
+        ? await admin.from('user_profiles').select('user_id').in('user_id', memberIds).eq('status', 'approved')
+        : { data: [] };
+      const staffIds = [...(owners || []).map((row: { user_id: string }) => row.user_id), ...(approved || []).map((row: { user_id: string }) => row.user_id)];
+      await admin.from('notification_log').upsert({ kind: 'injury', ref_id: id, user_id: me });
+      const what = [injury.injury_type, injury.body_area].filter(Boolean).join(' · ');
+      const sent = await sendToUsers(admin, staffIds, {
+        title: `Blessure déclarée · ${player?.display_name || 'un joueur'}`,
+        body: `${what || 'Blessure'} (le ${dayText(injury.injury_date)}), déclarée par ${injury.reported_by === 'parent' ? 'un parent' : 'le joueur'}. Ouvre la fiche dans l’appli.`,
+        tag: `injury-${id}`,
       });
       return reply(200, { ok: true, sent });
     }
@@ -166,7 +195,7 @@ Deno.serve(async (request) => {
       const accounts = await accountsOf(admin, playerIds);
       const when = [dayText(session.session_date), timeText(session.start_time)].filter(Boolean).join(' à ');
       const sent = await sendToUsers(admin, accounts.map((account) => account.user_id), {
-        title: '📅 Nouvelle séance',
+        title: 'Nouvelle séance',
         body: `${session.title} · ${when}${session.location ? ` · ${session.location}` : ''}. Indique ta présence dans l’appli.`,
         tag: `session-${id}`,
       });
@@ -181,7 +210,7 @@ Deno.serve(async (request) => {
       const accounts = await accountsOf(admin, (players || []).map((player: { id: string }) => player.id));
       const title = match.home_away === 'EXT' ? `${match.opponent} – La Duchère` : `La Duchère – ${match.opponent}`;
       const sent = await sendToUsers(admin, accounts.map((account) => account.user_id), {
-        title: '🗓️ Es-tu disponible ?',
+        title: 'Es-tu disponible ?',
         body: `${title} · ${dayText(match.match_date)}. Indique ta disponibilité dans l’appli.`,
         tag: `match-${id}`,
       });
@@ -204,7 +233,7 @@ Deno.serve(async (request) => {
         const meeting = u15 ? [timeText(info.meeting_time), info.meeting_place].filter(Boolean).join(' · ') : [timeText(match.meeting_time), match.meeting_place].filter(Boolean).join(' · ');
         const opponent = u15 ? info.opponent : match.opponent;
         sent += await sendToUsers(admin, [userId], {
-          title: u15 ? `📣 Convoqué en ${u15}` : '📣 Convocation',
+          title: u15 ? `Convoqué en ${u15}` : 'Convocation',
           body: `${opponent ? `${u15 ? `La Duchère ${u15}` : 'La Duchère'} – ${opponent} · ` : ''}${dayText(date)}${meeting ? ` · RDV ${meeting}` : ''}`,
           tag: `convocation-${id}`,
         });

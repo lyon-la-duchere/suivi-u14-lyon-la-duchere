@@ -83,13 +83,18 @@ body{margin:0;font-family:'DM Sans','Segoe UI',sans-serif}
   tables.player_photos = [];
   tables.match_players.forEach((r) => { r.video_stats = r.match_id === 'mt1' && r.player_id === 'p1' ? { 'Note': 7.2, 'Success Passes': 21, 'Total Passes': 27, 'Tirs': 2, 'Interceptions': 4 } : null; });
   tables.player_injuries.forEach((r, i) => { r.severity = ['Modérée', 'Légère'][i] || ''; r.mechanism = ['Sans contact', 'Contact'][i] || ''; });
+  { const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString(); tables.player_change_log = [
+    { id: 3, player_id: players[0].id, changed_at: ago(5), changed_by_name: "Parent Test", role: "parent", kind: "blessure", summary: "blessure déclarée : Musculaire · Mollet gauche", ref_id: null },
+    { id: 2, player_id: players[0].id, changed_at: ago(30), changed_by_name: "Parent Test", role: "parent", kind: "fiche", summary: "numéro : 2 → 4 · pied fort : — → Droit", ref_id: null },
+    { id: 1, player_id: players[1].id, changed_at: ago(24 * 20), changed_by_name: "Joueur Test", role: "joueur", kind: "photo", summary: "photo ajoutée", ref_id: null },
+  ]; }
   if (location.search.includes('notests')) { delete tables.player_tests; }
   window.__upserts = [];
   window.__rangeCalls = 0;
   const builder = (table) => {
     let rows = tables[table] || [];
     const b = {
-      select: (cols) => { b.__cols = cols; return b; }, order: () => b, eq: () => b, in: () => b, not: () => b, update: () => b, insert: (payload) => { (window.__inserts = window.__inserts || []).push([table, payload]); return b; }, delete: () => b, upsert: (payload) => { window.__upserts.push(payload); return b; }, single: () => b, maybeSingle: () => b,
+      select: (cols) => { b.__cols = cols; return b; }, order: () => b, eq: () => b, gte: () => b, in: () => b, not: () => b, update: () => b, insert: (payload) => { (window.__inserts = window.__inserts || []).push([table, payload]); return b; }, delete: () => b, upsert: (payload) => { window.__upserts.push(payload); return b; }, single: () => b, maybeSingle: () => b,
       range: (from, to) => { window.__rangeCalls++; rows = rows.slice(from, to + 1); return b; }, __table: table,
       then: (resolve) => resolve(noProfile && table === 'user_profiles' ? { data: null, error: { message: 'missing table' } } : noLineup && b.__cols && (/formation/.test(b.__cols) || /,slot/.test(b.__cols)) ? { data: null, error: { message: 'missing column' } } : noSchema && (table === 'player_measurements' || table === 'matches' || table === 'match_players' || (table === 'session_attendance' && b.__cols && b.__cols.includes('minutes_played'))) ? { data: null, error: { message: 'missing' } } : { data: rows, error: null }),
     };
