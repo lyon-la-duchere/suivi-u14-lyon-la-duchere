@@ -152,6 +152,7 @@ const clubLogo=document.createElement('img');clubLogo.className='club-logo';club
 		const banner=document.createElement('p');banner.className='demo-banner';banner.textContent='Mode démonstration : les données sont locales et fictives. Ne saisis aucune réponse réelle ici.';document.querySelector('.top').after(banner);return;
 	}
 	if(!window.supabase?.createClient){accessScreen('Service indisponible','Le client sécurisé n’a pas pu être chargé. Réessaie plus tard.');return}
+	try{if(!token&&localStorage.getItem('suivi-session-courte')&&!sessionStorage.getItem('suivi-session-ouverte'))Object.keys(localStorage).filter(k=>/^sb-.+-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
 	const client=window.supabase.createClient(CLOUD_URL,CLOUD_ANON_KEY,token?{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}:undefined);window.WellnessRuntime.client=client;
 	if(token){
 		document.body.classList.add('player-mode');document.querySelector('.shell').hidden=true;
@@ -191,4 +192,4 @@ const clubLogo=document.createElement('img');clubLogo.className='club-logo';club
 		client.channel('wellness-responses').on('postgres_changes',{event:'INSERT',schema:'public',table:'wellness_responses'},()=>loadAdminData()).subscribe();
 	};
 })();
-</script><script src="calculs.js?v=calculs-20261209"></script><script src="excel.js?v=excel-20261209"></script><script src="secure-app.js?v=outils-20261211"></script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));</script></body></html>
+</script><script src="calculs.js?v=calculs-20261209"></script><script src="excel.js?v=excel-20261209"></script><script src="secure-app.js?v=connexion-20261213"></script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));</script></body></html>

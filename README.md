@@ -47,6 +47,10 @@ Script `supabase/2026-12-05_saisons_croissance.sql`. Rien n'est supprimé au cha
 
 Date de naissance (fiche joueur, visible du staff uniquement) + taille, taille assise et poids mesurés le même jour → position par rapport au pic de croissance (équation de Mirwald, garçons, ± 6 mois) ; vitesse de croissance entre deux tailles à 3–15 mois d'écart (≥ 7 cm/an = pleine poussée). Les joueurs en période sensible apparaissent dans « Joueurs à surveiller ».
 
+## Rester connecté
+
+À la connexion, la case « Rester connecté sur cet appareil » est cochée par défaut : l'appli rouvre directement le compte sans redemander e-mail et mot de passe (jusqu'à « Déconnexion »). Décochée, la connexion s'arrête à la fermeture de l'appli ou du navigateur. Si les données ne se chargent pas à l'ouverture (réseau faible), le compte reste connecté : écran « Chargement impossible » avec « Réessayer » ou « Changer de compte ».
+
 ## Présences sans réseau
 
 Une présence pointée sans connexion est gardée sur le téléphone (identifiants uniquement) et envoyée au retour du réseau. Pour ouvrir l'appli sans réseau, il faut l'avoir ouverte une fois avec réseau sur ce téléphone (compte administrateur) : une copie réduite des séances récentes y est gardée et effacée à la déconnexion.

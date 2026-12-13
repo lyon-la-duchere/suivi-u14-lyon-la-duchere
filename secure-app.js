@@ -504,7 +504,7 @@
     .account-form{display:grid;gap:2px}.account-form input[readonly]{background:#f7f9f6;color:#5d6b64}
     @media(max-width:700px){.account-head{flex-wrap:wrap}.account-access{margin-left:0}}
     .signup-form select{height:40px;border:1px solid #e2e8e1;background:#fff;padding:0 10px;font:inherit}.signup-form[hidden],#admin-login[hidden]{display:none}
-    .signup-consent{display:flex!important;align-items:flex-start;gap:8px;line-height:1.4}.signup-consent input{height:auto!important;margin:2px 0 0;flex:none}.signup-note{margin:6px 0 0;font-size:11px!important}.signup-form [hidden]{display:none!important}.pw-wrap{position:relative;display:block}.pw-wrap input{width:100%;box-sizing:border-box;padding-right:46px!important}.pw-toggle{position:absolute!important;right:4px;left:auto!important;top:50%;transform:translateY(-50%);width:38px!important;min-width:0!important;height:34px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:8px;background:transparent!important;color:inherit!important;font-size:17px;line-height:1;cursor:pointer}.pw-toggle:hover,.pw-toggle:focus-visible{background:#f1f4f0}.signup-method{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:14px 0 0}.signup-method label{position:relative;display:block!important;margin:0!important}.signup-method input{position:absolute;opacity:0;inset:0}.signup-method span{display:block;padding:10px 8px;border:1px solid #e2e8e1;border-radius:10px;background:#fff;color:#4b5a53;font-size:12px;font-weight:700;text-align:center;cursor:pointer}.signup-method input:checked+span{border-color:#8e1b2c;background:#fbeff0;color:#8e1b2c}.signup-method input:focus-visible+span{outline:3px solid #8e1b2c55}
+    .resume-retry p{margin:0 0 12px}.resume-retry .btn{width:100%;margin-top:8px}.remember-me{margin:4px 0 10px!important}.signup-consent{display:flex!important;align-items:flex-start;gap:8px;line-height:1.4}.signup-consent input{height:auto!important;margin:2px 0 0;flex:none}.signup-note{margin:6px 0 0;font-size:11px!important}.signup-form [hidden]{display:none!important}.pw-wrap{position:relative;display:block}.pw-wrap input{width:100%;box-sizing:border-box;padding-right:46px!important}.pw-toggle{position:absolute!important;right:4px;left:auto!important;top:50%;transform:translateY(-50%);width:38px!important;min-width:0!important;height:34px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:8px;background:transparent!important;color:inherit!important;font-size:17px;line-height:1;cursor:pointer}.pw-toggle:hover,.pw-toggle:focus-visible{background:#f1f4f0}.signup-method{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:14px 0 0}.signup-method label{position:relative;display:block!important;margin:0!important}.signup-method input{position:absolute;opacity:0;inset:0}.signup-method span{display:block;padding:10px 8px;border:1px solid #e2e8e1;border-radius:10px;background:#fff;color:#4b5a53;font-size:12px;font-weight:700;text-align:center;cursor:pointer}.signup-method input:checked+span{border-color:#8e1b2c;background:#fbeff0;color:#8e1b2c}.signup-method input:focus-visible+span{outline:3px solid #8e1b2c55}
     .access-switch{margin:14px 0 0;text-align:center}.access-switch button{width:auto!important;margin:0!important;border:0;background:none;color:#8e1b2c;font-weight:700;font-size:12px;text-decoration:underline;cursor:pointer}
     .portal-app{min-height:100vh;background:#f4f6f3;color:#17231e;font-family:'Inter','Segoe UI',system-ui,sans-serif;font-size:14px}.portal-app .secure-content{max-width:760px}
     .portal-child-select{min-height:34px;border:1px solid #e2e8e1;border-radius:999px;background:#fff;padding:0 12px;font:600 13px 'Inter',system-ui,sans-serif;color:#8e1b2c}
@@ -6951,6 +6951,13 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       if (label?.firstChild?.nodeType === Node.TEXT_NODE) label.firstChild.textContent = 'E-mail ou numéro de téléphone';
     }
     addPasswordToggles(login);
+    // « Rester connecté » : cochée par défaut. Décochée, la connexion s’arrête à la fermeture de l’appli (voir index.html).
+    const loginError = one('#login-error', login);
+    if (loginError && !one('#remember-me', login)) {
+      let remember = true;
+      try { remember = !localStorage.getItem('suivi-session-courte'); } catch { /* stockage indisponible */ }
+      loginError.insertAdjacentHTML('beforebegin', `<label class="signup-consent remember-me"><input type="checkbox" id="remember-me"${remember ? ' checked' : ''}> Rester connecté sur cet appareil</label>`);
+    }
     card.insertAdjacentHTML('beforeend', `<form id="signup-form" class="signup-form" hidden><label>Nom et prénom<input name="full_name" required maxlength="80" autocomplete="name" placeholder="Ex. NOM Prénom"></label><label>Je suis<select name="role"><option value="joueur">Joueur</option><option value="parent">Parent</option><option value="entraineur">Entraîneur</option><option value="preparateur_physique">Préparateur physique</option><option value="adjoint">Entraîneur adjoint</option></select></label><label id="signup-players-field"><span id="signup-players-label">Nom de mon ou mes enfants</span><input name="requested_players" maxlength="200" placeholder="Ex. NOM Prénom, NOM Prénom"></label><div class="signup-method" role="radiogroup" aria-label="Identifiant du compte"><label><input type="radio" name="method" value="email" checked><span>Avec mon e-mail</span></label><label><input type="radio" name="method" value="phone"><span>Avec mon téléphone</span></label></div><label id="signup-email-field">Adresse e-mail<input name="email" type="email" autocomplete="email" autocapitalize="none" placeholder="nom@exemple.fr"></label><label id="signup-phone-field" hidden>Numéro de téléphone<input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="06 12 34 56 78"></label><label>Mot de passe<input name="password" type="password" minlength="10" required autocomplete="new-password"></label><label>Confirmer le mot de passe<input name="confirm" type="password" minlength="10" required autocomplete="new-password"></label><label class="signup-consent" id="signup-consent-field" hidden><input name="consent" type="checkbox"><span id="signup-consent-text">Je suis le parent ou le responsable légal du ou des joueurs indiqués.</span></label><p class="signup-note" id="signup-note">Ton compte sera validé par le staff avant de donner accès à ta fiche.</p><p class="access-error" id="signup-error" role="alert"></p><button class="btn" type="submit">Créer mon compte</button></form><p class="access-switch"><button type="button" id="auth-switch">Créer un compte</button></p>`);
     const signup = one('#signup-form', card);
     const toggle = one('#auth-switch', card);
@@ -7051,6 +7058,12 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       return;
     }
     try {
+      if (one('#remember-me')?.checked === false) {
+        localStorage.setItem('suivi-session-courte', '1');
+        sessionStorage.setItem('suivi-session-ouverte', '1');
+      } else localStorage.removeItem('suivi-session-courte');
+    } catch { /* stockage indisponible */ }
+    try {
       await routeSignedIn();
     } catch {
       await client.auth.signOut({ scope: 'local' });
@@ -7058,14 +7071,29 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       button.disabled = false;
     }
   };
-  client.auth.getSession().then(async ({ data }) => {
+  // Session gardée sur l’appareil : on ouvre directement l’appli. Si le chargement échoue (réseau faible…),
+  // on garde la connexion et on propose de réessayer au lieu de redemander e-mail et mot de passe.
+  async function resumeSession() {
+    const { data } = await client.auth.getSession();
     if (!data.session) return;
     try {
       await routeSignedIn();
     } catch {
-      await client.auth.signOut({ scope: 'local' });
-      one('#login-error').textContent = 'Chargement des données impossible.';
+      if (await openOffline().catch(() => false)) return;
+      const card = login.closest('.access-card');
+      if (!card || one('#resume-retry', card)) return;
+      login.hidden = true;
+      const heading = one('h1', card);
+      if (heading) heading.textContent = 'Chargement impossible';
+      one('#auth-switch', card)?.setAttribute('hidden', '');
+      card.insertAdjacentHTML('beforeend', `<div id="resume-retry" class="resume-retry"><p>Tu es toujours connecté, mais les données n’ont pas pu être chargées. Vérifie ta connexion internet puis réessaie.</p><button class="btn" type="button" data-resume="retry">Réessayer</button><button class="btn button-secondary" type="button" data-resume="other">Changer de compte</button></div>`);
+      one('#resume-retry', card).onclick = async (event) => {
+        const choice = event.target.closest('[data-resume]')?.dataset.resume;
+        if (choice === 'retry') location.reload();
+        else if (choice === 'other') { await client.auth.signOut({ scope: 'local' }); location.reload(); }
+      };
     }
-  });
+  }
+  resumeSession();
   window.WellnessAdminReady = true;
 })();

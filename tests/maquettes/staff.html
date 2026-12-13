@@ -7,7 +7,7 @@ body{margin:0;font-family:'DM Sans','Segoe UI',sans-serif}
 .eyebrow{margin:0;font:10px 'Space Mono',monospace;letter-spacing:.6px;color:#8e1b2c}
 </style></head>
 <body>
-<div class="shell"><form id="admin-login"><input id="admin-email"><input id="admin-password"><button>ok</button><p id="login-error"></p></form></div>
+<div class="shell"><section class="access-card"><h1></h1><p></p><form id="admin-login"><input id="admin-email"><input id="admin-password"><button>ok</button><p id="login-error"></p></form></section></div>
 <script src="msgmock.js"></script><script>
 (function () {
   const today = new Date(); today.setHours(12);
@@ -102,7 +102,7 @@ body{margin:0;font-family:'DM Sans','Segoe UI',sans-serif}
   };
   window.WellnessRuntime = { configured: true, token: null, client: {
     from: builder,
-    rpc: async (name, params) => { (window.__rpc = window.__rpc || []).push([name, params]); const mm = window.__msgMock && window.__msgMock(name, params); if (mm) return mm; const ro = location.search.includes('readonly'); if (name === 'is_app_admin') return { data: !ro, error: null }; if (name === 'team_owner_id') return { data: 'u1', error: null }; return { data: true, error: null }; },
+    rpc: async (name, params) => { if (location.search.includes('loadfail')) throw new Error('Failed to fetch'); (window.__rpc = window.__rpc || []).push([name, params]); const mm = window.__msgMock && window.__msgMock(name, params); if (mm) return mm; const ro = location.search.includes('readonly'); if (name === 'is_app_admin') return { data: !ro, error: null }; if (name === 'team_owner_id') return { data: 'u1', error: null }; return { data: true, error: null }; },
     auth: { getSession: async () => ({ data: { session: location.search.includes('login') ? null : { user: { id: 'u1' } } } }), signUp: async (p) => { window.__signup = p; return { data: { session: null }, error: null }; }, signOut: async () => {}, getUser: async () => ({ data: { user: { id: 'u1', email: 'admin@test.local', last_sign_in_at: '2026-12-01T08:30:00Z' } }, error: null }), signInWithPassword: async ({ password }) => ({ data: {}, error: password === 'Ancien-test-2026' ? null : { message: 'Invalid login credentials' } }), updateUser: async (values) => { window.__passwordUpdates = (window.__passwordUpdates || 0) + 1; return { data: {}, error: null }; } },
     functions: { invoke: async () => ({ data: null, error: 'mock' }) },
   } };
