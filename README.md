@@ -51,6 +51,11 @@ Date de naissance (fiche joueur, visible du staff uniquement) + taille, taille a
 
 À la connexion, la case « Rester connecté sur cet appareil » est cochée par défaut : l'appli rouvre directement le compte sans redemander e-mail et mot de passe (jusqu'à « Déconnexion »). Décochée, la connexion s'arrête à la fermeture de l'appli ou du navigateur. Si les données ne se chargent pas à l'ouverture (réseau faible), le compte reste connecté : écran « Chargement impossible » avec « Réessayer » ou « Changer de compte ».
 
+## Chargement et rappels
+
+- **Chargement** : à l'ouverture, l'appli lit d'abord la liste des saisons, puis charge toutes les données en même temps, limitées à la saison affichée (séances, réponses, présences, matchs, convocations, disponibilités). Une saison passée n'est chargée que lorsqu'on la choisit dans « Voir la saison ».
+- **Rappels automatiques** (fonction `push`, tâche planifiée toutes les 10 min) : 1 h avant la séance, rappel présence / wellness à ceux qui n'ont pas répondu ; 30 min après la fin, rappel RPE à ceux qui étaient présents et n'ont pas rempli la charge (fenêtre de 6 h, une seule fois). Script `supabase/2026-12-13_optimisation_rappels_rpe.sql` (fonction `due_workload_reminders`, index et règles d'accès optimisés).
+
 ## Présences sans réseau
 
 Une présence pointée sans connexion est gardée sur le téléphone (identifiants uniquement) et envoyée au retour du réseau. Pour ouvrir l'appli sans réseau, il faut l'avoir ouverte une fois avec réseau sur ce téléphone (compte administrateur) : une copie réduite des séances récentes y est gardée et effacée à la déconnexion.

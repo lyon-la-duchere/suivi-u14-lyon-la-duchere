@@ -4,7 +4,7 @@ import * as webpush from 'jsr:@negrel/webpush@0.5.0';
 // Notifications sur le téléphone (Web Push).
 //   action « public-key »  : clé publique à donner au navigateur pour s'abonner (aucune connexion requise) ;
 //   action « notify »      : nouvelle séance / convocation (administrateurs) ou nouveau message (membres) ;
-//   action « reminders »   : rappels 1 h avant la séance, appelée toutes les 10 min par la tâche planifiée.
+//   action « reminders »   : rappels 1 h avant la séance et rappel RPE 30 min après la fin, appelée toutes les 10 min par la tâche planifiée.
 // À déployer SANS vérification du JWT (la tâche planifiée n'a pas de jeton) : chaque action fait ses contrôles.
 
 const corsHeaders = {
@@ -125,7 +125,19 @@ Deno.serve(async (request) => {
         });
         await admin.from('notification_log').upsert({ kind: 'reminder', ref_id: group.session_id, user_id: group.user_id });
       }
-      return reply(200, { ok: true, reminders: groups.size, sent });
+      // Rappel RPE : 30 min après la fin de la séance, à ceux qui n'ont pas rempli la charge.
+      const { data: rpeRows, error: rpeError } = await admin.rpc('due_workload_reminders');
+      const rpeGroups = new Map<string, { session_id: string; user_id: string; title: string }>();
+      if (!rpeError) for (const row of rpeRows || []) rpeGroups.set(`${row.session_id}|${row.user_id}`, { session_id: row.session_id, user_id: row.user_id, title: row.title });
+      for (const group of rpeGroups.values()) {
+        sent += await sendToUsers(admin, [group.user_id], {
+          title: 'Comment s’est passée la séance ?',
+          body: `${group.title} est terminée : remplis ta charge (RPE) dans l’appli, ça prend 30 secondes.`,
+          tag: `rpe-${group.session_id}`,
+        });
+        await admin.from('notification_log').upsert({ kind: 'rpe', ref_id: group.session_id, user_id: group.user_id });
+      }
+      return reply(200, { ok: true, reminders: groups.size, rpe: rpeGroups.size, sent });
     }
 
     if (payload.action !== 'notify') return reply(400, { error: 'Action inconnue.' });

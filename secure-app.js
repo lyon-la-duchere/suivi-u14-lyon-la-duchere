@@ -733,210 +733,122 @@
     };
   }
 
+  // Chargement des données : 1) les saisons (petite requête) ; 2) tout le reste EN MÊME TEMPS,
+  // limité à la saison affichée (séances, réponses, présences, matchs…). L’historique d’une saison passée
+  // n’est chargé que quand on la choisit dans « Voir la saison ».
   async function loadAdmin() {
-    let [players, questions, workloadQuestions, sessions, responses, workloadResponses, attendance] = await Promise.all([
-      selectAll(() => client.from('players').select('id,display_name,position,shirt_number,active,created_at').order('display_name').order('id')),
-      selectAll(() => client.from('questionnaire_questions').select('id,prompt,help_text,question_type,required,scale_min,scale_max,min_label,max_label,options,sort_order,active').order('sort_order').order('id')),
-      selectAll(() => client.from('workload_questions').select('id,prompt,help_text,question_type,metric_key,required,scale_min,scale_max,min_label,max_label,options,sort_order,active').order('sort_order').order('id')),
-      selectAll(() => client.from('sessions').select(`${SESSION_COLUMNS},start_time,end_time,location`).order('created_at', { ascending: false }).order('id')),
-      selectAll(() => client.from('wellness_responses').select('id,session_id,player_id,answers,note,submitted_at').order('submitted_at', { ascending: false }).order('id')),
-      selectAll(() => client.from('workload_responses').select('id,session_id,player_id,answers,duration_minutes,rpe,training_load,submitted_at').order('submitted_at', { ascending: false }).order('id')),
-      selectAll(() => client.from('session_attendance').select('session_id,player_id,status,source,updated_at,minutes_played').order('session_id').order('player_id')),
+    const seasons = await selectAll(() => client.from('seasons').select('id,label,starts_on,ends_on,created_at').order('starts_on').order('id'));
+    const seasonList = seasons.error ? [] : (seasons.data || []);
+    const season = seasonList.find((item) => item.id === selectedSeasonId) || currentSeason(seasonList);
+    const from = season?.starts_on || '';
+    const to = season?.ends_on || '';
+    // Filtre par date (séances / matchs) et, pour les tables liées, par la date de la séance ou du match.
+    const byDate = (query, column) => { let q = query; if (from) q = q.gte(column, from); if (to) q = q.lte(column, to); return q; };
+    const bySession = (table, columns) => () => byDate(client.from(table).select(from ? `${columns},sessions!inner(session_date)` : columns), 'sessions.session_date');
+    const byMatch = (table, columns) => () => byDate(client.from(table).select(from ? `${columns},matches!inner(match_date)` : columns), 'matches.match_date');
+    const strip = (result, key) => { (result.data || []).forEach((row) => { delete row[key]; }); return result; };
+    const matchColumns = 'id,match_date,team,competition,label,opponent,home_away,score_for,score_against,venue,duration_minutes,video_url,notes,created_at,formation,kickoff_time,meeting_time,meeting_place,convocation_note,convocation_sent_at,u15_d2_info,u15_r1_info';
+    const sheetColumns = 'match_id,player_id,status,position,periods,minutes,goals,assists,yellow_cards,red_cards,observation,slot,video_stats';
+    const run = (key, build) => selectAll(build).then((result) => [key, result]);
+    const jobs = [
+      run('players', () => client.from('players').select('id,display_name,position,shirt_number,active,created_at,birth_date,profile').order('display_name').order('id')),
+      run('questions', () => client.from('questionnaire_questions').select('id,prompt,help_text,question_type,required,scale_min,scale_max,min_label,max_label,options,sort_order,active').order('sort_order').order('id')),
+      run('workloadQuestions', () => client.from('workload_questions').select('id,prompt,help_text,question_type,metric_key,required,scale_min,scale_max,min_label,max_label,options,sort_order,active').order('sort_order').order('id')),
+      run('sessions', () => byDate(client.from('sessions').select(`${SESSION_COLUMNS},start_time,end_time,location,details`), 'session_date').order('created_at', { ascending: false }).order('id')),
+      run('responses', () => bySession('wellness_responses', 'id,session_id,player_id,answers,note,submitted_at')().order('submitted_at', { ascending: false }).order('id')),
+      run('workloadResponses', () => bySession('workload_responses', 'id,session_id,player_id,answers,duration_minutes,rpe,training_load,submitted_at')().order('submitted_at', { ascending: false }).order('id')),
+      run('attendance', () => bySession('session_attendance', 'session_id,player_id,status,source,updated_at,minutes_played')().order('session_id').order('player_id')),
+      run('measurements', () => client.from('player_measurements').select('id,player_id,measured_on,weight_kg,height_cm,vma,vmi,note,created_at,sitting_height_cm').order('measured_on').order('id')),
+      run('matches', () => byDate(client.from('matches').select(matchColumns), 'match_date').order('match_date', { ascending: false }).order('id')),
+      run('matchPlayers', () => byMatch('match_players', sheetColumns)().order('match_id').order('player_id')),
+      run('convocations', () => byMatch('match_convocations', 'match_id,player_id,status,seen_at,updated_at')().order('match_id').order('player_id')),
+      run('availability', () => byMatch('match_availability', 'match_id,player_id,status,comment,updated_at')().order('match_id').order('player_id')),
+      run('documents', () => client.from('team_documents').select('id,title,category,description,file_path,file_name,mime_type,size_bytes,audience,created_at').order('created_at', { ascending: false }).order('id')),
+      run('injuries', () => client.from('player_injuries').select('id,player_id,injury_date,injury_type,body_area,context,expected_return,progressive_from,return_date,notes,created_at,severity,mechanism,reported_by').order('injury_date', { ascending: false }).order('id')),
+      run('tests', () => client.from('player_tests').select('id,player_id,test_key,measured_on,value,source').order('measured_on').order('id')),
+      run('settings', () => client.from('app_settings').select('key,value').order('key')),
+      run('changeLog', () => client.from('player_change_log').select('id,player_id,changed_at,changed_by_name,role,kind,summary,ref_id').gte('changed_at', `${shiftDays(todayKey(), -120)}T00:00:00Z`).order('changed_at', { ascending: false }).order('id')),
+      run('photos', () => client.from('player_photos').select('player_id').order('player_id')),
+      run('accounts', () => client.from('user_profiles').select('user_id,full_name,role,email,requested_players,status,created_at').order('created_at', { ascending: false }).order('user_id')),
+      run('links', () => client.from('account_players').select('user_id,player_id').order('user_id').order('player_id')),
+    ];
+    if (!baseReadOnly) jobs.push(run('members', () => client.from('team_members').select('user_id,access').order('user_id')));
+    const [results, owner, ownerId, userResult] = await Promise.all([
+      Promise.all(jobs).then(Object.fromEntries),
+      baseReadOnly ? null : client.rpc('is_team_owner'),
+      baseReadOnly ? null : client.rpc('team_owner_id'),
+      client.auth.getUser(),
     ]);
-    // Avant le script « 2026-12-01_espace_joueurs.sql », les séances n’ont ni horaires ni lieu : rechargement sans.
-    const portalSchemaReady = !sessions.error;
-    if (!portalSchemaReady) {
-      sessions = await selectAll(() => client.from('sessions').select(SESSION_COLUMNS).order('created_at', { ascending: false }).order('id'));
-    }
-    // Tant que le script SQL de la fiche joueur n’a pas été exécuté, la colonne minutes_played et la table
-    // player_measurements n’existent pas : l’admin continue de fonctionner sans ces données.
-    let attendanceResult = attendance;
-    if (attendance.error) {
-      attendanceResult = await selectAll(() => client.from('session_attendance').select('session_id,player_id,status,source,updated_at').order('session_id').order('player_id'));
-    }
-    const matchColumns = 'id,match_date,team,competition,label,opponent,home_away,score_for,score_against,venue,duration_minutes,video_url,notes,created_at';
-    const sheetColumns = 'match_id,player_id,status,position,periods,minutes,goals,assists,yellow_cards,red_cards,observation';
-    let [measurements, matches, matchPlayers] = await Promise.all([
-      selectAll(() => client.from('player_measurements').select('id,player_id,measured_on,weight_kg,height_cm,vma,vmi,note,created_at').order('measured_on').order('id')),
-      selectAll(() => client.from('matches').select(`${matchColumns},formation`).order('match_date', { ascending: false }).order('id')),
-      selectAll(() => client.from('match_players').select(`${sheetColumns},slot`).order('match_id').order('player_id')),
-    ]);
-    // Avant le script « 2026-12-01_composition.sql », les colonnes formation et slot n’existent pas :
-    // on recharge sans elles et la composition sur le terrain reste en lecture seule.
-    const lineupSchemaReady = !matches.error && !matchPlayers.error;
-    if (!lineupSchemaReady) {
-      [matches, matchPlayers] = await Promise.all([
-        selectAll(() => client.from('matches').select(matchColumns).order('match_date', { ascending: false }).order('id')),
-        selectAll(() => client.from('match_players').select(sheetColumns).order('match_id').order('player_id')),
-      ]);
-    }
-    const error = players.error || questions.error || workloadQuestions.error || sessions.error || responses.error || workloadResponses.error || attendanceResult.error;
+    const r = results;
+    ['responses', 'workloadResponses', 'attendance'].forEach((key) => strip(r[key], 'sessions'));
+    ['matchPlayers', 'convocations', 'availability'].forEach((key) => strip(r[key], 'matches'));
+    const error = r.players.error || r.questions.error || r.workloadQuestions.error || r.sessions.error || r.responses.error || r.workloadResponses.error || r.attendance.error;
     if (error) throw error;
+    const matchesOk = !r.matches.error && !r.matchPlayers.error;
     admin = {
-      players: players.data || [],
-      questions: questions.data || [],
-      workloadQuestions: workloadQuestions.data || [],
-      sessions: sessions.data || [],
-      responses: responses.data || [],
-      workloadResponses: workloadResponses.data || [],
-      attendance: attendanceResult.data || [],
-      measurements: measurements.data || [],
-      profileSchemaReady: !attendance.error && !measurements.error,
-      matches: matches.data || [],
-      matchPlayers: matchPlayers.data || [],
-      matchesSchemaReady: !matches.error && !matchPlayers.error,
-      lineupSchemaReady,
-      portalSchemaReady,
-      accounts: [],
-      accountLinks: [],
-      convocations: [],
-      convocationSchemaReady: false,
+      players: r.players.data || [],
+      questions: r.questions.data || [],
+      workloadQuestions: r.workloadQuestions.data || [],
+      sessions: (r.sessions.data || []).map((session) => ({ ...session, details: session.details || '' })),
+      responses: r.responses.data || [],
+      workloadResponses: r.workloadResponses.data || [],
+      attendance: r.attendance.data || [],
+      measurements: r.measurements.data || [],
+      profileSchemaReady: !r.measurements.error,
+      matches: (r.matches.data || []).map((match) => ({ ...match, u15_d2_info: match.u15_d2_info || {}, u15_r1_info: match.u15_r1_info || {} })),
+      matchPlayers: r.matchPlayers.data || [],
+      matchesSchemaReady: matchesOk,
+      lineupSchemaReady: matchesOk,
+      portalSchemaReady: true,
+      accounts: r.accounts.data || [],
+      accountLinks: r.links.data || [],
+      convocations: r.convocations.error ? [] : (r.convocations.data || []),
+      convocationSchemaReady: !r.convocations.error,
+      u15InfoReady: !r.matches.error,
+      availability: r.availability.error ? [] : (r.availability.data || []),
+      availabilityReady: !r.availability.error,
+      documents: r.documents.error ? [] : (r.documents.data || []),
+      documentsReady: !r.documents.error,
+      injuries: r.injuries.error ? [] : (r.injuries.data || []).map((injury) => ({ ...injury, severity: injury.severity || '', mechanism: injury.mechanism || '', reported_by: injury.reported_by || '' })),
+      injuriesReady: !r.injuries.error,
+      injuryExtraReady: !r.injuries.error,
+      growthReady: !r.players.error && !r.measurements.error,
+      testsReady: !r.tests.error && !r.settings.error,
+      tests: r.tests.error ? [] : (r.tests.data || []),
+      testSettings: { hidden: [], custom: [] },
+      changeLog: r.changeLog.error ? [] : (r.changeLog.data || []),
+      changeLogReady: !r.changeLog.error,
+      videoReady: !r.matchPlayers.error,
+      playerProfileReady: !r.players.error,
+      photosReady: !r.photos.error,
+      photoIds: new Set(r.photos.error ? [] : (r.photos.data || []).map((row) => row.player_id)),
+      seasons: seasonList,
+      seasonsReady: !seasons.error,
     };
-    // Infos de séance et convocations de match (après le script « 2026-12-02_convocations.sql »).
-    if (portalSchemaReady && admin.matchesSchemaReady) {
-      const [details, convocationInfo, convocations] = await Promise.all([
-        selectAll(() => client.from('sessions').select('id,details').order('id')),
-        selectAll(() => client.from('matches').select('id,kickoff_time,meeting_time,meeting_place,convocation_note,convocation_sent_at').order('id')),
-        selectAll(() => client.from('match_convocations').select('match_id,player_id,status,seen_at,updated_at').order('match_id').order('player_id')),
-      ]);
-      if (!details.error && !convocationInfo.error && !convocations.error) {
-        const detailById = new Map((details.data || []).map((row) => [row.id, row.details || '']));
-        admin.sessions.forEach((session) => { session.details = detailById.get(session.id) || ''; });
-        const infoById = new Map((convocationInfo.data || []).map((row) => [row.id, row]));
-        admin.matches.forEach((match) => Object.assign(match, infoById.get(match.id) || {}));
-        admin.convocations = convocations.data || [];
-        admin.convocationSchemaReady = true;
-        // Matchs U15-D2 / U15-R1 liés à la convocation (après « 2026-12-02_convocations_u15.sql »).
-        const u15 = await selectAll(() => client.from('matches').select('id,u15_d2_info,u15_r1_info').order('id'));
-        admin.u15InfoReady = !u15.error;
-        if (!u15.error) {
-          const u15ById = new Map((u15.data || []).map((row) => [row.id, row]));
-          admin.matches.forEach((match) => { match.u15_d2_info = u15ById.get(match.id)?.u15_d2_info || {}; match.u15_r1_info = u15ById.get(match.id)?.u15_r1_info || {}; });
-        }
-      }
+    admin.players.forEach((player) => { player.profile = player.profile || {}; player.birth_date = player.birth_date || null; });
+    admin.measurements.forEach((row) => { row.sitting_height_cm = row.sitting_height_cm ?? null; });
+    admin.matchPlayers.forEach((row) => { row.video_stats = row.video_stats || null; });
+    const savedTests = (r.settings.data || []).find((row) => row.key === 'tests')?.value;
+    if (savedTests) admin.testSettings = { hidden: savedTests.hidden || [], custom: savedTests.custom || [] };
+    if (!baseReadOnly) {
+      admin.staffSchemaReady = !r.members.error && !owner?.error;
+      admin.teamMembers = r.members.data || [];
+      admin.isOwner = owner?.data === true;
+      admin.ownerId = ownerId?.data || null;
     }
-    // Disponibilités et documents (après « 2026-12-04_complements.sql »).
-    admin.availability = [];
-    admin.availabilityReady = false;
-    admin.documents = [];
-    admin.documentsReady = false;
-    {
-      const [availability, documents] = await Promise.all([
-        selectAll(() => client.from('match_availability').select('match_id,player_id,status,comment,updated_at').order('match_id').order('player_id')),
-        selectAll(() => client.from('team_documents').select('id,title,category,description,file_path,file_name,mime_type,size_bytes,audience,created_at').order('created_at', { ascending: false }).order('id')),
-      ]);
-      if (!availability.error) { admin.availability = availability.data || []; admin.availabilityReady = true; }
-      if (!documents.error) { admin.documents = documents.data || []; admin.documentsReady = true; }
-    }
-    // Blessures (après « 2026-12-03_blessures.sql »).
-    admin.injuries = [];
-    admin.injuriesReady = false;
-    {
-      const injuries = await selectAll(() => client.from('player_injuries').select('id,player_id,injury_date,injury_type,body_area,context,expected_return,progressive_from,return_date,notes,created_at').order('injury_date', { ascending: false }).order('id'));
-      if (!injuries.error) { admin.injuries = injuries.data || []; admin.injuriesReady = true; }
-    }
-    // Croissance : date de naissance et taille assise (après « 2026-12-05_saisons_croissance.sql »).
-    admin.growthReady = false;
-    {
-      const [births, sittings] = await Promise.all([
-        selectAll(() => client.from('players').select('id,birth_date').order('id')),
-        selectAll(() => client.from('player_measurements').select('id,sitting_height_cm').order('id')),
-      ]);
-      if (!births.error && !sittings.error) {
-        const birthById = new Map((births.data || []).map((row) => [row.id, row.birth_date]));
-        admin.players.forEach((player) => { player.birth_date = birthById.get(player.id) || null; });
-        const sittingById = new Map((sittings.data || []).map((row) => [row.id, row.sitting_height_cm]));
-        admin.measurements.forEach((row) => { row.sitting_height_cm = sittingById.get(row.id) ?? null; });
-        admin.growthReady = true;
-      }
-    }
-    // Tests physiques, réglages, gravité des blessures, stats vidéo (après « 2026-12-09_tests_physiques.sql »).
-    admin.testsReady = false;
-    admin.tests = [];
-    admin.testSettings = { hidden: [], custom: [] };
-    {
-      const [tests, settings, injuryExtra, changeLog, video] = await Promise.all([
-        selectAll(() => client.from('player_tests').select('id,player_id,test_key,measured_on,value,source').order('measured_on').order('id')),
-        selectAll(() => client.from('app_settings').select('key,value').order('key')),
-        selectAll(() => client.from('player_injuries').select('id,severity,mechanism,reported_by').order('id')),
-        selectAll(() => client.from('player_change_log').select('id,player_id,changed_at,changed_by_name,role,kind,summary,ref_id').gte('changed_at', `${shiftDays(todayKey(), -120)}T00:00:00Z`).order('changed_at', { ascending: false }).order('id')),
-        selectAll(() => client.from('match_players').select('match_id,player_id,video_stats').not('video_stats', 'is', null).order('match_id').order('player_id')),
-      ]);
-      if (!tests.error && !settings.error) {
-        admin.tests = tests.data || [];
-        const saved = (settings.data || []).find((row) => row.key === 'tests')?.value;
-        if (saved) admin.testSettings = { hidden: saved.hidden || [], custom: saved.custom || [] };
-        admin.testsReady = true;
-      }
-      admin.changeLog = changeLog.error ? [] : (changeLog.data || []);
-      admin.changeLogReady = !changeLog.error;
-      if (!injuryExtra.error) {
-        const extra = new Map((injuryExtra.data || []).map((row) => [row.id, row]));
-        (admin.injuries || []).forEach((injury) => { injury.severity = extra.get(injury.id)?.severity || ''; injury.mechanism = extra.get(injury.id)?.mechanism || ''; injury.reported_by = extra.get(injury.id)?.reported_by || ''; });
-        admin.injuryExtraReady = true;
-      }
-      if (!video.error) {
-        const stats = new Map((video.data || []).map((row) => [`${row.match_id}|${row.player_id}`, row.video_stats]));
-        (admin.matchPlayers || []).forEach((row) => { row.video_stats = stats.get(`${row.match_id}|${row.player_id}`) || null; });
-        admin.videoReady = true;
-      }
-    }
-    // Profil détaillé du joueur (après « 2026-12-10_fiche_detaillee.sql »).
-    admin.playerProfileReady = false;
-    {
-      const profiles = await selectAll(() => client.from('players').select('id,profile').order('id'));
-      if (!profiles.error) {
-        const byId = new Map((profiles.data || []).map((row) => [row.id, row.profile || {}]));
-        admin.players.forEach((player) => { player.profile = byId.get(player.id) || {}; });
-        admin.playerProfileReady = true;
-      }
-    }
-    // Photos de profil : seule la liste des joueurs qui en ont une est chargée ici (après « 2026-12-10_photos.sql »).
-    admin.photosReady = false;
-    admin.photoIds = new Set();
-    {
-      const photos = await selectAll(() => client.from('player_photos').select('player_id').order('player_id'));
-      if (!photos.error) { admin.photoIds = new Set((photos.data || []).map((row) => row.player_id)); admin.photosReady = true; }
-    }
-    // Comptes joueurs et parents à valider (après le script de l’espace joueurs).
-    if (portalSchemaReady) {
-      const [accounts, links] = await Promise.all([
-        selectAll(() => client.from('user_profiles').select('user_id,full_name,role,email,requested_players,status,created_at').order('created_at', { ascending: false }).order('user_id')),
-        selectAll(() => client.from('account_players').select('user_id,player_id').order('user_id').order('player_id')),
-      ]);
-      admin.accounts = accounts.data || [];
-      admin.accountLinks = links.data || [];
-      // Comptes staff (après le script « 2026-12-01_comptes_staff.sql ») : niveaux d’accès et administrateur principal.
-      if (!baseReadOnly) {
-        const [members, owner, ownerId] = await Promise.all([
-          selectAll(() => client.from('team_members').select('user_id,access').order('user_id')),
-          client.rpc('is_team_owner'),
-          client.rpc('team_owner_id'),
-        ]);
-        admin.staffSchemaReady = !members.error && !owner.error;
-        admin.teamMembers = members.data || [];
-        admin.isOwner = owner.data === true;
-        admin.ownerId = ownerId.data || null;
-      }
-    }
-    // Compte connecté et son profil (nom, statut). Sans le script « 2026-12-01_profils.sql », seul l’e-mail est connu.
-    const { data: userData } = await client.auth.getUser();
-    const authUser = userData?.user || null;
+    // Compte connecté et son profil (nom, statut).
+    const authUser = userResult?.data?.user || null;
     let accountProfile = null;
     let accountSchemaReady = false;
     if (authUser) {
-      const profileResult = await client.from('user_profiles').select('user_id,full_name,role,updated_at').eq('user_id', authUser.id).maybeSingle();
-      accountSchemaReady = !profileResult.error;
-      accountProfile = Array.isArray(profileResult.data) ? profileResult.data[0] || null : profileResult.data || null;
+      accountProfile = (admin.accounts || []).find((row) => row.user_id === authUser.id) || null;
+      if (!accountProfile) {
+        const profileResult = await client.from('user_profiles').select('user_id,full_name,role,updated_at').eq('user_id', authUser.id).maybeSingle();
+        accountProfile = Array.isArray(profileResult.data) ? profileResult.data[0] || null : profileResult.data || null;
+        accountSchemaReady = !profileResult.error;
+      } else accountSchemaReady = true;
     }
     admin.account = { id: authUser?.id || '', email: authUser?.email || '', lastSignIn: authUser?.last_sign_in_at || '', profile: accountProfile, schemaReady: accountSchemaReady };
-    // Saisons (après « 2026-12-05_saisons_croissance.sql ») : seule la saison choisie est affichée (en cours par défaut).
-    admin.seasons = [];
-    admin.seasonsReady = false;
-    {
-      const seasons = await selectAll(() => client.from('seasons').select('id,label,starts_on,ends_on,created_at').order('starts_on').order('id'));
-      if (!seasons.error) { admin.seasons = seasons.data || []; admin.seasonsReady = true; }
-    }
     applySeasonFilter();
     saveOfflineSnapshot();
     if (!selectedSessionId || !admin.sessions.some((session) => session.id === selectedSessionId)) {
