@@ -67,7 +67,7 @@ Les joueurs et les parents ne voient pas le temps de jeu : le serveur ne leur en
 
 Page « Temps de jeu » (staff), de haut en bas :
 
-- **Un seul graphique**, avec un menu « Matchs pris en compte » : total (U14R1 + U15D2 + U15R1 + amicaux), U14R1 seulement, U14R1 + U15D2 + U15R1, U15D2 seulement ou U15R1 seulement. Moyenne de l'effectif, part du temps possible et joueurs en manque (sous 85 % de la moyenne).
+- **Un seul graphique**, avec un menu « Matchs pris en compte » : total (U14R1 + U15D2 + U15R1 + amicaux), U14R1 seulement, U14R1 + U15D2 + U15R1, U15D2 seulement ou U15R1 seulement. Deux lignes en pointillés : la moyenne de l'effectif et la moitié du temps possible en U14R1 (matchs U14R1 joués × durée ÷ 2, ex. 10 matchs = 800 min → 400 min), la même quel que soit le choix. Pas d'encadré de moyenne. Joueurs en manque : sous 85 % de la moyenne.
 - **Minutes jouées** : joueurs classés du plus grand au plus petit temps total (barre, matchs joués, moyenne par match), puis une colonne par équipe (minutes et nombre de matchs, « — » si aucun match) et une ligne « Moyenne de l'effectif ».
 - **Équité du temps de jeu**, tout en bas.
 

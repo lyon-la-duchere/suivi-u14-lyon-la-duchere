@@ -570,6 +570,7 @@
     .portal-match .match-columns{margin-top:0}.player-match-row{cursor:pointer}
     @media(max-width:700px){.account-banner{flex-wrap:wrap}.account-banner .btn{width:100%}}
     .shortage-box{margin-top:12px;padding:12px 14px;border-radius:12px;background:#fdf0d5;border-left:4px solid #e8892b}.shortage-none{background:#e6f0e5;border-left-color:#3f9a55}.shortage-box p{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 8px}.shortage-box p strong{font-size:14px}.shortage-box p span{color:#6b7a72;font-size:12px}.shortage-box>div{display:flex;flex-wrap:wrap;gap:6px}
+.playtime-lines{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:8px 0 0;font-size:12px;color:#58665d}.playtime-lines span{display:inline-block;width:22px;height:0;border-top:2px dashed #17231e}.playtime-lines .pl-reference{border-top:2px dotted #e8892b;margin-left:12px}
     .playtime-scope{margin:0 0 10px}.playtime-scope select{min-width:260px}.playtime-table .pt-rank{display:inline-block;min-width:22px;color:#7d8981;font-weight:700;font-size:12px}.playtime-table .pt-cell{text-align:center}.playtime-table td.pt-cell strong{display:block;font-size:14px}.playtime-table td.pt-cell small,.playtime-table .pt-total small{display:block;color:#7d8981;font-size:11px}.playtime-table .pt-empty{color:#c3cac5}.playtime-table .pt-total{min-width:190px}.pt-total-bar{position:relative;height:22px;border-radius:6px;background:#f0f3ef;overflow:hidden}.pt-total-bar i{position:absolute;inset:0 auto 0 0;background:#8e1b2c33;border-radius:6px}.pt-total-bar strong{position:relative;display:block;padding:2px 8px;font-size:13px;line-height:18px}.playtime-table tfoot td{border-top:2px solid #dfe5de;background:#f7f8f4;font-weight:600}.playtime-table tfoot td.pt-cell strong{font-size:13px}
     .shortage-chip{display:inline-flex;align-items:baseline;gap:6px;padding:5px 10px;border-radius:999px;background:#fff;font-size:13px;font-variant-numeric:tabular-nums}.shortage-chip em{font-style:normal;color:#a1281a;font-size:12px;font-weight:700}
     .pitch-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.pitch-toolbar label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}.pitch-toolbar select{min-height:36px;border:1px solid #e2e8e1;border-radius:8px;padding:0 10px;font:inherit;font-weight:700}
@@ -1526,7 +1527,10 @@
     return `<div class="secure-title"><div><p class="eyebrow">${home ? (sessionUpcoming(session) ? 'PROCHAINE SÉANCE · ' : 'DERNIÈRE SÉANCE · ') : ''}${dateText(session.session_date)} · ${isMatch(session) ? 'MATCH' : 'ENTRAÎNEMENT'} · ${session.status === 'open' ? 'OUVERTE' : 'CLÔTURÉE'}</p><h1>${html(session.title)}</h1>${scheduleText(session) || session.location ? `<p class="session-where">${[scheduleText(session), session.location].filter(Boolean).map(html).join(' · ')}</p>` : ''}${session.details ? `<p class="session-details">${html(session.details)}</p>` : ''}<p>${responses.length} réponse${responses.length === 1 ? '' : 's'} · ${summary}</p></div><div class="secure-actions">${link}<button class="btn button-secondary secure-small" data-action="export-session" data-id="${html(session.id)}">Exporter</button>${backOrNew}</div></div><div class="secure-stat-grid"><article class="secure-stat"><span>RÉPONSES</span><strong>${responses.length} / ${expectedPlayers(session)}</strong></article><article class="secure-stat"><span>WELLNESS MOYEN</span><strong>${scores.length ? toneBadge(wellnessTone(scores.reduce((sum, value) => sum + value, 0) / scores.length), average) : average}</strong></article><article class="secure-stat"><span>${isMatch(session) ? 'CONVOQUÉS' : 'PRÉSENTS'}</span><strong>${isMatch(session) ? counts.present || 0 : (counts.present || 0) + (counts.called_u15 || 0) + (counts.called_u15r1 || 0)}</strong></article></div>${renderAttendanceBoard(session)}${renderSessionLoadCharts(session)}${renderReminders(session)}${renderResults(session)}`;
   }
 
-  function renderRankedSessionChart(title, subtitle, entries, unit, color, maximum, decimals, toneFor, legend, average = null, possible = null, toolbar = '') {
+  function renderRankedSessionChart(title, subtitle, entries, unit, color, maximum, decimals, toneFor, legend, average = null, possible = null, options = {}) {
+    // options : toolbar (menu au-dessus du graphique), hideTile (pas d'encadré de moyenne), reference ({ value, label } : 2e ligne en pointillés).
+    const { toolbar = '', hideTile = false, reference = null } = options;
+    const hasReference = reference && Number.isFinite(reference.value) && reference.value > 0;
     // possible : temps de jeu total possible (somme des durées des matchs joués) pour situer la moyenne en %.
     const share = Number.isFinite(average) && possible > 0 ? Math.round(average / possible * 100) : null;
     const averageText = Number.isFinite(average) ? `Moyenne ${fr(average, decimals)} ${unit}${share === null ? "" : ` · ${share} %`}` : "";
@@ -1544,7 +1548,7 @@
     const chartRight = 16;
     const chartTop = 22;
     const chartBottom = 190;
-    const chartMax = maximum ?? Math.max(100, Math.ceil(Math.max(0, average ?? 0, ...measured.map((entry) => entry.value)) / 100) * 100);
+    const chartMax = maximum ?? Math.max(100, Math.ceil(Math.max(0, average ?? 0, hasReference ? reference.value : 0, ...measured.map((entry) => entry.value)) / 100) * 100);
     const plotWidth = chartWidth - chartLeft - chartRight;
     const plotHeight = chartBottom - chartTop;
     const grid = [0, 0.5, 1].map((fraction) => {
@@ -1567,13 +1571,21 @@
     const averageLine = Number.isFinite(average) && average > 0
       ? (() => {
         const y = chartBottom - average / chartMax * plotHeight;
-        return `<line x1="${chartLeft}" y1="${y}" x2="${chartWidth - chartRight}" y2="${y}" stroke="#17231e" stroke-width="1.5" stroke-dasharray="6 4"/><rect x="${chartLeft + 4}" y="${y - 19}" width="${labelWidth}" height="16" rx="4" fill="#ffffffe6"/><text x="${chartLeft + 8}" y="${y - 7}" fill="#17231e" font-size="11" font-weight="700">${averageText}</text><rect x="${chartWidth - chartRight - labelWidth}" y="${y - 19}" width="${labelWidth}" height="16" rx="4" fill="#ffffffe6"/><text x="${chartWidth - chartRight - 4}" y="${y - 7}" text-anchor="end" fill="#17231e" font-size="11" font-weight="700">${averageText}</text>`;
+        return `<line x1="${chartLeft}" y1="${y}" x2="${chartWidth - chartRight}" y2="${y}" stroke="#17231e" stroke-width="1.5" stroke-dasharray="6 4"/><rect x="${chartLeft + 4}" y="${y - 19}" width="${labelWidth}" height="16" rx="4" fill="#ffffffe6"/><text x="${chartLeft + 8}" y="${y - 7}" fill="#17231e" font-size="11" font-weight="700">${averageText}</text>${hasReference ? '' : `<rect x="${chartWidth - chartRight - labelWidth}" y="${y - 19}" width="${labelWidth}" height="16" rx="4" fill="#ffffffe6"/><text x="${chartWidth - chartRight - 4}" y="${y - 7}" text-anchor="end" fill="#17231e" font-size="11" font-weight="700">${averageText}</text>`}`;
+      })()
+      : '';
+    // Ligne de repère (option) : pointillés orange, libellé à droite (la moyenne est libellée à gauche).
+    const referenceLine = hasReference
+      ? (() => {
+        const y = chartBottom - reference.value / chartMax * plotHeight;
+        const width = Math.max(150, reference.label.length * 6 + 10);
+        return `<line x1="${chartLeft}" y1="${y}" x2="${chartWidth - chartRight}" y2="${y}" stroke="#e8892b" stroke-width="2" stroke-dasharray="3 3"/><rect x="${chartWidth - chartRight - width}" y="${y - 19}" width="${width}" height="16" rx="4" fill="#ffffffe6"/><text x="${chartWidth - chartRight - 4}" y="${y - 7}" text-anchor="end" fill="#b5641b" font-size="11" font-weight="700">${html(reference.label)}</text>`;
       })()
       : '';
     const chart = ranked.length
-      ? `<div class="workload-chart-wrap"><svg class="workload-chart" width="${chartWidth}" height="${chartHeight}" viewBox="0 0 ${chartWidth} ${chartHeight}" role="img" aria-label="${html(title)}"><title>${html(title)}</title>${grid}${bars}${averageLine}</svg></div>`
+      ? `<div class="workload-chart-wrap"><svg class="workload-chart" width="${chartWidth}" height="${chartHeight}" viewBox="0 0 ${chartWidth} ${chartHeight}" role="img" aria-label="${html(title)}"><title>${html(title)}</title>${grid}${bars}${averageLine}${referenceLine}</svg></div>`
       : '<p class="workload-chart-empty">Aucun joueur dans l’effectif.</p>';
-    const averageTile = Number.isFinite(average) && average > 0 ? `<div class="chart-average"><span>Moyenne de l’effectif</span><strong>${fr(average, decimals)} ${unit}${share === null ? "" : ` · ${share} %`}</strong>${share === null ? "" : `<em>sur ${fr(possible, 0)} ${unit} possibles</em>`}</div>` : '';
+    const averageTile = !hideTile && Number.isFinite(average) && average > 0 ? `<div class="chart-average"><span>Moyenne de l’effectif</span><strong>${fr(average, decimals)} ${unit}${share === null ? "" : ` · ${share} %`}</strong>${share === null ? "" : `<em>sur ${fr(possible, 0)} ${unit} possibles</em>`}</div>` : '';
     return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">${html(subtitle)}</p><h2>${html(title)}</h2></div>${averageTile}</div>${toolbar}${chart}${legend || ''}</section>`;
   }
 
@@ -1770,8 +1782,14 @@
     // Temps de jeu total possible : durée cumulée des matchs joués (au moins un joueur sur la feuille) du périmètre.
     const playedMatchIds = new Set((admin.matchPlayers || []).filter((row) => rowPlayed(row)).map((row) => row.match_id));
     const possible = (admin.matches || []).filter((match) => playedMatchIds.has(match.id) && (!teams || teams.includes(match.team))).reduce((sum, match) => sum + (Number(match.duration_minutes) || 80), 0);
+    // 2e ligne : moitié du temps de jeu possible en U14R1 (matchs U14R1 joués × leur durée ÷ 2), identique quel que soit le choix.
+    const u14Played = (admin.matches || []).filter((match) => match.team === 'U14R1' && playedMatchIds.has(match.id));
+    const u14Possible = u14Played.reduce((sum, match) => sum + (Number(match.duration_minutes) || 80), 0);
+    const half = u14Possible / 2;
+    const reference = half > 0 ? { value: half, label: `50 % du temps U14R1 · ${fr(half, 0)} min` } : null;
+    const key2 = `<p class="playtime-lines"><span class="pl-average"></span>Moyenne de l'effectif${Number.isFinite(average) ? ` : ${fr(average, 0)} min` : ''}${reference ? `<span class="pl-reference"></span>Moitié du temps possible en U14R1 : ${u14Played.length} match${u14Played.length > 1 ? 's' : ''} joué${u14Played.length > 1 ? 's' : ''} = ${fr(u14Possible, 0)} min possibles ÷ 2 = <strong>${fr(half, 0)} min</strong>` : ''}</p>`;
     const toolbar = `<label class="metric-chart-toolbar playtime-scope">Matchs pris en compte<select data-playtime-scope>${PLAYTIME_SCOPES.map(([id, text]) => `<option value="${id}" ${id === key ? 'selected' : ''}>${html(text)}</option>`).join('')}</select></label>`;
-    return `<div class="playtime-chart">${renderRankedSessionChart(`Temps de jeu · ${label}`, 'MINUTES JOUÉES PAR JOUEUR', entries, 'min', color, null, 0, null, shortage, average, possible, toolbar)}</div>`;
+    return `<div class="playtime-chart">${renderRankedSessionChart(`Temps de jeu · ${label}`, 'MINUTES JOUÉES PAR JOUEUR', entries, 'min', color, null, 0, null, key2 + shortage, average, possible, { toolbar, hideTile: true, reference })}</div>`;
   }
 
   // Tableau des minutes : une colonne par équipe (minutes + nombre de matchs), total mis en avant, moyenne en bas.
