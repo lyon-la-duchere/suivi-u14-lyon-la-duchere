@@ -1770,15 +1770,6 @@
       return { name: player.display_name, value: teams ? teams.reduce((sum, team) => sum + (value.byTeam[team] || 0), 0) : value.minutes };
     });
     const average = entries.length ? entries.reduce((sum, entry) => sum + entry.value, 0) / entries.length : null;
-    // Joueurs en manque de temps de jeu : sous 85 % de la moyenne de l’effectif.
-    const SHORTAGE_RATIO = 0.85;
-    let shortage = '';
-    if (average) {
-      const threshold = average * SHORTAGE_RATIO;
-      const list = entries.filter((entry) => entry.value < threshold).sort((a, b) => a.value - b.value || a.name.localeCompare(b.name, 'fr'));
-      const chips = list.map((entry) => `<span class="shortage-chip"><strong>${html(shortName(entry.name))}</strong>${entry.value} min<em>−${fr(average - entry.value, 0)}</em></span>`).join('');
-      shortage = `<div class="shortage-box ${list.length ? '' : 'shortage-none'}"><p><strong>En manque de temps de jeu</strong><span>sous ${fr(threshold, 0)} min (85 % de la moyenne)</span></p>${list.length ? `<div>${chips}</div>` : '<div class="secure-muted">Aucun joueur sous le seuil.</div>'}</div>`;
-    }
     // Temps de jeu total possible : durée cumulée des matchs joués (au moins un joueur sur la feuille) du périmètre.
     const playedMatchIds = new Set((admin.matchPlayers || []).filter((row) => rowPlayed(row)).map((row) => row.match_id));
     const possible = (admin.matches || []).filter((match) => playedMatchIds.has(match.id) && (!teams || teams.includes(match.team))).reduce((sum, match) => sum + (Number(match.duration_minutes) || 80), 0);
@@ -1787,6 +1778,16 @@
     const u14Possible = u14Played.reduce((sum, match) => sum + (Number(match.duration_minutes) || 80), 0);
     const half = u14Possible / 2;
     const reference = half > 0 ? { value: half, label: `50 % du temps U14R1 + amicaux · ${fr(half, 0)} min` } : null;
+    // Joueurs en manque de temps de jeu : sous 85 % de la ligne orange (moitié du temps possible U14R1 + amicaux), à défaut de la moyenne.
+    const SHORTAGE_RATIO = 0.85;
+    let shortage = '';
+    const base = reference ? reference.value : average;
+    if (base) {
+      const threshold = base * SHORTAGE_RATIO;
+      const list = entries.filter((entry) => entry.value < threshold).sort((a, b) => a.value - b.value || a.name.localeCompare(b.name, 'fr'));
+      const chips = list.map((entry) => `<span class="shortage-chip"><strong>${html(shortName(entry.name))}</strong>${entry.value} min<em>−${fr(base - entry.value, 0)}</em></span>`).join('');
+      shortage = `<div class="shortage-box ${list.length ? '' : 'shortage-none'}"><p><strong>En manque de temps de jeu</strong><span>sous ${fr(threshold, 0)} min (85 % ${reference ? 'de la ligne orange' : 'de la moyenne'})</span></p>${list.length ? `<div>${chips}</div>` : '<div class="secure-muted">Aucun joueur sous le seuil.</div>'}</div>`;
+    }
     const key2 = `<p class="playtime-lines"><span class="pl-average"></span>Moyenne de l'effectif${Number.isFinite(average) ? ` : ${fr(average, 0)} min` : ''}</p>`;
     const toolbar = `<label class="metric-chart-toolbar playtime-scope">Matchs pris en compte<select data-playtime-scope>${PLAYTIME_SCOPES.map(([id, text]) => `<option value="${id}" ${id === key ? 'selected' : ''}>${html(text)}</option>`).join('')}</select></label>`;
     return `<div class="playtime-chart">${renderRankedSessionChart(`Temps de jeu · ${label}`, 'MINUTES JOUÉES PAR JOUEUR', entries, 'min', color, null, 0, null, key2 + shortage, average, possible, { toolbar, hideTile: true, reference })}</div>`;
