@@ -53,6 +53,7 @@ Date de naissance (fiche joueur, visible du staff uniquement) + taille, taille a
 
 ## Chargement et rappels
 
+- **Logo** : `logo.svg` (logo du club) est stocké dans l'appli et gardé hors ligne.
 - **Chargement** : à l'ouverture, l'appli lit d'abord la liste des saisons, puis charge toutes les données en même temps, limitées à la saison affichée (séances, réponses, présences, matchs, convocations, disponibilités). Une saison passée n'est chargée que lorsqu'on la choisit dans « Voir la saison ».
 - **Rappels automatiques** (fonction `push`, tâche planifiée toutes les 10 min) : 1 h avant la séance, rappel présence / wellness à ceux qui n'ont pas répondu ; 30 min après la fin, rappel RPE à ceux qui étaient présents et n'ont pas rempli la charge (fenêtre de 6 h, une seule fois). Script `supabase/2026-12-13_optimisation_rappels_rpe.sql` (fonction `due_workload_reminders`, index et règles d'accès optimisés).
 
