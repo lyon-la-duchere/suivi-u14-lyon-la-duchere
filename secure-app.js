@@ -3538,22 +3538,29 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     info.meeting_time || info.meeting_place ? `RDV ${[timeText(info.meeting_time), info.meeting_place].filter(Boolean).join(' · ')}` : '',
   ].filter(Boolean).join(' · ');
 
-  // Aide à la convocation : temps de jeu de la saison (même équipe, amicaux = tous les matchs) et 3 derniers matchs.
-  function convocationHelp(match) {
-    const team = match.team === 'Amical' ? '' : match.team;
+  // Règle commune « en manque de temps de jeu » (graphique, aide à la convocation, bilan de la semaine) :
+  // temps de jeu total (toutes équipes) sous 85 % de la ligne orange = moitié du temps possible des matchs U14R1 + amicaux joués.
+  function playtimeShortageRule(untilDate = null, excludeMatchId = null) {
     const playedIds = new Set((admin.matchPlayers || []).filter((row) => rowPlayed(row)).map((row) => row.match_id));
-    const previous = (admin.matches || []).filter((item) => item.id !== match.id && playedIds.has(item.id) && (!team || item.team === team) && item.match_date <= match.match_date)
-      .sort((a, b) => b.match_date.localeCompare(a.match_date));
-    const possible = previous.reduce((sum, item) => sum + (Number(item.duration_minutes) || 80), 0);
-    const minutesOf = (playerId) => (admin.matchPlayers || []).filter((row) => row.player_id === playerId && previous.some((item) => item.id === row.match_id)).reduce((sum, row) => sum + (Number(row.minutes) || 0), 0);
-    const active = admin.players.filter((player) => player.active);
-    const mean = active.length && possible ? active.reduce((sum, player) => sum + minutesOf(player.id), 0) / active.length : 0;
-    const last = previous.slice(0, 3);
+    const matches = (admin.matches || []).filter((match) => playedIds.has(match.id) && match.id !== excludeMatchId && (!untilDate || match.match_date <= untilDate));
+    const ids = new Set(matches.map((match) => match.id));
+    const possible = matches.filter((match) => match.team === 'U14R1' || match.team === 'Amical').reduce((sum, match) => sum + (Number(match.duration_minutes) || 80), 0);
+    const reference = possible / 2;
+    const minutesOf = (playerId) => (admin.matchPlayers || []).filter((row) => row.player_id === playerId && ids.has(row.match_id)).reduce((sum, row) => sum + (Number(row.minutes) || 0), 0);
+    return { possible, reference, threshold: reference * 0.85, minutesOf, matches };
+  }
+
+  // Aide à la convocation : temps de jeu total de la saison avant ce match (part du temps possible U14R1 + amicaux),
+  // « en manque » selon la règle commune (sous 85 % de la ligne orange), et 3 derniers matchs.
+  function convocationHelp(match) {
+    const rule = playtimeShortageRule(match.match_date, match.id);
+    const { possible, minutesOf } = rule;
+    const last = rule.matches.filter((item) => match.team === 'Amical' || item.team === match.team).sort((a, b) => b.match_date.localeCompare(a.match_date)).slice(0, 3);
     const short = { Titulaire: 'T', Remplaçant: 'R', 'Non convoqué': '–', Blessé: 'B', Absent: 'A', Suspendu: 'S', 'U15-D2': '15', 'U15-R1': '15' };
     return (playerId) => {
       if (!possible) return '';
       const minutes = minutesOf(playerId);
-      const low = mean > 0 && minutes < mean * 0.85;
+      const low = rule.reference > 0 && minutes < rule.threshold;
       const dots = last.map((item) => {
         const row = (admin.matchPlayers || []).find((entry) => entry.match_id === item.id && entry.player_id === playerId);
         const status = row?.status || 'Non convoqué';
@@ -4223,12 +4230,9 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const stillOut = players.map((player) => ({ player, injury: currentInjury(player.id) })).filter(({ injury }) => injury);
     // Matchs et temps de jeu
     const matches = (admin.matches || []).filter((match) => inWeek(match.match_date)).sort((a, b) => a.match_date.localeCompare(b.match_date));
-    const playedIds = new Set((admin.matchPlayers || []).filter((row) => rowPlayed(row)).map((row) => row.match_id));
-    const seasonMatches = (admin.matches || []).filter((match) => playedIds.has(match.id) && match.match_date <= end);
-    const possible = seasonMatches.reduce((sum, match) => sum + (Number(match.duration_minutes) || 80), 0);
-    const seasonMinutes = players.map((player) => ({ player, minutes: (admin.matchPlayers || []).filter((row) => row.player_id === player.id && seasonMatches.some((match) => match.id === row.match_id)).reduce((sum, row) => sum + (Number(row.minutes) || 0), 0) }));
-    const meanMinutes = seasonMinutes.length ? seasonMinutes.reduce((sum, row) => sum + row.minutes, 0) / seasonMinutes.length : 0;
-    const shortage = seasonMinutes.filter((row) => meanMinutes > 0 && row.minutes < meanMinutes * 0.85).sort((a, b) => a.minutes - b.minutes);
+    // Temps de jeu de la saison jusqu’à la fin de la semaine : règle commune « en manque » (sous 85 % de la ligne orange).
+    const rule = playtimeShortageRule(end);
+    const shortage = players.map((player) => ({ player, minutes: rule.minutesOf(player.id) })).filter((row) => rule.reference > 0 && row.minutes < rule.threshold).sort((a, b) => a.minutes - b.minutes);
 
     const title = `Semaine du ${dateText(start)} au ${dateText(end)}`;
     const tile = (label, value, sub = '') => `<div class="metric-tile"><span>${label}</span><strong>${value}</strong>${sub ? `<small>${sub}</small>` : ''}</div>`;
@@ -4240,7 +4244,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       section('CHARGE', 'Charge élevée (zone orange ou rouge)', chips(highLoads.map((row) => chip(row.player, `${fr(row.total, 0)} UA`, `tone-${weekLoadTone(row.total)}`)))),
       section('WELLNESS', 'Wellness en baisse', chips(lowWellness.map(({ response, info }) => chip(admin.players.find((player) => player.id === response.player_id) || { id: response.player_id, display_name: nameOf(response.player_id) }, `${fr(info.score)} %`, `tone-${info.state === 'red' ? 'red' : 'orange'}`)))),
       section('SANTÉ', 'Blessés et reprises', chips(stillOut.map(({ player, injury }) => chip(player, `${html(injuryLabel(injury))}${injury.reported_by ? ' · déclarée par la famille' : ''}`, injuryStatus(injury) === 'out' ? 'tone-red' : 'tone-orange')))),
-      section('TEMPS DE JEU', `${matches.length ? matches.map((match) => `${html(matchTitle(match))} ${scoreText(match)}`).join(' · ') : 'Pas de match cette semaine'}`, `<p class="secure-muted">En manque sur la saison (sous 85 % de la moyenne de ${fr(meanMinutes, 0)} min${possible ? ` sur ${possible} min possibles` : ''}) :</p>${chips(shortage.map((row) => chip(row.player, `${row.minutes} min`, 'tone-orange')))}`),
+      section('TEMPS DE JEU', `${matches.length ? matches.map((match) => `${html(matchTitle(match))} ${scoreText(match)}`).join(' · ') : 'Pas de match cette semaine'}`, `<p class="secure-muted">En manque sur la saison (sous ${fr(rule.threshold, 0)} min, 85 % de la ligne orange à ${fr(rule.reference, 0)} min = moitié du temps possible U14R1 + amicaux) :</p>${chips(shortage.map((row) => chip(row.player, `${row.minutes} min`, 'tone-orange')))}`),
       section('PRÉSENCES', 'Absences aux entraînements', chips(absences.map((row) => chip(row.player, `${row.missed} / ${row.total} absent${row.missed > 1 ? 's' : ''}`, row.missed === row.total ? 'tone-red' : 'tone-orange')))),
     ];
     const header = `<div class="secure-title"><div><p class="eyebrow">BILAN DE LA SEMAINE</p><h1>${title}</h1></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="week-shift" data-days="-7" aria-label="Semaine précédente">‹ Précédente</button>${start < mondayOfKey(today) ? '<button class="btn button-secondary" type="button" data-action="week-shift" data-days="7" aria-label="Semaine suivante">Suivante ›</button>' : ''}<button class="btn" type="button" data-action="print-week">${icon('print')} Imprimer</button></div></div>`;
