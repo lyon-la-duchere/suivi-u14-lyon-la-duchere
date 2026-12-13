@@ -1414,7 +1414,7 @@
     const latest = admin.sessions[0];
     // Tableau de bord : convocation envoyée, dernière séance (résumé cliquable) et dernier résultat.
     const highlights = [staffConvocationCard(), lastSessionCard(latest), lastMatchCard(lastPlayedMatch(), 'view-match')].filter(Boolean);
-    return `<div class="secure-title"><div><p class="eyebrow page-label">TABLEAU DE BORD</p><h1>Tableau de bord</h1>${latest ? '' : '<p>Aucune séance enregistrée.</p>'}</div><div class="secure-actions"><button class="btn" data-action="new-session">+ Nouvelle séance</button><button class="btn button-secondary" type="button" data-action="open-weekly">${icon('report')} Bilan de la semaine</button></div></div>${notifBanner()}${renderFamilyNews()}${renderWatchlist()}${renderInfirmary()}${highlights.length ? `<div class="home-highlights">${highlights.join('')}</div>` : ''}`;
+    return `<div class="secure-title"><div><p class="eyebrow page-label">TABLEAU DE BORD</p><h1>Tableau de bord</h1>${latest ? '' : '<p>Aucune séance enregistrée.</p>'}</div><div class="secure-actions"><button class="btn" data-action="new-session">+ Nouvelle séance</button><button class="btn button-secondary" type="button" data-action="open-weekly">${icon('report')} Bilan de la semaine</button></div></div>${notifBanner()}${renderWatchlist()}${renderInfirmary()}${highlights.length ? `<div class="home-highlights">${highlights.join('')}</div>` : ''}`;
   }
 
   // « Joueurs à surveiller » : signaux des 7 derniers jours croisés pour chaque joueur actif.
@@ -4123,16 +4123,6 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     return `<section class="secure-panel family-history"><p class="eyebrow">MODIFICATIONS PAR LA FAMILLE</p><h2>Historique</h2>${rows.length
       ? `<ul>${rows.map((row) => `<li><span class="family-kind">${FAMILY_KIND[row.kind] || html(row.kind)}</span><div><strong>${html(row.summary)}</strong><small>${html(whenText(row.changed_at))} · ${whoText(row)}</small></div></li>`).join('')}</ul>`
       : '<p class="secure-muted">Aucune modification par la famille ces 4 derniers mois.</p>'}</section>`;
-  }
-  function renderFamilyNews() {
-    if (!admin.changeLogReady) return '';
-    const since = Date.now() - 7 * 864e5;
-    const rows = (admin.changeLog || []).filter((row) => new Date(row.changed_at) >= since);
-    if (!rows.length) return '';
-    return `<section class="secure-panel family-news"><p class="eyebrow">7 DERNIERS JOURS</p><h2>Nouveautés des familles <span class="nav-count">${rows.length}</span></h2><ul>${rows.slice(0, 8).map((row) => {
-      const player = admin.players.find((item) => item.id === row.player_id);
-      return `<li class="${row.kind === 'blessure' ? 'is-injury' : ''}"><span class="family-kind">${FAMILY_KIND[row.kind] || html(row.kind)}</span><div>${player ? `<button type="button" class="secure-player-link" data-action="view-player" data-id="${html(player.id)}">${html(player.display_name)}</button>` : ''} <strong>${html(row.summary)}</strong><small>${html(whenText(row.changed_at))} · ${whoText(row)}</small></div></li>`;
-    }).join('')}</ul></section>`;
   }
 
   function renderIdCard(player, parts) {

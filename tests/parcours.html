@@ -200,12 +200,14 @@
     const found = doc.body.innerText.match(/[\u{1F300}-\u{1FAFF}]/gu) || [];
     must(!found.length, `émojis restants : ${[...new Set(found)].join(' ')}`);
   });
-  await check('Staff : nouveautés des familles et historique sur la fiche', async () => {
+  await check('Staff : pas de carte « Nouveautés des familles », historique sur la fiche', async () => {
     await click(doc, '.bottom-nav [data-tab="home"]', 500);
-    const news = doc.querySelector('.family-news');
-    must(news, 'carte « Nouveautés des familles » absente');
-    must(news.querySelector('li.is-injury'), 'blessure déclarée non mise en avant');
-    await click(doc, '.family-news [data-action="view-player"]', 700);
+    must(!doc.querySelector('.family-news'), 'la carte « Nouveautés des familles » est encore sur le tableau de bord');
+    await click(doc, '.bottom-nav [data-tab="players"]', 600);
+    const adam = [...doc.querySelectorAll('[data-action="view-player"]')].find((el) => el.dataset.id === 'p0');
+    must(adam, 'Adam Benali introuvable dans l\'effectif');
+    adam.click();
+    await wait(700);
     must(doc.querySelector('.family-badge'), 'badge « Modifié par la famille » absent');
     const tab = [...doc.querySelectorAll('#secure-content button')].find((button) => button.innerText.trim() === 'Profil');
     must(tab, 'onglet Profil absent');
