@@ -1782,12 +1782,12 @@
     // Temps de jeu total possible : durée cumulée des matchs joués (au moins un joueur sur la feuille) du périmètre.
     const playedMatchIds = new Set((admin.matchPlayers || []).filter((row) => rowPlayed(row)).map((row) => row.match_id));
     const possible = (admin.matches || []).filter((match) => playedMatchIds.has(match.id) && (!teams || teams.includes(match.team))).reduce((sum, match) => sum + (Number(match.duration_minutes) || 80), 0);
-    // 2e ligne : moitié du temps de jeu possible en U14R1 (matchs U14R1 joués × leur durée ÷ 2), identique quel que soit le choix.
-    const u14Played = (admin.matches || []).filter((match) => match.team === 'U14R1' && playedMatchIds.has(match.id));
+    // 2e ligne : moitié du temps de jeu possible en U14R1 + amicaux (matchs U14R1 et amicaux joués × leur durée ÷ 2), identique quel que soit le choix.
+    const u14Played = (admin.matches || []).filter((match) => (match.team === 'U14R1' || match.team === 'Amical') && playedMatchIds.has(match.id));
     const u14Possible = u14Played.reduce((sum, match) => sum + (Number(match.duration_minutes) || 80), 0);
     const half = u14Possible / 2;
-    const reference = half > 0 ? { value: half, label: `50 % du temps U14R1 · ${fr(half, 0)} min` } : null;
-    const key2 = `<p class="playtime-lines"><span class="pl-average"></span>Moyenne de l'effectif${Number.isFinite(average) ? ` : ${fr(average, 0)} min` : ''}${reference ? `<span class="pl-reference"></span>Moitié du temps possible en U14R1 : ${u14Played.length} match${u14Played.length > 1 ? 's' : ''} joué${u14Played.length > 1 ? 's' : ''} = ${fr(u14Possible, 0)} min possibles ÷ 2 = <strong>${fr(half, 0)} min</strong>` : ''}</p>`;
+    const reference = half > 0 ? { value: half, label: `50 % du temps U14R1 + amicaux · ${fr(half, 0)} min` } : null;
+    const key2 = `<p class="playtime-lines"><span class="pl-average"></span>Moyenne de l'effectif${Number.isFinite(average) ? ` : ${fr(average, 0)} min` : ''}</p>`;
     const toolbar = `<label class="metric-chart-toolbar playtime-scope">Matchs pris en compte<select data-playtime-scope>${PLAYTIME_SCOPES.map(([id, text]) => `<option value="${id}" ${id === key ? 'selected' : ''}>${html(text)}</option>`).join('')}</select></label>`;
     return `<div class="playtime-chart">${renderRankedSessionChart(`Temps de jeu · ${label}`, 'MINUTES JOUÉES PAR JOUEUR', entries, 'min', color, null, 0, null, key2 + shortage, average, possible, { toolbar, hideTile: true, reference })}</div>`;
   }

@@ -249,7 +249,7 @@
     must(doc.querySelectorAll('.workload-chart').length === 1, 'il doit y avoir un seul graphique de temps de jeu');
     must(!doc.querySelector('.playtime-chart .chart-average'), 'encadré de moyenne encore affiché');
     must(/Moyenne/.test(doc.querySelector('.workload-chart')?.textContent || ''), 'ligne de moyenne absente du graphique de temps de jeu');
-    must(/50 % du temps U14R1/.test(doc.querySelector('.workload-chart')?.textContent || '') && /min possibles ÷ 2/.test(text(doc, '.playtime-lines')), 'ligne « moitié du temps possible U14R1 » absente');
+    must(/50 % du temps U14R1 \+ amicaux/.test(doc.querySelector('.workload-chart')?.textContent || ''), 'ligne « moitié du temps possible U14R1 + amicaux » absente');
     const select = doc.querySelector('select[data-playtime-scope]');
     must(select && select.options.length === 5, 'choix du périmètre absent');
     select.value = 'U14R1';
