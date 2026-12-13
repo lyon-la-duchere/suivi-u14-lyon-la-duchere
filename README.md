@@ -65,6 +65,12 @@ Une présence pointée sans connexion est gardée sur le téléphone (identifian
 
 Les joueurs et les parents ne voient pas le temps de jeu : le serveur ne leur envoie que « a joué / n'a pas joué » ; pas de minutes sur la fiche, la feuille de match (ni entrées / sorties) ou le bilan mensuel.
 
+Page « Temps de jeu » (staff), de haut en bas :
+
+- **Un seul graphique**, avec un menu « Matchs pris en compte » : total (U14R1 + U15D2 + U15R1 + amicaux), U14R1 seulement, U14R1 + U15D2 + U15R1, U15D2 seulement ou U15R1 seulement. Moyenne de l'effectif, part du temps possible et joueurs en manque (sous 85 % de la moyenne).
+- **Minutes jouées** : joueurs classés du plus grand au plus petit temps total (barre, matchs joués, moyenne par match), puis une colonne par équipe (minutes et nombre de matchs, « — » si aucun match) et une ligne « Moyenne de l'effectif ».
+- **Équité du temps de jeu**, tout en bas.
+
 ## Tests physiques
 
 Script `supabase/2026-12-09_tests_physiques.sql`. Onglet « Tests » (staff) :

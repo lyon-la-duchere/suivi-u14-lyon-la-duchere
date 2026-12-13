@@ -570,6 +570,7 @@
     .portal-match .match-columns{margin-top:0}.player-match-row{cursor:pointer}
     @media(max-width:700px){.account-banner{flex-wrap:wrap}.account-banner .btn{width:100%}}
     .shortage-box{margin-top:12px;padding:12px 14px;border-radius:12px;background:#fdf0d5;border-left:4px solid #e8892b}.shortage-none{background:#e6f0e5;border-left-color:#3f9a55}.shortage-box p{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 8px}.shortage-box p strong{font-size:14px}.shortage-box p span{color:#6b7a72;font-size:12px}.shortage-box>div{display:flex;flex-wrap:wrap;gap:6px}
+    .playtime-scope{margin:0 0 10px}.playtime-scope select{min-width:260px}.playtime-table .pt-rank{display:inline-block;min-width:22px;color:#7d8981;font-weight:700;font-size:12px}.playtime-table .pt-cell{text-align:center}.playtime-table td.pt-cell strong{display:block;font-size:14px}.playtime-table td.pt-cell small,.playtime-table .pt-total small{display:block;color:#7d8981;font-size:11px}.playtime-table .pt-empty{color:#c3cac5}.playtime-table .pt-total{min-width:190px}.pt-total-bar{position:relative;height:22px;border-radius:6px;background:#f0f3ef;overflow:hidden}.pt-total-bar i{position:absolute;inset:0 auto 0 0;background:#8e1b2c33;border-radius:6px}.pt-total-bar strong{position:relative;display:block;padding:2px 8px;font-size:13px;line-height:18px}.playtime-table tfoot td{border-top:2px solid #dfe5de;background:#f7f8f4;font-weight:600}.playtime-table tfoot td.pt-cell strong{font-size:13px}
     .shortage-chip{display:inline-flex;align-items:baseline;gap:6px;padding:5px 10px;border-radius:999px;background:#fff;font-size:13px;font-variant-numeric:tabular-nums}.shortage-chip em{font-style:normal;color:#a1281a;font-size:12px;font-weight:700}
     .pitch-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.pitch-toolbar label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}.pitch-toolbar select{min-height:36px;border:1px solid #e2e8e1;border-radius:8px;padding:0 10px;font:inherit;font-weight:700}
     .pitch{position:relative;width:100%;max-width:520px;aspect-ratio:4/5;margin:0 auto 12px;border-radius:14px;overflow:hidden;background:repeating-linear-gradient(180deg,#3c9a4b 0 10%,#36904a 10% 20%);box-shadow:inset 0 0 0 3px #ffffffb3}
@@ -1525,7 +1526,7 @@
     return `<div class="secure-title"><div><p class="eyebrow">${home ? (sessionUpcoming(session) ? 'PROCHAINE SÉANCE · ' : 'DERNIÈRE SÉANCE · ') : ''}${dateText(session.session_date)} · ${isMatch(session) ? 'MATCH' : 'ENTRAÎNEMENT'} · ${session.status === 'open' ? 'OUVERTE' : 'CLÔTURÉE'}</p><h1>${html(session.title)}</h1>${scheduleText(session) || session.location ? `<p class="session-where">${[scheduleText(session), session.location].filter(Boolean).map(html).join(' · ')}</p>` : ''}${session.details ? `<p class="session-details">${html(session.details)}</p>` : ''}<p>${responses.length} réponse${responses.length === 1 ? '' : 's'} · ${summary}</p></div><div class="secure-actions">${link}<button class="btn button-secondary secure-small" data-action="export-session" data-id="${html(session.id)}">Exporter</button>${backOrNew}</div></div><div class="secure-stat-grid"><article class="secure-stat"><span>RÉPONSES</span><strong>${responses.length} / ${expectedPlayers(session)}</strong></article><article class="secure-stat"><span>WELLNESS MOYEN</span><strong>${scores.length ? toneBadge(wellnessTone(scores.reduce((sum, value) => sum + value, 0) / scores.length), average) : average}</strong></article><article class="secure-stat"><span>${isMatch(session) ? 'CONVOQUÉS' : 'PRÉSENTS'}</span><strong>${isMatch(session) ? counts.present || 0 : (counts.present || 0) + (counts.called_u15 || 0) + (counts.called_u15r1 || 0)}</strong></article></div>${renderAttendanceBoard(session)}${renderSessionLoadCharts(session)}${renderReminders(session)}${renderResults(session)}`;
   }
 
-  function renderRankedSessionChart(title, subtitle, entries, unit, color, maximum, decimals, toneFor, legend, average = null, possible = null) {
+  function renderRankedSessionChart(title, subtitle, entries, unit, color, maximum, decimals, toneFor, legend, average = null, possible = null, toolbar = '') {
     // possible : temps de jeu total possible (somme des durées des matchs joués) pour situer la moyenne en %.
     const share = Number.isFinite(average) && possible > 0 ? Math.round(average / possible * 100) : null;
     const averageText = Number.isFinite(average) ? `Moyenne ${fr(average, decimals)} ${unit}${share === null ? "" : ` · ${share} %`}` : "";
@@ -1573,7 +1574,7 @@
       ? `<div class="workload-chart-wrap"><svg class="workload-chart" width="${chartWidth}" height="${chartHeight}" viewBox="0 0 ${chartWidth} ${chartHeight}" role="img" aria-label="${html(title)}"><title>${html(title)}</title>${grid}${bars}${averageLine}</svg></div>`
       : '<p class="workload-chart-empty">Aucun joueur dans l’effectif.</p>';
     const averageTile = Number.isFinite(average) && average > 0 ? `<div class="chart-average"><span>Moyenne de l’effectif</span><strong>${fr(average, decimals)} ${unit}${share === null ? "" : ` · ${share} %`}</strong>${share === null ? "" : `<em>sur ${fr(possible, 0)} ${unit} possibles</em>`}</div>` : '';
-    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">${html(subtitle)}</p><h2>${html(title)}</h2></div>${averageTile}</div>${chart}${legend || ''}</section>`;
+    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">${html(subtitle)}</p><h2>${html(title)}</h2></div>${averageTile}</div>${toolbar}${chart}${legend || ''}</section>`;
   }
 
   function renderSessionLoadCharts(session) {
@@ -1678,7 +1679,6 @@
     return result;
   }
 
-  // Page « Temps de jeu » : trois classements (total, U14R1 + U15D2, U14R1) avec la moyenne de l’effectif.
   // Équité du temps de jeu : part du temps de match jouée quand le joueur est convoqué (titulaire ou remplaçant),
   // comparée à la médiane du groupe, avec des alertes sur les joueurs peu utilisés.
   let equityScope = 'U14R1';
@@ -1741,37 +1741,69 @@
     if (panel) { panel.outerHTML = renderPlaytimeEquity(); markStickyColumns(one('.equity-panel')); }
   });
 
+  // Page « Temps de jeu » : un seul graphique (périmètre au choix) avec la moyenne de l’effectif,
+  // le tableau des minutes par équipe, puis l’équité du temps de jeu en bas de page.
+  const PLAYTIME_SCOPES = [
+    ['total', 'Total (U14R1 + U15D2 + U15R1 + amicaux)', null, '#8e1b2c'],
+    ['U14R1', 'U14R1 seulement', ['U14R1'], '#3f9a55'],
+    ['championnats', 'U14R1 + U15D2 + U15R1', ['U14R1', 'U15D2', 'U15R1'], '#1760a8'],
+    ['U15D2', 'U15D2 seulement', ['U15D2'], '#6b4fa0'],
+    ['U15R1', 'U15R1 seulement', ['U15R1'], '#b5641b'],
+  ];
+  let playtimeScope = 'total';
+  function renderPlaytimeChart() {
+    const [key, label, teams, color] = PLAYTIME_SCOPES.find(([id]) => id === playtimeScope) || PLAYTIME_SCOPES[0];
+    const entries = admin.players.filter((player) => player.active).map((player) => {
+      const value = playerMatchStats(player.id);
+      return { name: player.display_name, value: teams ? teams.reduce((sum, team) => sum + (value.byTeam[team] || 0), 0) : value.minutes };
+    });
+    const average = entries.length ? entries.reduce((sum, entry) => sum + entry.value, 0) / entries.length : null;
+    // Joueurs en manque de temps de jeu : sous 85 % de la moyenne de l’effectif.
+    const SHORTAGE_RATIO = 0.85;
+    let shortage = '';
+    if (average) {
+      const threshold = average * SHORTAGE_RATIO;
+      const list = entries.filter((entry) => entry.value < threshold).sort((a, b) => a.value - b.value || a.name.localeCompare(b.name, 'fr'));
+      const chips = list.map((entry) => `<span class="shortage-chip"><strong>${html(shortName(entry.name))}</strong>${entry.value} min<em>−${fr(average - entry.value, 0)}</em></span>`).join('');
+      shortage = `<div class="shortage-box ${list.length ? '' : 'shortage-none'}"><p><strong>En manque de temps de jeu</strong><span>sous ${fr(threshold, 0)} min (85 % de la moyenne)</span></p>${list.length ? `<div>${chips}</div>` : '<div class="secure-muted">Aucun joueur sous le seuil.</div>'}</div>`;
+    }
+    // Temps de jeu total possible : durée cumulée des matchs joués (au moins un joueur sur la feuille) du périmètre.
+    const playedMatchIds = new Set((admin.matchPlayers || []).filter((row) => rowPlayed(row)).map((row) => row.match_id));
+    const possible = (admin.matches || []).filter((match) => playedMatchIds.has(match.id) && (!teams || teams.includes(match.team))).reduce((sum, match) => sum + (Number(match.duration_minutes) || 80), 0);
+    const toolbar = `<label class="metric-chart-toolbar playtime-scope">Matchs pris en compte<select data-playtime-scope>${PLAYTIME_SCOPES.map(([id, text]) => `<option value="${id}" ${id === key ? 'selected' : ''}>${html(text)}</option>`).join('')}</select></label>`;
+    return `<div class="playtime-chart">${renderRankedSessionChart(`Temps de jeu · ${label}`, 'MINUTES JOUÉES PAR JOUEUR', entries, 'min', color, null, 0, null, shortage, average, possible, toolbar)}</div>`;
+  }
+
+  // Tableau des minutes : une colonne par équipe (minutes + nombre de matchs), total mis en avant, moyenne en bas.
+  function renderPlaytimeTable() {
+    const columns = [['U14R1', 'U14 R1'], ['U15D2', 'U15 D2'], ['U15R1', 'U15 R1'], ['Amical', 'Amicaux']];
+    const stats = admin.players.filter((player) => player.active).map((player) => ({ player, stats: playerMatchStats(player.id) }))
+      .sort((a, b) => b.stats.minutes - a.stats.minutes || a.player.display_name.localeCompare(b.player.display_name, 'fr'));
+    if (!stats.length) return '';
+    const max = Math.max(1, ...stats.map(({ stats: value }) => value.minutes));
+    const cell = (minutes, count) => (minutes || count
+      ? `<td class="pt-cell"><strong>${minutes}</strong><small>${count} match${count > 1 ? 's' : ''}</small></td>`
+      : '<td class="pt-cell pt-empty">—</td>');
+    const rows = stats.map(({ player, stats: value }, index) => `<tr><td><span class="pt-rank">${index + 1}</span>${playerLink(player)}</td><td class="pt-total"><div class="pt-total-bar"><i style="width:${Math.round(value.minutes / max * 100)}%"></i><strong>${value.minutes} min</strong></div><small>${value.matches} match${value.matches > 1 ? 's' : ''} joué${value.matches > 1 ? 's' : ''}${value.matches ? ` · ${fr(value.minutes / value.matches, 0)} min / match` : ''}</small></td>${columns.map(([team]) => cell(value.byTeam[team] || 0, value.countByTeam[team] || 0)).join('')}</tr>`).join('');
+    const avg = (pick) => fr(stats.reduce((sum, item) => sum + pick(item.stats), 0) / stats.length, 0);
+    const foot = `<tr class="pt-average"><td>Moyenne de l’effectif</td><td class="pt-total"><strong>${avg((value) => value.minutes)} min</strong></td>${columns.map(([team]) => `<td class="pt-cell"><strong>${avg((value) => value.byTeam[team] || 0)}</strong></td>`).join('')}</tr>`;
+    return `<section class="secure-panel playtime-table"><div class="secure-title"><div><p class="eyebrow">DÉTAIL PAR ÉQUIPE</p><h2>Minutes jouées</h2><p class="help-text">Classement du plus grand au plus petit temps de jeu total. Dans chaque équipe : minutes jouées en gras, nombre de matchs joués en dessous. « — » = aucun match dans cette équipe.</p></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>TOTAL</th>${columns.map(([, name]) => `<th class="pt-cell">${name}</th>`).join('')}</tr></thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div></section>`;
+  }
+
+  document.addEventListener('change', (event) => {
+    if (!event.target.matches('select[data-playtime-scope]')) return;
+    playtimeScope = event.target.value;
+    const block = event.target.closest('.playtime-chart');
+    if (block) block.outerHTML = renderPlaytimeChart();
+  });
+
   function renderPlayingTime() {
     if (!admin.matchesSchemaReady) {
       return '<div class="secure-title"><div><h1>Temps de jeu</h1><p>Disponible après l’exécution du script Supabase « 2026-11-30_feuilles_de_match.sql ».</p></div></div>';
     }
     const players = admin.players.filter((player) => player.active);
-    const stats = players.map((player) => ({ player, stats: playerMatchStats(player.id) }));
-    const series = (pick) => stats.map(({ player, stats: value }) => ({ name: player.display_name, value: pick(value) }));
-    const mean = (entries) => (entries.length ? entries.reduce((sum, entry) => sum + entry.value, 0) / entries.length : null);
-    const total = series((value) => value.minutes);
-    const u14u15 = series((value) => value.byTeam.U14R1 + value.byTeam.U15D2);
-    const u14 = series((value) => value.byTeam.U14R1);
-    // Joueurs en manque de temps de jeu : sous 85 % de la moyenne de l’effectif sur le graphique concerné.
-    const SHORTAGE_RATIO = 0.85;
-    const shortageBox = (entries, average) => {
-      if (!average) return '';
-      const threshold = average * SHORTAGE_RATIO;
-      const list = entries.filter((entry) => entry.value < threshold).sort((a, b) => a.value - b.value || a.name.localeCompare(b.name, 'fr'));
-      const chips = list.map((entry) => `<span class="shortage-chip"><strong>${html(shortName(entry.name))}</strong>${entry.value} min<em>−${fr(average - entry.value, 0)}</em></span>`).join('');
-      return `<div class="shortage-box ${list.length ? '' : 'shortage-none'}"><p><strong>En manque de temps de jeu</strong><span>sous ${fr(threshold, 0)} min (85 % de la moyenne)</span></p>${list.length ? `<div>${chips}</div>` : '<div class="secure-muted">Aucun joueur sous le seuil.</div>'}</div>`;
-    };
-    // Temps de jeu total possible : durée cumulée des matchs joués (au moins un joueur sur la feuille) des équipes du graphique.
-    const playedMatchIds = new Set((admin.matchPlayers || []).filter((row) => rowPlayed(row)).map((row) => row.match_id));
-    const possibleFor = (teams) => (admin.matches || []).filter((match) => playedMatchIds.has(match.id) && (!teams || teams.includes(match.team))).reduce((sum, match) => sum + (Number(match.duration_minutes) || 80), 0);
-    const chart = (title, subtitle, entries, color, teams = null) => {
-      const average = mean(entries);
-      return renderRankedSessionChart(title, subtitle, entries, 'min', color, null, 0, null, shortageBox(entries, average), average, possibleFor(teams));
-    };
-    const rows = stats.sort((a, b) => b.stats.minutes - a.stats.minutes || a.player.display_name.localeCompare(b.player.display_name, 'fr'))
-      .map(({ player, stats: value }) => `<tr><td>${playerLink(player)}</td><td>${value.matches}</td><td>${value.byTeam.U14R1}</td><td>${value.byTeam.U15D2}</td><td>${value.byTeam.U15R1}</td><td>${value.byTeam.Amical}</td><td>${value.byTeam.U14R1 + value.byTeam.U15D2}</td><td><strong>${value.minutes}</strong></td></tr>`).join('');
     const matchCount = admin.matches.filter((match) => matchResult(match)).length;
-    return `<div class="secure-title"><div><h1>Temps de jeu</h1><p>${players.length} joueurs · ${matchCount} matchs joués</p></div></div>${renderPlaytimeEquity()}${chart('Temps de jeu total', 'TOUS LES MATCHS · U14R1, U15D2, U15R1, AMICAUX', total, '#8e1b2c')}${chart('Temps de jeu U14R1 + U15D2', 'CHAMPIONNAT U14R1 ET U15D2', u14u15, '#1760a8', ['U14R1', 'U15D2'])}${chart('Temps de jeu U14R1', 'CHAMPIONNAT U14R1', u14, '#3f9a55', ['U14R1'])}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">DÉTAIL PAR ÉQUIPE</p><h2>Minutes jouées</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>MATCHS</th><th>U14R1</th><th>U15D2</th><th>U15R1</th><th>AMICAL</th><th>U14R1 + U15D2</th><th>TOTAL</th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="secure-muted">Aucun joueur actif.</td></tr>'}</tbody></table></div></section>`;
+    return `<div class="secure-title"><div><h1>Temps de jeu</h1><p>${players.length} joueurs · ${matchCount} matchs joués</p></div></div>${renderPlaytimeChart()}${renderPlaytimeTable()}${renderPlaytimeEquity()}`;
   }
 
   function renderAttendance() {
@@ -3027,7 +3059,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   // Statistiques d’un joueur sur les feuilles de match (option : une seule équipe).
   function playerMatchStats(playerId, team = '') {
     const matchById = new Map((admin.matches || []).map((match) => [match.id, match]));
-    const stats = { matches: 0, starts: 0, subs: 0, minutes: 0, available: 0, goals: 0, assists: 0, yellow: 0, red: 0, byTeam: Object.fromEntries(TEAMS.map((name) => [name, 0])) };
+    const stats = { matches: 0, starts: 0, subs: 0, minutes: 0, available: 0, goals: 0, assists: 0, yellow: 0, red: 0, byTeam: Object.fromEntries(TEAMS.map((name) => [name, 0])), countByTeam: Object.fromEntries(TEAMS.map((name) => [name, 0])) };
     for (const row of admin.matchPlayers || []) {
       if (row.player_id !== playerId) continue;
       const match = matchById.get(row.match_id);
@@ -3044,6 +3076,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       stats.yellow += Number(row.yellow_cards) || 0;
       stats.red += Number(row.red_cards) || 0;
       stats.byTeam[match.team] = (stats.byTeam[match.team] || 0) + (Number(row.minutes) || 0);
+      stats.countByTeam[match.team] = (stats.countByTeam[match.team] || 0) + 1;
     }
     return stats;
   }

@@ -246,7 +246,17 @@
     const panel = doc.querySelector('.equity-panel');
     must(panel, 'section « Équité » absente');
     must(panel.querySelectorAll('tbody tr').length > 0, 'tableau vide');
-    must(doc.querySelectorAll('.chart-average').length === 3 && /sur 160 min possibles/.test(text(doc, '.chart-average')) && /Moyenne/.test(doc.querySelector('.workload-chart')?.textContent || ''), 'moyenne absente des graphiques de temps de jeu');
+    must(doc.querySelectorAll('.workload-chart').length === 1, 'il doit y avoir un seul graphique de temps de jeu');
+    must(/sur 160 min possibles/.test(text(doc, '.chart-average')) && /Moyenne/.test(doc.querySelector('.workload-chart')?.textContent || ''), 'moyenne absente du graphique de temps de jeu');
+    const select = doc.querySelector('select[data-playtime-scope]');
+    must(select && select.options.length === 5, 'choix du périmètre absent');
+    select.value = 'U14R1';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await wait(200);
+    must(/U14R1 seulement/.test(text(doc, '.playtime-chart h2')) && doc.querySelectorAll('.workload-chart').length === 1, 'changement de périmètre sans effet');
+    const order = [...doc.querySelectorAll('#secure-content > section, #secure-content > .playtime-chart')].map((node) => node.className);
+    must(/equity-panel/.test(order.at(-1)), 'la section Équité doit être tout en bas');
+    must(doc.querySelector('.playtime-table tfoot .pt-average'), 'ligne de moyenne absente du tableau');
     return text(doc, '.equity-summary').replace(/\s+/g, ' ');
   });
   await check('Staff : disponibilités sur la feuille de match', async () => {
