@@ -4049,8 +4049,13 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const u14Matches = (admin.matches || []).filter((match) => (match.team === 'U14R1' || match.team === 'Amical') && u14Played.has(match.id));
     const u14Possible = u14Matches.reduce((sum, match) => sum + (Number(match.duration_minutes) || 80), 0);
     const shareTile = `<div class="metric-tile playtime-share"><span>% du temps possible</span><strong>${u14Possible ? `${Math.round(stats.minutes / u14Possible * 100)} %` : '—'}</strong><small>${u14Possible ? `${stats.minutes} min sur ${u14Possible} min possibles (${u14Matches.length} match${u14Matches.length > 1 ? 's' : ''} U14R1 + amicaux)` : 'Aucun match U14R1 ou amical joué'}</small></div>`;
+    // Championnat : minutes en U14R1 + U15D2 + U15R1 ÷ temps possible des seuls matchs U14R1 joués.
+    const leagueMatches = u14Matches.filter((match) => match.team === 'U14R1');
+    const leaguePossible = leagueMatches.reduce((sum, match) => sum + (Number(match.duration_minutes) || 80), 0);
+    const leagueMinutes = (stats.byTeam.U14R1 || 0) + (stats.byTeam.U15D2 || 0) + (stats.byTeam.U15R1 || 0);
+    const leagueTile = `<div class="metric-tile playtime-share-league"><span>% du temps possible · championnat</span><strong>${leaguePossible ? `${Math.round(leagueMinutes / leaguePossible * 100)} %` : '—'}</strong><small>${leaguePossible ? `${leagueMinutes} min (U14R1 + U15D2 + U15R1) sur ${leaguePossible} min possibles (${leagueMatches.length} match${leagueMatches.length > 1 ? 's' : ''} U14R1)` : 'Aucun match U14R1 joué'}</small></div>`;
     const comp = Object.entries(byCompetition).sort((a, b) => b[1] - a[1]).map(([name, minutes]) => `<span class="test-chip">${html(name)} : <strong>${minutes} min</strong></span>`).join('');
-    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">MATCHS · SAISON</p><h2>Statistiques de match</h2></div></div>${tiles.replace(/<\/div>$/, `${shareTile}</div>`)}${comp ? `<div class="test-history">${comp}</div>` : ''}</section>`;
+    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">MATCHS · SAISON</p><h2>Statistiques de match</h2></div></div>${tiles.replace(/<\/div>$/, `${shareTile}${leagueTile}</div>`)}${comp ? `<div class="test-history">${comp}</div>` : ''}</section>`;
   }
 
   // Présences : chaque statut compté, disponibilité, taux par mois.
