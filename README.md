@@ -71,7 +71,7 @@ Page « Temps de jeu » (staff), de haut en bas :
 - **Minutes jouées** : joueurs classés du plus grand au plus petit temps total (barre, matchs joués, moyenne par match), puis une colonne par équipe (minutes et nombre de matchs, « — » si aucun match) et une ligne « Moyenne de l'effectif ».
 - **Équité du temps de jeu**, tout en bas.
 
-Fiche joueur (staff), onglet Stats : case « % du temps possible » = minutes totales du joueur ÷ temps possible en U14R1 (matchs U14R1 joués × durée ; ex. 400 min sur 800 min = 50 %).
+Fiche joueur (staff), onglet Stats, section « Statistiques de match » : case « % du temps possible » = minutes totales du joueur ÷ temps possible en U14R1 + amicaux (matchs U14R1 et amicaux joués × durée ; ex. 400 min sur 800 min = 50 %).
 
 ## Tests physiques
 
