@@ -45,7 +45,7 @@ Script `supabase/2026-12-05_saisons_croissance.sql`. Rien n'est supprimé au cha
 
 ## Croissance et maturation
 
-Date de naissance (fiche joueur, visible du staff uniquement) + taille, taille assise et poids mesurés le même jour → position par rapport au pic de croissance (équation de Mirwald, garçons, ± 6 mois) ; vitesse de croissance entre deux tailles à 3–15 mois d'écart (≥ 7 cm/an = pleine poussée). Les joueurs en période sensible apparaissent dans « Joueurs à surveiller ».
+Date de naissance (fiche joueur, visible du staff uniquement) + taille, taille assise et poids mesurés le même jour → position par rapport au pic de croissance (équation de Mirwald, garçons, ± 6 mois) ; vitesse de croissance entre deux tailles à 3–15 mois d'écart (≥ 7 cm/an = pleine poussée). Les joueurs en période sensible apparaissent dans « Joueurs à surveiller ». Sur la fiche joueur (staff), le pic de croissance est en haut de l'onglet Morpho.
 
 ## Rester connecté
 
@@ -96,7 +96,7 @@ Fiche joueur : historique de chaque test, évaluation FMS (score /21, asymétrie
 Script `supabase/2026-12-10_fiche_detaillee.sql`. La fiche joueur du staff commence par un en-tête (photo de profil, nom, date de naissance et âge, pied fort, poste, numéro) puis est rangée en onglets, Morpho et Stats en premier :
 
 - **Forme** : dernier questionnaire item par item (avec la note au staff), évolution de chaque item, courbe wellness, charge de la semaine (aiguë, chronique, ratio A/C, monotonie, contrainte, fitness) et ratio A/C semaine par semaine.
-- **Profil** : identité, pied fort, poste secondaire, club précédent, pratique depuis, poids de forme, antécédents, objectifs, observations du staff ; croissance et maturation.
+- **Profil** : identité, pied fort, poste secondaire, club précédent, pratique depuis, poids de forme, antécédents, objectifs, observations du staff.
 - **Morpho** : mesures, graphiques, plis cutanés. **Tests** : tests physiques et FMS. **Stats** : titularisation, actions décisives, minutes par compétition, matchs, vidéo.
 - **Présences** : présences, détail par statut, disponibilité et taux mois par mois. **Toile**, **Blessures**, **Historique** des séances.
 - **🖨 Fiche complète** : toutes les parties à la suite, à imprimer ou enregistrer en PDF.

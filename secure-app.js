@@ -4093,8 +4093,8 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     if (!tabList.some(([key]) => key === profileTab)) profileTab = 'morpho';
     const sections = {
       forme: () => `${renderWellnessDetail(player)}${parts.wellnessChart}${renderLoadDetail(player, parts.load)}${parts.loadChart}`,
-      profil: () => `${renderProfileCard(player)}${isPortal() ? '' : renderPlayerGrowth(player)}${renderFamilyHistory(player)}`,
-      morpho: () => `${renderPlayerData(player)}${admin.testsReady ? `<section class="secure-panel">${renderBodyCard(player)}</section>` : ''}`,
+      profil: () => `${renderProfileCard(player)}${renderFamilyHistory(player)}`,
+      morpho: () => `${isPortal() ? '' : renderPlayerGrowth(player)}${renderPlayerData(player)}${admin.testsReady ? `<section class="secure-panel">${renderBodyCard(player)}</section>` : ''}`,
       tests: () => renderPlayerTests(player) || '<section class="secure-panel"><p class="secure-muted">Aucun test physique enregistré.</p></section>',
       stats: () => `${renderMatchDetail(player)}${renderPlayerMatches(player)}${isPortal() ? '' : renderPlayerVideo(player)}`,
       presences: () => `${renderPlayerSeason(player)}${renderPresenceDetail(player)}`,

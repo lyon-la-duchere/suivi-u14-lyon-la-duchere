@@ -307,7 +307,7 @@
     const link = [...doc.querySelectorAll('[data-action="view-player"]')].find((item) => item.dataset.id === 'p0');
     link.click();
     await wait(500);
-    await click(doc, '[data-tab-key="profil"]', 300);
+    await click(doc, '[data-tab-key="morpho"]', 300);
     must(/CROISSANCE ET MATURATION/.test(text(doc, '#secure-content')), 'section croissance absente de la fiche');
     must(/cm\/an/.test(text(doc, '#secure-content')), 'vitesse de croissance absente');
     await click(doc, '[data-action="edit-player"]');
