@@ -304,6 +304,7 @@
     await click(doc, '.secure-nav [data-tab="players"]', 500);
     must(/Pic de croissance/.test(text(doc, '#secure-content')), 'panneau croissance absent de l’effectif');
     must(doc.querySelector('.growth-chip.growth-red'), 'joueur en pleine poussée non signalé');
+    must(/Avant le pic/.test(text(doc, '.phv-table .phv-group.phv-before')) && doc.querySelector('.phv-table .phv-row.phv-before .phv-track') && doc.querySelectorAll('.phv-counts .phv-count').length === 3, 'tableau avant / après le pic absent');
     const link = [...doc.querySelectorAll('[data-action="view-player"]')].find((item) => item.dataset.id === 'p0');
     link.click();
     await wait(500);
