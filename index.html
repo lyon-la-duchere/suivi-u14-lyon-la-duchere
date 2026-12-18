@@ -10,7 +10,17 @@
 @media(max-width:740px){.shell{display:block}aside{min-height:0;padding:12px 14px 0;display:block}.brand{padding-bottom:10px}.brand-mark{width:32px;height:32px}.season,.side-foot{display:none}nav{display:flex;overflow:auto;border-top:1px solid #ffffff22;gap:3px}.nav{white-space:nowrap;min-height:40px;padding:8px 10px;font-size:11px}.nav span{display:none}main{padding:0 14px 24px}.top{height:46px}.profile{gap:6px}.demo{font-size:8px}.heading{margin:25px 0 18px;align-items:flex-start;flex-direction:column;gap:15px}.heading h1{font-size:28px}.lead{font-size:12px}.stats{gap:6px}.stat{min-height:102px;padding:11px 9px}.stat-label{font-size:7px;min-height:20px}.stat-value{font-size:20px;margin-top:8px}.stat-foot{font-size:8px;line-height:1.35}.layout{grid-template-columns:1fr}.roster{padding:15px 11px}.detail{min-height:265px}.controls{flex-wrap:wrap}.search{flex-basis:140px}.filter{flex:1}.heading.compact{flex-direction:row;align-items:flex-end}.formbox{padding:14px 13px 0}.formtop{flex-wrap:wrap}.formtop .select{min-width:0;flex:1}.scalehint{width:100%;margin:0}.question{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:14px 0}.question legend{display:block;grid-column:1/-1}.rating{width:min(11vw,37px);height:36px}.formfoot{align-items:flex-start;flex-direction:column}.formfoot .btn{width:100%;justify-content:center}.history-filter .select{min-width:120px}.histpanel{padding:14px 10px}.toast{left:12px;right:12px;bottom:12px;text-align:center}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// Journal des erreurs : chaque plantage de l'appli est envoyé à Supabase (table client_errors, lisible par les
+// administrateurs). 5 erreurs au plus par ouverture ; jamais le contenu saisi, ni l'adresse complète (liens à jeton).
+(()=>{const seen=new Set();let count=0;const ignore=/^Script error\.?$|Failed to fetch|Load failed|NetworkError|network error|AbortError|ResizeObserver loop/i;
+const report=(message,source,line,col,stack)=>{try{const text=String(message||'').slice(0,500);if(!text||ignore.test(text)||count>=5)return;const key=text+'|'+line;if(seen.has(key))return;seen.add(key);count++;
+const row={message:text,source:String(source||'').split('?')[0].slice(0,300),line:Number.isFinite(line)?line:null,col:Number.isFinite(col)?col:null,stack:String(stack||'').slice(0,2000),page:location.pathname.slice(0,120),user_agent:navigator.userAgent.slice(0,300),app_version:((document.querySelector('script[src*="secure-app.js"]')||{}).src||'').split('v=')[1]||''};
+let tries=0;const send=()=>{const c=window.WellnessRuntime&&window.WellnessRuntime.client;if(c)c.from('client_errors').insert(row).then(()=>{},()=>{});else if(++tries<10)setTimeout(send,3000)};send()}catch(e){}};
+window.addEventListener('error',e=>{if(e.target&&e.target!==window)return;report(e.message,e.filename,e.lineno,e.colno,e.error&&e.error.stack)});
+window.addEventListener('unhandledrejection',e=>{const r=e.reason;report(r&&r.message||String(r),'promesse',null,null,r&&r.stack)});})();
+</script>
+<script src="vendor/supabase-2.120.1.min.js"></script>
 <style>.shell[hidden]{display:none!important}</style>
 <script>
 window.WellnessAdminReady=false;window.WellnessPlayerReady=false;
@@ -192,4 +202,27 @@ const clubLogo=document.createElement('img');clubLogo.className='club-logo';club
 		client.channel('wellness-responses').on('postgres_changes',{event:'INSERT',schema:'public',table:'wellness_responses'},()=>loadAdminData()).subscribe();
 	};
 })();
-</script><script src="calculs.js?v=calculs-20261209"></script><script src="excel.js?v=excel-20261209"></script><script src="secure-app.js?v=phv2-20261218"></script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));</script></body></html>
+</script><script src="calculs.js?v=calculs-20261209"></script><script src="excel.js?v=excel-20261209"></script><script src="secure-app.js?v=ameliorations-20261218"></script><script>
+// Service worker : appli disponible tout de suite (cache) ; une nouvelle version s'installe en arrière-plan,
+// puis un bandeau propose de l'utiliser. On vérifie les mises à jour à l'ouverture et à chaque retour dans l'appli.
+if('serviceWorker' in navigator)window.addEventListener('load',async()=>{
+  let reg;try{reg=await navigator.serviceWorker.register('sw.js')}catch(e){return}
+  let accepted=false;
+  const show=worker=>{
+    if(document.getElementById('sw-update'))return;
+    const bar=document.createElement('button');
+    bar.id='sw-update';bar.type='button';
+    bar.textContent='Nouvelle version disponible · toucher pour la charger';
+    bar.style.cssText='position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;max-width:92vw;padding:12px 18px;border:0;border-radius:999px;background:#8e1b2c;color:#fff;font:600 14px Inter,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer';
+    bar.onclick=()=>{accepted=true;bar.textContent='Chargement…';worker.postMessage('skipWaiting')};
+    document.body.appendChild(bar);
+  };
+  const watch=worker=>worker&&worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)show(worker)});
+  if(reg.waiting&&navigator.serviceWorker.controller)show(reg.waiting);
+  watch(reg.installing);
+  reg.addEventListener('updatefound',()=>watch(reg.installing));
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(accepted)location.reload()});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});
+});
+</script></body></html>
+

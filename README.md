@@ -39,13 +39,15 @@ modification : dans ce cas, la réactiver depuis l'onglet « Actions ».
 Staff (accès administrateur) → « Mon profil » → « Télécharger la sauvegarde » : un fichier Excel avec une
 feuille par tableau. À faire une fois par mois et à conserver en lieu sûr (données personnelles de mineurs).
 
+Sauvegarde automatique (script `supabase/2026-12-18_fiabilite_sauvegardes_alertes.sql`, fonction `backup`) : chaque dimanche à 3 h (UTC), toutes les tables de l'équipe sont copiées dans un fichier JSON du stockage privé « sauvegardes » (lisible des seuls administrateurs) ; les 8 plus récentes sont gardées. Liste, téléchargement et « Faire une sauvegarde maintenant » dans « Mon profil ».
+
 ## Saisons
 
 Script `supabase/2026-12-05_saisons_croissance.sql`. Rien n'est supprimé au changement de saison : l'appli n'affiche que les dates de la saison choisie (compteurs à zéro). Passage à la saison suivante depuis « Mon profil » (administrateurs) : la saison en cours est clôturée, les joueurs décochés sont archivés. Les saisons passées se consultent en lecture seule (choix en haut de chaque page). Les mesures (taille, poids, tests) ne sont pas filtrées : elles servent au suivi de croissance sur plusieurs saisons.
 
 ## Croissance et maturation
 
-Date de naissance (fiche joueur, visible du staff uniquement) + taille, taille assise et poids mesurés le même jour → position par rapport au pic de croissance (équation de Mirwald, garçons, ± 6 mois) ; vitesse de croissance entre deux tailles à 3–15 mois d'écart (≥ 7 cm/an = pleine poussée). Les joueurs en période sensible apparaissent dans « Joueurs à surveiller ». Sur la fiche joueur (staff), le pic de croissance est en haut de l'onglet Morpho. Dans l'Effectif, le tableau regroupe les joueurs « Avant le pic » (bleu) et « Après le pic » (vert), puis « Non calculé », avec une frise de −3 à +3 ans autour du pic.
+Date de naissance (fiche joueur, visible du staff uniquement) + taille, taille assise et poids mesurés le même jour → position par rapport au pic de croissance (équation de Mirwald, garçons, ± 6 mois) ; vitesse de croissance entre deux tailles à 3–15 mois d'écart (≥ 7 cm/an = pleine poussée). Les joueurs en période sensible apparaissent dans « Joueurs à surveiller ». Page Charge : encadré « Croissance × charge » (joueurs autour du pic ou en pleine poussée, « Charge à réduire » si charge 7 j en zone orange / rouge ou ratio aigu / chronique en vigilance / risque). Fiche joueur : courbe de taille avec la vitesse entre deux mesures (vert < 5, orange 5–7, rouge ≥ 7 cm/an). Sur la fiche joueur (staff), le pic de croissance est en haut de l'onglet Morpho. Dans l'Effectif, le tableau regroupe les joueurs « Avant le pic » (bleu) et « Après le pic » (vert), puis « Non calculé », avec une frise de −3 à +3 ans autour du pic.
 
 ## Rester connecté
 
@@ -56,6 +58,10 @@ Date de naissance (fiche joueur, visible du staff uniquement) + taille, taille a
 - **Logo** : `logo.svg` (logo du club) est stocké dans l'appli et gardé hors ligne.
 - **Chargement** : à l'ouverture, l'appli lit d'abord la liste des saisons, puis charge toutes les données en même temps, limitées à la saison affichée (séances, réponses, présences, matchs, convocations, disponibilités). Une saison passée n'est chargée que lorsqu'on la choisit dans « Voir la saison ».
 - **Rappels automatiques** (fonction `push`, tâche planifiée toutes les 10 min) : 1 h avant la séance, rappel présence / wellness à ceux qui n'ont pas répondu ; 30 min après la fin, rappel RPE à ceux qui étaient présents et n'ont pas rempli la charge (fenêtre de 6 h, une seule fois). Script `supabase/2026-12-13_optimisation_rappels_rpe.sql` (fonction `due_workload_reminders`, index et règles d'accès optimisés).
+- **Alerte staff « wellness rouge »** (même tâche planifiée, fonction SQL `due_wellness_alerts`) : quand un joueur répond au wellness avec un score sous 48 % (zone rouge) pour une séance du jour ou à venir, le staff reçoit une notification (une seule fois par réponse, dans les 10 min).
+- **Ouverture instantanée** (`sw.js`) : l'appli s'affiche depuis la version installée sur le téléphone (cache d'abord). Une nouvelle version (changement de `CACHE`) se télécharge en arrière-plan, puis le bandeau « Nouvelle version disponible » propose de la charger ; sinon elle s'applique à la prochaine ouverture complète. En local (localhost), pas de cache.
+- **Bibliothèque Supabase** : `vendor/supabase-2.120.1.min.js`, version figée servie par le site (plus de dépendance au CDN jsdelivr). Pour la mettre à jour : télécharger la nouvelle version, changer le nom dans `index.html` et `sw.js`.
+- **Journal des erreurs** : les plantages de l'appli (staff, joueurs, parents) sont enregistrés dans la table `client_errors` (5 au plus par ouverture, sans données saisies, gardés 60 jours) et visibles dans « Mon profil » (administrateurs).
 
 ## Présences sans réseau
 

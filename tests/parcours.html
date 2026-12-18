@@ -311,6 +311,7 @@
     await click(doc, '[data-tab-key="morpho"]', 300);
     must(/CROISSANCE ET MATURATION/.test(text(doc, '#secure-content')), 'section croissance absente de la fiche');
     must(/cm\/an/.test(text(doc, '#secure-content')), 'vitesse de croissance absente');
+    must(doc.querySelector('.height-curve svg'), 'courbe de taille absente');
     await click(doc, '[data-action="edit-player"]');
     must(doc.querySelector('#player-edit-form [name="birth_date"]'), 'champ date de naissance absent');
     doc.querySelector('dialog[open]')?.close();

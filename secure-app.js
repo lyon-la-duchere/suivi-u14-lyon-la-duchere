@@ -524,6 +524,9 @@
     .avail-card{margin:0 0 10px;padding:14px 16px;border-radius:16px;background:#fff;border:1px solid #e2e8e1}.avail-card.avail-ask{border:2px solid #1f6b45;background:#f3faf5}.avail-head{margin:0;color:#1f6b45;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}.avail-card h3{margin:6px 0 2px;font-size:18px;font-weight:900}.avail-when{margin:0;color:#5d6b64;font-size:13px}.avail-btn-available.on{background:#2e9e4f;border-color:#2e9e4f;color:#fff}.avail-btn-unavailable.on{background:#c0392b;border-color:#c0392b;color:#fff}.avail-btn-uncertain.on{background:#d9822b;border-color:#d9822b;color:#fff}.avail-comment{box-sizing:border-box;width:100%;min-height:38px;margin-top:8px;border:1px solid #e2e8e1;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px}.avail-chip{margin-left:6px;padding:2px 8px;font-size:11px;vertical-align:1px}.avail-group{margin-top:8px}.avail-group p{margin:3px 0 0;color:#3d4a43}.avail-group em{color:#6b7a72}.avail-unavailable strong{color:#a1281a}.avail-available strong{color:#2a7a41}.avail-uncertain strong{color:#9a5200}.avail-none strong{color:#6b7a72}
     .team-form{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 12px}.team-form>span:first-child{margin-right:6px;color:#6b7a72;font-size:12px;font-weight:700;text-transform:uppercase}.form-chip{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;font-size:13px}.form-V{background:#1f8a4c}.form-N{background:#8a8f8c}.form-D{background:#c0392b}.team-stats-tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.team-stats-tables h3{margin:6px 0;font-size:14px}@media(max-width:800px){.team-stats-tables{grid-template-columns:1fr}}
     .metric-grid.growth-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.growth-grid .metric-tile strong,.growth-grid .metric-tile small{white-space:nowrap}.growth-grid .metric-tile strong{font-size:clamp(17px,2vw,24px)}@media(max-width:900px){.metric-grid.growth-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.metric-grid.growth-grid{grid-template-columns:1fr}}
+    .height-curve{margin-top:16px}.height-curve .eyebrow{margin:0 0 6px}.height-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:6px 0 0;font-size:12px;color:#58665d}.height-legend span{display:inline-block;width:18px;height:3px;border-radius:2px;margin-left:8px}.height-legend span:first-child{margin-left:0}.hl-green{background:#3f9a55}.hl-orange{background:#e8892b}.hl-red{background:#c0392b}
+    .growth-load-panel tr.growth-load-high td{background:#fdecea}.growth-load-panel .secure-table tbody tr.growth-load-high .sticky-col{background:#fdecea}.growth-load-flag{color:#a32a1d;white-space:nowrap}
+    .auto-backups{margin-top:14px;padding-top:12px;border-top:1px solid #edf0ec}.auto-backup-list{list-style:none;margin:0 0 10px;padding:0}.auto-backup-list li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #f1f3f0}.auto-backup-list li span{font-weight:600;min-width:110px}.auto-backup-list li small{color:#7d8981;flex:1}
     .phv-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 12px}.phv-count{padding:10px 14px;border-radius:12px;border-left:5px solid}.phv-count span{display:block;font-size:12px;font-weight:600}.phv-count strong{font-size:24px}.phv-count.phv-before{background:#e8f0fa;border-color:#1760a8;color:#0f4a85}.phv-count.phv-after{background:#e6f4ea;border-color:#3f9a55;color:#1f6b45}.phv-count.phv-unknown{background:#f1f3f0;border-color:#a7b0aa;color:#58665d}
     .phv-table .phv-group td{padding:10px 12px;font-size:13px;border-top:2px solid #fff}.phv-table .phv-group span{margin-left:10px;font-size:12px;font-weight:400;opacity:.8}.phv-table tr.phv-group.phv-before td{background:#e8f0fa;color:#0f4a85}.phv-table tr.phv-group.phv-after td{background:#e6f4ea;color:#1f6b45}.phv-table tr.phv-group.phv-unknown td{background:#f1f3f0;color:#58665d}.phv-table tr.phv-before td:first-child{box-shadow:inset 4px 0 0 #1760a8}.phv-table tr.phv-after td:first-child{box-shadow:inset 4px 0 0 #3f9a55}.phv-table tr.phv-unknown td:first-child{box-shadow:inset 4px 0 0 #a7b0aa}.phv-before .phv-offset{color:#1760a8}.phv-after .phv-offset{color:#2f7d45}
     .phv-track{position:relative;width:150px;height:14px;border-radius:7px;background:linear-gradient(90deg,#d6e4f5 50%,#d4ecd9 50%)}.phv-zone{position:absolute;left:33.3%;width:33.4%;top:0;bottom:0;background:#fde3c3;opacity:.7}.phv-peak{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:#17231e}.phv-track i{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#17231e;border:2px solid #fff;box-shadow:0 0 0 1px #17231e}
@@ -1053,7 +1056,7 @@
     else if (activeTab === 'weekly') content.innerHTML = renderWeeklyReport();
     else if (activeTab === 'home') content.innerHTML = renderHome();
     else if (activeTab === 'playtime') content.innerHTML = renderPlayingTime();
-    else if (activeTab === 'account') content.innerHTML = renderAccount();
+    else if (activeTab === 'account') { content.innerHTML = renderAccount(); fillAccountExtras(); }
     else if (activeTab === 'matches') content.innerHTML = matchDetailId ? renderMatchSheet(matchDetailId) : renderMatches();
     else {
       content.innerHTML = detailSessionId ? renderSessionDetail(detailSessionId) : renderSessions();
@@ -2080,7 +2083,58 @@
     const tiles = `<div class="metric-grid growth-grid">${tile('Âge', growth.age === null ? '—' : `${fr(growth.age, 1)} ans`)}${tile('Position', offsetText(growth.offset), growth.measuredOn ? `mesure du ${dateText(growth.measuredOn)}` : '')}${tile('Pic estimé vers', growth.aphv === null ? '—' : `${fr(growth.aphv, 1)} ans`)}${tile('Vitesse de croissance', velocityText(growth.velocity), growth.velocity ? `sur ${Math.round(growth.velocity.days / 30.4)} mois` : '')}</div>`;
     const advice = growth.status?.alert ? `<p class="growth-advice"><strong>${icon('alert')} ${html(growth.status.label)}.</strong> ${GROWTH_ADVICE}</p>` : '';
     const missing = growth.missing.length ? `<p class="secure-muted">Pour estimer le pic de croissance, il manque ${growth.missing.join(' et ')}.</p>` : '';
-    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CROISSANCE ET MATURATION</p><h2>Pic de croissance</h2></div>${growthChip(growth.status)}</div>${tiles}${advice}${missing}<p class="growth-note">${GROWTH_METHOD}</p></section>`;
+    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CROISSANCE ET MATURATION</p><h2>Pic de croissance</h2></div>${growthChip(growth.status)}</div>${tiles}${advice}${missing}${renderHeightCurve(player)}<p class="growth-note">${GROWTH_METHOD}</p></section>`;
+  }
+
+  // Courbe de taille : toutes les tailles mesurées ; chaque segment est coloré selon la vitesse de croissance
+  // (rouge ≥ 7 cm/an = pleine poussée, orange ≥ 5 cm/an), calculée seulement si les mesures ont au moins 2 mois d’écart.
+  function renderHeightCurve(player) {
+    const points = measurementsFor(player.id).filter((row) => Number(row.height_cm) > 0)
+      .map((row) => ({ date: row.measured_on, height: Number(row.height_cm) }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+    if (points.length < 2) return '<p class="workload-chart-empty">Au moins 2 tailles mesurées sont nécessaires pour tracer la courbe.</p>';
+    const width = Math.max(640, points.length * 90 + 80);
+    const height = 230;
+    const left = 46;
+    const right = 24;
+    const top = 26;
+    const bottom = 182;
+    const first = new Date(`${points[0].date}T12:00:00`).getTime();
+    const last = new Date(`${points.at(-1).date}T12:00:00`).getTime();
+    const span = Math.max(1, last - first);
+    const min = Math.floor(Math.min(...points.map((point) => point.height)) - 2);
+    const max = Math.ceil(Math.max(...points.map((point) => point.height)) + 2);
+    const x = (date) => left + (new Date(`${date}T12:00:00`).getTime() - first) / span * (width - left - right);
+    const y = (value) => bottom - (value - min) / Math.max(1, max - min) * (bottom - top);
+    const grid = [0, 0.5, 1].map((fraction) => {
+      const value = min + (max - min) * fraction;
+      return `<line x1="${left}" y1="${y(value)}" x2="${width - right}" y2="${y(value)}" stroke="#e2e8e1"/><text x="${left - 7}" y="${y(value) + 4}" text-anchor="end" fill="#7d8981" font-size="10">${fr(value, 0)}</text>`;
+    }).join('');
+    const segments = points.slice(1).map((point, index) => {
+      const previous = points[index];
+      const days = dayDiff(previous.date, point.date);
+      const speed = days >= 60 ? (point.height - previous.height) / (days / 365.25) : null;
+      const color = speed === null ? '#a7b0aa' : speed >= 7 ? '#c0392b' : speed >= 5 ? '#e8892b' : '#3f9a55';
+      const label = speed === null ? '' : `<text x="${(x(previous.date) + x(point.date)) / 2}" y="${(y(previous.height) + y(point.height)) / 2 - 8}" text-anchor="middle" fill="${color}" font-size="10" font-weight="700">${fr(speed, 1)} cm/an</text>`;
+      return `<line x1="${x(previous.date)}" y1="${y(previous.height)}" x2="${x(point.date)}" y2="${y(point.height)}" stroke="${color}" stroke-width="3" stroke-linecap="round"/>${label}`;
+    }).join('');
+    const dots = points.map((point) => `<g><title>${dateText(point.date)} · ${fr(point.height, 1)} cm</title><circle cx="${x(point.date)}" cy="${y(point.height)}" r="4.5" fill="#17231e"/><text x="${x(point.date)}" y="${y(point.height) - 9}" text-anchor="middle" fill="#17231e" font-size="10">${fr(point.height, 1)}</text><text x="${x(point.date)}" y="${bottom + 18}" text-anchor="middle" fill="#58665d" font-size="9">${new Intl.DateTimeFormat('fr-FR', { month: 'short', year: 'numeric' }).format(new Date(`${point.date}T12:00:00`))}</text></g>`).join('');
+    return `<div class="height-curve"><p class="eyebrow">COURBE DE TAILLE (CM)</p><div class="workload-chart-wrap"><svg class="workload-chart" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Courbe de taille"><title>Courbe de taille</title>${grid}${segments}${dots}</svg></div><p class="height-legend"><span class="hl-green"></span>moins de 5 cm/an<span class="hl-orange"></span>5 à 7 cm/an<span class="hl-red"></span>7 cm/an et plus (pleine poussée)</p></div>`;
+  }
+
+  // Page Charge : joueurs en période sensible de croissance (autour du pic ou en pleine poussée) croisés avec leur charge.
+  // « Charge à réduire » si la charge des 7 derniers jours est en zone orange / rouge ou si le ratio aigu / chronique est en vigilance / risque.
+  function renderGrowthLoadPanel(indicators) {
+    if (!admin.growthReady) return '';
+    const rows = indicators.map((item) => ({ ...item, growth: playerGrowth(item.player) })).filter((item) => item.growth.status?.alert);
+    const high = (item) => ['orange', 'red'].includes(weekLoadTone(item.weeklyLoad)) || ['load-over', 'load-risk'].includes(item.loadState);
+    rows.sort((a, b) => Number(high(b)) - Number(high(a)) || (b.weeklyLoad || 0) - (a.weeklyLoad || 0));
+    const flagged = rows.filter(high).length;
+    const body = rows.map((item) => `<tr class="${high(item) ? 'growth-load-high' : ''}"><td>${playerLink(item.player)}</td><td>${growthChip(item.growth.status)}</td><td>${offsetText(item.growth.offset)}</td><td>${velocityText(item.growth.velocity)}</td><td>${toneBadge(weekLoadTone(item.weeklyLoad), `${fr(item.weeklyLoad, 0)} UA`)}</td><td><span class="load-state ${item.loadState}">${item.loadLabel}</span></td><td>${high(item) ? `<strong class="growth-load-flag">${icon('alert')} Charge à réduire</strong>` : '<span class="secure-muted">Charge maîtrisée</span>'}</td></tr>`).join('');
+    const intro = rows.length
+      ? `${rows.length} joueur${rows.length > 1 ? 's' : ''} en période sensible de croissance${flagged ? `, dont <strong>${flagged} avec une charge élevée</strong>` : ', charge maîtrisée pour tous'}. C’est la période où les douleurs de croissance (genou : Osgood-Schlatter, talon : Sever) sont les plus fréquentes : ${GROWTH_TIPS}`
+      : 'Aucun joueur en période sensible de croissance pour le moment.';
+    return `<section class="secure-panel growth-load-panel"><div class="secure-title"><div><p class="eyebrow">CROISSANCE × CHARGE</p><h2>Charge des joueurs en période de croissance${flagged ? ` <span class="watch-count">${flagged}</span>` : ''}</h2><p>${intro}</p></div></div>${rows.length ? `<div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>CROISSANCE</th><th>POSITION</th><th>VITESSE</th><th>CHARGE · 7 J</th><th>RATIO A/C</th><th>À FAIRE</th></tr></thead><tbody>${body}</tbody></table></div>` : ''}</section>`;
   }
 
   // Effectif : joueurs regroupés « avant le pic » / « après le pic » (puis données manquantes),
@@ -4502,7 +4556,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       ? `<svg class="workload-chart" width="${rankingWidth}" height="${rankingHeight}" viewBox="0 0 ${rankingWidth} ${rankingHeight}" role="img" aria-label="Classement des charges d’entraînement des joueurs sur les 7 derniers jours"><title>Charge totale sur les 7 derniers jours, du plus élevé à gauche au plus faible à droite</title>${rankingGrid}${rankingBars}</svg>`
       : '<p class="workload-chart-empty">Aucun joueur actif dans l’effectif.</p>';
     const chartSection = `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE D’ENTRAÎNEMENT · 7 JOURS</p><h2>Classement des joueurs</h2></div></div><div class="workload-chart-wrap">${chart}</div>${toneLegend(WEEK_LOAD_LEGEND)}</section>`;
-    return `<div class="secure-title"><div><p class="eyebrow page-label">CHARGE INTERNE · SUIVI U14</p><h1>Charge & RPE</h1></div></div>${chartSection}${renderWeeklyTeamLoad()}${indicatorsSection}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SUIVI SÉANCE PAR SÉANCE</p><h2>Charge et RPE par séance</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>SÉANCE</th><th>TYPE</th><th>DURÉE · STAFF</th><th>RÉPONSES</th><th>RPE MOYEN</th><th>CHARGE MOYENNE</th><th></th></tr></thead><tbody>${sessionRows || '<tr><td colspan="7" class="secure-muted">Aucune séance créée.</td></tr>'}</tbody></table></div><p class="secure-muted" style="margin:10px 0 0">Entraînement</p>${toneLegend(TRAINING_LOAD_LEGEND)}<p class="secure-muted" style="margin:10px 0 0">Match</p>${toneLegend(MATCH_LOAD_LEGEND)}</section>`;
+    return `<div class="secure-title"><div><p class="eyebrow page-label">CHARGE INTERNE · SUIVI U14</p><h1>Charge & RPE</h1></div></div>${renderGrowthLoadPanel(indicators)}${chartSection}${renderWeeklyTeamLoad()}${indicatorsSection}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SUIVI SÉANCE PAR SÉANCE</p><h2>Charge et RPE par séance</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>SÉANCE</th><th>TYPE</th><th>DURÉE · STAFF</th><th>RÉPONSES</th><th>RPE MOYEN</th><th>CHARGE MOYENNE</th><th></th></tr></thead><tbody>${sessionRows || '<tr><td colspan="7" class="secure-muted">Aucune séance créée.</td></tr>'}</tbody></table></div><p class="secure-muted" style="margin:10px 0 0">Entraînement</p>${toneLegend(TRAINING_LOAD_LEGEND)}<p class="secure-muted" style="margin:10px 0 0">Match</p>${toneLegend(MATCH_LOAD_LEGEND)}</section>`;
   }
 
   // ---- Page Questionnaires : modèle utilisé pour les séances créées ensuite ----
@@ -5007,8 +5061,48 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const form = account.schemaReady
       ? `<form id="account-form" class="account-form"><label class="secure-field">Nom et prénom<input name="full_name" maxlength="80" autocomplete="name" value="${html(name)}" placeholder="Ex. Prénom NOM"></label><label class="secure-field">Statut<select name="role">${ACCOUNT_ROLES.map(([value, label]) => `<option value="${value}" ${value === (profile.role || 'entraineur') ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label class="secure-field">Adresse e-mail<input type="email" value="${html(contactText(account.email))}" readonly aria-readonly="true"></label><p class="secure-error" id="account-error" role="alert"></p><div class="secure-actions"><button class="btn" type="submit">Enregistrer le profil</button></div></form>`
       : '<p class="secure-muted">Le nom et le statut seront disponibles après l’exécution du script Supabase « 2026-12-01_profils.sql ».</p>';
-    return `<div class="secure-title"><div><p class="eyebrow page-label">MON PROFIL</p><h1>${html(name || 'Profil administrateur')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(avatar)}</span><div><strong>${html(name || 'Nom non renseigné')}</strong><span class="account-role">${html(account.schemaReady ? roleLabel(profile.role || 'entraineur') : '—')}</span><span class="secure-muted">${html(contactText(account.email))}</span></div><span class="secure-tag account-access">${baseReadOnly ? 'Accès staff · lecture seule' : admin.isOwner ? 'Administrateur principal' : 'Accès administrateur'}</span></div>${form}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SÉCURITÉ</p><h2>Connexion</h2>${lastSignIn ? `<p>Dernière connexion : ${html(lastSignIn)}</p>` : ''}</div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div></section>${notifSettings()}${isPortal() ? "" : renderSeasonSettings()}${isPortal() || baseReadOnly ? '' : '<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SAUVEGARDE</p><h2>Sauvegarde complète</h2><p>Télécharge toutes les données de l’équipe dans un fichier Excel (une feuille par tableau) : effectif, séances, présences, wellness, charge, matchs, convocations, blessures, mesures, comptes. À faire une fois par mois et à garder en lieu sûr : il contient des données personnelles de mineurs.</p></div><button class="btn" type="button" data-backup="full">Télécharger la sauvegarde</button></div></section>'}<section class="secure-panel account-logout"><button class="btn" type="button" data-action="logout">Déconnexion</button></section>`;
+    return `<div class="secure-title"><div><p class="eyebrow page-label">MON PROFIL</p><h1>${html(name || 'Profil administrateur')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(avatar)}</span><div><strong>${html(name || 'Nom non renseigné')}</strong><span class="account-role">${html(account.schemaReady ? roleLabel(profile.role || 'entraineur') : '—')}</span><span class="secure-muted">${html(contactText(account.email))}</span></div><span class="secure-tag account-access">${baseReadOnly ? 'Accès staff · lecture seule' : admin.isOwner ? 'Administrateur principal' : 'Accès administrateur'}</span></div>${form}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SÉCURITÉ</p><h2>Connexion</h2>${lastSignIn ? `<p>Dernière connexion : ${html(lastSignIn)}</p>` : ''}</div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div></section>${notifSettings()}${isPortal() ? "" : renderSeasonSettings()}${isPortal() || baseReadOnly ? '' : '<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">SAUVEGARDE</p><h2>Sauvegarde complète</h2><p>Télécharge toutes les données de l’équipe dans un fichier Excel (une feuille par tableau) : effectif, séances, présences, wellness, charge, matchs, convocations, blessures, mesures, comptes. À faire une fois par mois et à garder en lieu sûr : il contient des données personnelles de mineurs.</p></div><button class="btn" type="button" data-backup="full">Télécharger la sauvegarde</button></div><div id="auto-backups" class="auto-backups"></div></section><section class="secure-panel" id="error-log" hidden></section></section>'}<section class="secure-panel account-logout"><button class="btn" type="button" data-action="logout">Déconnexion</button></section>`;
   }
+
+  // Mon profil (administrateurs) : sauvegardes automatiques (chaque dimanche, 8 dernières gardées) et journal des erreurs.
+  async function fillAccountExtras() {
+    if (isPortal() || baseReadOnly) return;
+    try { await fillAccountExtrasNow(); } catch { /* stockage ou table indisponibles : sections masquées */ }
+  }
+  async function fillAccountExtrasNow() {
+    const backups = one('#auto-backups');
+    if (backups) {
+      const { data, error } = await client.storage.from('sauvegardes').list('', { limit: 20, sortBy: { column: 'name', order: 'desc' } });
+      const files = (data || []).filter((file) => file.name.endsWith('.json'));
+      backups.innerHTML = error
+        ? '<p class="secure-muted">Sauvegardes automatiques indisponibles.</p>'
+        : `<p class="eyebrow">SAUVEGARDES AUTOMATIQUES · CHAQUE DIMANCHE</p>${files.length ? `<ul class="auto-backup-list">${files.map((file) => `<li><span>${html(file.name.replace(/^sauvegarde-|\.json$/g, '').replace(/^(\d{4})-(\d{2})-(\d{2})_?/, '$3/$2/$1 ').replace(/(\d{2})h(\d{2})$/, 'à $1h$2'))}</span><small>${fr((file.metadata?.size || 0) / 1024, 0)} Ko</small><button class="btn button-secondary secure-small" type="button" data-auto-backup="${html(file.name)}">Télécharger</button></li>`).join('')}</ul>` : '<p class="secure-muted">Aucune sauvegarde automatique pour le moment (la première sera faite dimanche).</p>'}<button class="btn button-secondary secure-small" type="button" data-auto-backup-now>Faire une sauvegarde maintenant</button>`;
+    }
+    const log = one('#error-log');
+    if (log) {
+      const { data, error } = await client.from('client_errors').select('created_at,message,source,line,page,app_version,user_agent').order('created_at', { ascending: false }).limit(30);
+      if (error) { log.hidden = true; return; }
+      const device = (agent) => (/iPhone|iPad/.test(agent) ? 'iPhone' : /Android/.test(agent) ? 'Android' : /Mac/.test(agent) ? 'Mac' : /Windows/.test(agent) ? 'Windows' : 'Autre');
+      const rows = (data || []).map((row) => `<tr><td>${new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(row.created_at))}</td><td class="cell-wrap">${html(row.message)}<div class="secure-muted">${html([row.source?.split('/').pop(), row.line].filter(Boolean).join(' · ligne '))}</div></td><td>${html(device(row.user_agent || ''))}</td><td>${html(row.app_version || '—')}</td></tr>`).join('');
+      log.innerHTML = `<div class="secure-title"><div><p class="eyebrow">FIABILITÉ</p><h2>Journal des erreurs</h2><p>Erreurs rencontrées sur les téléphones (staff, joueurs, parents), gardées 60 jours. Aucune donnée saisie n’y figure.</p></div></div>${rows ? `<div class="tablewrap"><table class="secure-table"><thead><tr><th>DATE</th><th>ERREUR</th><th>APPAREIL</th><th>VERSION</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="watch-ok">✓ Aucune erreur enregistrée.</p>'}`;
+      log.hidden = false;
+    }
+  }
+  document.addEventListener('click', async (event) => {
+    const download = event.target.closest('[data-auto-backup]');
+    const now = event.target.closest('[data-auto-backup-now]');
+    if (download) {
+      const { data, error } = await client.storage.from('sauvegardes').createSignedUrl(download.dataset.autoBackup, 300, { download: true });
+      if (error || !data?.signedUrl) { toast('Téléchargement impossible.'); return; }
+      window.location.href = data.signedUrl;
+    } else if (now) {
+      now.disabled = true;
+      now.textContent = 'Sauvegarde en cours…';
+      const { data, error } = await client.functions.invoke('backup', { body: { action: 'run' } });
+      toast(error || !data?.ok ? 'Sauvegarde impossible.' : 'Sauvegarde faite.');
+      fillAccountExtras();
+    }
+  });
 
   // Sauvegarde complète : toutes les données lisibles par l’administrateur, une feuille Excel par tableau.
   async function exportFullBackup(button) {

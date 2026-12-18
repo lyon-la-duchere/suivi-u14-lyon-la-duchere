@@ -4,7 +4,8 @@ import * as webpush from 'jsr:@negrel/webpush@0.5.0';
 // Notifications sur le téléphone (Web Push).
 //   action « public-key »  : clé publique à donner au navigateur pour s'abonner (aucune connexion requise) ;
 //   action « notify »      : nouvelle séance / convocation (administrateurs) ou nouveau message (membres) ;
-//   action « reminders »   : rappels 1 h avant la séance et rappel RPE 30 min après la fin, appelée toutes les 10 min par la tâche planifiée.
+//   action « reminders »   : rappels 1 h avant la séance, rappel RPE 30 min après la fin et alerte staff « wellness rouge »,
+//                            appelée toutes les 10 min par la tâche planifiée.
 // À déployer SANS vérification du JWT (la tâche planifiée n'a pas de jeton) : chaque action fait ses contrôles.
 
 const corsHeaders = {
@@ -63,6 +64,19 @@ async function sendToUsers(admin: SupabaseClient, userIds: string[], payload: Pa
     }
   }));
   return sent;
+}
+
+// Staff à prévenir : administrateur principal + membres validés « admin » ou « staff ».
+async function staffUserIds(admin: SupabaseClient) {
+  const [{ data: owners }, { data: members }] = await Promise.all([
+    admin.from('app_admins').select('user_id'),
+    admin.from('team_members').select('user_id, access').in('access', ['admin', 'staff']),
+  ]);
+  const memberIds = (members || []).map((row: { user_id: string }) => row.user_id);
+  const { data: approved } = memberIds.length
+    ? await admin.from('user_profiles').select('user_id').in('user_id', memberIds).eq('status', 'approved')
+    : { data: [] };
+  return [...new Set([...(owners || []).map((row: { user_id: string }) => row.user_id), ...(approved || []).map((row: { user_id: string }) => row.user_id)])];
 }
 
 // Comptes validés reliés à des joueurs.
@@ -137,7 +151,22 @@ Deno.serve(async (request) => {
         });
         await admin.from('notification_log').upsert({ kind: 'rpe', ref_id: group.session_id, user_id: group.user_id });
       }
-      return reply(200, { ok: true, reminders: groups.size, rpe: rpeGroups.size, sent });
+      // Alerte staff : wellness rouge (score < 48 %) avant une séance du jour ou à venir, une seule fois par réponse.
+      const { data: alerts, error: alertError } = await admin.rpc('due_wellness_alerts');
+      let wellness = 0;
+      if (!alertError && alerts?.length) {
+        const staff = await staffUserIds(admin);
+        for (const alert of alerts) {
+          wellness += 1;
+          sent += await sendToUsers(admin, staff, {
+            title: `Wellness rouge · ${alert.player_name}`,
+            body: `${String(alert.score).replace('.', ',')} % avant « ${alert.title} » (${dayText(alert.session_date)}). Regarde ses réponses et adapte la séance si besoin.`,
+            tag: `wellness-${alert.response_id}`,
+          });
+          if (staff.length) await admin.from('notification_log').upsert(staff.map((userId) => ({ kind: 'wellness', ref_id: alert.response_id, user_id: userId })));
+        }
+      }
+      return reply(200, { ok: true, reminders: groups.size, rpe: rpeGroups.size, wellness, sent });
     }
 
     if (payload.action !== 'notify') return reply(400, { error: 'Action inconnue.' });
@@ -176,16 +205,10 @@ Deno.serve(async (request) => {
       if (!links.some((link) => link.user_id === me)) return reply(403, { error: 'Accès refusé.' });
       const { data: already } = await admin.from('notification_log').select('ref_id').eq('kind', 'injury').eq('ref_id', id).limit(1);
       if (already?.length) return reply(200, { ok: true, sent: 0 });
-      const [{ data: owners }, { data: members }, { data: player }] = await Promise.all([
-        admin.from('app_admins').select('user_id'),
-        admin.from('team_members').select('user_id, access').in('access', ['admin', 'staff']),
+      const [staffIds, { data: player }] = await Promise.all([
+        staffUserIds(admin),
         admin.from('players').select('display_name').eq('id', injury.player_id).maybeSingle(),
       ]);
-      const memberIds = (members || []).map((row: { user_id: string }) => row.user_id);
-      const { data: approved } = memberIds.length
-        ? await admin.from('user_profiles').select('user_id').in('user_id', memberIds).eq('status', 'approved')
-        : { data: [] };
-      const staffIds = [...(owners || []).map((row: { user_id: string }) => row.user_id), ...(approved || []).map((row: { user_id: string }) => row.user_id)];
       await admin.from('notification_log').upsert({ kind: 'injury', ref_id: id, user_id: me });
       const what = [injury.injury_type, injury.body_area].filter(Boolean).join(' · ');
       const sent = await sendToUsers(admin, staffIds, {
