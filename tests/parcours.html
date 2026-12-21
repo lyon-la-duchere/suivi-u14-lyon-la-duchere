@@ -320,6 +320,8 @@
     await click(doc, '[data-prog-exercise="n3030"]', 300);
     must(doc.querySelectorAll('.prog-group').length >= 1 && [...doc.querySelectorAll('.prog-group')].every((group) => { const vmi = [...group.querySelectorAll('li span')].map((span) => parseFloat(span.textContent.replace(',', '.'))); return Math.max(...vmi) - Math.min(...vmi) <= 2; }), 'groupes : écart de VMI supérieur à 2 km/h');
     const detail = text(doc, '.prog-table');
+    const bestCell = doc.querySelector('.prog-table tbody tr td:nth-child(4)')?.textContent.trim();
+    must(bestCell && text(doc, '.prog-group .prog-distance').trim() === bestCell, `distance du groupe 1 (${text(doc, '.prog-group .prog-distance')}) différente de celle du meilleur (${bestCell})`);
     must(/73 m|73,5 m/.test(detail) || /\d+(,5)? m/.test(detail), 'distances individuelles absentes');
     const box = doc.querySelector('[data-prog-include]');
     const before = doc.querySelectorAll('.prog-group li').length;

@@ -2176,7 +2176,8 @@
   // Repris du fichier « Organisation - Travail Puissance Aérobie » : à partir de la dernière VMI (30-15 IFT) de chaque joueur,
   // distance = VMI (m/s) × durée de l’effort × % de travail, moins 10 % pour les demi-tours, divisée par le nombre
   // de longueurs (2 en aller-retour, 3 pour les efforts de 30 s et plus de la pyramide). Groupes faits automatiquement :
-  // au plus 2 km/h d’écart de VMI dans un groupe (vmiGroups) ; chaque groupe court la moyenne des distances de ses joueurs.
+  // au plus 2 km/h d’écart de VMI dans un groupe (vmiGroups) ; chaque groupe court la distance de son meilleur joueur
+  // (VMI la plus haute), arrondie au demi-mètre : on reste à ± 1 m de ce que ce joueur doit parcourir.
   const PROG_EXERCISES = {
     n3030: { label: 'Fractionné navette 30"/30"', short: '30"/30"', efforts: [30] },
     n1515: { label: 'Fractionné navette 15"/15"', short: '15"/15"', efforts: [15] },
@@ -2208,10 +2209,9 @@
     const ranked = withVmi.filter((item) => item.included).sort((a, b) => b.vmi - a.vmi || a.player.display_name.localeCompare(b.player.display_name, 'fr'));
     const groups = vmiGroups(ranked.map((item) => item.vmi), PROG_MAX_GAP).map((indexes, index) => ({ index, members: indexes.map((position) => ranked[position]) }));
     groups.forEach((group) => {
-      group.distances = config.efforts.map((seconds, effort) => {
+      group.distances = config.efforts.map((_, effort) => {
         if (!group.members.length) return null;
-        const average = group.members.reduce((sum, item) => sum + item.distances[effort], 0) / group.members.length;
-        return progState.exercise === 'pyramide' && seconds === 10 ? average - 0.8 : average;
+        return group.members[0].distances[effort];
       });
     });
     return { config, withVmi, missing, groups, ranked };
@@ -2226,8 +2226,8 @@
     const effortHead = config.efforts.map((seconds) => `${seconds}"`);
     const groupCard = (group) => {
       const distances = config.efforts.length === 1
-        ? `<p class="prog-distance">${metres(group.distances[0])}</p><p class="prog-distance-sub">par longueur, à faire en ${config.efforts[0]}"</p>`
-        : `<table class="prog-pyr"><tbody>${config.efforts.map((seconds, effort) => `<tr><th>${seconds}" d’effort</th><td>${metres(group.distances[effort])}</td><td class="secure-muted">${progLegs(seconds, progState.exercise)} longueurs</td></tr>`).join('')}</tbody></table>`;
+        ? `<p class="prog-distance">${metres(group.distances[0])}</p><p class="prog-distance-sub">par longueur, à faire en ${config.efforts[0]}"${group.members.length ? ` · distance de ${html(group.members[0].player.display_name)}` : ''}</p>`
+        : `${group.members.length ? `<p class="prog-distance-sub">Distances de ${html(group.members[0].player.display_name)}</p>` : ''}<table class="prog-pyr"><tbody>${config.efforts.map((seconds, effort) => `<tr><th>${seconds}" d’effort</th><td>${metres(group.distances[effort])}</td><td class="secure-muted">${progLegs(seconds, progState.exercise)} longueurs</td></tr>`).join('')}</tbody></table>`;
       const members = group.members.length ? `<ul>${group.members.map((item) => `<li>${playerLink(item.player)}<span>${fr(item.vmi, 1)} km/h</span></li>`).join('')}</ul>` : '<p class="secure-muted">Aucun joueur</p>';
       return `<article class="prog-group prog-g${group.index + 1}"><header><strong>Groupe ${group.index + 1}</strong><span>${group.members.length} joueur${group.members.length > 1 ? 's' : ''} · VMI ${group.members.length > 1 && group.members[0].vmi !== group.members.at(-1).vmi ? `${fr(group.members.at(-1).vmi, 1)} à ${fr(group.members[0].vmi, 1)}` : fr(group.members[0].vmi, 1)} km/h</span></header>${distances}${members}</article>`;
     };
@@ -2239,7 +2239,7 @@
     return `<div class="secure-title"><div><p class="eyebrow page-label">TRAVAIL ATHLÉTIQUE · PUISSANCE AÉROBIE</p><h1>Programmation</h1><p>Groupes et distances calculés à partir de la dernière VMI (test 30-15 IFT) de chaque joueur.</p></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-prog-print>Imprimer</button></div></div>
 <section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">EXERCICE</p><h2>${html(config.label)}</h2></div></div><div class="prog-chips">${chips}</div><div class="prog-settings"><label class="secure-field">Pourcentage de travail (% de la VMI)<select data-prog-percent>${percents}</select></label></div>${settings}</section>
 <section class="secure-panel prog-print"><div class="secure-title"><div><p class="eyebrow">GROUPES DE TRAVAIL · ${progState.percent} % VMI</p><h2>${html(config.label)}</h2><p>${plan.ranked.length} joueur${plan.ranked.length > 1 ? 's' : ''} · distance d’une longueur de navette, à placer entre les plots.</p></div></div><div class="prog-groups">${plan.groups.map(groupCard).join('')}</div>${missing}</section>
-<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">DÉTAIL PAR JOUEUR</p><h2>Distances individuelles</h2><p>Décoche un joueur absent ou blessé : les groupes se recalculent.</p></div></div><div class="tablewrap"><table class="secure-table prog-table"><thead><tr><th>JOUEUR</th><th>VMI (KM/H)</th><th>M/S</th>${effortHead.map((label) => `<th>${label}</th>`).join('')}<th>GROUPE</th><th>TEST DU</th></tr></thead><tbody>${rows || `<tr><td colspan="${5 + config.efforts.length}" class="secure-muted">Aucune VMI enregistrée.</td></tr>`}</tbody></table></div><p class="secure-muted prog-help">Calcul : VMI ÷ 3,6 × durée de l’effort × % de travail, moins 10 % pour les demi-tours, divisé par 2 (aller-retour)${progState.exercise === 'pyramide' ? ', ou par 3 pour les efforts de 30" et plus ; 0,8 m retiré à la distance de groupe des 10"' : ''}. Distances arrondies au demi-mètre.</p></section>`;
+<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">DÉTAIL PAR JOUEUR</p><h2>Distances individuelles</h2><p>Décoche un joueur absent ou blessé : les groupes se recalculent.</p></div></div><div class="tablewrap"><table class="secure-table prog-table"><thead><tr><th>JOUEUR</th><th>VMI (KM/H)</th><th>M/S</th>${effortHead.map((label) => `<th>${label}</th>`).join('')}<th>GROUPE</th><th>TEST DU</th></tr></thead><tbody>${rows || `<tr><td colspan="${5 + config.efforts.length}" class="secure-muted">Aucune VMI enregistrée.</td></tr>`}</tbody></table></div><p class="secure-muted prog-help">Calcul : VMI ÷ 3,6 × durée de l’effort × % de travail, moins 10 % pour les demi-tours, divisé par 2 (aller-retour)${progState.exercise === 'pyramide' ? ', ou par 3 pour les efforts de 30" et plus' : ''}. Chaque groupe court la distance de son meilleur joueur. Distances arrondies au demi-mètre.</p></section>`;
   }
   function printProgramming() {
     one('#print-report')?.remove();
