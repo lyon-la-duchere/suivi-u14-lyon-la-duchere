@@ -241,11 +241,9 @@
     must(doc.querySelectorAll('.msg-bubble').length > 0, 'messages non affichés');
   });
 
-  await check('Staff : équité du temps de jeu', async () => {
+  await check('Staff : page Temps de jeu', async () => {
     await click(doc, '.secure-nav [data-tab="playtime"]', 500);
-    const panel = doc.querySelector('.equity-panel');
-    must(panel, 'section « Équité » absente');
-    must(panel.querySelectorAll('tbody tr').length > 0, 'tableau vide');
+    must(!doc.querySelector('.equity-panel'), 'la section Équité doit être retirée');
     must(doc.querySelectorAll('.workload-chart').length === 1, 'il doit y avoir un seul graphique de temps de jeu');
     must(!doc.querySelector('.playtime-chart .chart-average'), 'encadré de moyenne encore affiché');
     must(/Moyenne/.test(doc.querySelector('.workload-chart')?.textContent || ''), 'ligne de moyenne absente du graphique de temps de jeu');
@@ -256,10 +254,8 @@
     select.dispatchEvent(new Event('change', { bubbles: true }));
     await wait(200);
     must(/U14R1 seulement/.test(text(doc, '.playtime-chart h2')) && doc.querySelectorAll('.workload-chart').length === 1, 'changement de périmètre sans effet');
-    const order = [...doc.querySelectorAll('#secure-content > section, #secure-content > .playtime-chart')].map((node) => node.className);
-    must(/equity-panel/.test(order.at(-1)), 'la section Équité doit être tout en bas');
     must(doc.querySelector('.playtime-table tfoot .pt-average'), 'ligne de moyenne absente du tableau');
-    return text(doc, '.equity-summary').replace(/\s+/g, ' ');
+    return text(doc, '.playtime-chart h2');
   });
   await check('Staff : disponibilités sur la feuille de match', async () => {
     await click(doc, '.secure-nav [data-tab="matches"]');
@@ -303,13 +299,15 @@
   await check('Staff : croissance et maturation', async () => {
     await click(doc, '.secure-nav [data-tab="players"]', 500);
     must(/Pic de croissance/.test(text(doc, '#secure-content')), 'panneau croissance absent de l’effectif');
-    must(doc.querySelector('.growth-chip.growth-red'), 'joueur en pleine poussée non signalé');
-    must(/Avant le pic/.test(text(doc, '.phv-table .phv-group.phv-before')) && doc.querySelector('.phv-table .phv-row.phv-before .phv-track') && doc.querySelectorAll('.phv-counts .phv-count').length === 3, 'tableau avant / après le pic absent');
+    must(/cm\/an/.test(text(doc, '.phv-box.phv-sensitive')), 'joueur en pleine poussée non signalé');
+    must(doc.querySelectorAll('.phv-boxes .phv-box').length >= 3 && /Avant le pic/.test(text(doc, '.phv-box.phv-before')) && /Après le pic/.test(text(doc, '.phv-box.phv-after')), 'synthèse avant / après le pic absente');
     const link = [...doc.querySelectorAll('[data-action="view-player"]')].find((item) => item.dataset.id === 'p0');
     link.click();
     await wait(500);
     await click(doc, '[data-tab-key="morpho"]', 300);
-    must(/CROISSANCE ET MATURATION/.test(text(doc, '#secure-content')), 'section croissance absente de la fiche');
+    must(/PIC DE CROISSANCE/.test(text(doc, '.growth-compact')) && doc.querySelector('.growth-chip.growth-red'), 'section croissance absente de la fiche');
+    const order = [...doc.querySelectorAll('#secure-content .secure-panel')].map((node) => node.className);
+    must(order.findIndex((name) => /growth-compact/.test(name)) > 0, 'le pic de croissance doit être sous les données individuelles');
     must(/cm\/an/.test(text(doc, '#secure-content')), 'vitesse de croissance absente');
     must(doc.querySelector('.height-curve svg'), 'courbe de taille absente');
     await click(doc, '[data-action="edit-player"]');
