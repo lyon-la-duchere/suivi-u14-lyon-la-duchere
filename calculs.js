@@ -389,6 +389,23 @@
     const delta = last.value - first.value;
     return { first, last, delta, better: delta === 0 ? null : lower ? delta < 0 : delta > 0 };
   }
+  // Groupes de niveau par VMI : le moins de groupes possible avec au plus `maxGap` km/h d’écart dans chaque groupe,
+  // puis des groupes aussi équilibrés que possible. Renvoie des listes d’index, de la meilleure à la plus faible VMI.
+  function vmiGroups(values, maxGap = 2) {
+    const order = values.map((value, index) => ({ value, index })).filter((item) => Number.isFinite(item.value)).sort((a, b) => b.value - a.value);
+    const n = order.length;
+    const best = [{ cost: 0, from: -1 }];
+    for (let end = 1; end <= n; end += 1) {
+      best[end] = { cost: Infinity, from: -1 };
+      for (let start = end - 1; start >= 0 && order[start].value - order[end - 1].value <= maxGap + 1e-9; start -= 1) {
+        const cost = best[start].cost + 1e6 + (end - start) ** 2;
+        if (cost < best[end].cost) best[end] = { cost, from: start };
+      }
+    }
+    const groups = [];
+    for (let end = n; end > 0; end = best[end].from) groups.unshift(order.slice(best[end].from, end).map((item) => item.index));
+    return groups;
+  }
   // Tendance d’un item wellness (1 = mauvais, 5 = bon) sur les 3 dernières réponses :
   // « baisse » si chaque réponse est plus basse que la précédente, « bas » si les trois sont à 2 ou moins.
   function itemTrend(values) {
@@ -601,7 +618,7 @@
     ageOn, maturityOffset, heightVelocity, growthStatus, GROWTH_FAST,
     currentSeason, inSeason, nextSeasonLabel,
     TEST_CATALOG, FMS_TESTS, FMS_CLEARING, FMS_KEYS, SKINFOLDS, BODY_KEYS, testCatalog, testIndex, customTestKey,
-    fmsScore, bodyFat, squadScores, rankAmong, seasonProgress, itemTrend,
+    fmsScore, bodyFat, squadScores, rankAmong, seasonProgress, itemTrend, vmiGroups,
     normalizeText, nameKey, parseCsv, rowsToObjects, parseNumber, toIsoDate, jumpType, guessColumn, planImport,
     playerMatcher, videoSummary, videoRow, isPercentHeader,
   };

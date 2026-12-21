@@ -341,6 +341,17 @@
     eq([C.itemTrend([5, 4, 3, 2]), C.itemTrend([2, 1, 2]), C.itemTrend([4, 4, 3]), C.itemTrend([3, 2])], ['baisse', 'bas', null, null]);
   });
 
+  test('Programmation : groupes de VMI avec 2 km/h d’écart au plus', () => {
+    const vmi = [19.5, 19, 18, 17.5, 17, 16.5];
+    const groups = C.vmiGroups(vmi);
+    eq(groups.map((group) => group.map((index) => vmi[index])), [[19.5, 19, 18], [17.5, 17, 16.5]]);
+    const big = [21.5, 21.5, 21, 21, 19.5, 19.5, 19.5, 19.5, 19, 19, 19, 19, 18, 18, 18, 18, 17.5, 17.5, 17.5, 16.5, 16, 15.5];
+    const split = C.vmiGroups(big);
+    eq(split.every((group) => big[group[0]] - big[group.at(-1)] <= 2) && split.flat().length === big.length, true);
+    eq(split.length, 3);
+    eq(C.vmiGroups([18, NaN, 17]).flat().sort(), [0, 2]);
+  });
+
   // ——— Affichage ———
   const failed = results.filter((result) => !result.ok);
   document.getElementById('results').innerHTML = results.map((result) => `<tr class="${result.ok ? 'ok' : 'ko'}"><td>${result.ok ? '✓ OK' : '✗ ÉCHEC'}</td><td>${result.name}</td><td>${result.detail || ''}</td></tr>`).join('');

@@ -42,7 +42,7 @@
     WELLNESS_WEIGHTS, wellnessScore, loadIndicators, injuryStatus, injuryDaysOut,
     scaleOptions, phoneDigits, phoneLogin, loginIdentifier, contactText, stableJson,
     teamStats, ageOn, maturityOffset, heightVelocity, growthStatus, currentSeason, inSeason, nextSeasonLabel,
-    FMS_TESTS, FMS_CLEARING, FMS_KEYS, SKINFOLDS, BODY_KEYS, testCatalog, testIndex, customTestKey, fmsScore, bodyFat, squadScores, rankAmong, seasonProgress, itemTrend,
+    FMS_TESTS, FMS_CLEARING, FMS_KEYS, SKINFOLDS, BODY_KEYS, testCatalog, testIndex, customTestKey, fmsScore, bodyFat, squadScores, rankAmong, seasonProgress, itemTrend, vmiGroups,
     parseCsv, rowsToObjects, parseNumber, guessColumn, planImport, videoSummary, videoRow, isPercentHeader, nameKey,
   } = window.SuiviCalc;
 
@@ -567,7 +567,7 @@
     .growth-load-panel tr.growth-load-high td{background:#fdecea}.growth-load-panel .secure-table tbody tr.growth-load-high .sticky-col{background:#fdecea}.growth-load-flag{color:#a32a1d;white-space:nowrap}
     .auto-backups{margin-top:14px;padding-top:12px;border-top:1px solid #edf0ec}.auto-backup-list{list-style:none;margin:0 0 10px;padding:0}.auto-backup-list li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #f1f3f0}.auto-backup-list li span{font-weight:600;min-width:110px}.auto-backup-list li small{color:#7d8981;flex:1}
     .more-rows:not(.is-open) tr.more-row{display:none}.more-toggle{margin-top:10px}
-    .prog-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.prog-settings{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}.prog-settings .secure-field{min-width:170px;flex:1 1 170px}.prog-help{margin:6px 0 0;font-size:12px}.prog-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.prog-group{border-radius:14px;padding:12px;border-top:5px solid;background:#f7f9f6}.prog-group header{display:flex;justify-content:space-between;align-items:baseline}.prog-group header span{font-size:12px;color:#6b7a72}.prog-distance{margin:6px 0 0;font-size:30px;font-weight:800;line-height:1}.prog-distance-sub{margin:2px 0 6px;font-size:12px;color:#6b7a72}.prog-group ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:3px}.prog-group li{display:flex;justify-content:space-between;gap:8px;font-size:13px}.prog-group li span{color:#6b7a72;font-size:12px}.prog-pyr{width:100%;margin:6px 0;border-collapse:collapse;font-size:13px}.prog-pyr th{text-align:left;font-weight:600;padding:3px 0}.prog-pyr td{padding:3px 0 3px 8px;font-weight:800;white-space:nowrap}.prog-pyr td.secure-muted{font-weight:400;font-size:11px}.prog-g1{border-color:#8e1b2c}.prog-g2{border-color:#1760a8}.prog-g3{border-color:#2a7a41}.prog-g4{border-color:#c9a200}.prog-tag{display:inline-block;padding:1px 8px;border-radius:999px;color:#fff;font-size:11px;font-weight:800}.prog-tag.prog-g1{background:#8e1b2c}.prog-tag.prog-g2{background:#1760a8}.prog-tag.prog-g3{background:#2a7a41}.prog-tag.prog-g4{background:#c9a200}.prog-off td{opacity:.5}.prog-check{display:flex;align-items:center;gap:6px;font-weight:600}.prog-missing{margin:12px 0 0;padding:8px 12px;border-radius:10px;background:#fff1dc;color:#6b4300;font-size:13px}.prog-sheet .prog-group{break-inside:avoid}
+    .prog-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.prog-settings{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}.prog-settings .secure-field{min-width:170px;flex:1 1 170px}.prog-help{margin:6px 0 0;font-size:12px}.prog-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.prog-group{border-radius:14px;padding:12px;border-top:5px solid;background:#f7f9f6}.prog-group header{display:flex;flex-direction:column;gap:2px}.prog-group header strong{font-size:15px}.prog-group header span{font-size:12px;color:#6b7a72}.prog-distance{margin:6px 0 0;font-size:30px;font-weight:800;line-height:1}.prog-distance-sub{margin:2px 0 6px;font-size:12px;color:#6b7a72}.prog-group ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:3px}.prog-group li{display:flex;justify-content:space-between;gap:8px;font-size:13px}.prog-group li span{color:#6b7a72;font-size:12px}.prog-pyr{width:100%;margin:6px 0;border-collapse:collapse;font-size:13px}.prog-pyr th{text-align:left;font-weight:600;padding:3px 0}.prog-pyr td{padding:3px 0 3px 8px;font-weight:800;white-space:nowrap}.prog-pyr td.secure-muted{font-weight:400;font-size:11px}.prog-g1{border-color:#8e1b2c}.prog-g2{border-color:#1760a8}.prog-g3{border-color:#2a7a41}.prog-g4{border-color:#c9a200}.prog-g5{border-color:#6a1b9a}.prog-g6{border-color:#d35400}.prog-g7{border-color:#008b8b}.prog-tag{display:inline-block;padding:1px 8px;border-radius:999px;color:#fff;font-size:11px;font-weight:800}.prog-tag.prog-g1{background:#8e1b2c}.prog-tag.prog-g2{background:#1760a8}.prog-tag.prog-g3{background:#2a7a41}.prog-tag.prog-g4{background:#c9a200}.prog-tag.prog-g5{background:#6a1b9a}.prog-tag.prog-g6{background:#d35400}.prog-tag.prog-g7{background:#008b8b}.prog-off td{opacity:.5}.prog-check{display:flex;align-items:center;gap:6px;font-weight:600}.prog-missing{margin:12px 0 0;padding:8px 12px;border-radius:10px;background:#fff1dc;color:#6b4300;font-size:13px}.prog-sheet .prog-group{break-inside:avoid}
     .phv-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 12px}.phv-count{padding:10px 14px;border-radius:12px;border-left:5px solid}.phv-count span{display:block;font-size:12px;font-weight:600}.phv-count strong{font-size:24px}.phv-count.phv-before{background:#e8f0fa;border-color:#1760a8;color:#0f4a85}.phv-count.phv-after{background:#e6f4ea;border-color:#3f9a55;color:#1f6b45}.phv-count.phv-unknown{background:#f1f3f0;border-color:#a7b0aa;color:#58665d}
     .phv-table .phv-group td{padding:10px 12px;font-size:13px;border-top:2px solid #fff}.phv-table .phv-group span{margin-left:10px;font-size:12px;font-weight:400;opacity:.8}.phv-table tr.phv-group.phv-before td{background:#e8f0fa;color:#0f4a85}.phv-table tr.phv-group.phv-after td{background:#e6f4ea;color:#1f6b45}.phv-table tr.phv-group.phv-unknown td{background:#f1f3f0;color:#58665d}.phv-table tr.phv-before td:first-child{box-shadow:inset 4px 0 0 #1760a8}.phv-table tr.phv-after td:first-child{box-shadow:inset 4px 0 0 #3f9a55}.phv-table tr.phv-unknown td:first-child{box-shadow:inset 4px 0 0 #a7b0aa}.phv-before .phv-offset{color:#1760a8}.phv-after .phv-offset{color:#2f7d45}
     .phv-track{position:relative;width:150px;height:14px;border-radius:7px;background:linear-gradient(90deg,#d6e4f5 50%,#d4ecd9 50%)}.phv-zone{position:absolute;left:33.3%;width:33.4%;top:0;bottom:0;background:#fde3c3;opacity:.7}.phv-peak{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:#17231e}.phv-track i{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#17231e;border:2px solid #fff;box-shadow:0 0 0 1px #17231e}
@@ -2175,28 +2175,27 @@
   // ═══════════════ Programmation du travail athlétique (puissance aérobie) ═══════════════
   // Repris du fichier « Organisation - Travail Puissance Aérobie » : à partir de la dernière VMI (30-15 IFT) de chaque joueur,
   // distance = VMI (m/s) × durée de l’effort × % de travail, moins 10 % pour les demi-tours, divisée par le nombre
-  // de longueurs (2 en aller-retour, 3 pour les efforts de 30 s et plus de la pyramide). 4 groupes de niveau :
-  // chaque groupe court la moyenne des distances de ses joueurs.
+  // de longueurs (2 en aller-retour, 3 pour les efforts de 30 s et plus de la pyramide). Groupes faits automatiquement :
+  // au plus 2 km/h d’écart de VMI dans un groupe (vmiGroups) ; chaque groupe court la moyenne des distances de ses joueurs.
   const PROG_EXERCISES = {
-    n3030: { label: 'Fractionné navette 30"/30"', short: '30"/30"', efforts: [30], mode: 'min', mins: [78, 71, 65, 50] },
-    n1515: { label: 'Fractionné navette 15"/15"', short: '15"/15"', efforts: [15], mode: 'min', mins: [39, 35, 31, 30] },
-    pyramide: { label: 'Fractionné navette Pyramide (50"-10" / 40"-20" / 30"-30" / 20"-40" / 10"-50")', short: 'Pyramide', efforts: [50, 40, 30, 20, 10], mode: 'size', sizes: [4, 8, 8, 6] },
+    n3030: { label: 'Fractionné navette 30"/30"', short: '30"/30"', efforts: [30] },
+    n1515: { label: 'Fractionné navette 15"/15"', short: '15"/15"', efforts: [15] },
+    pyramide: { label: 'Fractionné navette Pyramide (50"-10" / 40"-20" / 30"-30" / 20"-40" / 10"-50")', short: 'Pyramide', efforts: [50, 40, 30, 20, 10] },
   };
+  const PROG_MAX_GAP = 2;
   const PROG_KEY = 'suivi-programmation';
   const progState = (() => {
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(PROG_KEY)) || {}; } catch { saved = {}; }
-    return { exercise: PROG_EXERCISES[saved.exercise] ? saved.exercise : 'n3030', percent: Number(saved.percent) || 100, mins: saved.mins || {}, sizes: saved.sizes || {}, excluded: new Set() };
+    return { exercise: PROG_EXERCISES[saved.exercise] ? saved.exercise : 'n3030', percent: Number(saved.percent) || 100, excluded: new Set() };
   })();
-  const saveProg = () => { try { localStorage.setItem(PROG_KEY, JSON.stringify({ exercise: progState.exercise, percent: progState.percent, mins: progState.mins, sizes: progState.sizes })); } catch { /* stockage indisponible */ } };
+  const saveProg = () => { try { localStorage.setItem(PROG_KEY, JSON.stringify({ exercise: progState.exercise, percent: progState.percent })); } catch { /* stockage indisponible */ } };
   const progLegs = (seconds, exercise) => (exercise === 'pyramide' && seconds >= 30 ? 3 : 2);
   const progDistance = (vmi, seconds, exercise, percent) => (vmi / 3.6) * seconds * (percent / 100) * 0.9 / progLegs(seconds, exercise);
   const metres = (value) => (value === null || !Number.isFinite(value) ? '—' : `${(Math.round(value * 2) / 2).toLocaleString('fr-FR')} m`);
 
   function programmingPlan() {
     const config = PROG_EXERCISES[progState.exercise];
-    const mins = progState.mins[progState.exercise] || config.mins;
-    const sizes = progState.sizes[progState.exercise] || config.sizes;
     const players = admin.players.filter((player) => player.active).sort((a, b) => a.display_name.localeCompare(b.display_name, 'fr'));
     const withVmi = [];
     const missing = [];
@@ -2207,22 +2206,7 @@
       withVmi.push({ player, vmi: test.value, date: test.date, distances, included: !progState.excluded.has(player.id) });
     });
     const ranked = withVmi.filter((item) => item.included).sort((a, b) => b.vmi - a.vmi || a.player.display_name.localeCompare(b.player.display_name, 'fr'));
-    const groups = [0, 1, 2, 3].map((index) => ({ index, members: [] }));
-    if (config.mode === 'min') {
-      // Distance de référence : celle du premier effort ; en dessous du minimum du groupe 4, le joueur reste dans le groupe 4.
-      ranked.forEach((item) => {
-        const value = item.distances[0];
-        const index = mins.findIndex((min) => value >= Number(min));
-        groups[index === -1 ? 3 : index].members.push(item);
-      });
-    } else {
-      let start = 0;
-      sizes.forEach((size, index) => {
-        const count = index === 3 ? ranked.length - start : Math.max(0, Number(size) || 0);
-        groups[index].members = ranked.slice(start, start + count);
-        start += count;
-      });
-    }
+    const groups = vmiGroups(ranked.map((item) => item.vmi), PROG_MAX_GAP).map((indexes, index) => ({ index, members: indexes.map((position) => ranked[position]) }));
     groups.forEach((group) => {
       group.distances = config.efforts.map((seconds, effort) => {
         if (!group.members.length) return null;
@@ -2230,7 +2214,7 @@
         return progState.exercise === 'pyramide' && seconds === 10 ? average - 0.8 : average;
       });
     });
-    return { config, mins, sizes, withVmi, missing, groups, ranked };
+    return { config, withVmi, missing, groups, ranked };
   }
 
   function renderProgramming() {
@@ -2238,16 +2222,14 @@
     const { config } = plan;
     const chips = Object.entries(PROG_EXERCISES).map(([key, item]) => `<button type="button" class="btn ${key === progState.exercise ? '' : 'button-secondary'} secure-small" data-prog-exercise="${key}">${html(item.short)}</button>`).join('');
     const percents = [80, 85, 90, 95, 100, 105, 110, 115, 120].map((value) => `<option value="${value}" ${value === progState.percent ? 'selected' : ''}>${value} %</option>`).join('');
-    const settings = config.mode === 'min'
-      ? `<div class="prog-settings">${plan.mins.map((min, index) => `<label class="secure-field">Groupe ${index + 1} : distance mini (m)<input type="number" min="0" step="0.5" inputmode="decimal" data-prog-min="${index}" value="${html(min)}"></label>`).join('')}</div><p class="secure-muted prog-help">Un joueur va dans le premier groupe dont il atteint la distance minimum.</p>`
-      : `<div class="prog-settings">${plan.sizes.map((size, index) => `<label class="secure-field">Groupe ${index + 1} : joueurs${index === 3 ? ' (le reste)' : ''}<input type="number" min="0" step="1" inputmode="numeric" data-prog-size="${index}" value="${html(size)}" ${index === 3 ? 'disabled' : ''}></label>`).join('')}</div><p class="secure-muted prog-help">Les joueurs sont classés de la meilleure à la plus faible VMI, puis répartis dans l’ordre.</p>`;
+    const settings = `<p class="secure-muted prog-help">Groupes faits automatiquement : au plus ${PROG_MAX_GAP} km/h d’écart de VMI dans chaque groupe, le moins de groupes possible, de tailles aussi proches que possible.</p>`;
     const effortHead = config.efforts.map((seconds) => `${seconds}"`);
     const groupCard = (group) => {
       const distances = config.efforts.length === 1
         ? `<p class="prog-distance">${metres(group.distances[0])}</p><p class="prog-distance-sub">par longueur, à faire en ${config.efforts[0]}"</p>`
         : `<table class="prog-pyr"><tbody>${config.efforts.map((seconds, effort) => `<tr><th>${seconds}" d’effort</th><td>${metres(group.distances[effort])}</td><td class="secure-muted">${progLegs(seconds, progState.exercise)} longueurs</td></tr>`).join('')}</tbody></table>`;
       const members = group.members.length ? `<ul>${group.members.map((item) => `<li>${playerLink(item.player)}<span>${fr(item.vmi, 1)} km/h</span></li>`).join('')}</ul>` : '<p class="secure-muted">Aucun joueur</p>';
-      return `<article class="prog-group prog-g${group.index + 1}"><header><strong>Groupe ${group.index + 1}</strong><span>${group.members.length} joueur${group.members.length > 1 ? 's' : ''}</span></header>${distances}${members}</article>`;
+      return `<article class="prog-group prog-g${group.index + 1}"><header><strong>Groupe ${group.index + 1}</strong><span>${group.members.length} joueur${group.members.length > 1 ? 's' : ''} · VMI ${group.members.length > 1 && group.members[0].vmi !== group.members.at(-1).vmi ? `${fr(group.members.at(-1).vmi, 1)} à ${fr(group.members[0].vmi, 1)}` : fr(group.members[0].vmi, 1)} km/h</span></header>${distances}${members}</article>`;
     };
     const rows = plan.withVmi.sort((a, b) => b.vmi - a.vmi).map((item) => {
       const group = plan.groups.find((entry) => entry.members.includes(item));
@@ -2278,17 +2260,8 @@
   document.addEventListener('change', (event) => {
     const target = event.target;
     if (!target.closest?.('#secure-content')) return;
-    const config = PROG_EXERCISES[progState.exercise];
     if (target.matches('[data-prog-percent]')) progState.percent = Number(target.value) || 100;
-    else if (target.matches('[data-prog-min]')) {
-      const list = [...(progState.mins[progState.exercise] || config.mins)];
-      list[Number(target.dataset.progMin)] = Math.max(0, Number(String(target.value).replace(',', '.')) || 0);
-      progState.mins[progState.exercise] = list;
-    } else if (target.matches('[data-prog-size]')) {
-      const list = [...(progState.sizes[progState.exercise] || config.sizes)];
-      list[Number(target.dataset.progSize)] = Math.max(0, Math.round(Number(target.value) || 0));
-      progState.sizes[progState.exercise] = list;
-    } else if (target.matches('[data-prog-include]')) {
+    else if (target.matches('[data-prog-include]')) {
       if (target.checked) progState.excluded.delete(target.dataset.progInclude); else progState.excluded.add(target.dataset.progInclude);
     } else return;
     saveProg();

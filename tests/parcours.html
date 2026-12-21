@@ -318,7 +318,7 @@
     await click(doc, '.secure-nav [data-tab="programming"]', 500);
     must(/Programmation/.test(text(doc, '#secure-content h1')), 'page Programmation absente');
     await click(doc, '[data-prog-exercise="n3030"]', 300);
-    must(doc.querySelectorAll('.prog-group').length === 4, '4 groupes attendus');
+    must(doc.querySelectorAll('.prog-group').length >= 1 && [...doc.querySelectorAll('.prog-group')].every((group) => { const vmi = [...group.querySelectorAll('li span')].map((span) => parseFloat(span.textContent.replace(',', '.'))); return Math.max(...vmi) - Math.min(...vmi) <= 2; }), 'groupes : écart de VMI supérieur à 2 km/h');
     const detail = text(doc, '.prog-table');
     must(/73 m|73,5 m/.test(detail) || /\d+(,5)? m/.test(detail), 'distances individuelles absentes');
     const box = doc.querySelector('[data-prog-include]');
@@ -329,7 +329,7 @@
     doc.querySelector('[data-prog-include]').click();
     await wait(300);
     await click(doc, '[data-prog-exercise="pyramide"]', 300);
-    must(doc.querySelectorAll('.prog-pyr').length === 4 && /50" d’effort/.test(text(doc, '.prog-groups')), 'pyramide non affichée');
+    must(doc.querySelectorAll('.prog-pyr').length === doc.querySelectorAll('.prog-group').length && /50" d’effort/.test(text(doc, '.prog-groups')), 'pyramide non affichée');
     await click(doc, '[data-prog-exercise="n3030"]', 300);
     return text(doc, '.prog-group').replace(/\s+/g, ' ').slice(0, 60);
   });
