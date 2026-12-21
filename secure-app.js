@@ -566,9 +566,8 @@
     .height-curve{margin-top:16px}.height-curve .eyebrow{margin:0 0 6px}.height-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:6px 0 0;font-size:12px;color:#58665d}.height-legend span{display:inline-block;width:18px;height:3px;border-radius:2px;margin-left:8px}.height-legend span:first-child{margin-left:0}.hl-green{background:#3f9a55}.hl-orange{background:#e8892b}.hl-red{background:#c0392b}
     .growth-load-panel tr.growth-load-high td{background:#fdecea}.growth-load-panel .secure-table tbody tr.growth-load-high .sticky-col{background:#fdecea}.growth-load-flag{color:#a32a1d;white-space:nowrap}
     .auto-backups{margin-top:14px;padding-top:12px;border-top:1px solid #edf0ec}.auto-backup-list{list-style:none;margin:0 0 10px;padding:0}.auto-backup-list li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #f1f3f0}.auto-backup-list li span{font-weight:600;min-width:110px}.auto-backup-list li small{color:#7d8981;flex:1}
-    .growth-compact{padding-top:12px;padding-bottom:12px}.growth-compact-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}.growth-facts{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0 0;font-size:13px;color:#4b5a53}.growth-facts strong{color:#17231e}.growth-compact .growth-advice{margin:8px 0 0;font-size:12px;padding:6px 10px}.growth-more{margin-top:8px}.growth-more summary{cursor:pointer;font-size:12px;font-weight:700;color:#8e1b2c}
-.more-rows:not(.is-open) tr.more-row{display:none}.more-toggle{margin-top:10px}.phv-boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.phv-box{border-radius:12px;padding:10px 12px;border-top:4px solid}.phv-box ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}.phv-box li{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px;font-size:13px;padding:4px 0;border-top:1px solid #ffffff99}.phv-box li span{font-size:12px;opacity:.85}.phv-box-head{display:flex;justify-content:space-between;align-items:center;margin:0;font-size:14px}.phv-box-head b{font-size:20px}.phv-box-help{margin:2px 0 0;font-size:11px;opacity:.8;line-height:1.35}.phv-box-empty{margin:6px 0 0;font-size:12px;opacity:.7}.phv-sensitive{background:#fdecea;border-color:#c0392b;color:#8a2219}.phv-before{background:#e8f0fa;border-color:#1760a8;color:#0f4a85}.phv-after{background:#e6f4ea;border-color:#3f9a55;color:#1f6b45}.phv-unknown{background:#f1f3f0;border-color:#a7b0aa;color:#58665d}
-.phv-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 12px}.phv-count{padding:10px 14px;border-radius:12px;border-left:5px solid}.phv-count span{display:block;font-size:12px;font-weight:600}.phv-count strong{font-size:24px}.phv-count.phv-before{background:#e8f0fa;border-color:#1760a8;color:#0f4a85}.phv-count.phv-after{background:#e6f4ea;border-color:#3f9a55;color:#1f6b45}.phv-count.phv-unknown{background:#f1f3f0;border-color:#a7b0aa;color:#58665d}
+    .more-rows:not(.is-open) tr.more-row{display:none}.more-toggle{margin-top:10px}
+    .phv-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 12px}.phv-count{padding:10px 14px;border-radius:12px;border-left:5px solid}.phv-count span{display:block;font-size:12px;font-weight:600}.phv-count strong{font-size:24px}.phv-count.phv-before{background:#e8f0fa;border-color:#1760a8;color:#0f4a85}.phv-count.phv-after{background:#e6f4ea;border-color:#3f9a55;color:#1f6b45}.phv-count.phv-unknown{background:#f1f3f0;border-color:#a7b0aa;color:#58665d}
     .phv-table .phv-group td{padding:10px 12px;font-size:13px;border-top:2px solid #fff}.phv-table .phv-group span{margin-left:10px;font-size:12px;font-weight:400;opacity:.8}.phv-table tr.phv-group.phv-before td{background:#e8f0fa;color:#0f4a85}.phv-table tr.phv-group.phv-after td{background:#e6f4ea;color:#1f6b45}.phv-table tr.phv-group.phv-unknown td{background:#f1f3f0;color:#58665d}.phv-table tr.phv-before td:first-child{box-shadow:inset 4px 0 0 #1760a8}.phv-table tr.phv-after td:first-child{box-shadow:inset 4px 0 0 #3f9a55}.phv-table tr.phv-unknown td:first-child{box-shadow:inset 4px 0 0 #a7b0aa}.phv-before .phv-offset{color:#1760a8}.phv-after .phv-offset{color:#2f7d45}
     .phv-track{position:relative;width:150px;height:14px;border-radius:7px;background:linear-gradient(90deg,#d6e4f5 50%,#d4ecd9 50%)}.phv-zone{position:absolute;left:33.3%;width:33.4%;top:0;bottom:0;background:#fde3c3;opacity:.7}.phv-peak{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:#17231e}.phv-track i{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#17231e;border:2px solid #fff;box-shadow:0 0 0 1px #17231e}
     .growth-advice{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fff1dc;color:#6b4300;font-size:13px}.growth-chip{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}.growth-red{background:#fde8e6;color:#a32a1d}.growth-orange{background:#fff1dc;color:#9a5a00}.growth-green{background:#e6f4ea;color:#1f6b45}.growth-note{margin:8px 0 0;color:#6b7a72;font-size:12px}
@@ -2086,16 +2085,17 @@
   const velocityText = (velocity) => (velocity ? `${fr(velocity.value, 1)} cm/an` : '—');
   const growthChip = (status) => (status ? `<span class="growth-chip growth-${status.tone}">${html(status.label)}</span>` : '<span class="secure-muted">—</span>');
   const GROWTH_TIPS = 'adapter la charge (moins de sauts, de sprints et de frappes répétés, plus de récupération), surveiller les douleurs aux genoux, aux talons et au dos.';
+  const GROWTH_ADVICE = `Période sensible : ${GROWTH_TIPS}`;
   const GROWTH_METHOD = 'Estimation (équation de Mirwald, garçons) à partir de l’âge, de la taille, de la taille assise et du poids : précision d’environ ± 6 mois. Vitesse calculée entre deux tailles mesurées à 3–15 mois d’écart ; au-delà de 7 cm/an, le joueur est en pleine poussée.';
 
   function renderPlayerGrowth(player) {
     if (isPortal() || !admin.growthReady) return '';
     const growth = playerGrowth(player);
-    const fact = (label, value) => `<span>${label} <strong>${value}</strong></span>`;
-    const facts = growth.offset === null && !growth.velocity ? '' : `<p class="growth-facts">${fact('Position', offsetText(growth.offset))}${fact('Pic estimé vers', growth.aphv === null ? '—' : `${fr(growth.aphv, 1)} ans`)}${fact('Vitesse', velocityText(growth.velocity))}</p>`;
-    const advice = growth.status?.alert ? `<p class="growth-advice">${icon('alert')} ${GROWTH_TIPS.charAt(0).toUpperCase()}${GROWTH_TIPS.slice(1)}</p>` : '';
+    const tile = (label, value, sub = '') => `<div class="metric-tile"><span>${label}</span><strong>${value}</strong>${sub ? `<small class="secure-muted">${sub}</small>` : ''}</div>`;
+    const tiles = `<div class="metric-grid growth-grid">${tile('Âge', growth.age === null ? '—' : `${fr(growth.age, 1)} ans`)}${tile('Position', offsetText(growth.offset), growth.measuredOn ? `mesure du ${dateText(growth.measuredOn)}` : '')}${tile('Pic estimé vers', growth.aphv === null ? '—' : `${fr(growth.aphv, 1)} ans`)}${tile('Vitesse de croissance', velocityText(growth.velocity), growth.velocity ? `sur ${Math.round(growth.velocity.days / 30.4)} mois` : '')}</div>`;
+    const advice = growth.status?.alert ? `<p class="growth-advice"><strong>${icon('alert')} ${html(growth.status.label)}.</strong> ${GROWTH_ADVICE}</p>` : '';
     const missing = growth.missing.length ? `<p class="secure-muted">Pour estimer le pic de croissance, il manque ${growth.missing.join(' et ')}.</p>` : '';
-    return `<section class="secure-panel growth-compact"><div class="growth-compact-head"><p class="eyebrow">PIC DE CROISSANCE</p>${growthChip(growth.status)}</div>${facts}${advice}${missing}<details class="growth-more"><summary>Voir la courbe de taille</summary>${renderHeightCurve(player)}<p class="growth-note">${GROWTH_METHOD}${growth.measuredOn ? ` Dernière mesure complète : ${dateText(growth.measuredOn)}.` : ''}</p></details></section>`;
+    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CROISSANCE ET MATURATION</p><h2>Pic de croissance</h2></div>${growthChip(growth.status)}</div>${tiles}${advice}${missing}${renderHeightCurve(player)}<p class="growth-note">${GROWTH_METHOD}</p></section>`;
   }
 
   // Courbe de taille : toutes les tailles mesurées ; chaque segment est coloré selon la vitesse de croissance
@@ -2149,25 +2149,25 @@
     return `<section class="secure-panel growth-load-panel"><div class="secure-title"><div><p class="eyebrow">CROISSANCE × CHARGE</p><h2>Charge des joueurs en période de croissance${flagged ? ` <span class="watch-count">${flagged}</span>` : ''}</h2><p>${intro}</p></div></div>${rows.length ? `<div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>CROISSANCE</th><th>POSITION</th><th>VITESSE</th><th>CHARGE · 7 J</th><th>RATIO A/C</th><th>À FAIRE</th></tr></thead><tbody>${body}</tbody></table></div>` : ''}</section>`;
   }
 
-  // Effectif : synthèse en 4 cases (période sensible, avant le pic, après le pic, non calculé),
-  // une ligne courte par joueur, les plus proches du pic en premier.
+  // Effectif : joueurs regroupés « avant le pic » / « après le pic » (puis données manquantes),
+  // les plus proches du pic en premier dans chaque groupe, avec une frise de −3 à +3 ans autour du pic.
   function renderGrowthPanel() {
     if (!admin.growthReady) return '';
     const rows = admin.players.filter((player) => player.active).map((player) => ({ player, growth: playerGrowth(player) }));
     const byName = (a, b) => a.player.display_name.localeCompare(b.player.display_name, 'fr');
-    const closest = (a, b) => Math.abs(a.growth.offset ?? 99) - Math.abs(b.growth.offset ?? 99) || byName(a, b);
-    const sensitive = rows.filter(({ growth }) => growth.status?.alert).sort(closest);
-    const calm = rows.filter(({ growth }) => !growth.status?.alert);
-    const before = calm.filter(({ growth }) => growth.offset !== null && growth.offset < 0).sort(closest);
-    const after = calm.filter(({ growth }) => growth.offset !== null && growth.offset >= 0).sort(closest);
-    const unknown = calm.filter(({ growth }) => growth.offset === null).sort(byName);
-    const when = (offset) => (offset === null ? '' : Math.abs(offset) < 0.05 ? 'au pic' : offset < 0 ? `pic dans ${yearsText(offset)}` : `pic il y a ${yearsText(offset)}`);
-    const line = ({ player, growth }) => {
-      const details = [when(growth.offset), growth.status?.fast ? velocityText(growth.velocity) : ''].filter(Boolean).join(' · ');
-      return `<li>${playerLink(player)}${details ? `<span>${details}</span>` : ''}</li>`;
+    const before = rows.filter(({ growth }) => growth.offset !== null && growth.offset < 0).sort((a, b) => b.growth.offset - a.growth.offset || byName(a, b));
+    const after = rows.filter(({ growth }) => growth.offset !== null && growth.offset >= 0).sort((a, b) => a.growth.offset - b.growth.offset || byName(a, b));
+    const unknown = rows.filter(({ growth }) => growth.offset === null).sort(byName);
+    const alerts = rows.filter(({ growth }) => growth.status?.alert).length;
+    const frise = (offset) => {
+      const position = Math.max(0, Math.min(100, (offset + 3) / 6 * 100));
+      return `<div class="phv-track" title="${html(offsetText(offset))}"><span class="phv-zone"></span><span class="phv-peak"></span><i style="left:${position}%"></i></div>`;
     };
-    const box = (phase, title, help, list) => `<div class="phv-box phv-${phase}"><p class="phv-box-head"><strong>${title}</strong><b>${list.length}</b></p><p class="phv-box-help">${help}</p>${list.length ? `<ul>${list.map(line).join('')}</ul>` : '<p class="phv-box-empty">Aucun joueur</p>'}</div>`;
-    return `<section class="secure-panel phv-panel"><div class="secure-title"><div><p class="eyebrow">CROISSANCE ET MATURATION</p><h2>Pic de croissance</h2></div></div><div class="phv-boxes">${box('sensitive', 'Période sensible', `Autour du pic ou en pleine poussée : ${GROWTH_TIPS}`, sensitive)}${box('before', 'Avant le pic', 'Pic à venir dans plus de 6 mois.', before)}${box('after', 'Après le pic', 'Pic passé depuis plus de 6 mois.', after)}${unknown.length ? box('unknown', 'Non calculé', 'Il manque la date de naissance ou une mesure complète (taille, taille assise, poids).', unknown) : ''}</div></section>`;
+    const line = ({ player, growth }, phase) => `<tr class="phv-row phv-${phase}"><td>${playerLink(player)}</td><td><strong class="phv-offset">${offsetText(growth.offset)}</strong></td><td>${growth.offset === null ? '' : frise(growth.offset)}</td><td>${growth.age === null ? '—' : `${fr(growth.age, 1)} ans`}</td><td>${growth.aphv === null ? '—' : `${fr(growth.aphv, 1)} ans`}</td><td>${velocityText(growth.velocity)}</td><td>${growthChip(growth.status)}</td></tr>`;
+    const group = (list, phase, title, help) => (list.length ? `<tr class="phv-group phv-${phase}"><td colspan="7"><strong>${title} · ${list.length} joueur${list.length > 1 ? 's' : ''}</strong><span>${help}</span></td></tr>${list.map((item) => line(item, phase)).join('')}` : '');
+    const body = `${group(before, 'before', 'Avant le pic', 'du plus proche au plus éloigné du pic')}${group(after, 'after', 'Après le pic', 'du pic le plus récent au plus ancien')}${group(unknown, 'unknown', 'Non calculé', 'date de naissance ou mesure complète manquante')}`;
+    const count = (phase, label, value) => `<div class="phv-count phv-${phase}"><span>${label}</span><strong>${value}</strong></div>`;
+    return `<section class="secure-panel phv-panel"><div class="secure-title"><div><p class="eyebrow">CROISSANCE ET MATURATION</p><h2>Pic de croissance${alerts ? ` <span class="watch-count">${alerts}</span>` : ''}</h2><p>${alerts ? `${alerts} joueur${alerts > 1 ? 's' : ''} en période sensible : ${GROWTH_TIPS}` : 'Aucun joueur en période sensible pour le moment.'}</p></div></div><div class="phv-counts">${count('before', 'Avant le pic', before.length)}${count('after', 'Après le pic', after.length)}${count('unknown', 'Non calculé', unknown.length)}</div><div class="tablewrap"><table class="secure-table phv-table"><thead><tr><th>JOUEUR</th><th>POSITION</th><th>−3 ANS · PIC · +3 ANS</th><th>ÂGE</th><th>PIC ESTIMÉ VERS</th><th>VITESSE</th><th>STATUT</th></tr></thead><tbody>${body || '<tr><td colspan="7" class="secure-muted">Aucun joueur.</td></tr>'}</tbody></table></div><p class="growth-note">${GROWTH_METHOD} Renseigne la date de naissance dans la fiche joueur et la taille assise lors des mesures (tous les 2–3 mois).</p></section>`;
   }
 
   // ═══════════════ Tests physiques, FMS, plis cutanés, toile d’araignée ═══════════════
@@ -4197,7 +4197,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const sections = {
       forme: () => `${renderWellnessDetail(player)}${parts.wellnessChart}${renderLoadDetail(player, parts.load)}${parts.loadChart}`,
       profil: () => `${renderProfileCard(player)}${renderFamilyHistory(player)}`,
-      morpho: () => `${renderPlayerData(player)}${isPortal() ? '' : renderPlayerGrowth(player)}${admin.testsReady ? `<section class="secure-panel">${renderBodyCard(player)}</section>` : ''}`,
+      morpho: () => `${isPortal() ? '' : renderPlayerGrowth(player)}${renderPlayerData(player)}${admin.testsReady ? `<section class="secure-panel">${renderBodyCard(player)}</section>` : ''}`,
       tests: () => renderPlayerTests(player) || '<section class="secure-panel"><p class="secure-muted">Aucun test physique enregistré.</p></section>',
       stats: () => `${renderMatchDetail(player)}${renderPlayerMatches(player)}${isPortal() ? '' : renderPlayerVideo(player)}`,
       presences: () => `${renderPlayerSeason(player)}${renderPresenceDetail(player)}`,

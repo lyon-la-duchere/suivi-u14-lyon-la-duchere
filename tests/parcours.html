@@ -299,15 +299,13 @@
   await check('Staff : croissance et maturation', async () => {
     await click(doc, '.secure-nav [data-tab="players"]', 500);
     must(/Pic de croissance/.test(text(doc, '#secure-content')), 'panneau croissance absent de l’effectif');
-    must(/cm\/an/.test(text(doc, '.phv-box.phv-sensitive')), 'joueur en pleine poussée non signalé');
-    must(doc.querySelectorAll('.phv-boxes .phv-box').length >= 3 && /Avant le pic/.test(text(doc, '.phv-box.phv-before')) && /Après le pic/.test(text(doc, '.phv-box.phv-after')), 'synthèse avant / après le pic absente');
+    must(doc.querySelector('.growth-chip.growth-red'), 'joueur en pleine poussée non signalé');
+    must(/Avant le pic/.test(text(doc, '.phv-table .phv-group.phv-before')) && doc.querySelector('.phv-table .phv-row.phv-before .phv-track') && doc.querySelectorAll('.phv-counts .phv-count').length === 3, 'tableau avant / après le pic absent');
     const link = [...doc.querySelectorAll('[data-action="view-player"]')].find((item) => item.dataset.id === 'p0');
     link.click();
     await wait(500);
     await click(doc, '[data-tab-key="morpho"]', 300);
-    must(/PIC DE CROISSANCE/.test(text(doc, '.growth-compact')) && doc.querySelector('.growth-chip.growth-red'), 'section croissance absente de la fiche');
-    const order = [...doc.querySelectorAll('#secure-content .secure-panel')].map((node) => node.className);
-    must(order.findIndex((name) => /growth-compact/.test(name)) > 0, 'le pic de croissance doit être sous les données individuelles');
+    must(/CROISSANCE ET MATURATION/.test(text(doc, '#secure-content')), 'section croissance absente de la fiche');
     must(/cm\/an/.test(text(doc, '#secure-content')), 'vitesse de croissance absente');
     must(doc.querySelector('.height-curve svg'), 'courbe de taille absente');
     await click(doc, '[data-action="edit-player"]');
