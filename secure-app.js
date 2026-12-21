@@ -408,7 +408,7 @@
       html body .secure-table th{font-size:11px;white-space:nowrap}
       html body .secure-actions{flex-wrap:wrap}
       html body .metric-tile span,html body .secure-stat span{overflow-wrap:anywhere}
-      html body #portal-app .secure-nav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e2e8e1;box-shadow:0 -6px 20px #102f2814;overflow:visible}html body #portal-app .secure-nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px 6px;border:0;border-radius:12px;font-size:11.5px;white-space:normal;text-align:center;line-height:1.2;position:relative}html body #portal-app .secure-nav .line-ico{display:block;width:24px;height:24px}html body #portal-app .secure-nav button.active{background:#fbf4f5}html body #portal-app .secure-nav .nav-count{position:absolute;top:2px;right:14%}html body #portal-app .secure-content{padding-bottom:96px}body:has(#portal-app) .secure-toast{bottom:92px}
+      html body #portal-app .secure-nav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e2e8e1;box-shadow:0 -6px 20px #102f2814;overflow:visible}html body #portal-app .secure-nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px 6px;border:0;border-radius:12px;font-size:11.5px;white-space:normal;text-align:center;line-height:1.2;position:relative}html body #portal-app .secure-nav .line-ico{display:block;width:24px;height:24px}html body #portal-app .secure-nav button.active{background:#fbf4f5}html body #portal-app .secure-nav .nav-count{position:absolute;top:2px;right:14%}html body #portal-app .secure-content{padding-bottom:96px}body:has(#portal-app) .secure-toast{bottom:92px}
       html body #secure-admin .matches-table{min-width:0;width:100%}
       html body .matches-table thead{display:none}
       html body .matches-table tr.secure-row-click{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"team title score" "team date res";gap:2px 10px;align-items:center;padding:8px 8px 8px 10px;border-bottom:1px solid #edf0ec;border-left:5px solid #a7b0aa}
@@ -567,6 +567,7 @@
     .growth-load-panel tr.growth-load-high td{background:#fdecea}.growth-load-panel .secure-table tbody tr.growth-load-high .sticky-col{background:#fdecea}.growth-load-flag{color:#a32a1d;white-space:nowrap}
     .auto-backups{margin-top:14px;padding-top:12px;border-top:1px solid #edf0ec}.auto-backup-list{list-style:none;margin:0 0 10px;padding:0}.auto-backup-list li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #f1f3f0}.auto-backup-list li span{font-weight:600;min-width:110px}.auto-backup-list li small{color:#7d8981;flex:1}
     .more-rows:not(.is-open) tr.more-row{display:none}.more-toggle{margin-top:10px}
+    .prog-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.prog-settings{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}.prog-settings .secure-field{min-width:170px;flex:1 1 170px}.prog-help{margin:6px 0 0;font-size:12px}.prog-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.prog-group{border-radius:14px;padding:12px;border-top:5px solid;background:#f7f9f6}.prog-group header{display:flex;justify-content:space-between;align-items:baseline}.prog-group header span{font-size:12px;color:#6b7a72}.prog-distance{margin:6px 0 0;font-size:30px;font-weight:800;line-height:1}.prog-distance-sub{margin:2px 0 6px;font-size:12px;color:#6b7a72}.prog-group ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:3px}.prog-group li{display:flex;justify-content:space-between;gap:8px;font-size:13px}.prog-group li span{color:#6b7a72;font-size:12px}.prog-pyr{width:100%;margin:6px 0;border-collapse:collapse;font-size:13px}.prog-pyr th{text-align:left;font-weight:600;padding:3px 0}.prog-pyr td{padding:3px 0 3px 8px;font-weight:800;white-space:nowrap}.prog-pyr td.secure-muted{font-weight:400;font-size:11px}.prog-g1{border-color:#8e1b2c}.prog-g2{border-color:#1760a8}.prog-g3{border-color:#2a7a41}.prog-g4{border-color:#c9a200}.prog-tag{display:inline-block;padding:1px 8px;border-radius:999px;color:#fff;font-size:11px;font-weight:800}.prog-tag.prog-g1{background:#8e1b2c}.prog-tag.prog-g2{background:#1760a8}.prog-tag.prog-g3{background:#2a7a41}.prog-tag.prog-g4{background:#c9a200}.prog-off td{opacity:.5}.prog-check{display:flex;align-items:center;gap:6px;font-weight:600}.prog-missing{margin:12px 0 0;padding:8px 12px;border-radius:10px;background:#fff1dc;color:#6b4300;font-size:13px}.prog-sheet .prog-group{break-inside:avoid}
     .phv-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 12px}.phv-count{padding:10px 14px;border-radius:12px;border-left:5px solid}.phv-count span{display:block;font-size:12px;font-weight:600}.phv-count strong{font-size:24px}.phv-count.phv-before{background:#e8f0fa;border-color:#1760a8;color:#0f4a85}.phv-count.phv-after{background:#e6f4ea;border-color:#3f9a55;color:#1f6b45}.phv-count.phv-unknown{background:#f1f3f0;border-color:#a7b0aa;color:#58665d}
     .phv-table .phv-group td{padding:10px 12px;font-size:13px;border-top:2px solid #fff}.phv-table .phv-group span{margin-left:10px;font-size:12px;font-weight:400;opacity:.8}.phv-table tr.phv-group.phv-before td{background:#e8f0fa;color:#0f4a85}.phv-table tr.phv-group.phv-after td{background:#e6f4ea;color:#1f6b45}.phv-table tr.phv-group.phv-unknown td{background:#f1f3f0;color:#58665d}.phv-table tr.phv-before td:first-child{box-shadow:inset 4px 0 0 #1760a8}.phv-table tr.phv-after td:first-child{box-shadow:inset 4px 0 0 #3f9a55}.phv-table tr.phv-unknown td:first-child{box-shadow:inset 4px 0 0 #a7b0aa}.phv-before .phv-offset{color:#1760a8}.phv-after .phv-offset{color:#2f7d45}
     .phv-track{position:relative;width:150px;height:14px;border-radius:7px;background:linear-gradient(90deg,#d6e4f5 50%,#d4ecd9 50%)}.phv-zone{position:absolute;left:33.3%;width:33.4%;top:0;bottom:0;background:#fde3c3;opacity:.7}.phv-peak{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:#17231e}.phv-track i{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#17231e;border:2px solid #fff;box-shadow:0 0 0 1px #17231e}
@@ -910,7 +911,7 @@
     one('.shell').hidden = true;
     let root = one('#secure-admin');
     if (!root) {
-      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-search-btn" id="secure-search" type="button" title="Chercher un joueur" aria-label="Chercher un joueur">${icon('search')}</button><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Accueil</button><button data-tab="players">Effectif</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge</button><button data-tab="wellness">Wellness</button><button data-tab="tests">Tests</button><button data-tab="messages">Messagerie</button><div class="nav-more"><button type="button" class="nav-more-toggle" aria-expanded="false" aria-haspopup="true">Plus <span class="nav-count nav-more-count" hidden></span> ▾</button><div class="nav-more-menu" hidden><button data-tab="weekly">Bilan de la semaine</button><button data-tab="accounts">Espace joueurs</button><button data-tab="documents">Documents</button><button data-tab="questions">Questionnaires</button></div></div></nav><nav class="bottom-nav" aria-label="Menu principal"><button data-tab="home">${icon('home')}Accueil</button><button data-tab="players">${icon('team')}Effectif</button><button data-tab="sessions">${icon('calendar')}Séances</button><button data-tab="matches">${icon('ball')}Matchs</button><button type="button" class="bottom-more">${icon('menu')}Plus<i class="nav-count bottom-more-count" hidden></i></button></nav><main class="secure-content" id="secure-content"></main></div>`);
+      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-search-btn" id="secure-search" type="button" title="Chercher un joueur" aria-label="Chercher un joueur">${icon('search')}</button><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Accueil</button><button data-tab="players">Effectif</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge</button><button data-tab="wellness">Wellness</button><button data-tab="programming">Programmation</button><button data-tab="messages">Messagerie</button><div class="nav-more"><button type="button" class="nav-more-toggle" aria-expanded="false" aria-haspopup="true">Plus <span class="nav-count nav-more-count" hidden></span> ▾</button><div class="nav-more-menu" hidden><button data-tab="weekly">Bilan de la semaine</button><button data-tab="accounts">Espace joueurs</button><button data-tab="questions">Questionnaires</button></div></div></nav><nav class="bottom-nav" aria-label="Menu principal"><button data-tab="home">${icon('home')}Accueil</button><button data-tab="players">${icon('team')}Effectif</button><button data-tab="sessions">${icon('calendar')}Séances</button><button data-tab="matches">${icon('ball')}Matchs</button><button type="button" class="bottom-more">${icon('menu')}Plus<i class="nav-count bottom-more-count" hidden></i></button></nav><main class="secure-content" id="secure-content"></main></div>`);
       root = one('#secure-admin');
       root.addEventListener('click', handleAction);
       root.addEventListener('change', (event) => {
@@ -996,7 +997,7 @@
     window.scrollTo(0, 0);
   }
   // Téléphone : « Plus » ouvre la liste des autres pages.
-  const MORE_TABS = [['weekly', 'report', 'Bilan de la semaine'], ['playtime', 'clock', 'Temps de jeu'], ['attendance', 'check', 'Présences'], ['workload', 'chart', 'Charge'], ['wellness', 'heart', 'Wellness'], ['tests', 'run', 'Tests'], ['messages', 'message', 'Messagerie'], ['accounts', 'family', 'Espace joueurs'], ['documents', 'document', 'Documents'], ['questions', 'list', 'Questionnaires']];
+  const MORE_TABS = [['weekly', 'report', 'Bilan de la semaine'], ['playtime', 'clock', 'Temps de jeu'], ['attendance', 'check', 'Présences'], ['workload', 'chart', 'Charge'], ['wellness', 'heart', 'Wellness'], ['programming', 'run', 'Programmation'], ['messages', 'message', 'Messagerie'], ['accounts', 'family', 'Espace joueurs'], ['questions', 'list', 'Questionnaires']];
   function openMoreSheet() {
     const pending = admin.portalSchemaReady && !baseReadOnly ? pendingAccounts().length : 0;
     const tabs = MORE_TABS.filter(([tab]) => tab !== 'accounts' || (admin.portalSchemaReady && !baseReadOnly));
@@ -1089,6 +1090,7 @@
     else if (activeTab === 'questions') content.innerHTML = renderQuestions() + renderWorkloadQuestions();
     else if (activeTab === 'players') content.innerHTML = renderPlayers();
     else if (activeTab === 'tests') content.innerHTML = renderTests();
+    else if (activeTab === 'programming') content.innerHTML = renderProgramming();
     else if (activeTab === 'accounts') content.innerHTML = renderAccountsPage();
     else if (activeTab === 'attendance') content.innerHTML = renderAttendance();
     else if (activeTab === 'wellness') content.innerHTML = renderWellness();
@@ -2169,6 +2171,131 @@
     const count = (phase, label, value) => `<div class="phv-count phv-${phase}"><span>${label}</span><strong>${value}</strong></div>`;
     return `<section class="secure-panel phv-panel"><div class="secure-title"><div><p class="eyebrow">CROISSANCE ET MATURATION</p><h2>Pic de croissance${alerts ? ` <span class="watch-count">${alerts}</span>` : ''}</h2><p>${alerts ? `${alerts} joueur${alerts > 1 ? 's' : ''} en période sensible : ${GROWTH_TIPS}` : 'Aucun joueur en période sensible pour le moment.'}</p></div></div><div class="phv-counts">${count('before', 'Avant le pic', before.length)}${count('after', 'Après le pic', after.length)}${count('unknown', 'Non calculé', unknown.length)}</div><div class="tablewrap"><table class="secure-table phv-table"><thead><tr><th>JOUEUR</th><th>POSITION</th><th>−3 ANS · PIC · +3 ANS</th><th>ÂGE</th><th>PIC ESTIMÉ VERS</th><th>VITESSE</th><th>STATUT</th></tr></thead><tbody>${body || '<tr><td colspan="7" class="secure-muted">Aucun joueur.</td></tr>'}</tbody></table></div><p class="growth-note">${GROWTH_METHOD} Renseigne la date de naissance dans la fiche joueur et la taille assise lors des mesures (tous les 2–3 mois).</p></section>`;
   }
+
+  // ═══════════════ Programmation du travail athlétique (puissance aérobie) ═══════════════
+  // Repris du fichier « Organisation - Travail Puissance Aérobie » : à partir de la dernière VMI (30-15 IFT) de chaque joueur,
+  // distance = VMI (m/s) × durée de l’effort × % de travail, moins 10 % pour les demi-tours, divisée par le nombre
+  // de longueurs (2 en aller-retour, 3 pour les efforts de 30 s et plus de la pyramide). 4 groupes de niveau :
+  // chaque groupe court la moyenne des distances de ses joueurs.
+  const PROG_EXERCISES = {
+    n3030: { label: 'Fractionné navette 30"/30"', short: '30"/30"', efforts: [30], mode: 'min', mins: [78, 71, 65, 50] },
+    n1515: { label: 'Fractionné navette 15"/15"', short: '15"/15"', efforts: [15], mode: 'min', mins: [39, 35, 31, 30] },
+    pyramide: { label: 'Fractionné navette Pyramide (50"-10" / 40"-20" / 30"-30" / 20"-40" / 10"-50")', short: 'Pyramide', efforts: [50, 40, 30, 20, 10], mode: 'size', sizes: [4, 8, 8, 6] },
+  };
+  const PROG_KEY = 'suivi-programmation';
+  const progState = (() => {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(PROG_KEY)) || {}; } catch { saved = {}; }
+    return { exercise: PROG_EXERCISES[saved.exercise] ? saved.exercise : 'n3030', percent: Number(saved.percent) || 100, mins: saved.mins || {}, sizes: saved.sizes || {}, excluded: new Set() };
+  })();
+  const saveProg = () => { try { localStorage.setItem(PROG_KEY, JSON.stringify({ exercise: progState.exercise, percent: progState.percent, mins: progState.mins, sizes: progState.sizes })); } catch { /* stockage indisponible */ } };
+  const progLegs = (seconds, exercise) => (exercise === 'pyramide' && seconds >= 30 ? 3 : 2);
+  const progDistance = (vmi, seconds, exercise, percent) => (vmi / 3.6) * seconds * (percent / 100) * 0.9 / progLegs(seconds, exercise);
+  const metres = (value) => (value === null || !Number.isFinite(value) ? '—' : `${(Math.round(value * 2) / 2).toLocaleString('fr-FR')} m`);
+
+  function programmingPlan() {
+    const config = PROG_EXERCISES[progState.exercise];
+    const mins = progState.mins[progState.exercise] || config.mins;
+    const sizes = progState.sizes[progState.exercise] || config.sizes;
+    const players = admin.players.filter((player) => player.active).sort((a, b) => a.display_name.localeCompare(b.display_name, 'fr'));
+    const withVmi = [];
+    const missing = [];
+    players.forEach((player) => {
+      const test = lastTest(player.id, 'vmi');
+      if (!test || !Number.isFinite(test.value) || test.value <= 0) { missing.push(player); return; }
+      const distances = config.efforts.map((seconds) => progDistance(test.value, seconds, progState.exercise, progState.percent));
+      withVmi.push({ player, vmi: test.value, date: test.date, distances, included: !progState.excluded.has(player.id) });
+    });
+    const ranked = withVmi.filter((item) => item.included).sort((a, b) => b.vmi - a.vmi || a.player.display_name.localeCompare(b.player.display_name, 'fr'));
+    const groups = [0, 1, 2, 3].map((index) => ({ index, members: [] }));
+    if (config.mode === 'min') {
+      // Distance de référence : celle du premier effort ; en dessous du minimum du groupe 4, le joueur reste dans le groupe 4.
+      ranked.forEach((item) => {
+        const value = item.distances[0];
+        const index = mins.findIndex((min) => value >= Number(min));
+        groups[index === -1 ? 3 : index].members.push(item);
+      });
+    } else {
+      let start = 0;
+      sizes.forEach((size, index) => {
+        const count = index === 3 ? ranked.length - start : Math.max(0, Number(size) || 0);
+        groups[index].members = ranked.slice(start, start + count);
+        start += count;
+      });
+    }
+    groups.forEach((group) => {
+      group.distances = config.efforts.map((seconds, effort) => {
+        if (!group.members.length) return null;
+        const average = group.members.reduce((sum, item) => sum + item.distances[effort], 0) / group.members.length;
+        return progState.exercise === 'pyramide' && seconds === 10 ? average - 0.8 : average;
+      });
+    });
+    return { config, mins, sizes, withVmi, missing, groups, ranked };
+  }
+
+  function renderProgramming() {
+    const plan = programmingPlan();
+    const { config } = plan;
+    const chips = Object.entries(PROG_EXERCISES).map(([key, item]) => `<button type="button" class="btn ${key === progState.exercise ? '' : 'button-secondary'} secure-small" data-prog-exercise="${key}">${html(item.short)}</button>`).join('');
+    const percents = [80, 85, 90, 95, 100, 105, 110, 115, 120].map((value) => `<option value="${value}" ${value === progState.percent ? 'selected' : ''}>${value} %</option>`).join('');
+    const settings = config.mode === 'min'
+      ? `<div class="prog-settings">${plan.mins.map((min, index) => `<label class="secure-field">Groupe ${index + 1} : distance mini (m)<input type="number" min="0" step="0.5" inputmode="decimal" data-prog-min="${index}" value="${html(min)}"></label>`).join('')}</div><p class="secure-muted prog-help">Un joueur va dans le premier groupe dont il atteint la distance minimum.</p>`
+      : `<div class="prog-settings">${plan.sizes.map((size, index) => `<label class="secure-field">Groupe ${index + 1} : joueurs${index === 3 ? ' (le reste)' : ''}<input type="number" min="0" step="1" inputmode="numeric" data-prog-size="${index}" value="${html(size)}" ${index === 3 ? 'disabled' : ''}></label>`).join('')}</div><p class="secure-muted prog-help">Les joueurs sont classés de la meilleure à la plus faible VMI, puis répartis dans l’ordre.</p>`;
+    const effortHead = config.efforts.map((seconds) => `${seconds}"`);
+    const groupCard = (group) => {
+      const distances = config.efforts.length === 1
+        ? `<p class="prog-distance">${metres(group.distances[0])}</p><p class="prog-distance-sub">par longueur, à faire en ${config.efforts[0]}"</p>`
+        : `<table class="prog-pyr"><tbody>${config.efforts.map((seconds, effort) => `<tr><th>${seconds}" d’effort</th><td>${metres(group.distances[effort])}</td><td class="secure-muted">${progLegs(seconds, progState.exercise)} longueurs</td></tr>`).join('')}</tbody></table>`;
+      const members = group.members.length ? `<ul>${group.members.map((item) => `<li>${playerLink(item.player)}<span>${fr(item.vmi, 1)} km/h</span></li>`).join('')}</ul>` : '<p class="secure-muted">Aucun joueur</p>';
+      return `<article class="prog-group prog-g${group.index + 1}"><header><strong>Groupe ${group.index + 1}</strong><span>${group.members.length} joueur${group.members.length > 1 ? 's' : ''}</span></header>${distances}${members}</article>`;
+    };
+    const rows = plan.withVmi.sort((a, b) => b.vmi - a.vmi).map((item) => {
+      const group = plan.groups.find((entry) => entry.members.includes(item));
+      return `<tr class="${item.included ? '' : 'prog-off'}"><td><label class="prog-check"><input type="checkbox" data-prog-include="${html(item.player.id)}" ${item.included ? 'checked' : ''}> ${html(item.player.display_name)}</label></td><td>${fr(item.vmi, 1)}</td><td>${fr(item.vmi / 3.6, 2)}</td>${item.distances.map((value) => `<td>${metres(value)}</td>`).join('')}<td>${group ? `<span class="prog-tag prog-g${group.index + 1}">G${group.index + 1}</span>` : '<span class="secure-muted">absent</span>'}</td><td class="secure-muted">${dateText(item.date)}</td></tr>`;
+    }).join('');
+    const missing = plan.missing.length ? `<p class="prog-missing"><strong>VMI manquante (${plan.missing.length}) :</strong> ${plan.missing.map((player) => playerLink(player)).join(', ')}. Ajoute-la dans la fiche joueur (onglet Morpho, « + Ajouter une mesure »).</p>` : '';
+    return `<div class="secure-title"><div><p class="eyebrow page-label">TRAVAIL ATHLÉTIQUE · PUISSANCE AÉROBIE</p><h1>Programmation</h1><p>Groupes et distances calculés à partir de la dernière VMI (test 30-15 IFT) de chaque joueur.</p></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-prog-print>Imprimer</button></div></div>
+<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">EXERCICE</p><h2>${html(config.label)}</h2></div></div><div class="prog-chips">${chips}</div><div class="prog-settings"><label class="secure-field">Pourcentage de travail (% de la VMI)<select data-prog-percent>${percents}</select></label></div>${settings}</section>
+<section class="secure-panel prog-print"><div class="secure-title"><div><p class="eyebrow">GROUPES DE TRAVAIL · ${progState.percent} % VMI</p><h2>${html(config.label)}</h2><p>${plan.ranked.length} joueur${plan.ranked.length > 1 ? 's' : ''} · distance d’une longueur de navette, à placer entre les plots.</p></div></div><div class="prog-groups">${plan.groups.map(groupCard).join('')}</div>${missing}</section>
+<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">DÉTAIL PAR JOUEUR</p><h2>Distances individuelles</h2><p>Décoche un joueur absent ou blessé : les groupes se recalculent.</p></div></div><div class="tablewrap"><table class="secure-table prog-table"><thead><tr><th>JOUEUR</th><th>VMI (KM/H)</th><th>M/S</th>${effortHead.map((label) => `<th>${label}</th>`).join('')}<th>GROUPE</th><th>TEST DU</th></tr></thead><tbody>${rows || `<tr><td colspan="${5 + config.efforts.length}" class="secure-muted">Aucune VMI enregistrée.</td></tr>`}</tbody></table></div><p class="secure-muted prog-help">Calcul : VMI ÷ 3,6 × durée de l’effort × % de travail, moins 10 % pour les demi-tours, divisé par 2 (aller-retour)${progState.exercise === 'pyramide' ? ', ou par 3 pour les efforts de 30" et plus ; 0,8 m retiré à la distance de groupe des 10"' : ''}. Distances arrondies au demi-mètre.</p></section>`;
+  }
+  function printProgramming() {
+    one('#print-report')?.remove();
+    const body = one('.prog-print')?.outerHTML || '';
+    document.body.insertAdjacentHTML('beforeend', `<div id="print-report"><div class="full-sheet prog-sheet">${body}</div></div>`);
+    document.body.classList.add('printing-report');
+    const done = () => { document.body.classList.remove('printing-report'); one('#print-report')?.remove(); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    const previousTitle = document.title;
+    document.title = `Programmation · ${PROG_EXERCISES[progState.exercise].short} · ${progState.percent} %`;
+    setTimeout(() => { window.print(); document.title = previousTitle; }, 150);
+  }
+  document.addEventListener('click', (event) => {
+    const exercise = event.target.closest?.('[data-prog-exercise]');
+    if (exercise) { progState.exercise = exercise.dataset.progExercise; saveProg(); renderAdmin(); return; }
+    if (event.target.closest?.('[data-prog-print]')) printProgramming();
+  });
+  document.addEventListener('change', (event) => {
+    const target = event.target;
+    if (!target.closest?.('#secure-content')) return;
+    const config = PROG_EXERCISES[progState.exercise];
+    if (target.matches('[data-prog-percent]')) progState.percent = Number(target.value) || 100;
+    else if (target.matches('[data-prog-min]')) {
+      const list = [...(progState.mins[progState.exercise] || config.mins)];
+      list[Number(target.dataset.progMin)] = Math.max(0, Number(String(target.value).replace(',', '.')) || 0);
+      progState.mins[progState.exercise] = list;
+    } else if (target.matches('[data-prog-size]')) {
+      const list = [...(progState.sizes[progState.exercise] || config.sizes)];
+      list[Number(target.dataset.progSize)] = Math.max(0, Math.round(Number(target.value) || 0));
+      progState.sizes[progState.exercise] = list;
+    } else if (target.matches('[data-prog-include]')) {
+      if (target.checked) progState.excluded.delete(target.dataset.progInclude); else progState.excluded.add(target.dataset.progInclude);
+    } else return;
+    saveProg();
+    const scroll = window.scrollY;
+    renderAdmin();
+    window.scrollTo(0, scroll);
+  });
 
   // ═══════════════ Tests physiques, FMS, plis cutanés, toile d’araignée ═══════════════
   // Chaque test garde toutes ses mesures datées (table player_tests). VMA et VMI saisies avec les mesures
@@ -6684,7 +6811,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     one('.shell').hidden = true;
     let root = one('#portal-app');
     if (!root) {
-      document.body.insertAdjacentHTML('beforeend', '<div id="portal-app" class="portal-app"><header class="secure-header"><div class="secure-brand"><img src="logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><span id="portal-child"></span><button class="secure-account" type="button" data-action="portal-account" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Espace joueur"><button data-portal-tab="dashboard">' + icon('home') + 'Tableau de bord</button><button data-portal-tab="fiche">' + icon('user') + 'Fiche joueur</button><button data-portal-tab="messages">' + icon('message') + 'Messagerie</button><button data-portal-tab="documents">' + icon('document') + 'Documents</button></nav><main class="secure-content" id="portal-content"></main></div>');
+      document.body.insertAdjacentHTML('beforeend', '<div id="portal-app" class="portal-app"><header class="secure-header"><div class="secure-brand"><img src="logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><span id="portal-child"></span><button class="secure-account" type="button" data-action="portal-account" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Espace joueur"><button data-portal-tab="dashboard">' + icon('home') + 'Tableau de bord</button><button data-portal-tab="fiche">' + icon('user') + 'Fiche joueur</button><button data-portal-tab="messages">' + icon('message') + 'Messagerie</button></nav><main class="secure-content" id="portal-content"></main></div>');
       root = one('#portal-app');
       root.addEventListener('click', handlePortalClick);
       root.addEventListener('change', (event) => {

@@ -268,13 +268,9 @@
     must(doc.querySelectorAll('#convocation-form .avail-chip').length > 0, 'disponibilités absentes de la convocation');
     doc.querySelector('dialog[open]')?.close();
   });
-  await check('Staff : documents (liste, réservés au staff)', async () => {
-    await click(doc, '.secure-nav [data-tab="documents"]', 500);
-    must(doc.querySelectorAll('.doc-item').length === 2, `${doc.querySelectorAll('.doc-item').length} document(s) affiché(s)`);
-    must(/réservé au staff/.test(text(doc, '#secure-content')), 'mention « réservé au staff » absente');
-    await click(doc, '[data-action="upload-document"]');
-    must(doc.querySelector('#document-form input[type="file"]'), 'formulaire d’envoi absent');
-    doc.querySelector('dialog[open]')?.close();
+  await check('Staff : Documents et Tests retirés du menu', async () => {
+    must(!doc.querySelector('[data-tab="documents"], [data-tab="tests"]'), 'Documents ou Tests encore dans le menu');
+    must(doc.querySelector('.secure-nav [data-tab="programming"]'), 'onglet Programmation absent');
   });
   await check('Staff : sauvegarde complète (fichier Excel)', async () => {
     let downloaded = null;
@@ -318,43 +314,24 @@
     await click(doc, '.secure-nav [data-tab="home"]', 400);
     must(/pleine poussée|pic de croissance/i.test(text(doc, '.watch-panel')), 'signal croissance absent de « Joueurs à surveiller »');
   });
-  await check('Staff : tests physiques (résultats, FMS, plis, saisie collective)', async () => {
-    await click(doc, '.secure-nav [data-tab="tests"]', 500);
-    must(/Tests physiques/.test(text(doc, '#secure-content')), 'onglet Tests absent');
-    await click(doc, '[data-action="tests-cat"][data-cat="Vitesse"]', 300);
-    must(/10 M/.test(text(doc, '.test-table')) && !/5 M\b/.test(text(doc, '.test-table').replace(/25 M/g, '')), 'colonnes vitesse incorrectes');
-    must(/CLASSEMENT/.test(text(doc, '#secure-content')), 'classement absent');
-    await click(doc, '[data-action="tests-cat"][data-cat="FMS"]', 300);
-    must(/15 \/ 21/.test(text(doc, '.test-table')), 'score FMS absent');
-    await click(doc, '[data-action="tests-cat"][data-cat="Plis cutanés"]', 300);
-    must(/13,9 %/.test(text(doc, '.test-table')), 'masse grasse absente');
-    await click(doc, '[data-action="tests-view"][data-view="entry"]', 300);
-    const inputs = [...doc.querySelectorAll('[data-test-entry]')];
-    inputs[0].value = '18,5';
-    const win = frame.contentWindow;
-    const before = win.__upserts.length;
-    await click(doc, '[data-action="save-test-entry"]', 600);
-    const saved = win.__upserts[before];
-    must(saved && saved.length === 1 && saved[0].value === 18.5 && saved[0].test_key === 'vma', 'saisie collective non enregistrée');
-  });
-  await check('Staff : import d’un fichier de tests (CSV et Excel)', async () => {
-    const win = frame.contentWindow;
-    await click(doc, '[data-action="tests-view"][data-view="import"]', 300);
-    const input = doc.querySelector('[data-import-file]');
-    const transfer = new win.DataTransfer();
-    transfer.items.add(new win.File(['Athlete;Date;10m;Vmax (m/s)\nAdam;12/11/2026;1,90;7,5\nAdam;12/11/2026;1,88;7,6\nInconnu;12/11/2026;2;7\n'], 'sprint.csv'));
-    input.files = transfer.files;
-    input.dispatchEvent(new win.Event('change', { bubbles: true }));
-    await wait(800);
-    must(/2 mesures prêtes pour 1 joueur/.test(text(doc, '#secure-content')), 'plan d’import incorrect');
-    must(/Inconnu/.test(text(doc, '#secure-content')), 'nom inconnu non signalé');
-    const before = win.__upserts.length;
-    await click(doc, '[data-action="run-test-import"]', 700);
-    const rows = win.__upserts[before] || [];
-    must(rows.some((row) => row.test_key === 't10' && row.value === 1.88) && rows.some((row) => row.test_key === 'vmax' && row.value === 27.36), 'meilleur essai ou conversion m/s incorrects');
-    const X = win.SuiviExcel;
-    const back = win.SuiviCalc.rowsToObjects(await X.readXlsx(X.buildXlsx([X.sheetFromObjects('S', [{ Nom: 'Lucas', 'CMJ hauteur': 33.4 }])])));
-    must(back.rows[0]?.Nom === 'Lucas' && back.rows[0]['CMJ hauteur'] === 33.4, 'lecture Excel incorrecte');
+  await check('Staff : programmation du travail athlétique', async () => {
+    await click(doc, '.secure-nav [data-tab="programming"]', 500);
+    must(/Programmation/.test(text(doc, '#secure-content h1')), 'page Programmation absente');
+    await click(doc, '[data-prog-exercise="n3030"]', 300);
+    must(doc.querySelectorAll('.prog-group').length === 4, '4 groupes attendus');
+    const detail = text(doc, '.prog-table');
+    must(/73 m|73,5 m/.test(detail) || /\d+(,5)? m/.test(detail), 'distances individuelles absentes');
+    const box = doc.querySelector('[data-prog-include]');
+    const before = doc.querySelectorAll('.prog-group li').length;
+    box.click();
+    await wait(300);
+    must(doc.querySelectorAll('.prog-group li').length === before - 1, 'décocher un joueur ne le retire pas des groupes');
+    doc.querySelector('[data-prog-include]').click();
+    await wait(300);
+    await click(doc, '[data-prog-exercise="pyramide"]', 300);
+    must(doc.querySelectorAll('.prog-pyr').length === 4 && /50" d’effort/.test(text(doc, '.prog-groups')), 'pyramide non affichée');
+    await click(doc, '[data-prog-exercise="n3030"]', 300);
+    return text(doc, '.prog-group').replace(/\s+/g, ' ').slice(0, 60);
   });
   await check('Staff : fiche joueur (tests, FMS, toile d’araignée, vidéo)', async () => {
     await click(doc, '.secure-nav [data-tab="players"]', 500);
@@ -525,11 +502,8 @@
     must(sent?.p_status === 'uncertain' && /vacances/.test(sent.p_comment), 'réponse non envoyée');
     must(!doc.querySelector('.avail-card.avail-ask'), 'la carte reste en attente de réponse');
   });
-  await check('Joueur : documents de l’équipe', async () => {
-    await click(doc, '[data-portal-tab="documents"]', 500);
-    must(doc.querySelectorAll('.doc-item').length === 1, 'document non affiché');
-    must(!doc.querySelector('[data-action="upload-document"]'), 'un joueur ne doit pas pouvoir déposer de document');
-    await click(doc, '[data-portal-tab="dashboard"]');
+  await check('Joueur : plus de rubrique Documents', async () => {
+    must(!doc.querySelector('[data-portal-tab="documents"]'), 'rubrique Documents encore visible');
   });
   await check('Joueur : convocation détaillée', async () => {
     await click(doc, '.convoc-hero', 600);
@@ -606,7 +580,7 @@
   await check('Joueur : menu du bas (téléphone) avec icônes au trait', async () => {
     const nav = doc.querySelector('#portal-app .secure-nav');
     must(getComputedStyle(nav).position === 'fixed', 'menu non fixé en bas');
-    must(nav.querySelectorAll('svg.line-ico').length === 4, `icônes : ${nav.querySelectorAll('svg.line-ico').length}/4`);
+    must(nav.querySelectorAll('svg.line-ico').length === 3, `icônes : ${nav.querySelectorAll('svg.line-ico').length}/3`);
     const found = doc.body.innerText.match(/[\u{1F300}-\u{1FAFF}]/gu) || [];
     must(!found.length, `émojis restants : ${[...new Set(found)].join(' ')}`);
   });
