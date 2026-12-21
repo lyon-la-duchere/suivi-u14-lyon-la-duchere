@@ -328,6 +328,19 @@
     eq(Math.round(load.fitness), Math.round(load.weeklyLoad - load.strain));
   });
 
+  test('Tests physiques : classement et progression sur la saison', () => {
+    const { ranks, total } = C.rankAmong([{ id: 'a', value: 12 }, { id: 'b', value: 14 }, { id: 'c', value: 12 }, { id: 'd', value: NaN }]);
+    eq([ranks.get('b'), ranks.get('a'), ranks.get('c'), total], [1, 2, 2, 3]);
+    eq(C.rankAmong([{ id: 'a', value: 1.9 }, { id: 'b', value: 1.8 }], true).ranks.get('b'), 1);
+    const history = [{ date: '2026-06-01', value: 2.1 }, { date: '2026-09-01', value: 2.0 }, { date: '2026-12-01', value: 1.9 }];
+    const progress = C.seasonProgress(history, '2026-07-01', true);
+    eq([progress.first.value, progress.last.value, Math.round(progress.delta * 10) / 10, progress.better], [2, 1.9, -0.1, true]);
+    eq(C.seasonProgress(history.slice(0, 2), '2026-07-01'), null);
+  });
+  test('Wellness : tendance sommeil / douleurs sur 3 réponses', () => {
+    eq([C.itemTrend([5, 4, 3, 2]), C.itemTrend([2, 1, 2]), C.itemTrend([4, 4, 3]), C.itemTrend([3, 2])], ['baisse', 'bas', null, null]);
+  });
+
   // ——— Affichage ———
   const failed = results.filter((result) => !result.ok);
   document.getElementById('results').innerHTML = results.map((result) => `<tr class="${result.ok ? 'ok' : 'ko'}"><td>${result.ok ? '✓ OK' : '✗ ÉCHEC'}</td><td>${result.name}</td><td>${result.detail || ''}</td></tr>`).join('');

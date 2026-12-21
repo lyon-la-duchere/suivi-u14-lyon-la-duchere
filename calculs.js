@@ -370,6 +370,35 @@
       : min === max ? 50 : Math.round(((lower ? max - value : value - min) / (max - min)) * 100)));
   }
 
+  // Classement dans le groupe (1 = meilleur, ex æquo au même rang).
+  function rankAmong(entries, lower = false) {
+    const known = entries.filter((entry) => Number.isFinite(entry.value)).sort((a, b) => (lower ? a.value - b.value : b.value - a.value));
+    const ranks = new Map();
+    known.forEach((entry, index) => {
+      const previous = known[index - 1];
+      ranks.set(entry.id, previous && previous.value === entry.value ? ranks.get(previous.id) : index + 1);
+    });
+    return { ranks, total: known.length };
+  }
+  // Progression depuis le début de saison : première mesure de la saison → dernière.
+  function seasonProgress(history, startsOn, lower = false) {
+    const list = history.filter((item) => !startsOn || item.date >= startsOn);
+    if (list.length < 2) return null;
+    const first = list[0];
+    const last = list[list.length - 1];
+    const delta = last.value - first.value;
+    return { first, last, delta, better: delta === 0 ? null : lower ? delta < 0 : delta > 0 };
+  }
+  // Tendance d’un item wellness (1 = mauvais, 5 = bon) sur les 3 dernières réponses :
+  // « baisse » si chaque réponse est plus basse que la précédente, « bas » si les trois sont à 2 ou moins.
+  function itemTrend(values) {
+    const last = values.filter((value) => Number.isFinite(value)).slice(-3);
+    if (last.length < 3) return null;
+    if (last[0] > last[1] && last[1] > last[2]) return 'baisse';
+    if (last.every((value) => value <= 2)) return 'bas';
+    return null;
+  }
+
   // ——— Lecture de fichiers d’export (CSV) ———
   const normalizeText = (value) => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
   const nameKey = (value) => normalizeText(value).replace(/[^a-z]/g, '');
@@ -572,7 +601,7 @@
     ageOn, maturityOffset, heightVelocity, growthStatus, GROWTH_FAST,
     currentSeason, inSeason, nextSeasonLabel,
     TEST_CATALOG, FMS_TESTS, FMS_CLEARING, FMS_KEYS, SKINFOLDS, BODY_KEYS, testCatalog, testIndex, customTestKey,
-    fmsScore, bodyFat, squadScores,
+    fmsScore, bodyFat, squadScores, rankAmong, seasonProgress, itemTrend,
     normalizeText, nameKey, parseCsv, rowsToObjects, parseNumber, toIsoDate, jumpType, guessColumn, planImport,
     playerMatcher, videoSummary, videoRow, isPercentHeader,
   };

@@ -139,3 +139,10 @@ L'espace joueurs et parents ne change pas : le profil détaillé n'y est jamais 
 - **Accueil** : « Prochaine séance » tant que la séance n'a pas commencé, « Dernière séance » ensuite.
 - **Modifications des familles** (script `supabase/2026-12-11_historique_familles.sql`) : table `player_change_log` remplie par déclencheurs, lecture staff. Badge « Modifié par la famille » sur la fiche, historique dans l'onglet Profil (pas de carte sur le tableau de bord). Une blessure déclarée par une famille envoie une notification au staff (fonction `push`, type `injury`).
 - **Erreurs** : tout échec inattendu affiche « rien n'a été enregistré » au lieu d'échouer en silence. Les tests de parcours vérifient aussi la mise en page à 375 px.
+
+## Suivi du groupe (décembre 2026, suite)
+- **Tendances sommeil et douleurs** : dans « Joueurs à surveiller », alerte quand l'item baisse sur les 3 dernières réponses, ou reste à 2 sur 5 ou moins 3 fois de suite (14 derniers jours). Calcul `itemTrend` dans `calculs.js`.
+- **Tests physiques comparés** : en haut de l'onglet Tests de la fiche, tableau de tous les tests avec dernière valeur, rang dans le groupe (staff seulement) et progression depuis le début de la saison active (`rankAmong`, `seasonProgress`).
+- **Saisie rapide** sur la page d'une séance : « Présences rapides » (« Convocations rapides » pour un match) pour tout le groupe, avec « Tous présents » ; « RPE rapide » pour les joueurs attendus sans réponse (minutes demandées pour un match). Hors réseau, les présences sont gardées sur le téléphone.
+- **Affichage** (Mon profil, « Affichage sur cet appareil ») : thème clair, sombre ou comme le téléphone, et texte normal ou grand. Réglage enregistré sur l'appareil (`localStorage`, clé `suivi-affichage`).
+- **Maquette interactive** : `tests/maquettes/apercu.html` affiche la maquette staff en vue téléphone et ordinateur.

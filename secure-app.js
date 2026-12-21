@@ -1,4 +1,38 @@
 (function () {
+  // Affichage choisi sur cet appareil : thème (clair, sombre, comme le téléphone) et taille du texte.
+  const KEY = 'suivi-affichage';
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+  const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function apply() {
+    if (!document.getElementById('display-style')) {
+      const style = document.createElement('style');
+      style.id = 'display-style';
+      style.textContent = 'html.theme-dark{filter:invert(.92) hue-rotate(180deg);background:#fff}html.theme-dark img,html.theme-dark video,html.theme-dark canvas{filter:invert(1) hue-rotate(180deg)}html.text-large body{zoom:1.15}.display-settings{display:flex;flex-wrap:wrap;gap:12px}.display-settings .secure-field{min-width:200px}';
+      document.head.append(style);
+    }
+    const { theme = 'light', text = 'normal' } = read();
+    document.documentElement.classList.toggle('theme-dark', theme === 'dark' || (theme === 'auto' && !!darkQuery?.matches));
+    document.documentElement.classList.toggle('text-large', text === 'large');
+  }
+  darkQuery?.addEventListener?.('change', apply);
+  document.addEventListener('change', (event) => {
+    const field = event.target.closest?.('[data-display]');
+    if (!field) return;
+    const settings = { ...read(), [field.dataset.display]: field.value };
+    try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* stockage indisponible */ }
+    apply();
+  });
+  window.SuiviDisplay = {
+    settings: read,
+    panel() {
+      const { theme = 'light', text = 'normal' } = read();
+      const option = (value, label, current) => `<option value="${value}" ${value === current ? 'selected' : ''}>${label}</option>`;
+      return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">AFFICHAGE</p><h2>Affichage sur cet appareil</h2><p>Mode sombre et grand texte, pratiques au bord du terrain.</p></div></div><div class="display-settings"><label class="secure-field">Thème<select data-display="theme">${option('light', 'Clair', theme)}${option('dark', 'Sombre', theme)}${option('auto', 'Comme le téléphone', theme)}</select></label><label class="secure-field">Taille du texte<select data-display="text">${option('normal', 'Normale', text)}${option('large', 'Grande', text)}</select></label></div></section>`;
+    },
+  };
+  apply();
+})();
+(function () {
   const runtime = window.WellnessRuntime;
   if (!runtime?.configured || !runtime.client) return;
   // Calculs partagés (calculs.js, chargé avant ce fichier).
@@ -8,7 +42,7 @@
     WELLNESS_WEIGHTS, wellnessScore, loadIndicators, injuryStatus, injuryDaysOut,
     scaleOptions, phoneDigits, phoneLogin, loginIdentifier, contactText, stableJson,
     teamStats, ageOn, maturityOffset, heightVelocity, growthStatus, currentSeason, inSeason, nextSeasonLabel,
-    FMS_TESTS, FMS_CLEARING, FMS_KEYS, SKINFOLDS, BODY_KEYS, testCatalog, testIndex, customTestKey, fmsScore, bodyFat, squadScores,
+    FMS_TESTS, FMS_CLEARING, FMS_KEYS, SKINFOLDS, BODY_KEYS, testCatalog, testIndex, customTestKey, fmsScore, bodyFat, squadScores, rankAmong, seasonProgress, itemTrend,
     parseCsv, rowsToObjects, parseNumber, guessColumn, planImport, videoSummary, videoRow, isPercentHeader, nameKey,
   } = window.SuiviCalc;
 
@@ -266,7 +300,7 @@
   const WRITE_ACTIONS = ['edit-player-profile', 'delete-photo', 'new-session', 'new-season', 'edit-session', 'delete-session', 'close-session', 'reopen-session', 'new-player', 'edit-player', 'archive-player', 'restore-player',
     'new-question', 'edit-question', 'archive-question', 'restore-question', 'move-question', 'new-workload-question', 'edit-workload-question', 'archive-workload-question',
     'restore-workload-question', 'new-measurement', 'edit-measurement', 'delete-measurement', 'new-match', 'edit-match', 'delete-match', 'pick-slot', 'remove-sub',
-    'enter-wellness', 'enter-workload', 'copy-reminder', 'open-whatsapp', 'show-link', 'account-approve', 'account-reject', 'account-delete', 'open-accounts', 'apply-questions', 'edit-convocation', 'new-injury', 'edit-injury', 'delete-injury', 'account-password', 'upload-document', 'delete-document',
+    'enter-wellness', 'enter-workload', 'quick-attendance', 'quick-rpe', 'copy-reminder', 'open-whatsapp', 'show-link', 'account-approve', 'account-reject', 'account-delete', 'open-accounts', 'apply-questions', 'edit-convocation', 'new-injury', 'edit-injury', 'delete-injury', 'account-password', 'upload-document', 'delete-document',
     'save-test-entry', 'run-test-import', 'toggle-test', 'add-custom-test', 'delete-custom-test', 'new-test-value', 'delete-test-value', 'new-fms', 'delete-fms', 'new-skinfold', 'delete-skinfold', 'import-video', 'import-players'];
   // Champs modifiables directement dans les tableaux (désactivés en lecture seule).
   const EDIT_FIELDS = '.ms-input, select[data-attendance], .secure-answer-edit, .secure-session-duration, .secure-player-duration, .secure-u15-minutes, [data-formation], .sub-form input, .sub-form select, .sub-form button, #account-form input, #account-form select, #account-form button';
@@ -524,6 +558,8 @@
     .avail-card{margin:0 0 10px;padding:14px 16px;border-radius:16px;background:#fff;border:1px solid #e2e8e1}.avail-card.avail-ask{border:2px solid #1f6b45;background:#f3faf5}.avail-head{margin:0;color:#1f6b45;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}.avail-card h3{margin:6px 0 2px;font-size:18px;font-weight:900}.avail-when{margin:0;color:#5d6b64;font-size:13px}.avail-btn-available.on{background:#2e9e4f;border-color:#2e9e4f;color:#fff}.avail-btn-unavailable.on{background:#c0392b;border-color:#c0392b;color:#fff}.avail-btn-uncertain.on{background:#d9822b;border-color:#d9822b;color:#fff}.avail-comment{box-sizing:border-box;width:100%;min-height:38px;margin-top:8px;border:1px solid #e2e8e1;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px}.avail-chip{margin-left:6px;padding:2px 8px;font-size:11px;vertical-align:1px}.avail-group{margin-top:8px}.avail-group p{margin:3px 0 0;color:#3d4a43}.avail-group em{color:#6b7a72}.avail-unavailable strong{color:#a1281a}.avail-available strong{color:#2a7a41}.avail-uncertain strong{color:#9a5200}.avail-none strong{color:#6b7a72}
     .team-form{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 12px}.team-form>span:first-child{margin-right:6px;color:#6b7a72;font-size:12px;font-weight:700;text-transform:uppercase}.form-chip{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;font-size:13px}.form-V{background:#1f8a4c}.form-N{background:#8a8f8c}.form-D{background:#c0392b}.team-stats-tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.team-stats-tables h3{margin:6px 0;font-size:14px}@media(max-width:800px){.team-stats-tables{grid-template-columns:1fr}}
     .metric-grid.growth-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.growth-grid .metric-tile strong,.growth-grid .metric-tile small{white-space:nowrap}.growth-grid .metric-tile strong{font-size:clamp(17px,2vw,24px)}@media(max-width:900px){.metric-grid.growth-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.metric-grid.growth-grid{grid-template-columns:1fr}}
+    .secure-dialog:has(.quick-form){width:min(760px,94vw)}.quick-form{min-width:0}.quick-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 10px}.quick-list{max-height:60vh;overflow:auto;border-top:1px solid #e2e8e1}.quick-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 2px;border-bottom:1px solid #edf1ec}.quick-name{min-width:140px;font-weight:600}.quick-choices{display:flex;flex-wrap:wrap;gap:4px}.quick-choice input{position:absolute;opacity:0;pointer-events:none}.quick-choice span{display:inline-block;padding:6px 10px;border:1px solid #dde3dc;border-radius:999px;font-size:12px;cursor:pointer;background:#fff}.quick-choice input:checked+span{background:#183c32;border-color:#183c32;color:#fff}.quick-choice.q-absent input:checked+span,.quick-choice.q-injured input:checked+span{background:#b3261e;border-color:#b3261e}.quick-choice input:focus-visible+span{outline:2px solid #8e1b2c}.quick-field{display:inline-flex;align-items:center;gap:6px;font-size:13px}.quick-field select,.quick-field input{min-height:34px;width:auto}.quick-field input{width:80px}
+    .test-rank{font-weight:700;color:#1d2c26}.test-summary{margin:4px 0 14px}.test-progress{font-weight:700}.test-progress.is-better{color:#2a7a41}.test-progress.is-worse{color:#b3261e}
     .height-curve{margin-top:16px}.height-curve .eyebrow{margin:0 0 6px}.height-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:6px 0 0;font-size:12px;color:#58665d}.height-legend span{display:inline-block;width:18px;height:3px;border-radius:2px;margin-left:8px}.height-legend span:first-child{margin-left:0}.hl-green{background:#3f9a55}.hl-orange{background:#e8892b}.hl-red{background:#c0392b}
     .growth-load-panel tr.growth-load-high td{background:#fdecea}.growth-load-panel .secure-table tbody tr.growth-load-high .sticky-col{background:#fdecea}.growth-load-flag{color:#a32a1d;white-space:nowrap}
     .auto-backups{margin-top:14px;padding-top:12px;border-top:1px solid #edf0ec}.auto-backup-list{list-style:none;margin:0 0 10px;padding:0}.auto-backup-list li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #f1f3f0}.auto-backup-list li span{font-weight:600;min-width:110px}.auto-backup-list li small{color:#7d8981;flex:1}
@@ -1429,6 +1465,29 @@
   // « Joueurs à surveiller » : signaux des 7 derniers jours croisés pour chaque joueur actif.
   //   forte alerte (rouge) : wellness très bas ou en forte baisse, ratio aigu/chronique > 1,5, douleurs fortes ;
   //   vigilance (orange)   : wellness en baisse, monotonie > 2, douleurs modérées, remarque douleur/blessure.
+  // Sommeil et douleurs : alerte quand l'item baisse 3 réponses de suite, ou reste à 2 ou moins 3 fois (14 derniers jours).
+  const TREND_ITEMS = [
+    { suffix: 'a2', match: /sommeil|dormi/i, worse: 'Sommeil en baisse 3 fois de suite', low: 'Sommeil mauvais 3 fois de suite', level: 'medium' },
+    { suffix: 'a4', match: /douleur|courbature/i, worse: 'Douleurs en hausse 3 fois de suite', low: 'Douleurs importantes 3 fois de suite', level: 'high' },
+  ];
+  function trendSignals(player, sessionById) {
+    const since = shiftDays(todayKey(), -14);
+    const recent = admin.responses
+      .filter((response) => response.player_id === player.id)
+      .map((response) => ({ response, session: sessionById.get(response.session_id) }))
+      .filter(({ session }) => session && session.session_date >= since && session.session_date <= todayKey())
+      .sort((a, b) => `${a.session.session_date}|${a.session.created_at}`.localeCompare(`${b.session.session_date}|${b.session.created_at}`));
+    return TREND_ITEMS.flatMap((item) => {
+      const values = recent.map(({ response, session }) => {
+        const question = (session.form_snapshot || []).find((q) => String(q.id).endsWith(item.suffix) || item.match.test(q.prompt || ''));
+        return question ? Number(response.answers?.[question.id]) : NaN;
+      }).filter((value) => Number.isFinite(value));
+      const trend = itemTrend(values);
+      if (!trend) return [];
+      const last = values.slice(-3).join(' → ');
+      return [[trend === 'bas' ? item.level : 'medium', `${trend === 'bas' ? item.low : item.worse} (${last} sur 5)`]];
+    });
+  }
   function watchlistSignals(player) {
     const since = shiftDays(todayKey(), -7);
     const sessionById = new Map(admin.sessions.map((session) => [session.id, session]));
@@ -1454,6 +1513,7 @@
       else if (pain === 2) signals.push(['medium', 'Douleurs signalées']);
       if (latest.response.note && /douleur|mal |bless|genou|cheville|dos|cuisse|mollet|tendon|entorse/i.test(latest.response.note)) signals.push(['medium', `Note : « ${latest.response.note.slice(0, 60)}${latest.response.note.length > 60 ? '…' : ''} »`]);
     }
+    trendSignals(player, sessionById).forEach((signal) => signals.push(signal));
     const load = playerLoadMetrics(player);
     if (load.ratio !== null && load.ratio > 1.5) signals.push(['high', `Ratio aigu/chronique ${fr(load.ratio, 2)}`]);
     if (load.monotony !== null && load.monotony > 2) signals.push(['medium', `Monotonie ${fr(load.monotony, 2)}`]);
@@ -1531,7 +1591,7 @@
     const backOrNew = home
       ? '<button class="btn" data-action="new-session">+ Nouvelle séance</button>'
       : '<button class="btn button-secondary" data-action="back-sessions">Retour aux séances</button>';
-    return `<div class="secure-title"><div><p class="eyebrow">${home ? (sessionUpcoming(session) ? 'PROCHAINE SÉANCE · ' : 'DERNIÈRE SÉANCE · ') : ''}${dateText(session.session_date)} · ${isMatch(session) ? 'MATCH' : 'ENTRAÎNEMENT'} · ${session.status === 'open' ? 'OUVERTE' : 'CLÔTURÉE'}</p><h1>${html(session.title)}</h1>${scheduleText(session) || session.location ? `<p class="session-where">${[scheduleText(session), session.location].filter(Boolean).map(html).join(' · ')}</p>` : ''}${session.details ? `<p class="session-details">${html(session.details)}</p>` : ''}<p>${responses.length} réponse${responses.length === 1 ? '' : 's'} · ${summary}</p></div><div class="secure-actions">${link}<button class="btn button-secondary secure-small" data-action="export-session" data-id="${html(session.id)}">Exporter</button>${backOrNew}</div></div><div class="secure-stat-grid"><article class="secure-stat"><span>RÉPONSES</span><strong>${responses.length} / ${expectedPlayers(session)}</strong></article><article class="secure-stat"><span>WELLNESS MOYEN</span><strong>${scores.length ? toneBadge(wellnessTone(scores.reduce((sum, value) => sum + value, 0) / scores.length), average) : average}</strong></article><article class="secure-stat"><span>${isMatch(session) ? 'CONVOQUÉS' : 'PRÉSENTS'}</span><strong>${isMatch(session) ? counts.present || 0 : (counts.present || 0) + (counts.called_u15 || 0) + (counts.called_u15r1 || 0)}</strong></article></div>${renderAttendanceBoard(session)}${renderSessionLoadCharts(session)}${renderReminders(session)}${renderResults(session)}`;
+    return `<div class="secure-title"><div><p class="eyebrow">${home ? (sessionUpcoming(session) ? 'PROCHAINE SÉANCE · ' : 'DERNIÈRE SÉANCE · ') : ''}${dateText(session.session_date)} · ${isMatch(session) ? 'MATCH' : 'ENTRAÎNEMENT'} · ${session.status === 'open' ? 'OUVERTE' : 'CLÔTURÉE'}</p><h1>${html(session.title)}</h1>${scheduleText(session) || session.location ? `<p class="session-where">${[scheduleText(session), session.location].filter(Boolean).map(html).join(' · ')}</p>` : ''}${session.details ? `<p class="session-details">${html(session.details)}</p>` : ''}<p>${responses.length} réponse${responses.length === 1 ? '' : 's'} · ${summary}</p></div><div class="secure-actions">${link}<button class="btn button-secondary secure-small" data-action="quick-attendance" data-id="${html(session.id)}">${isMatch(session) ? 'Convocations rapides' : 'Présences rapides'}</button><button class="btn button-secondary secure-small" data-action="quick-rpe" data-id="${html(session.id)}">RPE rapide</button><button class="btn button-secondary secure-small" data-action="export-session" data-id="${html(session.id)}">Exporter</button>${backOrNew}</div></div><div class="secure-stat-grid"><article class="secure-stat"><span>RÉPONSES</span><strong>${responses.length} / ${expectedPlayers(session)}</strong></article><article class="secure-stat"><span>WELLNESS MOYEN</span><strong>${scores.length ? toneBadge(wellnessTone(scores.reduce((sum, value) => sum + value, 0) / scores.length), average) : average}</strong></article><article class="secure-stat"><span>${isMatch(session) ? 'CONVOQUÉS' : 'PRÉSENTS'}</span><strong>${isMatch(session) ? counts.present || 0 : (counts.present || 0) + (counts.called_u15 || 0) + (counts.called_u15r1 || 0)}</strong></article></div>${renderAttendanceBoard(session)}${renderSessionLoadCharts(session)}${renderReminders(session)}${renderResults(session)}`;
   }
 
   function renderRankedSessionChart(title, subtitle, entries, unit, color, maximum, decimals, toneFor, legend, average = null, possible = null, options = {}) {
@@ -2430,6 +2490,24 @@
   }
 
   // ——— Fiche joueur : tests, FMS, plis cutanés ———
+  // Bilan de tous les tests mesurés : dernière valeur, rang dans le groupe, progression depuis le début de saison.
+  function playerTestSummary(player) {
+    const portal = isPortal();
+    const startsOn = activeSeason()?.starts_on;
+    const rows = testCatalog(testSettings()).flatMap(([, tests]) => tests).map(([key, label, unit]) => {
+      const history = testHistory(player.id, key);
+      if (!history.length) return '';
+      const lower = !!testInfo()[key]?.lower;
+      const last = history.at(-1);
+      const progress = seasonProgress(history, startsOn, lower);
+      const rank = portal ? null : rankAmong(activePlayers().map((item) => ({ id: item.id, value: lastTest(item.id, key)?.value ?? NaN })), lower);
+      const place = rank?.ranks.get(player.id);
+      const tone = progress?.better === null || !progress ? '' : progress.better ? 'is-better' : 'is-worse';
+      return `<tr><td>${html(label)}${unit ? ` <span class="secure-muted">(${html(unit)})</span>` : ''}</td><td><strong>${tv(last.value)}</strong></td>${portal ? '' : `<td>${place ? `<span class="test-rank">${place === 1 ? '1er' : `${place}e`}</span> / ${rank.total}` : '—'}</td>`}<td>${progress ? `${tv(progress.first.value)} → ${tv(progress.last.value)} <span class="test-progress ${tone}">(${progress.delta > 0 ? '+' : ''}${tv(progress.delta)})</span>` : '<span class="secure-muted">une seule mesure</span>'}</td></tr>`;
+    }).filter(Boolean);
+    if (!rows.length) return '';
+    return `<div class="tablewrap test-summary"><table class="secure-table"><thead><tr><th>TEST</th><th>DERNIÈRE</th>${portal ? '' : '<th>RANG DANS LE GROUPE</th>'}<th>DEPUIS LE DÉBUT DE SAISON</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  }
   function renderPlayerTests(player) {
     if (!admin.testsReady) return '';
     const names = categoryNames();
@@ -2446,12 +2524,17 @@
         const history = testHistory(player.id, key);
         const last = history.at(-1);
         const mean = isPortal() ? null : teamMean(key);
-        const delta = history.length > 1 ? last.value - history[0].value : null;
+        const lower = !!testInfo()[key]?.lower;
+        const progress = seasonProgress(history, activeSeason()?.starts_on, lower);
+        const rank = isPortal() ? null : rankAmong(activePlayers().map((item) => ({ id: item.id, value: lastTest(item.id, key)?.value ?? NaN })), lower);
+        const place = rank?.ranks.get(player.id);
+        const rankText = place ? ` · <span class="test-rank">${place === 1 ? '1er' : `${place}e`} sur ${rank.total}</span>` : '';
+        const progressText = progress ? ` · depuis le début de saison <span class="test-progress ${progress.better === null ? '' : progress.better ? 'is-better' : 'is-worse'}">${progress.delta > 0 ? '+' : ''}${tv(progress.delta)}${progress.better === null ? '' : progress.better ? ' (progrès)' : ' (en recul)'}</span>` : '';
         const chips = history.map((item) => `<span class="test-chip">${shortDate(item.date)} : <strong>${tv(item.value)}</strong>${item.source && item.source !== 'Saisie' ? ` <small>${html(item.source)}</small>` : ''}${item.id ? `<button type="button" data-action="delete-test-value" data-id="${html(item.id)}" aria-label="Supprimer la mesure du ${html(dateText(item.date))}">✕</button>` : ''}</span>`).join('');
-        return `<div class="test-row"><div class="test-row-head"><div><strong>${html(label)}</strong>${unit ? ` <span class="secure-muted">(${html(unit)})</span>` : ''}<div class="secure-muted">${last ? `Dernière mesure : <strong class="test-last">${tv(last.value)}</strong> le ${dateText(last.date)}` : 'Aucune mesure'}${mean !== null ? ` · moyenne de l’équipe ${tv(mean)}` : ''}${delta !== null ? ` · évolution ${delta > 0 ? '+' : ''}${tv(delta)}` : ''}</div></div><button class="btn button-secondary secure-small" data-action="new-test-value" data-id="${html(player.id)}" data-key="${key}" aria-label="Ajouter une mesure : ${html(label)}">+ Mesure</button></div>${chips ? `<div class="test-history">${chips}</div>` : ''}</div>`;
+        return `<div class="test-row"><div class="test-row-head"><div><strong>${html(label)}</strong>${unit ? ` <span class="secure-muted">(${html(unit)})</span>` : ''}<div class="secure-muted">${last ? `Dernière mesure : <strong class="test-last">${tv(last.value)}</strong> le ${dateText(last.date)}` : 'Aucune mesure'}${mean !== null ? ` · moyenne de l’équipe ${tv(mean)}` : ''}${rankText}${progressText}</div></div><button class="btn button-secondary secure-small" data-action="new-test-value" data-id="${html(player.id)}" data-key="${key}" aria-label="Ajouter une mesure : ${html(label)}">+ Mesure</button></div>${chips ? `<div class="test-history">${chips}</div>` : ''}</div>`;
       }).join('')}</div>${add}`;
     }
-    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">PRÉPARATION PHYSIQUE</p><h2>Tests physiques</h2></div></div>${catChips(profileTestCat, 'profile-test-cat')}${body}</section>`;
+    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">PRÉPARATION PHYSIQUE</p><h2>Tests physiques</h2></div></div>${playerTestSummary(player)}${catChips(profileTestCat, 'profile-test-cat')}${body}</section>`;
   }
   function openTestValueDialog(playerId, key) {
     const player = admin.players.find((item) => item.id === playerId);
@@ -4858,6 +4941,87 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     };
   }
 
+  // Saisie rapide du staff pour tout le groupe : présences ou RPE, sur un seul écran.
+  function openQuickAttendanceDialog(sessionId) {
+    const session = admin.sessions.find((item) => item.id === sessionId);
+    if (!session) return;
+    const statusOf = new Map(admin.attendance.filter((item) => item.session_id === session.id).map((item) => [item.player_id, item.status]));
+    const answered = new Set(admin.responses.filter((item) => item.session_id === session.id).map((item) => item.player_id));
+    const players = admin.players.filter((player) => player.active || statusOf.has(player.id))
+      .sort((a, b) => shortName(a.display_name).localeCompare(shortName(b.display_name), 'fr'));
+    const choices = [['', 'À confirmer'], ...attendanceChoices(session)];
+    const rows = players.map((player) => {
+      const current = statusOf.get(player.id) || (answered.has(player.id) ? 'present' : '');
+      return `<div class="quick-row" data-player-id="${html(player.id)}" data-current="${html(current)}"><span class="quick-name">${html(player.display_name)}</span><div class="quick-choices">${choices.map(([value, label]) => `<label class="quick-choice q-${value || 'none'}"><input type="radio" name="qa-${html(player.id)}" value="${value}" ${current === value ? 'checked' : ''}><span>${html(label)}</span></label>`).join('')}</div></div>`;
+    }).join('');
+    const dialog = openDialog(`<form id="quick-attendance-form" class="quick-form"><h2>${isMatch(session) ? 'Convocations' : 'Présences'} du groupe</h2><p class="secure-muted">${html(session.title)}, ${dateText(session.session_date)}</p><div class="quick-tools"><button class="btn button-secondary secure-small" type="button" data-quick-all="present">${isMatch(session) ? 'Tous convoqués' : 'Tous présents'}</button><span class="secure-muted">(seulement les joueurs « À confirmer »)</span></div><div class="quick-list">${rows}</div><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    one('[data-quick-all]', dialog).onclick = () => {
+      many('.quick-row', dialog).forEach((row) => {
+        if (one('input:checked', row)?.value) return;
+        const input = one('input[value="present"]', row);
+        if (input) input.checked = true;
+      });
+    };
+    one('#quick-attendance-form', dialog).onsubmit = async (event) => {
+      event.preventDefault();
+      const now = new Date().toISOString();
+      const changes = many('.quick-row', dialog).map((row) => ({ session_id: session.id, player_id: row.dataset.playerId, status: one('input:checked', row)?.value || null, updated_at: now, before: row.dataset.current }))
+        .filter((item) => (item.status || '') !== item.before);
+      if (!changes.length) { dialog.close(); return; }
+      const button = one('button[type="submit"]', dialog);
+      button.disabled = true;
+      let queued = 0;
+      for (const { before, ...item } of changes) {
+        const result = navigator.onLine && !offlineMode ? await sendAttendance(item) : { error: { message: 'network' } };
+        if (result.error && isNetworkError(result.error)) { queueAttendance(item); queued += 1; }
+        else if (result.error) { one('#dialog-error', dialog).textContent = 'Certaines présences n’ont pas pu être enregistrées.'; button.disabled = false; return; }
+      }
+      dialog.close();
+      if (!queued) await loadAdmin();
+      renderAdmin();
+      toast(queued ? 'Hors connexion : présences gardées sur le téléphone, envoi automatique au retour du réseau.' : `${changes.length} présence${changes.length > 1 ? 's' : ''} enregistrée${changes.length > 1 ? 's' : ''}.`);
+    };
+  }
+  function openQuickRpeDialog(sessionId) {
+    const session = admin.sessions.find((item) => item.id === sessionId);
+    if (!session) return;
+    const rpeQuestion = (session.workload_snapshot || []).find((question) => question.metricKey === 'rpe');
+    if (!rpeQuestion) { toast('Cette séance n’a pas de question RPE.'); return; }
+    const notExpected = new Set(['absent', 'not_called', 'injured', 'called_u15', 'called_u15r1']);
+    const statusOf = new Map(admin.attendance.filter((item) => item.session_id === session.id).map((item) => [item.player_id, item.status]));
+    const done = new Set(admin.workloadResponses.filter((item) => item.session_id === session.id).map((item) => item.player_id));
+    const players = admin.players.filter((player) => player.active && !done.has(player.id) && !notExpected.has(statusOf.get(player.id)))
+      .sort((a, b) => shortName(a.display_name).localeCompare(shortName(b.display_name), 'fr'));
+    if (!players.length) { toast('Tous les joueurs attendus ont déjà une charge.'); return; }
+    const match = isMatch(session);
+    const rpeOptions = (selected = '') => `<option value="">—</option>${Array.from({ length: 11 }, (_, value) => `<option value="${value}" ${String(value) === selected ? 'selected' : ''}>${value}</option>`).join('')}`;
+    const rows = players.map((player) => `<div class="quick-row quick-rpe-row" data-player-id="${html(player.id)}"><span class="quick-name">${html(player.display_name)}</span><label class="quick-field">RPE<select data-quick-rpe>${rpeOptions()}</select></label>${match ? `<label class="quick-field">Minutes<input data-quick-minutes type="number" min="1" max="300" step="1" inputmode="numeric" value="${html(session.duration_minutes ?? '')}"></label>` : ''}</div>`).join('');
+    const dialog = openDialog(`<form id="quick-rpe-form" class="quick-form"><h2>RPE du groupe</h2><p class="secure-muted">${html(session.title)}, ${dateText(session.session_date)} · joueurs attendus sans réponse${match ? '' : ` · durée ${session.duration_minutes ? `${session.duration_minutes} min` : 'non renseignée'}`}</p><div class="quick-tools"><label class="quick-field">Même RPE pour tous<select data-quick-rpe-all>${rpeOptions()}</select></label><span class="secure-muted">(remplit les cases vides)</span></div><div class="quick-list">${rows}</div><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    one('[data-quick-rpe-all]', dialog).onchange = (event) => {
+      many('[data-quick-rpe]', dialog).forEach((select) => { if (select.value === '') select.value = event.target.value; });
+    };
+    one('#quick-rpe-form', dialog).onsubmit = async (event) => {
+      event.preventDefault();
+      const error = one('#dialog-error', dialog);
+      const list = [];
+      for (const row of many('.quick-rpe-row', dialog)) {
+        const value = one('[data-quick-rpe]', row).value;
+        if (value === '') continue;
+        const rpe = Number(value);
+        const minutes = match ? Number(one('[data-quick-minutes]', row).value) : session.duration_minutes;
+        if (match && (!Number.isInteger(minutes) || minutes < 1 || minutes > 300)) { error.textContent = 'Le temps de jeu doit être compris entre 1 et 300 minutes.'; return; }
+        list.push({ session_id: session.id, player_id: row.dataset.playerId, answers: { [rpeQuestion.id]: rpe }, duration_minutes: minutes, rpe });
+      }
+      if (!list.length) { error.textContent = 'Choisis au moins un RPE.'; return; }
+      const { error: saveError } = await client.from('workload_responses').insert(list);
+      if (saveError) { error.textContent = 'Enregistrement impossible. Une réponse existe peut-être déjà.'; return; }
+      dialog.close();
+      await loadAdmin();
+      renderAdmin();
+      toast(`${list.length} RPE enregistré${list.length > 1 ? 's' : ''}.`);
+    };
+  }
+
   // ——— Mon profil (compte connecté) ———
   const ACCOUNT_ROLES = [['joueur', 'Joueur'], ['entraineur', 'Entraîneur'], ['preparateur_physique', 'Préparateur physique'], ['adjoint', 'Entraîneur adjoint'], ['parent', 'Parent']];
 
@@ -5823,6 +5987,8 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     else if (action === 'edit-workload-question') openWorkloadQuestionDialog(admin.workloadQuestions.find((item) => item.id === id));
     else if (action === 'enter-wellness') openManualResponseDialog(button.dataset.sessionId, button.dataset.playerId, 'wellness');
     else if (action === 'enter-workload') openManualResponseDialog(button.dataset.sessionId, button.dataset.playerId, 'workload');
+    else if (action === 'quick-attendance') openQuickAttendanceDialog(button.dataset.id);
+    else if (action === 'quick-rpe') openQuickRpeDialog(button.dataset.id);
     else if (action === 'archive-workload-question' || action === 'restore-workload-question') {
       const { error } = await client.from('workload_questions').update({ active: action === 'restore-workload-question' }).eq('id', id);
       if (error) toast('Impossible de modifier la question charge.');
@@ -6160,7 +6326,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     else if (Notification.permission === 'denied') status = 'Notifications bloquées : autorise-les dans les réglages du téléphone (Notifications → navigateur ou appli).';
     else if (notifState.subscribed) { status = 'Activées sur cet appareil.'; button = '<button class="btn button-secondary" type="button" data-notif-action="disable">Désactiver</button>'; }
     else { status = 'Désactivées sur cet appareil.'; button = '<button class="btn" type="button" data-notif-action="enable">Activer les notifications</button>'; }
-    return `<div data-notif-block="settings"><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">NOTIFICATIONS</p><h2>Sur cet appareil</h2><p>${status}</p></div>${button}</div></section></div>`;
+    return `<div data-notif-block="settings"><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">NOTIFICATIONS</p><h2>Sur cet appareil</h2><p>${status}</p></div>${button}</div></section>${window.SuiviDisplay ? window.SuiviDisplay.panel() : ''}</div>`;
   }
 
   function refreshNotifBlocks() {

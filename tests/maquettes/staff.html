@@ -38,6 +38,8 @@ body{margin:0;font-family:'DM Sans','Segoe UI',sans-serif}
       workloadResponses.push({ id: `l${d}-${pi}`, session_id: sid, player_id: p.id, answers: { 'rpe-q': rpe }, duration_minutes: dur, rpe, training_load: rpe * dur, submitted_at: key(date) });
     });
   }
+  // Sommeil de Lucas en baisse sur ses 3 dernières réponses (alerte de tendance).
+  responses.filter((r) => r.player_id === 'p1').slice(-3).forEach((r, i) => { r.answers[ids[1]] = [4, 3, 2][i]; });
   const tables = { players, questionnaire_questions: form.map((q, i) => ({ id: q.id, prompt: q.prompt, help_text: '', question_type: 'scale', required: true, scale_min: 1, scale_max: 5, min_label: '', max_label: '', options: [], sort_order: i + 1, active: true })), workload_questions: [{ id: 'rpe-q', prompt: 'RPE', help_text: '', question_type: 'scale', metric_key: 'rpe', required: true, scale_min: 0, scale_max: 10, options: [], sort_order: 1, active: true }], sessions: sessions.reverse(), wellness_responses: responses, workload_responses: workloadResponses, session_attendance: attendance };
     const noSchema = location.search.includes('noschema');
   const noLineup = location.search.includes('nolineup');
