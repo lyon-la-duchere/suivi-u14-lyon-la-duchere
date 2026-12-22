@@ -1,0 +1,406 @@
+// Planche tactique (schémas d'exercice) et dessin des compositions. Chargé à la demande par secure-app.js.
+// Tout est dessiné en SVG : la même image sert à l'écran, dans la fiche de séance et dans les fichiers exportés.
+(function () {
+  const W = 900;
+  const H = 600;
+  const FONT = 'Arial, Helvetica, sans-serif';
+  const esc = (value) => String(value ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const num = (value, fallback = 0) => (Number.isFinite(Number(value)) ? Math.round(Number(value) * 10) / 10 : fallback);
+  const hex = (value, fallback = '#d7263d') => (/^#[0-9a-f]{6}$/i.test(value || '') ? value : fallback);
+  const isLight = (color) => { const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex(color).slice(at, at + 2), 16)); return r * 0.299 + g * 0.587 + b * 0.114 > 150; };
+  const ink = (color) => (isLight(color) ? '#111111' : '#ffffff');
+  const COLORS = [['#d7263d', 'rouge'], ['#1f6fd1', 'bleu'], ['#f2c230', 'jaune'], ['#1e9e54', 'vert'], ['#f57c1f', 'orange'], ['#7b3fc9', 'violet'], ['#1bb3d6', 'ciel'], ['#ffffff', 'blanc'], ['#1d1d1d', 'noir'], ['#8c5a2b', 'marron']];
+
+  // ——— Terrains ———
+  const FIELDS = [['half', 'Demi-terrain'], ['full', 'Terrain entier'], ['box', 'Devant le but'], ['square', 'Carré'], ['blank', 'Sans tracé']];
+  // Une moitié de terrain en mètres : ligne de but en haut (y = 0), 68 m de large, 52,5 m de profondeur.
+  const halfLines = (depth) => `<path d="M0 0H68V${depth}H0Z"/><path d="M13.84 0V16.5H54.16V0M24.84 0V5.5H43.16V0"/><path d="M26.69 16.5A9.15 9.15 0 0 0 41.31 16.5"/><path d="M30.34 0V-2H37.66V0" stroke-width=".45"/><circle cx="34" cy="11" r=".35" fill="#fff"/>${depth >= 52.5 ? '<path d="M24.85 52.5A9.15 9.15 0 0 1 43.15 52.5"/>' : ''}<path d="M1 0A1 1 0 0 1 0 1M67 0A1 1 0 0 0 68 1"/>`;
+  function fieldSvg(field, grass) {
+    const flat = grass !== 'gazon';
+    let out = `<rect width="${W}" height="${H}" fill="${flat ? '#c4d79b' : '#6fa84f'}"/>`;
+    if (!flat) for (let index = 0; index < 5; index += 1) out += field === 'full' ? `<rect x="${index * 180}" width="90" height="${H}" fill="#639c44"/>` : `<rect y="${index * 120}" width="${W}" height="60" fill="#639c44"/>`;
+    const lines = (transform, width, depth) => `<g transform="${transform}" fill="none" stroke="#fff" stroke-width="${width}">${halfLines(depth)}</g>`;
+    if (field === 'half') out += lines(`translate(${450 - 34 * 10.7} 28) scale(10.7)`, 0.28, 52.5);
+    if (field === 'box') out += lines(`translate(${450 - 34 * 12.8} 34) scale(12.8)`, 0.24, 42);
+    if (field === 'full') {
+      const s = 8.1;
+      const top = (H - 68 * s) / 2;
+      out += lines(`matrix(0 ${s} ${s} 0 ${450 - 52.5 * s} ${top})`, 0.36, 52.5) + lines(`matrix(0 ${s} ${-s} 0 ${450 + 52.5 * s} ${top})`, 0.36, 52.5) + '<circle cx="450" cy="300" r="3.5" fill="#fff"/>';
+    }
+    if (field === 'square') out += '<rect x="190" y="40" width="520" height="520" fill="none" stroke="#fff" stroke-width="5"/>';
+    return out;
+  }
+
+  // ——— Objets ———
+  const GEAR = {
+    ball: ['Ballon', () => '<circle r="9" fill="#fff" stroke="#111" stroke-width="1.5"/><path d="M0-4.5L4.3-1.4 2.6 3.6H-2.6L-4.3-1.4Z" fill="#111"/><path d="M0-4.5V-9M4.3-1.4L8.5-2.8M2.6 3.6L5.3 7.3M-2.6 3.6L-5.3 7.3M-4.3-1.4L-8.5-2.8" stroke="#111" stroke-width="1.2"/>', 13],
+    cone: ['Cône', (c) => `<path d="M0-14L9 11H-9Z" fill="${c}" stroke="#0005"/><path d="M-12 11H12" stroke="${c}" stroke-width="4"/>`, 17],
+    cup: ['Coupelle', (c) => `<ellipse rx="10" ry="6" fill="${c}" stroke="#0006"/><ellipse cy="-1.5" rx="4" ry="2" fill="#0004"/>`, 13],
+    pole: ['Jalon', (c) => `<path d="M0-26V14" stroke="${c}" stroke-width="4" stroke-linecap="round"/><ellipse cy="15" rx="9" ry="3.5" fill="${c}" stroke="#0005"/>`, 26],
+    hoop: ['Cerceau', (c) => `<ellipse rx="17" ry="15" fill="none" stroke="${c}" stroke-width="4"/>`, 20],
+    hurdle: ['Haie', (c) => `<path d="M-20 12V-8H20V12" fill="none" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><path d="M-25 12H-15M15 12H25" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`, 24],
+    ladder: ['Échelle', (c) => `<path d="M-60-13H60M-60 13H60${[-60, -40, -20, 0, 20, 40, 60].map((x) => `M${x}-13V13`).join('')}" fill="none" stroke="${c}" stroke-width="3.5"/>`, 40],
+    slat: ['Latte', (c) => `<path d="M-24 0H24" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`, 20],
+    mini: ['Mini-but', () => '<path d="M-26 12V-12H26V12" fill="#fff8" stroke="#111" stroke-width="3.5"/><path d="M-13-12V12M0-12V12M13-12V12M-26 0H26" stroke="#1116"/>', 26],
+    goal: ['But', () => '<path d="M-50 18V-18H50V18" fill="#fff8" stroke="#111" stroke-width="4.5"/><path d="M-30-18V18M-10-18V18M10-18V18M30-18V18M-50-6H50M-50 6H50" stroke="#1115"/>', 42],
+    dummy: ['Mannequin', (c) => `<circle cy="-20" r="6.5" fill="${c}" stroke="#0006"/><path d="M-9-11H9L6 8H-6Z" fill="${c}" stroke="#0006"/><path d="M0 8V20M-9 20H9" stroke="#333" stroke-width="3"/>`, 26],
+  };
+  const LINES = { run: 'Déplacement', dribble: 'Conduite', pass: 'Passe', shot: 'Tir', line: 'Trait', free: 'Dessin libre' };
+  const ZONES = { rect: 'Zone carrée', ellipse: 'Zone ronde' };
+  const isLine = (type) => type in LINES;
+  const isZone = (type) => type in ZONES;
+  const DEFAULTS = { cone: '#f57c1f', cup: '#f2c230', pole: '#f2c230', hoop: '#d7263d', hurdle: '#d7263d', ladder: '#1d1d1d', slat: '#f2c230', dummy: '#f2c230' };
+
+  // Courbe passant par le point du milieu, découpée en petits segments.
+  function samples(item) {
+    if (item.t === 'free') return item.p;
+    const [a, m, b] = item.p;
+    const c = [2 * m[0] - (a[0] + b[0]) / 2, 2 * m[1] - (a[1] + b[1]) / 2];
+    const count = Math.max(12, Math.round((Math.hypot(m[0] - a[0], m[1] - a[1]) + Math.hypot(b[0] - m[0], b[1] - m[1])) / 3));
+    return Array.from({ length: count + 1 }, (_, index) => { const t = index / count; return [0, 1].map((axis) => (1 - t) ** 2 * a[axis] + 2 * t * (1 - t) * c[axis] + t ** 2 * b[axis]); });
+  }
+  function lineSvg(item, edit) {
+    const color = hex(item.c, '#111111');
+    let points = samples(item);
+    if (points.length < 2) return '';
+    const raw = points;
+    const end = points.at(-1);
+    let head = '';
+    if (item.t !== 'line' && item.t !== 'free') {
+      let from = points.length - 1;
+      while (from > 0 && Math.hypot(end[0] - points[from][0], end[1] - points[from][1]) < 16) from -= 1;
+      const angle = Math.atan2(end[1] - points[from][1], end[0] - points[from][0]);
+      const side = (turn, length) => `${num(end[0] - length * Math.cos(angle + turn))} ${num(end[1] - length * Math.sin(angle + turn))}`;
+      head = `<path d="M${num(end[0])} ${num(end[1])}L${side(0.42, 19)} ${side(-0.42, 19)}Z" fill="${color}"/>`;
+      if (from > 0) points = points.slice(0, from + 1);
+    }
+    if (item.t === 'dribble') {
+      let travelled = 0;
+      points = points.map((point, index) => {
+        if (index) travelled += Math.hypot(point[0] - points[index - 1][0], point[1] - points[index - 1][1]);
+        const next = points[Math.min(points.length - 1, index + 1)];
+        const before = points[Math.max(0, index - 1)];
+        const length = Math.hypot(next[0] - before[0], next[1] - before[1]) || 1;
+        const wave = index === points.length - 1 ? 0 : 7 * Math.sin((travelled / 24) * 2 * Math.PI);
+        return [point[0] - ((next[1] - before[1]) / length) * wave, point[1] + ((next[0] - before[0]) / length) * wave];
+      });
+    }
+    const path = (list) => `M${list.map((point) => `${num(point[0])} ${num(point[1])}`).join('L')}`;
+    const stroke = `fill="none" stroke="${color}" stroke-linejoin="round" stroke-linecap="${item.t === 'run' ? 'butt' : 'round'}"`;
+    const body = item.t === 'shot' ? `<path d="${path(points)}" ${stroke} stroke-width="8"/><path d="${path(points)}" fill="none" stroke="#fff" stroke-width="3"/>` : `<path d="${path(points)}" ${stroke} stroke-width="3.5" ${item.t === 'run' ? 'stroke-dasharray="11 7"' : ''}/>`;
+    return `${edit ? `<path d="${path(raw)}" fill="none" stroke="#0000" stroke-width="26" stroke-linecap="round"/>` : ''}${body}${head}`;
+  }
+  function itemSvg(item, edit) {
+    if (isLine(item.t)) return lineSvg(item, edit);
+    const color = hex(item.c);
+    if (isZone(item.t)) {
+      const style = `fill="${color}" fill-opacity=".25" stroke="${color}" stroke-width="3" stroke-dasharray="9 6"`;
+      return item.t === 'rect' ? `<rect x="${num(item.x)}" y="${num(item.y)}" width="${num(item.w)}" height="${num(item.h)}" ${style}/>` : `<ellipse cx="${num(item.x + item.w / 2)}" cy="${num(item.y + item.h / 2)}" rx="${num(item.w / 2)}" ry="${num(item.h / 2)}" ${style}/>`;
+    }
+    const place = `transform="translate(${num(item.x)} ${num(item.y)}) rotate(${num(item.r)}) scale(${num((item.s || 1) * 100) / 100})"`;
+    if (item.t === 'text') return `<g ${place}><text text-anchor="middle" dominant-baseline="central" font-family="${FONT}" font-weight="700" font-size="24" fill="${color}">${esc(item.n || 'Texte')}</text></g>`;
+    if (item.t === 'player') return `<g ${place}><circle r="17" fill="${color}" stroke="#111" stroke-width="2"/><text y="6" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="${String(item.n || '').length > 2 ? 12 : 17}" fill="${ink(color)}">${esc(item.n)}</text>${item.name ? `<text y="34" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="14" fill="#111" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(item.name)}</text>` : ''}</g>`;
+    return GEAR[item.t] ? `<g ${place}>${GEAR[item.t][1](color)}</g>` : '';
+  }
+  const boardSvg = (board, { field = true } = {}) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${field ? fieldSvg(board.field, board.grass) : ''}${(board.items || []).map((item) => itemSvg(item)).join('')}</svg>`;
+
+  const loadImage = (src) => new Promise((resolve, reject) => { const image = new Image(); image.onload = () => resolve(image); image.onerror = () => reject(new Error('image')); image.src = src; });
+  const svgUrl = (svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  // Le fond importé est dessiné à part : certains téléphones ignorent une image placée dans un SVG.
+  async function boardImage(board, background, scale = 1.25) {
+    const canvas = document.createElement('canvas');
+    canvas.width = W * scale;
+    canvas.height = H * scale;
+    const context = canvas.getContext('2d');
+    context.scale(scale, scale);
+    if (background) {
+      context.fillStyle = '#c4d79b';
+      context.fillRect(0, 0, W, H);
+      const image = await loadImage(background);
+      const ratio = Math.min(W / image.naturalWidth, H / image.naturalHeight);
+      context.drawImage(image, (W - image.naturalWidth * ratio) / 2, (H - image.naturalHeight * ratio) / 2, image.naturalWidth * ratio, image.naturalHeight * ratio);
+    }
+    context.drawImage(await loadImage(svgUrl(boardSvg(board, { field: !background }))), 0, 0, W, H);
+    return canvas.toDataURL('image/jpeg', 0.85);
+  }
+  function download(data, name) {
+    const link = document.createElement('a');
+    link.href = data;
+    link.download = name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }
+
+  // ——— Éditeur ———
+  const STYLE = `.tb{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#f3f5f3;color:#1d2c26;font:14px/1.35 Inter,'Segoe UI',system-ui,sans-serif}.tb[open]{display:grid;grid-template:auto minmax(0,1fr)/250px minmax(0,1fr)}.tb *{box-sizing:border-box}.tb button,.tb select,.tb input{font:inherit;color:inherit}.tb button{min-height:38px;padding:6px 12px;border:1px solid #d3dad5;border-radius:8px;background:#fff;cursor:pointer}.tb button:hover{border-color:#8e1b2c}.tb button:disabled{opacity:.4;cursor:default}.tb button:focus-visible,.tb select:focus-visible,.tb input:focus-visible{outline:2px solid #3987e5;outline-offset:1px}.tb .is-main{border-color:#8e1b2c;background:#8e1b2c;color:#fff;font-weight:600}
+.tb-top{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid #d3dad5;background:#fff}.tb-top h2{margin:0 auto 0 0;font-size:18px}.tb-side{overflow:auto;padding:12px 14px;border-right:1px solid #d3dad5;background:#fff}.tb-side h3{margin:12px 0 6px;font-size:13px;font-weight:600;color:#4b5a53}.tb-side h3:first-child{margin-top:0}.tb-grid{display:flex;flex-wrap:wrap;gap:5px}.tb-grid button{display:grid;place-items:center;width:52px;height:44px;min-height:0;padding:2px;touch-action:none}.tb-grid button[aria-pressed=true]{border-color:#8e1b2c;background:#fbeff0;box-shadow:inset 0 0 0 1px #8e1b2c}.tb-grid svg{width:44px;height:32px;pointer-events:none}.tb-colors button{width:30px;height:30px;border-radius:50%;border:1px solid #0004}.tb-colors button[aria-pressed=true]{outline:3px solid #1d2c26;outline-offset:1px;box-shadow:none}.tb-colors input{width:36px;height:30px;padding:1px;border:1px solid #8a938d;border-radius:7px;background:none}
+.tb-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tb-row select,.tb-row input:not([type=color]){min-height:38px;min-width:0;flex:1 1 90px;padding:6px 9px;border:1px solid #d3dad5;border-radius:8px;background:#fff}.tb-main{display:flex;flex-direction:column;min-width:0;min-height:0;padding:12px}.tb-canvas{flex:1;min-height:0;display:grid;place-items:center}.tb-canvas>svg{max-width:100%;max-height:100%;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}.tb-edit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:50px;padding-top:10px}.tb-edit input{width:130px;min-height:38px;padding:6px 9px;border:1px solid #d3dad5;border-radius:8px}.tb-edit p{margin:0;color:#4b5a53}.tb .is-placing{cursor:crosshair}
+@media(max-width:760px){.tb[open]{display:flex;flex-direction:column;overflow:auto}.tb-top{position:sticky;top:0;z-index:2;padding:8px}.tb-top h2{width:100%;font-size:16px}.tb-top button{padding:6px 9px}.tb-main{order:1;flex:none;padding:8px}.tb-canvas>svg{height:auto}.tb-side{order:2;overflow:visible;border:0}.tb-grid button{width:56px;height:48px}.tb-colors button{width:36px;height:36px}.tb input,.tb select{font-size:16px!important}}`;
+  const sampleOf = (type, color) => {
+    const [width, height] = type === 'goal' || type === 'ladder' ? [130, 60] : [64, 60];
+    const item = isLine(type) ? (type === 'free' ? { t: type, c: '#111111', p: [[-26, 8], [-14, -10], [0, 6], [12, -10], [26, 4]] } : { t: type, c: '#111111', p: [[-28, 0], [0, 0], [28, 0]] }) : isZone(type) ? { t: type, c: color, x: -24, y: -17, w: 48, h: 34 } : { t: type, x: 0, y: 0, c: color, n: type === 'text' ? 'Aa' : '1' };
+    return `<svg viewBox="${-width / 2} ${-height / 2} ${width} ${height}" aria-hidden="true">${itemSvg(item)}</svg>`;
+  };
+
+  // options : { board, background, title, formations, confirm(texte, action), save({ data, board }) → true si enregistré }
+  function openBoard(options) {
+    if (!document.getElementById('tb-style')) document.head.insertAdjacentHTML('beforeend', `<style id="tb-style">${STYLE}</style>`);
+    document.querySelector('dialog.tb')?.remove();
+    const board = JSON.parse(JSON.stringify(options.board || { v: 1, field: 'half', grass: 'gazon', items: [] }));
+    const background = options.background || '';
+    const state = { tool: 'select', color: COLORS[0][0], own: false, selected: -1, past: [], future: [], changed: false, drag: null };
+    document.body.insertAdjacentHTML('beforeend', `<dialog class="tb" aria-label="Dessiner un schéma"><header class="tb-top"><h2>${esc(options.title || 'Dessiner un schéma')}</h2><button type="button" data-tb="undo" aria-label="Annuler la dernière action">↶ Annuler</button><button type="button" data-tb="redo" aria-label="Rétablir">↷ Rétablir</button><button type="button" data-tb="clear">Tout effacer</button><button type="button" data-tb="image">Image</button><button type="button" data-tb="close">Fermer</button><button type="button" class="is-main" data-tb="save">Enregistrer</button></header><div class="tb-side"></div><div class="tb-main"><div class="tb-canvas"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Terrain"></svg></div><div class="tb-edit"></div></div></dialog>`);
+    const dialog = document.body.lastElementChild;
+    const svg = dialog.querySelector('.tb-canvas svg');
+    const side = dialog.querySelector('.tb-side');
+    const edit = dialog.querySelector('.tb-edit');
+    const current = () => board.items[state.selected];
+    const snapshot = () => JSON.stringify(board);
+    const remember = (before = snapshot()) => { if (state.past.at(-1) !== before) state.past.push(before); if (state.past.length > 80) state.past.shift(); state.future = []; state.changed = true; };
+    const restore = (text) => { const next = JSON.parse(text); Object.keys(board).forEach((key) => delete board[key]); Object.assign(board, next); state.selected = -1; state.changed = true; draw(true); };
+    const colorFor = (type) => (state.own || !DEFAULTS[type] ? state.color : DEFAULTS[type]);
+
+    function handles(item) {
+      if (!item) return '';
+      const dot = (x, y, name) => `<circle cx="${num(x)}" cy="${num(y)}" r="22" fill="#0000" data-h="${name}"/><circle cx="${num(x)}" cy="${num(y)}" r="9" fill="#fff" stroke="#3987e5" stroke-width="3" pointer-events="none"/>`;
+      if (isLine(item.t)) return item.t === 'free' ? '' : item.p.map((point, index) => dot(point[0], point[1], index)).join('');
+      if (isZone(item.t)) return `<rect x="${num(item.x)}" y="${num(item.y)}" width="${num(item.w)}" height="${num(item.h)}" fill="none" stroke="#3987e5" stroke-width="2" pointer-events="none"/>${dot(item.x + item.w, item.y + item.h, 'size')}`;
+      const radius = (item.t === 'player' ? 24 : item.t === 'text' ? 14 + String(item.n || 'Texte').length * 6 : GEAR[item.t][2] + 8) * (item.s || 1);
+      return `<circle cx="${num(item.x)}" cy="${num(item.y)}" r="${num(radius)}" fill="none" stroke="#3987e5" stroke-width="3" stroke-dasharray="7 5" pointer-events="none"/>`;
+    }
+    function draw(full) {
+      svg.classList.toggle('is-placing', state.tool !== 'select');
+      svg.innerHTML = `${background ? `<rect width="${W}" height="${H}" fill="#c4d79b"/><image href="${esc(background)}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid meet"/>` : fieldSvg(board.field, board.grass)}${board.items.map((item, index) => `<g data-i="${index}">${itemSvg(item, true)}</g>`).join('')}${handles(current())}`;
+      dialog.querySelector('[data-tb=undo]').disabled = !state.past.length;
+      dialog.querySelector('[data-tb=redo]').disabled = !state.future.length;
+      if (full) { drawEdit(); drawSide(); }
+    }
+    function drawSide() {
+      const tool = (type, label) => `<button type="button" data-tool="${type}" aria-pressed="${state.tool === type}" aria-label="${label}" title="${label}">${type === 'select' ? '<svg viewBox="0 0 24 24"><path d="M6 3l12 9-6 1 3 7-3 1-3-7-3 4z" fill="#1d2c26"/></svg>' : sampleOf(type, type === 'player' || isZone(type) || type === 'text' ? state.color : colorFor(type))}</button>`;
+      const top = side.scrollTop;
+      side.innerHTML = `<h3>Choisir et dessiner</h3><div class="tb-grid">${tool('select', 'Déplacer')}${Object.entries(LINES).map(([type, label]) => tool(type, label)).join('')}${Object.entries(ZONES).map(([type, label]) => tool(type, label)).join('')}${tool('text', 'Texte')}</div><h3>Joueurs et matériel</h3><div class="tb-grid">${tool('player', 'Joueur')}${Object.entries(GEAR).map(([type, [label]]) => tool(type, label)).join('')}</div><h3>Couleur</h3><div class="tb-grid tb-colors">${COLORS.map(([value, label]) => `<button type="button" data-color="${value}" aria-pressed="${value === state.color}" aria-label="${label}" title="${label}" style="background:${value}"></button>`).join('')}<input type="color" data-free value="${state.color}" aria-label="Autre couleur" title="Autre couleur"></div>${background ? '' : `<h3>Terrain</h3><div class="tb-row"><select data-field style="flex-basis:100%" aria-label="Terrain">${FIELDS.map(([value, label]) => `<option value="${value}" ${value === board.field ? 'selected' : ''}>${label}</option>`).join('')}</select><select data-grass aria-label="Fond"><option value="gazon">Gazon</option><option value="clair" ${board.grass === 'clair' ? 'selected' : ''}>Vert clair</option></select></div>`}${options.formations && !background ? `<h3>Équipe entière</h3><div class="tb-row"><select data-formation-pick aria-label="Système">${Object.keys(options.formations).map((name) => `<option ${name === state.formation ? 'selected' : ''}>${name}</option>`).join('')}</select><button type="button" data-tb="team">Placer</button></div>` : ''}`;
+      side.scrollTop = top;
+    }
+    function drawEdit() {
+      const item = current();
+      if (!item) { edit.innerHTML = `<p>${state.tool === 'select' ? 'Choisis un élément puis touche le terrain, ou touche un objet pour le modifier.' : isLine(state.tool) || isZone(state.tool) ? 'Glisse sur le terrain pour dessiner.' : 'Touche le terrain pour placer. Tu peux en placer plusieurs.'}</p>`; return; }
+      const point = !isLine(item.t) && !isZone(item.t);
+      edit.innerHTML = `${item.t === 'player' ? `<input data-e="n" maxlength="3" value="${esc(item.n)}" aria-label="Numéro" placeholder="N°" style="width:64px"><input data-e="name" maxlength="16" value="${esc(item.name)}" aria-label="Nom" placeholder="Nom">` : item.t === 'text' ? `<input data-e="n" maxlength="60" value="${esc(item.n)}" aria-label="Texte" placeholder="Texte" style="width:220px">` : ''}${point ? '<button type="button" data-tb="less" aria-label="Plus petit">A−</button><button type="button" data-tb="more" aria-label="Plus grand">A+</button>' : ''}${point && item.t !== 'player' && item.t !== 'ball' ? '<button type="button" data-tb="turn">Tourner</button>' : ''}<button type="button" data-tb="copy">Dupliquer</button><button type="button" data-tb="remove">Supprimer</button>${isLine(item.t) && item.t !== 'free' ? '<p>Tire le point du milieu pour courber.</p>' : ''}`;
+    }
+    const select = (index) => { state.selected = index; draw(true); };
+    const position = (event) => { const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse()); return [Math.max(0, Math.min(W, point.x)), Math.max(0, Math.min(H, point.y))]; };
+    function placeAt(type, [x, y]) {
+      remember();
+      const color = type === 'player' || type === 'text' ? state.color : colorFor(type);
+      const used = board.items.filter((item) => item.t === 'player' && item.c === color).map((item) => Number(item.n) || 0);
+      board.items.push({ t: type, x: num(x), y: num(y), c: color, ...(type === 'player' ? { n: String(Math.max(0, ...used) + 1) } : type === 'text' ? { n: 'Texte' } : {}) });
+      state.selected = board.items.length - 1;
+      if (type === 'text') state.tool = 'select';
+      draw(true);
+      if (type === 'text') { const field = edit.querySelector('[data-e=n]'); field.focus(); field.select(); }
+    }
+    function shift(item, dx, dy) {
+      if (isLine(item.t)) item.p = item.p.map(([x, y]) => [x + dx, y + dy]);
+      else { item.x += dx; item.y += dy; }
+    }
+    svg.addEventListener('pointerdown', (event) => {
+      if (event.button || state.drag) return;
+      event.preventDefault();
+      if (dialog.contains(document.activeElement)) document.activeElement.blur?.();
+      svg.setPointerCapture(event.pointerId);
+      const at = position(event);
+      const handle = event.target.closest('[data-h]')?.dataset.h;
+      const hit = event.target.closest('[data-i]');
+      const base = { id: event.pointerId, from: at, before: snapshot(), moved: false };
+      if (handle !== undefined) { state.drag = { ...base, mode: 'handle', handle }; return; }
+      if (isLine(state.tool) || isZone(state.tool)) { state.drag = { ...base, mode: 'new' }; state.selected = -1; return; }
+      if (hit && (state.tool === 'select' || (!isZone(board.items[hit.dataset.i].t) && !isLine(board.items[hit.dataset.i].t)))) {
+        state.drag = { ...base, mode: 'move', start: JSON.parse(JSON.stringify(board.items[hit.dataset.i])) };
+        select(Number(hit.dataset.i));
+        return;
+      }
+      if (state.tool === 'select') { if (state.selected >= 0) select(-1); return; }
+      placeAt(state.tool, at);
+    });
+    svg.addEventListener('pointermove', (event) => {
+      const { drag } = state;
+      if (!drag || drag.id !== event.pointerId) return;
+      const at = position(event);
+      const [dx, dy] = [at[0] - drag.from[0], at[1] - drag.from[1]];
+      if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+      if (!drag.moved) { drag.moved = true; remember(drag.before); }
+      if (drag.mode === 'new') {
+        if (drag.index === undefined) {
+          drag.index = board.items.length;
+          const c = isZone(state.tool) ? state.color : state.own ? state.color : '#111111';
+          board.items.push(isZone(state.tool) ? { t: state.tool, c } : { t: state.tool, c, p: [drag.from] });
+          state.selected = drag.index;
+        }
+        const item = board.items[drag.index];
+        if (isZone(item.t)) Object.assign(item, { x: Math.min(at[0], drag.from[0]), y: Math.min(at[1], drag.from[1]), w: Math.max(12, Math.abs(dx)), h: Math.max(12, Math.abs(dy)) });
+        else if (item.t === 'free') { const last = item.p.at(-1); if (Math.hypot(at[0] - last[0], at[1] - last[1]) > 5) item.p.push(at.map((value) => num(value))); } else item.p = [drag.from, [(drag.from[0] + at[0]) / 2, (drag.from[1] + at[1]) / 2], at];
+      } else {
+        const item = current();
+        if (drag.mode === 'move') { Object.assign(item, JSON.parse(JSON.stringify(drag.start))); shift(item, dx, dy); } else if (drag.handle === 'size') { item.w = Math.max(12, at[0] - item.x); item.h = Math.max(12, at[1] - item.y); } else {
+          const index = Number(drag.handle);
+          // Déplacer un bout garde la courbure ; le point du milieu règle la courbure.
+          if (index !== 1) { const old = item.p[index]; item.p[1] = [item.p[1][0] + (at[0] - old[0]) / 2, item.p[1][1] + (at[1] - old[1]) / 2]; }
+          item.p[index] = at;
+        }
+      }
+      draw();
+    });
+    const finish = (event) => {
+      const { drag } = state;
+      if (!drag || drag.id !== event.pointerId) return;
+      state.drag = null;
+      if (drag.moved) { const item = current(); if (item) { if (item.p) item.p = item.p.map((point) => point.map((value) => num(value))); ['x', 'y', 'w', 'h'].forEach((key) => { if (item[key] !== undefined) item[key] = num(item[key]); }); } }
+      draw(true);
+    };
+    svg.addEventListener('pointerup', finish);
+    svg.addEventListener('pointercancel', finish);
+    // Un élément se choisit d'un appui, ou se glisse directement jusqu'au terrain.
+    side.addEventListener('pointerdown', (event) => {
+      const button = event.target.closest('[data-tool]');
+      if (!button) return;
+      const type = button.dataset.tool;
+      const start = [event.clientX, event.clientY];
+      const up = (end) => {
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        if (end.type !== 'pointerup' || isLine(type) || isZone(type) || type === 'select' || Math.hypot(end.clientX - start[0], end.clientY - start[1]) < 12) return;
+        const box = svg.getBoundingClientRect();
+        if (end.clientX > box.left && end.clientX < box.right && end.clientY > box.top && end.clientY < box.bottom) { state.tool = 'select'; placeAt(type, position(end)); }
+      };
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    });
+    function setColor(value) {
+      state.color = value;
+      state.own = true;
+      if (current() && state.tool === 'select') { remember(); current().c = value; }
+      draw(true);
+    }
+    function placeTeam() {
+      const slots = options.formations[state.formation || Object.keys(options.formations)[0]];
+      const color = state.color;
+      remember();
+      board.items = board.items.filter((item) => !(item.t === 'player' && item.c === color && item.team));
+      const right = board.field === 'full' && board.items.some((item) => item.team);
+      slots.forEach((slot, index) => {
+        const depth = (95 - slot.y) / 90;
+        const across = slot.x / 100;
+        const [x, y] = board.field === 'full' ? (right ? [870 - depth * 400, 25 + (1 - across) * 550] : [30 + depth * 400, 25 + across * 550]) : [(1 - across) * 727 + 87, 45 + depth * 520];
+        board.items.push({ t: 'player', team: true, x: num(x), y: num(y), c: color, n: String(index + 1) });
+      });
+      state.selected = -1;
+      state.tool = 'select';
+      draw(true);
+    }
+    async function save(button) {
+      button.disabled = true;
+      let ok = false;
+      try { ok = await options.save({ data: await boardImage(board, background), board }); } catch { ok = false; }
+      if (ok) { dialog.close(); dialog.remove(); return; }
+      button.disabled = false;
+      edit.innerHTML = '<p role="alert"><strong>Enregistrement impossible.</strong> Vérifie ta connexion et réessaie : ton dessin est toujours là.</p>';
+    }
+    const close = () => {
+      const leave = () => { dialog.close(); dialog.remove(); };
+      if (state.changed && options.confirm) options.confirm('Quitter sans enregistrer ?', 'Ton dessin sera perdu.', 'Quitter', leave); else leave();
+    };
+    const actions = {
+      undo: () => { if (state.past.length) { state.future.push(snapshot()); restore(state.past.pop()); } },
+      redo: () => { if (state.future.length) { state.past.push(snapshot()); restore(state.future.pop()); } },
+      clear: () => { if (board.items.length) { remember(); board.items = []; select(-1); } },
+      image: async () => download(await boardImage(board, background, 2), 'schema.jpg'),
+      close,
+      team: placeTeam,
+      less: () => { remember(); current().s = Math.max(0.5, num(((current().s || 1) - 0.15) * 100) / 100); draw(true); },
+      more: () => { remember(); current().s = Math.min(3, num(((current().s || 1) + 0.15) * 100) / 100); draw(true); },
+      turn: () => { remember(); current().r = ((current().r || 0) + 45) % 360; draw(true); },
+      copy: () => { remember(); const item = JSON.parse(JSON.stringify(current())); shift(item, 28, 28); board.items.push(item); select(board.items.length - 1); },
+      remove: () => { remember(); board.items.splice(state.selected, 1); select(-1); },
+    };
+    dialog.addEventListener('click', (event) => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button.dataset.tool) { state.tool = button.dataset.tool; state.selected = -1; draw(true); } else if (button.dataset.color) setColor(button.dataset.color);
+      else if (button.dataset.tb === 'save') save(button);
+      else actions[button.dataset.tb]?.();
+    });
+    dialog.addEventListener('change', (event) => {
+      const { target } = event;
+      if (target.matches('[data-free]')) setColor(target.value);
+      else if (target.matches('[data-field]')) { remember(); board.field = target.value; draw(true); } else if (target.matches('[data-grass]')) { remember(); board.grass = target.value; draw(true); } else if (target.matches('[data-formation-pick]')) state.formation = target.value;
+    });
+    dialog.addEventListener('input', (event) => { const key = event.target.dataset.e; if (key && current()) { remember(); current()[key] = event.target.value; draw(); } });
+    dialog.addEventListener('keydown', (event) => {
+      if (event.target.matches('input,select')) return;
+      const step = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[event.key];
+      if ((event.ctrlKey || event.metaKey) && /^[zy]$/i.test(event.key)) { event.preventDefault(); actions[/y/i.test(event.key) || event.shiftKey ? 'redo' : 'undo'](); } else if (current() && (event.key === 'Delete' || event.key === 'Backspace')) { event.preventDefault(); actions.remove(); } else if (current() && step) { event.preventDefault(); remember(); shift(current(), ...step); draw(); }
+    });
+    dialog.addEventListener('cancel', (event) => { event.preventDefault(); close(); });
+    dialog.showModal();
+    draw(true);
+    return dialog;
+  }
+
+  // ——— Composition d'équipe ———
+  const XI_W = 800;
+  const XI_TOP = 104;
+  const XI_PITCH = 860;
+  const SHIRT = 'M-14-29L-34-19-27-1-19-5V28H19V-5L27-1 34-19 14-29Q0-19-14-29Z';
+  const PATTERNS = [['plain', 'Uni'], ['stripes', 'Rayures'], ['hoops', 'Cerceaux'], ['half', 'Moitié'], ['sash', 'Bande']];
+  function shirtSvg(kit, number, id) {
+    const c1 = hex(kit.c1);
+    const c2 = hex(kit.c2, '#ffffff');
+    const art = { stripes: [-26, -10, 6, 22].map((x) => `<rect x="${x}" y="-30" width="8" height="60" fill="${c2}"/>`).join(''), hoops: [-20, -4, 12].map((y) => `<rect x="-36" y="${y}" width="72" height="8" fill="${c2}"/>`).join(''), half: `<rect x="0" y="-30" width="36" height="60" fill="${c2}"/>`, sash: `<path d="M-36-26L20 34 36 34-20-26Z" fill="${c2}"/>` }[kit.p] || '';
+    return `<defs><clipPath id="${id}"><path d="${SHIRT}"/></clipPath></defs><path d="${SHIRT}" fill="${c1}"/><g clip-path="url(#${id})">${art}</g><path d="${SHIRT}" fill="none" stroke="${art ? '#222' : c2}" stroke-width="2.5" stroke-linejoin="round"/><path d="M-14-29Q0-19 14-29" fill="none" stroke="${c2}" stroke-width="4"/>${number !== '' && number != null ? `<text y="15" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="28" fill="${art ? ink(c1) : c2}" ${art ? `stroke="${isLight(c1) ? '#fff' : '#111'}" stroke-width="4" paint-order="stroke"` : ''}>${esc(number)}</text>` : ''}`;
+  }
+  const cut = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+  function wrapList(list, max) {
+    const lines = [];
+    list.forEach((word, index) => { const text = word + (index < list.length - 1 ? ',' : ''); if (lines.length && `${lines.at(-1)} ${text}`.length <= max) lines[lines.length - 1] += ` ${text}`; else lines.push(text); });
+    return lines;
+  }
+  const compoPlace = (slot) => `translate(${num(40 + (slot.x / 100) * 720)} ${num(XI_TOP + 30 + (slot.y / 100) * 800)})`;
+  function compoSvg(compo, { logo = '', edit = false } = {}) {
+    const simple = compo.pitch === 'simple';
+    const subs = (compo.subs || []).filter((item) => item.name).map((item) => `${item.number ? `${item.number} ` : ''}${item.name}`);
+    const bench = [...(subs.length ? wrapList(subs, 58).map((line, index) => [index ? '' : 'Remplaçants', line]) : []), ...(compo.coach ? [['Entraîneur', compo.coach]] : [])];
+    const height = XI_TOP + XI_PITCH + (bench.length ? 26 + bench.length * 32 : 0);
+    const stripes = Array.from({ length: 10 }, (_, index) => `<rect y="${XI_TOP + index * 86}" width="${XI_W}" height="86" fill="${simple ? '#24503a' : index % 2 ? '#4a9150' : '#549c5a'}"/>`).join('');
+    const s = 11.1;
+    const x0 = XI_W / 2 - 34 * s;
+    // Terrain de 68 × 74 m : raccourci au milieu pour tenir dans l'image.
+    const pitch = `<g fill="none" stroke="#fff" stroke-opacity="${simple ? 0.45 : 0.85}" stroke-width="3"><rect x="${x0}" y="${XI_TOP + 18}" width="${68 * s}" height="${XI_PITCH - 36}"/><path d="M${x0} ${XI_TOP + XI_PITCH / 2}H${x0 + 68 * s}"/><circle cx="400" cy="${XI_TOP + XI_PITCH / 2}" r="${9.15 * s}"/>${[[XI_TOP + 18, 1], [XI_TOP + XI_PITCH - 18, -1]].map(([y, way]) => `<path d="M${400 - 20.16 * s} ${y}v${way * 15 * s}h${40.32 * s}v${-way * 15 * s}M${400 - 9.16 * s} ${y}v${way * 5.5 * s}h${18.32 * s}v${-way * 5.5 * s}"/>`).join('')}</g>`;
+    const players = compo.slots.map((slot, index) => {
+      const name = cut(slot.name || (edit ? slot.code : ''), 15);
+      const width = Math.max(44, name.length * 11.4 + 18);
+      return `<g ${edit ? `data-slot="${index}" tabindex="0" role="button" aria-label="${esc(`${slot.code} : ${slot.name || 'à choisir'}`)}" style="cursor:grab"` : ''} transform="${compoPlace(slot)}" ${edit && !slot.name ? 'opacity=".75"' : ''}>${edit ? '<rect x="-52" y="-46" width="104" height="108" fill="#0000"/>' : ''}<g transform="translate(0 -8) scale(1.15)">${shirtSvg(index ? compo.kit : compo.gk, slot.number, `xi-${edit ? 'e' : 'i'}${index}`)}</g>${name ? `<rect x="${num(-width / 2)}" y="30" width="${num(width)}" height="28" rx="6" fill="#fff"/><text y="50" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="19" fill="#1d2c26">${esc(name)}</text>` : ''}${compo.captain === index ? `<g transform="translate(36 -34)"><circle r="14" fill="#f2c230" stroke="#111" stroke-width="2"/><text y="6" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="17" fill="#111">C</text></g>` : ''}</g>`;
+    }).join('');
+    const title = cut(compo.title || 'Composition', 34);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${XI_W} ${height}" width="${XI_W}" height="${height}"><rect width="${XI_W}" height="${height}" fill="#1d2c26"/><rect width="${XI_W}" height="${XI_TOP}" fill="#8e1b2c"/>${logo ? `<image href="${esc(logo)}" x="22" y="12" width="80" height="80"/>` : ''}<text x="120" y="50" font-family="${FONT}" font-weight="700" font-size="34" fill="#fff">${esc(title)}</text><text x="120" y="82" font-family="${FONT}" font-size="21" fill="#fff">${esc(cut([compo.subtitle, compo.showSystem === false ? '' : compo.formation].filter(Boolean).join(' · '), 58))}</text>${stripes}${pitch}${players}${bench.map(([label, text], index) => `<text x="24" y="${XI_TOP + XI_PITCH + 40 + index * 32}" font-family="${FONT}" font-size="20" fill="#fff"><tspan font-weight="700">${esc(label)}</tspan></text><text x="170" y="${XI_TOP + XI_PITCH + 40 + index * 32}" font-family="${FONT}" font-size="20" fill="#fff">${esc(text)}</text>`).join('')}</svg>`;
+  }
+  async function compoImage(compo, logo) {
+    const svg = compoSvg(compo);
+    const height = Number(/height="(\d+)"/.exec(svg)[1]);
+    const canvas = document.createElement('canvas');
+    canvas.width = XI_W * 1.5;
+    canvas.height = height * 1.5;
+    const context = canvas.getContext('2d');
+    context.scale(1.5, 1.5);
+    context.drawImage(await loadImage(svgUrl(svg)), 0, 0, XI_W, height);
+    if (logo) try { context.drawImage(await loadImage(logo), 22, 12, 80, 80); } catch { /* logo absent : image sans logo */ }
+    return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+  }
+  // Position d'un point de l'écran sur le terrain, en pourcentages.
+  function compoPoint(svg, event) {
+    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    return [Math.max(4, Math.min(96, ((point.x - 40) / 720) * 100)), Math.max(3, Math.min(95, ((point.y - XI_TOP - 30) / 800) * 100))].map((value) => num(value));
+  }
+
+  window.SuiviTactique = { openBoard, boardSvg, boardImage, compoSvg, compoImage, compoPoint, compoPlace, PATTERNS };
+})();

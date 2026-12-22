@@ -575,7 +575,7 @@
     .season-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:12px 16px;border-radius:14px;background:#fff6e0;border:1px solid #f0d58a;font-weight:600}.season-banner.is-current{background:#f7f9f6;border-color:#e2e8e1;font-weight:700;color:#183c32}.season-picker{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}.season-picker select{min-height:32px;border-radius:8px;border:1px solid #cfd8ce;padding:0 8px;font:inherit;font-weight:700;background:#fff}.season-players{margin:10px 0;padding:10px 12px;border:1px solid #e2e8e1;border-radius:12px;max-height:280px;overflow:auto}.season-players legend{font-weight:700;padding:0 4px}.season-player{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px}.offline-banner{margin:0 0 14px;padding:12px 16px;border-radius:14px;background:#eef4ff;border:1px solid #c8d8f5;font-weight:600}
     #portal-app :is([data-action="new-measurement"],[data-action="new-test-value"],[data-action="delete-test-value"],[data-action="new-fms"],[data-action="delete-fms"],[data-action="new-skinfold"],[data-action="delete-skinfold"],[data-action="new-injury"],[data-action="edit-injury"],[data-action="delete-injury"],[data-action="edit-player-profile"]),#portal-app .test-others{display:none!important}
     .chart-average{display:flex;flex-direction:column;align-items:flex-end;padding:8px 14px;border-radius:12px;background:#f3f5f2;border:1px dashed #17231e}.chart-average em{font-style:normal;font-size:11px;color:#5d6b63}.chart-average span{font-size:11px;color:#58665d;text-transform:uppercase;letter-spacing:.04em}.chart-average strong{font-size:22px;font-weight:800;color:#17231e}
-    .secure-nav{overflow-x:auto;scrollbar-width:none}.secure-nav::-webkit-scrollbar{display:none}@media(max-width:1180px){.secure-nav{padding:0 10px}.secure-nav button{padding:14px 8px;font-size:13.5px}}.secure-nav button{white-space:nowrap}.nav-more{display:flex}.nav-more-toggle{display:flex;align-items:center;gap:4px}.nav-more-menu{position:fixed;z-index:60;min-width:220px;padding:6px;background:#fff;border:1px solid #e2e8e1;border-radius:12px;box-shadow:0 10px 30px rgba(29,44,38,.16);display:flex;flex-direction:column}.nav-more-menu[hidden]{display:none}.nav-more-menu button{text-align:left;border-radius:8px;border-bottom:0!important;padding:11px 12px!important}.nav-more-menu button.active,.nav-more-menu button:hover{background:#f6f1f2}
+    .secure-nav{overflow-x:auto;scrollbar-width:none}.secure-nav::-webkit-scrollbar{display:none}@media(max-width:1360px){.secure-nav{padding:0 10px}.secure-nav button{padding:14px 8px;font-size:13.5px}}.secure-nav button{white-space:nowrap}.nav-more{display:flex}.nav-more-toggle{display:flex;align-items:center;gap:4px}.nav-more-menu{position:fixed;z-index:60;min-width:220px;padding:6px;background:#fff;border:1px solid #e2e8e1;border-radius:12px;box-shadow:0 10px 30px rgba(29,44,38,.16);display:flex;flex-direction:column}.nav-more-menu[hidden]{display:none}.nav-more-menu button{text-align:left;border-radius:8px;border-bottom:0!important;padding:11px 12px!important}.nav-more-menu button.active,.nav-more-menu button:hover{background:#f6f1f2}
     .eyebrow.page-label{display:none}.secure-panel .eyebrow{color:#9aa59f;font-weight:600}
     .help-tip{margin:6px 0 0;font-size:12.5px;color:#58665d}.help-tip>summary{display:inline-block;cursor:pointer;color:#7d8981;font-size:12px;list-style:none;user-select:none}.help-tip>summary::-webkit-details-marker{display:none}.help-tip>summary:hover{color:#1d2c26}.help-tip[open]>summary{margin-bottom:6px}.help-tip>p,.help-tip>div{margin:0;padding:10px 12px;background:#f6f8f5;border-radius:10px;font-size:12.5px;line-height:1.5;color:#45524b}
     .season-banner.is-current{background:transparent;border:0;box-shadow:none;padding:0 2px;margin:0 0 8px;justify-content:flex-end;gap:10px;font-size:12px;color:#7d8981}.season-banner.is-current>span{display:none}.season-banner.is-current select{font-size:12px;padding:5px 8px}
@@ -912,7 +912,7 @@
     one('.shell').hidden = true;
     let root = one('#secure-admin');
     if (!root) {
-      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-search-btn" id="secure-search" type="button" title="Chercher un joueur" aria-label="Chercher un joueur">${icon('search')}</button><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Accueil</button><button data-tab="players">Effectif</button><button data-tab="planning">Planification</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge</button><button data-tab="wellness">Wellness</button><button data-tab="programming">Programmation</button><button data-tab="messages">Messagerie</button><div class="nav-more"><button type="button" class="nav-more-toggle" aria-expanded="false" aria-haspopup="true">Plus <span class="nav-count nav-more-count" hidden></span> ▾</button><div class="nav-more-menu" hidden><button data-tab="weekly">Bilan de la semaine</button><button data-tab="accounts">Espace joueurs</button><button data-tab="questions">Questionnaires</button></div></div></nav><nav class="bottom-nav" aria-label="Menu principal"><button data-tab="home">${icon('home')}Accueil</button><button data-tab="players">${icon('team')}Effectif</button><button data-tab="sessions">${icon('calendar')}Séances</button><button data-tab="matches">${icon('ball')}Matchs</button><button type="button" class="bottom-more">${icon('menu')}Plus<i class="nav-count bottom-more-count" hidden></i></button></nav><main class="secure-content" id="secure-content"></main></div>`);
+      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-search-btn" id="secure-search" type="button" title="Chercher un joueur" aria-label="Chercher un joueur">${icon('search')}</button><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Accueil</button><button data-tab="players">Effectif</button><button data-tab="planning">Planification</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="compo">Composition</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge</button><button data-tab="wellness">Wellness</button><button data-tab="programming">Programmation</button><button data-tab="messages">Messagerie</button><div class="nav-more"><button type="button" class="nav-more-toggle" aria-expanded="false" aria-haspopup="true">Plus <span class="nav-count nav-more-count" hidden></span> ▾</button><div class="nav-more-menu" hidden><button data-tab="weekly">Bilan de la semaine</button><button data-tab="accounts">Espace joueurs</button><button data-tab="questions">Questionnaires</button></div></div></nav><nav class="bottom-nav" aria-label="Menu principal"><button data-tab="home">${icon('home')}Accueil</button><button data-tab="players">${icon('team')}Effectif</button><button data-tab="sessions">${icon('calendar')}Séances</button><button data-tab="matches">${icon('ball')}Matchs</button><button type="button" class="bottom-more">${icon('menu')}Plus<i class="nav-count bottom-more-count" hidden></i></button></nav><main class="secure-content" id="secure-content"></main></div>`);
       root = one('#secure-admin');
       root.addEventListener('click', handleAction);
       root.addEventListener('change', (event) => {
@@ -998,7 +998,7 @@
     window.scrollTo(0, 0);
   }
   // Téléphone : « Plus » ouvre la liste des autres pages.
-  const MORE_TABS = [['planning', 'calendar', 'Planification'], ['weekly', 'report', 'Bilan de la semaine'], ['playtime', 'clock', 'Temps de jeu'], ['attendance', 'check', 'Présences'], ['workload', 'chart', 'Charge'], ['wellness', 'heart', 'Wellness'], ['programming', 'run', 'Programmation'], ['messages', 'message', 'Messagerie'], ['accounts', 'family', 'Espace joueurs'], ['questions', 'list', 'Questionnaires']];
+  const MORE_TABS = [['planning', 'calendar', 'Planification'], ['compo', 'team', 'Composition'], ['weekly', 'report', 'Bilan de la semaine'], ['playtime', 'clock', 'Temps de jeu'], ['attendance', 'check', 'Présences'], ['workload', 'chart', 'Charge'], ['wellness', 'heart', 'Wellness'], ['programming', 'run', 'Programmation'], ['messages', 'message', 'Messagerie'], ['accounts', 'family', 'Espace joueurs'], ['questions', 'list', 'Questionnaires']];
   function openMoreSheet() {
     const pending = admin.portalSchemaReady && !baseReadOnly ? pendingAccounts().length : 0;
     const tabs = MORE_TABS.filter(([tab]) => tab !== 'accounts' || (admin.portalSchemaReady && !baseReadOnly));
@@ -1093,6 +1093,7 @@
     else if (activeTab === 'tests') content.innerHTML = renderTests();
     else if (activeTab === 'programming') content.innerHTML = renderProgramming();
     else if (activeTab === 'planning') content.innerHTML = renderPlanSpace();
+    else if (activeTab === 'compo') { content.innerHTML = renderCompo(); drawCompo(); }
     else if (activeTab === 'accounts') content.innerHTML = renderAccountsPage();
     else if (activeTab === 'attendance') content.innerHTML = renderAttendance();
     else if (activeTab === 'wellness') content.innerHTML = renderWellness();
@@ -3390,8 +3391,8 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   };
   const DEFAULT_FORMATION = '4-3-3';
   const formationOf = (match) => (FORMATIONS[match.formation] ? match.formation : DEFAULT_FORMATION);
-  function formationSlots(name) {
-    const lines = FORMATIONS[name] || FORMATIONS[DEFAULT_FORMATION];
+  function formationSlots(name, all = FORMATIONS) {
+    const lines = all[name] || FORMATIONS[DEFAULT_FORMATION];
     const slots = [{ code: 'GB', x: 50, y: 89 }];
     lines.forEach((line, lineIndex) => {
       const y = 71 - lineIndex * (57 / Math.max(1, lines.length - 1));
@@ -5979,7 +5980,7 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
   const schemaSrc = (image) => { const own = /^img:([a-z0-9]{1,30})$/.exec(image || ''); return own ? `data-img="${own[1]}" ${planImages.has(own[1]) ? `src="${planImages.get(own[1])}"` : ''}` : `src="${EXO_IMAGES}${html(image)}.jpg"`; };
   const exoImage = (item, extra = '') => (/^(img:)?[a-z0-9-]{1,30}$/.test(item.image || '') ? `<button type="button" class="pp-schema ${extra}" data-prep="schema" data-title="${html(item.title)}" aria-label="Agrandir le schéma"><img ${schemaSrc(item.image)} alt="Schéma : ${html(item.title)}" ${extra === 'is-sheet' ? '' : 'loading="lazy"'}></button>` : '');
   // Ce qu’une séance garde d’un exercice de la bibliothèque.
-  const exoPart = ({ title, sets, reps, rest, minutes, notes, equipment, video, quality, image, prog, tests, objective, goal, behaviors, variables, criteria, space, group }) => ({ objective, goal, behaviors, variables, criteria, space, group, sequence: undefined, title, sets, reps, rest, minutes, notes, equipment, video, quality, image, prog: prog ? { ...prog } : undefined, tests: tests ? [...tests] : undefined, load: undefined });
+  const exoPart = ({ title, sets, reps, rest, minutes, notes, equipment, video, quality, image, prog, tests, objective, goal, behaviors, variables, criteria, space, group, fmt }) => ({ fmt: fmt ? JSON.parse(JSON.stringify(fmt)) : undefined, objective, goal, behaviors, variables, criteria, space, group, sequence: undefined, title, sets, reps, rest, minutes, notes, equipment, video, quality, image, prog: prog ? { ...prog } : undefined, tests: tests ? [...tests] : undefined, load: undefined });
   const exoMatches = () => { const q = searchKey(planState.exoQ); return planExos().filter((item) => (!planState.exoQuality || item.quality === planState.exoQuality) && (!planState.exoPhase || exoPhase(item) === planState.exoPhase) && (!q || searchKey(`${item.title} ${item.equipment} ${item.notes} ${item.objective || ''}`).includes(q))); };
   const exoDose = (item) => [item.sets && item.reps ? `${item.sets} × ${item.reps}` : item.reps || '', item.rest ? `récup. ${item.rest}` : '', item.minutes ? `${item.minutes} min` : ''].filter(Boolean).join(' · ');
   const exoFilters = () => `<div class="pp-filters"><input type="search" data-exo-q placeholder="Rechercher un exercice" aria-label="Rechercher un exercice" value="${html(planState.exoQ)}"><select data-exo-quality aria-label="Qualité travaillée"><option value="">Toutes les qualités</option>${qualityOptions(planState.exoQuality)}</select><select data-exo-phase aria-label="Moment de la séance"><option value="">Toute la séance</option>${PLAN_PHASES.map(([key, label]) => `<option value="${key}" ${key === planState.exoPhase ? 'selected' : ''}>${label}</option>`).join('')}</select></div>`;
@@ -5996,7 +5997,7 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
       const data = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, value.trim()]));
       if (!data.title) { planError(dialog, 'Donne un nom.'); return; }
       if (data.video && !safeVideo(data.video)) { planError(dialog, 'Le lien vidéo doit commencer par https://'); return; }
-      if (!await savePlanRow(`plan_exo_${item?.id || planId()}`, { ...(item?.image ? { image: item.image } : {}), ...(item?.prog ? { prog: item.prog } : {}), ...(item?.tests ? { tests: item.tests } : {}), ...data, minutes: Number(data.minutes), sets: Number(data.sets) || null })) { planError(dialog, PLAN_SAVE_ERROR); return; }
+      if (!await savePlanRow(`plan_exo_${item?.id || planId()}`, { ...(item?.image ? { image: item.image } : {}), ...(item?.prog ? { prog: item.prog } : {}), ...(item?.tests ? { tests: item.tests } : {}), ...(item?.fmt ? { fmt: Object.fromEntries(Object.entries(item.fmt).filter(([key]) => !(key in data) || data[key] === item[key])) } : {}), ...data, minutes: Number(data.minutes), sets: Number(data.sets) || null })) { planError(dialog, PLAN_SAVE_ERROR); return; }
       dialog.close();
       renderAdmin();
       toast('Exercice enregistré.');
@@ -6016,7 +6017,7 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
   function openBuilder(item) {
     // Numéro proposé : celui de la dernière fiche avant cette date, plus un.
     const last = planTrainings().filter((entry) => entry.date < item.date && Number(entry.sheet?.number)).at(-1);
-    planState.build = { kind: item.kind, id: item.id, title: item.title, date: item.date, start: item.start, duration: item.duration, rpe: item.rpe, quality: item.quality, parts: orderedParts(item).map((part) => ({ ...part })), sheet: item.sheet ? { ...item.sheet } : last ? { number: String(Number(last.sheet.number) + 1) } : {}, dirty: false, back: planState.module };
+    planState.build = { kind: item.kind, id: item.id, title: item.title, date: item.date, start: item.start, duration: item.duration, rpe: item.rpe, quality: item.quality, parts: orderedParts(item).map(copyPart), sheet: item.sheet ? copyPart(item.sheet) : last ? { number: String(Number(last.sheet.number) + 1) } : {}, dirty: false, back: planState.module };
     planState.scroll = null;
     renderAdmin();
   }
@@ -6043,15 +6044,229 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
   // Avant la fiche, les exercices étaient rangés par moment de la séance : on garde cet ordre pour les anciennes séances.
   const phaseOrder = (part) => PLAN_PHASES.findIndex(([key]) => key === part.phase);
   const orderedParts = (item) => (item.sheet ? item.parts || [] : [...(item.parts || [])].sort((a, b) => phaseOrder(a) - phaseOrder(b)));
+  // ——— Mise en forme du texte des cases ———
+  // Le texte reste du texte simple ; la mise en forme est rangée à côté (fmt) : [[longueur, { b, i, u, s, c }], …].
+  // b, i, u : gras, italique, souligné ; s : taille (13 = normale) ; c : couleur.
+  const cleanStyle = (style) => {
+    const out = {};
+    ['b', 'i', 'u'].forEach((key) => { if (style?.[key] !== undefined) out[key] = style[key] ? 1 : 0; });
+    if (Number(style?.s) >= 6 && Number(style.s) <= 40) out.s = Number(style.s);
+    if (/^#[0-9a-f]{6}$/i.test(style?.c || '')) out.c = style.c.toLowerCase();
+    return out;
+  };
+  const cleanRuns = (runs) => (Array.isArray(runs) ? runs.filter((run) => Array.isArray(run) && Number(run[0]) > 0).map(([length, style]) => [Number(length), cleanStyle(style)]) : []);
+  // Morceaux [texte, style] d'une case ; ce qui dépasse la mise en forme connue reste normal.
+  function textPieces(text, runs) {
+    const out = [];
+    let at = 0;
+    cleanRuns(runs).forEach(([length, style]) => { const part = text.slice(at, at + length); if (part) out.push([part, style]); at += length; });
+    if (at < text.length) out.push([text.slice(at), {}]);
+    return out;
+  }
+  function mergePieces(list) {
+    const out = [];
+    list.forEach(([text, style]) => { if (!text) return; const last = out.at(-1); if (last && JSON.stringify(last[1]) === JSON.stringify(cleanStyle(style))) last[0] += text; else out.push([text, cleanStyle(style)]); });
+    return out;
+  }
+  const piecesRuns = (list) => (list.some(([, style]) => Object.keys(style).length) ? list.map(([text, style]) => [text.length, style]) : undefined);
+  const styleCss = (style) => [style.b !== undefined ? `font-weight:${style.b ? 700 : 400}` : '', style.i !== undefined ? `font-style:${style.i ? 'italic' : 'normal'}` : '', style.u ? 'text-decoration:underline' : '', style.s ? `font-size:${style.s}px` : '', style.c ? `--c1:${style.c};--c2:${planColor(style.c)}` : ''].filter(Boolean).join(';');
+  const styledSpan = ([text, style]) => (Object.keys(style).length ? `<span class="${style.c ? 'fx-ink' : ''}" style="${styleCss(style)}" data-y="${html(JSON.stringify(style))}">${html(text)}</span>` : html(text));
+  const richHtml = (text, runs) => mergePieces(textPieces(String(text ?? ''), runs)).map(styledSpan).join('');
+  const cellStyle = (runs) => { const style = cleanRuns(runs)[0]?.[1] || {}; return Object.keys(style).length ? `style="${styleCss(style)}"` : ''; };
+  // Case de texte modifiable : on peut mettre en forme une partie du texte seulement.
+  const richCell = (attrs, text, runs, label, extra = '') => `<div class="fx-edit ${extra}" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${label}" ${attrs}>${richHtml(text, runs)}${/\n$/.test(text || '') ? '<br>' : ''}</div>`;
+  const RICH_MAX = { title: 80, principle: 240 };
+  const cellKey = (cell) => cell.dataset.f || cell.dataset.sheet || (cell.matches('[data-sheet-date]') ? 'date' : '');
+  function cellOwner(cell) {
+    const { build } = planState;
+    return build ? cell.dataset.f ? build.parts[Number(cell.dataset.part)] : build.sheet : null;
+  }
+  function setCellFormat(cell, runs) {
+    const owner = cellOwner(cell);
+    const fmt = { ...owner.fmt };
+    if (runs) fmt[cellKey(cell)] = runs; else delete fmt[cellKey(cell)];
+    if (Object.keys(fmt).length) owner.fmt = fmt; else delete owner.fmt;
+    planState.build.dirty = true;
+  }
+  // Relit la case après une frappe : texte, retours à la ligne et mise en forme.
+  function readCell(cell) {
+    const list = [];
+    const walk = (node, style) => {
+      if (node.nodeType === 3) { list.push([node.data.replace(/\u00a0/g, ' '), style]); return; }
+      if (node.nodeName === 'BR') { list.push(['\n', style]); return; }
+      if (/^(DIV|P)$/.test(node.nodeName) && list.length && !/\n$/.test(list.at(-1)[0])) list.push(['\n', {}]);
+      let own = style;
+      if (node.dataset?.y) try { own = cleanStyle(JSON.parse(node.dataset.y)); } catch { /* style illisible : ignoré */ }
+      node.childNodes.forEach((child) => walk(child, own));
+    };
+    cell.childNodes.forEach((node) => walk(node, {}));
+    // Le dernier <br> ne sert qu'à afficher la ligne vide.
+    if (cell.lastChild?.nodeName === 'BR') list.pop();
+    return mergePieces(list);
+  }
+  function storeCell(cell, list) {
+    const owner = cellOwner(cell);
+    if (!owner) return;
+    owner[cellKey(cell)] = list.map(([text]) => text).join('');
+    setCellFormat(cell, piecesRuns(list));
+  }
+  function drawCell(cell, list, start, end) {
+    const text = list.map(([part]) => part).join('');
+    cell.innerHTML = `${list.map(styledSpan).join('')}${/\n$/.test(text) ? '<br>' : ''}`;
+    if (start === undefined) return;
+    const point = (offset) => {
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      let left = offset;
+      let node;
+      while ((node = walker.nextNode())) { if (left < node.length || (left === node.length && !(text[offset - 1] === '\n' && walker.nextNode() && walker.previousNode()))) return [node, left]; left -= node.length; }
+      return [cell, Math.max(0, cell.childNodes.length - (cell.lastChild?.nodeName === 'BR' ? 1 : 0))];
+    };
+    const range = document.createRange();
+    range.setStart(...point(start));
+    range.setEnd(...point(end));
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+  function cellSelection(cell) {
+    const selection = window.getSelection();
+    if (!selection.rangeCount || !cell.contains(selection.anchorNode) || !cell.contains(selection.focusNode)) return null;
+    const range = selection.getRangeAt(0);
+    const length = (node, offset) => { const before = document.createRange(); before.selectNodeContents(cell); before.setEnd(node, offset); const box = document.createElement('div'); box.append(before.cloneContents()); return box.textContent.length + many('br', box).length; };
+    return [length(range.startContainer, range.startOffset), length(range.endContainer, range.endOffset)];
+  }
+  const cutPieces = (list, start, end) => {
+    const out = [[], [], []];
+    let at = 0;
+    list.forEach(([text, style]) => {
+      const [a, b] = [Math.max(0, Math.min(text.length, start - at)), Math.max(0, Math.min(text.length, end - at))];
+      out[0].push([text.slice(0, a), style]);
+      out[1].push([text.slice(a, b), style]);
+      out[2].push([text.slice(b), style]);
+      at += text.length;
+    });
+    return out.map((part) => part.filter(([text]) => text));
+  };
+  function insertText(cell, text) {
+    const list = readCell(cell);
+    const [start, end] = cellSelection(cell) || [Infinity, Infinity];
+    const [before, , after] = cutPieces(list, start, end);
+    const size = (items) => items.reduce((sum, [part]) => sum + part.length, 0);
+    const room = (RICH_MAX[cellKey(cell)] || 1500) - size(before) - size(after);
+    const added = (cellKey(cell) === 'title' ? text.replace(/\s*\n\s*/g, ' ') : text).slice(0, Math.max(0, room));
+    if (!added) return;
+    const next = mergePieces([...before, [added, before.at(-1)?.[1] || after[0]?.[1] || {}], ...after]);
+    storeCell(cell, next);
+    drawCell(cell, next, size(before) + added.length, size(before) + added.length);
+  }
+  // Case en cours et texte sélectionné : gardés quand on touche la barre d'outils.
+  const format = { cell: null, range: null };
+  const formatCell = () => (format.cell?.isConnected ? format.cell : null);
+  const FORMAT_CELLS = '.pl-space .fx-edit, .pl-space .fx input[data-f], .pl-space .fx input[data-sheet], .pl-space .fx input[data-sheet-date]';
+  const inFiche = (cell) => cell?.matches?.(FORMAT_CELLS) && !cell.closest('.pp-part-fields,.pp-link');
+  function currentStyle(cell) {
+    const base = { b: cellKey(cell) === 'title' ? 1 : 0, i: 0, u: 0, s: 13, c: '' };
+    if (!cell.matches('.fx-edit')) return { ...base, ...cleanRuns(cellOwner(cell)?.fmt?.[cellKey(cell)])[0]?.[1] };
+    const list = readCell(cell);
+    const [start, end] = format.range || [0, 0];
+    const chosen = start < end ? cutPieces(list, start, end)[1] : list;
+    return { ...base, ...chosen[0]?.[1] };
+  }
+  function applyFormat(change) {
+    const cell = formatCell();
+    if (!cell) { toast('Touche d’abord une case de la fiche.'); return; }
+    const key = cellKey(cell);
+    // « Gras » sur une case déjà en gras d'origine (nom de l'exercice) l'enlève vraiment.
+    const mix = (style) => { const next = { ...(change ? style : {}), ...change }; ['b', 'i', 'u'].forEach((name) => { if (!next[name] && !(name === 'b' && key === 'title' && next.b === 0)) delete next[name]; }); if (next.s === 13) delete next.s; if (!next.c) delete next.c; return cleanStyle(next); };
+    if (cell.matches('.fx-edit')) {
+      const list = readCell(cell);
+      const total = list.reduce((sum, [text]) => sum + text.length, 0);
+      const range = format.range && format.range[0] < format.range[1] ? format.range : null;
+      const [before, middle, after] = cutPieces(list, ...(range || [0, total]));
+      const next = mergePieces([...before, ...middle.map(([text, style]) => [text, mix(style)]), ...after]);
+      storeCell(cell, next);
+      const caret = format.range || [total, total];
+      cell.focus({ preventScroll: true });
+      drawCell(cell, next, ...caret);
+      format.range = caret;
+    } else {
+      const style = mix(currentStyle(cell));
+      setCellFormat(cell, Object.keys(style).length ? [[Math.max(1, cell.value.length), style]] : undefined);
+      cell.setAttribute('style', styleCss(style));
+      cell.classList.toggle('fx-ink', !!style.c);
+    }
+    showFormat();
+  }
+  const FONT_SIZES = [9, 10, 11, 12, 13, 14, 16, 18, 20, 24, 28];
+  const FONT_COLORS = [['#c8102e', 'rouge'], ['#1f5fbf', 'bleu'], ['#1b7f3b', 'vert'], ['#d9620b', 'orange'], ['#7b3fc9', 'violet'], ['#000000', 'noir']];
+  const formatBar = () => `<div class="fx-bar" role="toolbar" aria-label="Mise en forme du texte"><button type="button" data-fmt="b" aria-pressed="false" aria-label="Gras" title="Gras (Ctrl+B)"><b>G</b></button><button type="button" data-fmt="i" aria-pressed="false" aria-label="Italique" title="Italique (Ctrl+I)"><i>I</i></button><button type="button" data-fmt="u" aria-pressed="false" aria-label="Souligné" title="Souligné (Ctrl+U)"><u>S</u></button><label>Taille <select data-fmt-size aria-label="Taille du texte">${FONT_SIZES.map((size) => `<option value="${size}" ${size === 13 ? 'selected' : ''}>${size}</option>`).join('')}</select></label><span class="fx-swatches" role="group" aria-label="Couleur du texte"><button type="button" data-fmt-color="" aria-label="Couleur normale" title="Couleur normale">A</button>${FONT_COLORS.map(([color, name]) => `<button type="button" data-fmt-color="${color}" aria-label="${name}" title="${name}" style="--c:${color}"></button>`).join('')}<input type="color" data-fmt-free value="#c8102e" aria-label="Autre couleur" title="Autre couleur"></span><button type="button" data-fmt="clear">Effacer la mise en forme</button><small>Sélectionne des mots, ou touche une case pour tout changer.</small></div>`;
+  function showFormat() {
+    const bar = one('.fx-bar');
+    const cell = formatCell();
+    if (!bar || !cell) return;
+    const style = currentStyle(cell);
+    ['b', 'i', 'u'].forEach((key) => one(`[data-fmt="${key}"]`, bar).setAttribute('aria-pressed', String(!!style[key])));
+    const size = one('[data-fmt-size]', bar);
+    if (FONT_SIZES.includes(style.s)) size.value = String(style.s);
+    many('[data-fmt-color]', bar).forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.fmtColor === (style.c || ''))));
+    many('.is-target').forEach((item) => item.classList.toggle('is-target', item === cell));
+    cell.classList.add('is-target');
+  }
+  const targetCell = (event) => { const cell = event.target.closest?.('.fx-edit,input'); if (inFiche(cell) && cell !== formatCell()) { format.cell = cell; format.range = null; showFormat(); } };
+  document.addEventListener('focusin', targetCell);
+  document.addEventListener('click', targetCell);
+  document.addEventListener('selectionchange', () => {
+    const cell = formatCell();
+    if (!cell || !cell.matches('.fx-edit')) return;
+    const range = cellSelection(cell);
+    if (range) { format.range = range; showFormat(); }
+  });
+  // Un appui sur la barre ne doit pas faire perdre la sélection.
+  document.addEventListener('mousedown', (event) => { if (event.target.closest?.('.fx-bar button')) event.preventDefault(); });
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest?.('.fx-bar button');
+    if (!button) return;
+    const cell = formatCell();
+    if ('fmtColor' in button.dataset) applyFormat({ c: button.dataset.fmtColor });
+    else if (button.dataset.fmt === 'clear') applyFormat(null);
+    else applyFormat({ [button.dataset.fmt]: cell && currentStyle(cell)[button.dataset.fmt] ? 0 : 1 });
+  });
+  document.addEventListener('change', (event) => {
+    if (event.target.matches?.('[data-fmt-size]')) applyFormat({ s: Number(event.target.value) });
+    else if (event.target.matches?.('[data-fmt-free]')) applyFormat({ c: event.target.value });
+  });
+  document.addEventListener('keydown', (event) => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || !/^[biu]$/i.test(event.key) || !inFiche(event.target)) return;
+    event.preventDefault();
+    const key = event.key.toLowerCase();
+    applyFormat({ [key]: currentStyle(event.target)[key] ? 0 : 1 });
+  });
+  document.addEventListener('beforeinput', (event) => {
+    const cell = event.target.closest?.('.fx-edit');
+    if (!cell) return;
+    if (/^insert(Paragraph|LineBreak)$/.test(event.inputType)) { event.preventDefault(); if (cellKey(cell) !== 'title') insertText(cell, '\n'); }
+    else if (/^format/.test(event.inputType)) event.preventDefault();
+    else if (event.inputType === 'insertText' && window.getSelection().isCollapsed && cell.textContent.length >= (RICH_MAX[cellKey(cell)] || 1500)) event.preventDefault();
+  });
+  document.addEventListener('paste', (event) => {
+    const cell = event.target.closest?.('.fx-edit');
+    if (!cell) return;
+    event.preventDefault();
+    insertText(cell, (event.clipboardData?.getData('text/plain') || '').replace(/\r\n?/g, '\n'));
+  });
+  document.addEventListener('drop', (event) => { if (event.target.closest?.('.fx-edit')) event.preventDefault(); });
+
+  const cellPaint = (runs) => `${cellStyle(runs)}${cleanRuns(runs)[0]?.[1].c ? ' class="fx-ink"' : ''}`;
   function ficheHead(item, edit) {
     const sheet = ficheSheet(item);
-    const cells = FICHE_HEAD.map(([key, label, max]) => `<label class="fx-h is-${key}"><span>${label}</span>${key === 'date' ? (edit ? `<input type="date" data-sheet-date value="${html(item.date)}">` : `<b>${html(planDay(item.date, { day: '2-digit', month: '2-digit', year: 'numeric' }))}</b>`) : edit && key === 'principle' ? `<textarea data-sheet="principle" rows="1" maxlength="240">${html(sheet.principle ?? '')}</textarea>` : edit ? `<input data-sheet="${key}" maxlength="${max}" value="${html(sheet[key] ?? '')}">` : `<b>${html(sheet[key] ?? '')}</b>`}</label>`).join('');
-    const gear = FICHE_GEAR.map(([key, label, drawing, width]) => `<label>${ficheIcon(drawing, width)}<span>${label}</span>${edit ? `<input data-sheet="g_${key}" maxlength="40" value="${html(sheet[`g_${key}`] ?? '')}" placeholder="–">` : `<b>${html(sheet[`g_${key}`] ?? '')}</b>`}</label>`).join('');
+    const paint = (key) => cellPaint(sheet.fmt?.[key]);
+    const cells = FICHE_HEAD.map(([key, label, max]) => `<label class="fx-h is-${key}"><span>${label}</span>${key === 'date' ? (edit ? `<input type="date" data-sheet-date value="${html(item.date)}" ${paint(key)}>` : `<b ${paint(key)}>${html(planDay(item.date, { day: '2-digit', month: '2-digit', year: 'numeric' }))}</b>`) : edit && key === 'principle' ? `${richCell('data-sheet="principle"', sheet.principle, sheet.fmt?.principle, label)}` : edit ? `<input data-sheet="${key}" maxlength="${max}" value="${html(sheet[key] ?? '')}" ${paint(key)}>` : `<b ${key === 'principle' ? '' : paint(key)}>${key === 'principle' ? richHtml(sheet[key], sheet.fmt?.[key]) : html(sheet[key] ?? '')}</b>`}</label>`).join('');
+    const gear = FICHE_GEAR.map(([key, label, drawing, width]) => `<label>${ficheIcon(drawing, width)}<span>${label}</span>${edit ? `<input data-sheet="g_${key}" maxlength="40" value="${html(sheet[`g_${key}`] ?? '')}" placeholder="–" ${paint(`g_${key}`)}>` : `<b ${paint(`g_${key}`)}>${html(sheet[`g_${key}`] ?? '')}</b>`}</label>`).join('');
     return `<header class="fx-head"><img class="fx-logo" src="${new URL('../../icon-192.png', EXO_IMAGES).href}" alt="Lyon-La Duchère">${cells}</header><div class="fx-gear">${gear}${FICHE_ARROWS.map(([label, drawing]) => `<div>${ficheIcon(drawing)}<span>${label}</span></div>`).join('')}</div>`;
   }
   function ficheBlock(part, index, edit) {
-    const area = (key, label, rows, extra = '') => `<div class="fx-cell ${extra}"><h4>${label}</h4>${key === 'objective' ? (edit ? `<textarea class="fx-title" data-part="${index}" data-f="title" rows="1" maxlength="80" placeholder="Nom de l’exercice" aria-label="Nom de l’exercice">${html(part.title || '')}</textarea>` : `<strong class="fx-title">${html(part.title || '')}</strong>`) : ''}${edit ? `<textarea data-part="${index}" data-f="${key}" rows="${rows}" maxlength="1500" aria-label="${label}">${html(part[key] || '')}</textarea>` : `<div class="fx-text">${html(part[key] || '')}</div>`}</div>`;
-    const small = (key, label, value, extra = '') => `<label class="fx-small"><span>${label}</span>${edit ? `<input data-part="${index}" data-f="${key}" value="${html(value ?? '')}" ${extra || 'maxlength="60"'}>` : `<b>${html(value ?? '')}${key === 'minutes' && value ? '’' : ''}</b>`}</label>`;
+    const area = (key, label, rows, extra = '') => `<div class="fx-cell ${extra}"><h4>${label}</h4>${key === 'objective' ? (edit ? `${richCell(`data-part="${index}" data-f="title"`, part.title, part.fmt?.title, 'Nom de l’exercice', 'fx-title')}` : `<strong class="fx-title">${richHtml(part.title, part.fmt?.title)}</strong>`) : ''}${edit ? `${richCell(`data-part="${index}" data-f="${key}" style="min-height:${rows * 19 + 14}px"`, part[key], part.fmt?.[key], label)}` : `<div class="fx-text">${richHtml(part[key], part.fmt?.[key])}</div>`}</div>`;
+    const small = (key, label, value, extra = '') => `<label class="fx-small"><span>${label}</span>${edit ? `<input data-part="${index}" data-f="${key}" value="${html(value ?? '')}" ${extra || 'maxlength="60"'} ${cellPaint(part.fmt?.[key])}>` : `<b ${cellPaint(part.fmt?.[key])}>${html(value ?? '')}${key === 'minutes' && value ? '’' : ''}</b>`}</label>`;
     return `<div class="fx-grid"><div class="fx-org" aria-hidden="true"><span>Organisation</span></div><div class="fx-col">${area('objective', 'Objectif', 2)}${area('goal', 'But(s)', 2)}${area('notes', 'Consignes', 5, 'is-grow')}</div><div class="fx-col">${area('behaviors', 'Comportements attendus', 4, 'is-grow')}${area('variables', 'Variables', 2)}${area('criteria', 'Critères de réussite', 2)}</div><div class="fx-col is-draw"><div class="fx-smalls">${small('space', 'Surface', part.space)}${small('minutes', 'Durée', part.minutes, 'type="number" min="0" max="180" inputmode="numeric" title="En minutes"')}${small('sequence', 'Séquence', ficheSequence(part))}${small('group', 'Effectif', part.group ?? 'Global')}</div><div class="fx-field">${exoImage(part, 'is-sheet')}${edit ? `<button type="button" class="pp-btn" data-prep="part-schema" data-id="${index}">${part.image ? 'Changer le schéma' : '+ Schéma'}</button>` : ''}</div></div></div>`;
   }
   // Séances où reprendre des exercices : celles de l’appli, les modèles, puis les fiches Excel de la saison.
@@ -6077,8 +6292,6 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
     const part = planState.build.parts[Number(box.dataset.index)];
     if (part) openParts[box.open ? 'add' : 'delete'](part);
   }, true);
-  // Les cases s’agrandissent avec le texte.
-  const fitCell = (cell) => { cell.style.height = 'auto'; cell.style.height = `${cell.scrollHeight + 2}px`; };
   function renderBuilder() {
     const { build } = planState;
     const live = findTraining(build.kind, build.id);
@@ -6089,7 +6302,7 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
     const blocks = build.parts.map((part, index) => `<article class="pp-part fx ${index && part.linked ? 'is-linked' : ''}"><div class="pp-part-head"><strong>Exercice ${index + 1}</strong><span>${part.prog || part.tests ? '' : `<button type="button" class="is-text" data-prep="part-replace" data-id="${index}">Remplacer</button>`}<button type="button" data-prep="part-up" data-id="${index}" aria-label="Monter" ${index ? '' : 'disabled'}>↑</button><button type="button" data-prep="part-down" data-id="${index}" aria-label="Descendre" ${index < build.parts.length - 1 ? '' : 'disabled'}>↓</button><button type="button" class="is-text" data-prep="part-remove" data-id="${index}">Retirer</button></span></div>${ficheBlock(part, index, true)}${part.tests ? `<div class="pp-tests"><p>${html(part.tests.map((key) => metricName(metricInfo(key))).join(', '))}</p><div class="pp-actions"><button type="button" class="pp-btn" data-prep="part-tests" data-id="${index}">Choisir les tests</button><button type="button" class="pp-btn is-main" data-prep="part-results" data-w>Saisir les résultats</button></div></div>` : ''}${part.prog ? `<p class="pp-soft">Groupes : ${html(progSummary(part.prog))}</p>` : ''}${part.load ? `<div class="pp-soft">${loadSheet(part)}</div>` : ''}<details class="fx-more" data-index="${index}" ${openParts.has(part) ? 'open' : ''}><summary>Réglages : séries, récupération, dose</summary><div class="pp-part-fields">${field(index, 'sets', 'Séries', 'type="number" min="0" max="50"')}${field(index, 'reps', 'Répétitions', 'maxlength="40"')}${field(index, 'rest', 'Récupération', 'maxlength="40"')}${field(index, 'equipment', 'Matériel', 'maxlength="160"')}${select(index, 'phase', 'Moment', PLAN_PHASES.map(([value, name]) => `<option value="${value}" ${value === part.phase ? 'selected' : ''}>${name}</option>`).join(''))}${part.prog ? select(index, 'percent', '% de la VMI', [80, 85, 90, 95, 100, 105, 110, 115, 120].map((value) => `<option ${value === part.prog.percent ? 'selected' : ''}>${value}</option>`).join('')) : part.tests ? '' : select(index, 'loadKey', 'Dose d’après un test', `<option value="">Aucun</option>${loadTests().map((test) => `<option value="${html(test.key)}" ${part.load?.key === test.key ? 'selected' : ''}>${html(metricName(test))}</option>`).join('')}`)}${part.load ? field(index, 'loadPercent', '% du résultat', 'type="number" min="10" max="150" step="5"').replace(/value="[^"]*"/, `value="${Number(part.load.percent) || 70}"`) : ''}</div>${index ? `<label class="pp-link"><input type="checkbox" data-part="${index}" data-f="linked" ${part.linked ? 'checked' : ''}> Enchaîner avec l’exercice précédent</label>` : ''}<button type="button" class="pp-btn" data-prep="part-save" data-id="${index}" data-w>Garder dans la base d’exercices</button></details></article>`).join('');
     const sessions = planState.source === 'sessions';
     const side = `<div class="pp-side"><h3>Ajouter un exercice</h3><div class="pp-switch" role="group" aria-label="Où chercher"><button type="button" data-prep="source" data-id="exos" aria-pressed="${!sessions}">Base d’exercices</button><button type="button" data-prep="source" data-id="sessions" aria-pressed="${sessions}">Séances</button></div>${sessions ? renderSources() : `<div class="pp-actions"><button type="button" class="pp-btn" data-prep="part-empty">+ Vide</button>${admin.testsReady ? '<button type="button" class="pp-btn" data-prep="part-tests" data-id="">+ Tests</button>' : ''}${Object.entries(PROG_EXERCISES).map(([key, item]) => `<button type="button" class="pp-btn" data-prep="part-prog" data-id="${key}">${html(item.short)}</button>`).join('')}</div>${exoFilters()}<div class="pp-pick">${exoMatches().map((item) => `<button type="button" data-prep="part-add" data-id="${html(item.id)}" style="--c:${planColor(qualityColor(item.quality))}"><strong>${html(item.title)}</strong><small>${html(exoDose(item))}</small></button>`).join('') || '<p class="pl-empty">Aucun exercice trouvé.</p>'}</div>`}</div>`;
-    return `<button type="button" class="pp-back" data-prep="build-close">‹ Retour</button><div class="pp-head"><div><h2>${html(build.title)}</h2><p>${html(shortDay(build.date))}${build.start ? ` à ${html(build.start)}` : ''} · ${build.duration} min prévues</p></div><div class="pp-actions"><button type="button" class="pp-btn is-main" data-prep="build-save" data-w>Enregistrer</button><button type="button" class="pp-btn" data-prep="build-sheet">Fiche terrain</button><button type="button" class="pp-btn" data-prep="build-template" data-w>En faire un modèle</button></div></div><div class="pp-build-info"><label>Qualité<select data-build="quality"><option value="">À choisir</option>${qualityOptions(build.quality)}</select></label><label>RPE prévu<select data-build="rpe">${rpeOptions(build.rpe)}</select></label><p id="build-total" class="${total > build.duration ? 'is-over' : ''}">${total} min sur ${build.duration}${total > build.duration ? ' : trop long' : ''}</p></div><div class="pp-builder">${side}<div class="fx-page"><div class="fx">${ficheHead(build, true)}</div>${blocks || '<p class="pl-empty">Aucun exercice pour l’instant : choisis-en un dans la liste, ou ajoute un bloc vide.</p>'}<button type="button" class="pp-btn fx-add" data-prep="part-empty">+ Ajouter un exercice vide</button></div></div>`;
+    return `<button type="button" class="pp-back" data-prep="build-close">‹ Retour</button><div class="pp-head"><div><h2>${html(build.title)}</h2><p>${html(shortDay(build.date))}${build.start ? ` à ${html(build.start)}` : ''} · ${build.duration} min prévues</p></div><div class="pp-actions"><button type="button" class="pp-btn is-main" data-prep="build-save" data-w>Enregistrer</button><button type="button" class="pp-btn" data-prep="build-sheet">Fiche terrain</button><button type="button" class="pp-btn" data-prep="build-pdf">PDF</button><button type="button" class="pp-btn" data-prep="build-xlsx">Excel</button><button type="button" class="pp-btn" data-prep="build-template" data-w>En faire un modèle</button></div></div><div class="pp-build-info"><label>Qualité<select data-build="quality"><option value="">À choisir</option>${qualityOptions(build.quality)}</select></label><label>RPE prévu<select data-build="rpe">${rpeOptions(build.rpe)}</select></label><p id="build-total" class="${total > build.duration ? 'is-over' : ''}">${total} min sur ${build.duration}${total > build.duration ? ' : trop long' : ''}</p></div><div class="pp-builder">${side}<div class="fx-page">${formatBar()}<div class="fx">${ficheHead(build, true)}</div>${blocks || '<p class="pl-empty">Aucun exercice pour l’instant : choisis-en un dans la liste, ou ajoute un bloc vide.</p>'}<button type="button" class="pp-btn fx-add" data-prep="part-empty">+ Ajouter un exercice vide</button></div></div>`;
   }
   // Un exercice ajouté se place après ceux du même moment de la séance (échauffement au début, retour au calme à la fin).
   function insertPart(part) {
@@ -6101,13 +6314,18 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
   }
   // Schéma : un de ceux de la bibliothèque, ou une image importée (rangée à part pour ne pas ralentir l’appli).
   const planImages = new Map();
+  const planBoards = new Map(); // dessins faits dans l’appli : on peut les rouvrir
+  async function fetchSchemas(ids) {
+    const { data } = await client.from('app_settings').select('key,value').in('key', ids.map((id) => `plan_img_${id}`));
+    (data || []).filter((row) => row.key.startsWith('plan_img_') && /^data:image\/jpeg;base64,/.test(row.value?.data || '')).forEach((row) => {
+      planImages.set(row.key.slice(9), row.value.data);
+      if (Array.isArray(row.value.board?.items)) planBoards.set(row.key.slice(9), row.value.board);
+    });
+  }
   async function loadSchemas(root = document) {
     const waiting = many('img[data-img]:not([src])', root);
     const ids = [...new Set(waiting.map((image) => image.dataset.img))].filter((id) => !planImages.has(id));
-    if (ids.length) {
-      const { data } = await client.from('app_settings').select('key,value').in('key', ids.map((id) => `plan_img_${id}`));
-      (data || []).filter((row) => row.key.startsWith('plan_img_') && /^data:image\/jpeg;base64,/.test(row.value?.data || '')).forEach((row) => planImages.set(row.key.slice(9), row.value.data));
-    }
+    if (ids.length) await fetchSchemas(ids);
     waiting.forEach((image) => { const src = planImages.get(image.dataset.img); if (src) image.src = src; });
   }
   async function importSchema(file) {
@@ -6125,11 +6343,43 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
       return canvas.toDataURL('image/jpeg', 0.78);
     } finally { URL.revokeObjectURL(url); }
   }
+  // Planche tactique : le dessin est enregistré comme image (fiche, exports) et comme objets (pour le modifier plus tard).
+  async function drawSchema(current, done) {
+    const own = /^img:([a-z0-9]{1,30})$/.exec(current || '')?.[1];
+    try {
+      await loadTool('tactique');
+      if (own && !planImages.has(own)) await fetchSchemas([own]);
+      let board = own ? planBoards.get(own) : null;
+      // Dessin posé sur un schéma existant : on repart de l'image d'origine.
+      const base = board ? board.base || '' : current;
+      const baseId = /^img:([a-z0-9]{1,30})$/.exec(base)?.[1];
+      if (baseId && !planImages.has(baseId)) await fetchSchemas([baseId]);
+      const background = !base ? '' : baseId ? planImages.get(baseId) : new URL(`${base}.jpg`, EXO_IMAGES).href;
+      if (base && !background) throw new Error('fond');
+      if (base && !board) board = { v: 1, field: 'half', grass: 'gazon', base, items: [] };
+      window.SuiviTactique.openBoard({
+        board,
+        background,
+        confirm: planConfirm,
+        formations: Object.fromEntries(Object.keys(FORMATIONS).map((name) => [name, formationSlots(name)])),
+        save: async ({ data, board: drawn }) => {
+          const id = planId();
+          const { error } = await client.from('app_settings').upsert({ key: `plan_img_${id}`, value: { data, board: drawn }, updated_at: new Date().toISOString() });
+          if (error) return false;
+          planImages.set(id, data);
+          planBoards.set(id, drawn);
+          done(`img:${id}`);
+          return true;
+        },
+      });
+    } catch { toast('Planche tactique indisponible. Vérifie ta connexion et réessaie.'); }
+  }
   function openSchemaDialog(current, done) {
     const used = [...new Map([...planExos(), ...planTrainings().flatMap((item) => item.parts)].filter((item) => item.image).map((item) => [item.image, item])).values()];
-    const dialog = openDialog(`<div class="secure-dialog-content"><h2>Schéma de l’exercice</h2><div class="pp-actions"><label class="btn">Importer une image<input type="file" accept="image/*" hidden></label>${current ? '<button class="btn button-secondary" type="button" data-pick="">Enlever le schéma</button>' : ''}</div><p>Photo, capture d’écran ou dessin. Évite les photos de joueurs. Tu peux aussi reprendre un schéma existant :</p><div class="fx-schemas">${used.map((item) => `<button type="button" data-pick="${html(item.image)}"><img ${schemaSrc(item.image)} alt="" loading="lazy"><small>${html(item.title)}</small></button>`).join('')}</div><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button></div></div>`);
+    const dialog = openDialog(`<div class="secure-dialog-content"><h2>Schéma de l’exercice</h2><div class="pp-actions"><button class="btn" type="button" data-draw="">Dessiner un schéma</button>${current ? `<button class="btn button-secondary" type="button" data-draw="edit">${planBoards.has(current.slice(4)) ? 'Modifier le dessin' : 'Dessiner sur le schéma actuel'}</button>` : ''}<label class="btn button-secondary">Importer une image<input type="file" accept="image/*" hidden></label>${current ? '<button class="btn button-secondary" type="button" data-pick="">Enlever le schéma</button>' : ''}</div><p>Photo, capture d’écran ou dessin. Évite les photos de joueurs. Tu peux aussi reprendre un schéma existant :</p><div class="fx-schemas">${used.map((item) => `<button type="button" data-pick="${html(item.image)}"><img ${schemaSrc(item.image)} alt="" loading="lazy"><small>${html(item.title)}</small></button>`).join('')}</div><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button></div></div>`);
     dialog.classList.add('pp-wide');
     loadSchemas(dialog);
+    many('[data-draw]', dialog).forEach((button) => { button.onclick = () => { dialog.close(); drawSchema(button.dataset.draw ? current : '', done); }; });
     many('[data-pick]', dialog).forEach((button) => { button.onclick = () => { dialog.close(); done(button.dataset.pick); }; });
     one('input[type=file]', dialog).onchange = async (event) => {
       const file = event.target.files[0];
@@ -6155,22 +6405,119 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
     build.dirty = false;
     toast('Séance enregistrée.');
   }
+  // Dose, groupes et relevé de tests, sous chaque exercice (fiche terrain et exports).
+  function partExtras(part) {
+    const plan = part.prog ? progPlanFor(part.prog) : null;
+    const groups = plan ? `<table><thead><tr><th>Groupe</th><th>${plan.config.efforts.map((value) => `${value}"`).join(' / ')}</th><th>Joueurs</th></tr></thead><tbody>${plan.groups.filter((group) => group.members.length).map((group) => `<tr><td>G${group.index + 1}</td><td>${group.distances.map(metres).join(' / ')}</td><td>${group.members.map((member) => html(member.player.display_name)).join(', ')}</td></tr>`).join('')}</tbody></table>${plan.missing.length ? `<p>Sans VMI : ${plan.missing.map((player) => html(player.display_name)).join(', ')}</p>` : ''}` : '';
+    const dose = [part.sets && part.reps ? `${part.sets} × ${part.reps}` : '', part.rest ? `récup. ${part.rest}` : '', part.prog ? `${part.prog.percent} % VMI` : ''].filter(Boolean).join(' · ');
+    return `${dose && dose !== ficheSequence(part) ? `<p>${html(dose)}</p>` : ''}${part.load ? loadSheet(part) : ''}${groups}${part.tests ? testSheet(part) : ''}`;
+  }
+  // ——— Outils chargés à la demande (planche tactique, exports) ———
+  const tools = new Map();
+  function loadTool(name) {
+    if (!tools.has(name)) {
+      const app = one('script[src*="secure-app.js"]');
+      tools.set(name, new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = new URL(`${name}.js${/\?.*$/.exec(app.src)?.[0] || ''}`, app.src).href;
+        script.onload = resolve;
+        script.onerror = () => { tools.delete(name); script.remove(); reject(new Error(name)); };
+        document.head.append(script);
+      }));
+    }
+    return tools.get(name);
+  }
+  function downloadFile(data, name, type) {
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+  // Image convertie en JPEG sur fond blanc, prête à être placée dans un PDF ou un fichier Excel.
+  async function exportImage(src, limit = 1000) {
+    const image = await new Promise((resolve, reject) => { const item = new Image(); item.onload = () => resolve(item); item.onerror = reject; item.src = src; });
+    const scale = Math.min(limit / image.naturalWidth, limit / image.naturalHeight, src.startsWith('data:image/svg') ? 99 : 1);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(image.naturalWidth * scale);
+    canvas.height = Math.round(image.naturalHeight * scale);
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return { data: canvas.toDataURL('image/jpeg', 0.88), width: canvas.width, height: canvas.height };
+  }
+  // Compléments d'un exercice (dose, groupes, relevé) : paragraphes et tableaux.
+  function sheetExtras(markup) {
+    const box = document.createElement('template');
+    box.innerHTML = markup;
+    return [...box.content.children].map((node) => (node.matches('table') ? { rows: many('tr', node).map((row) => [...row.children].map((cell) => cell.textContent.trim())) } : { text: node.textContent.trim() })).filter((item) => item.rows?.length || item.text);
+  }
+  async function ficheData(item) {
+    const sheet = ficheSheet(item);
+    const cell = (text, runs) => ({ text: String(text ?? ''), runs: cleanRuns(runs) });
+    const safe = (src, limit) => exportImage(src, limit).catch(() => null);
+    const parts = orderedParts(item);
+    const missing = parts.map((part) => /^img:([a-z0-9]{1,30})$/.exec(part.image || '')?.[1]).filter((id) => id && !planImages.has(id));
+    if (missing.length) await fetchSchemas(missing);
+    const sources = parts.map((part) => (/^img:/.test(part.image || '') ? planImages.get(part.image.slice(4)) : /^[a-z0-9-]{1,30}$/.test(part.image || '') ? new URL(`${part.image}.jpg`, EXO_IMAGES).href : ''));
+    const icon64 = (drawing, width = 52) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(ficheIcon(drawing, width).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}`;
+    const [logo, icons, pictures] = await Promise.all([
+      safe(new URL('../../icon-192.png', EXO_IMAGES).href),
+      Promise.all([...FICHE_GEAR.map(([, , drawing, width]) => icon64(drawing, width)), ...FICHE_ARROWS.map(([, drawing]) => icon64(drawing))].map((src) => safe(src, 240))),
+      Promise.all(sources.map((src) => (src ? safe(src) : null))),
+    ]);
+    return {
+      title: `${item.title} · ${item.date}`,
+      lost: sources.filter((src, index) => parts[index].image && !pictures[index]).length,
+      logo,
+      head: FICHE_HEAD.map(([key, label]) => [label, cell(key === 'date' ? planDay(item.date, { day: '2-digit', month: '2-digit', year: 'numeric' }) : sheet[key], sheet.fmt?.[key])]),
+      gear: [...FICHE_GEAR.map(([key, label], index) => [label, cell(sheet[`g_${key}`], sheet.fmt?.[`g_${key}`]), icons[index]]), ...FICHE_ARROWS.map(([label], index) => [label, null, icons[FICHE_GEAR.length + index]])],
+      blocks: parts.map((part, index) => {
+        const text = (key) => cell(part[key], part.fmt?.[key]);
+        const area = (key, label, grow) => ({ label, grow, cells: key === 'objective' ? [{ ...text('title'), bold: true }, text(key)] : [text(key)] });
+        return {
+          linked: !!(index && part.linked),
+          left: [area('objective', 'Objectif'), area('goal', 'But(s)'), area('notes', 'Consignes', true)],
+          right: [area('behaviors', 'Comportements attendus', true), area('variables', 'Variables'), area('criteria', 'Critères de réussite')],
+          smalls: [['Surface', text('space')], ['Durée', cell(part.minutes ? `${part.minutes}’` : '', part.fmt?.minutes)], ['Séquence', cell(ficheSequence(part), part.fmt?.sequence)], ['Effectif', cell(part.group ?? 'Global', part.fmt?.group)]],
+          image: pictures[index],
+          extras: sheetExtras(partExtras(part)),
+        };
+      }),
+    };
+  }
+  async function exportFiche(item, kind, button) {
+    if (button) button.disabled = true;
+    toast(kind === 'pdf' ? 'Préparation du PDF…' : 'Préparation du fichier Excel…');
+    try {
+      await loadTool('fiche');
+      const fiche = await ficheData(item);
+      const number = String(ficheSheet(item).number || '').replace(/[^\w-]/g, '');
+      const name = `fiche-seance${number ? `-${number}` : ''}-${item.date}`;
+      if (kind === 'pdf') downloadFile(window.SuiviFiche.buildPdf(fiche), `${name}.pdf`, 'application/pdf');
+      else downloadFile(window.SuiviFiche.buildExcel(fiche), `${name}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      toast(fiche.lost ? `Fichier téléchargé, mais ${plural(fiche.lost, 'schéma')} n’a pas pu être ajouté.` : 'Fiche téléchargée.');
+    } catch (error) {
+      console.error(error);
+      toast('Export impossible. Vérifie ta connexion et réessaie.');
+    } finally { if (button) button.disabled = false; }
+  }
   // Fiche terrain : lisible sur téléphone et imprimable. Aucune raison médicale n’y figure.
   function sessionSheet(item) {
     const equipment = [...new Set(item.parts.flatMap((part) => (part.equipment || '').split(',').map((text) => text.trim())).filter((text) => text && text !== 'Aucun').map((text) => text[0].toUpperCase() + text.slice(1)))];
-    const blocks = orderedParts(item).map((part, index) => {
-      const plan = part.prog ? progPlanFor(part.prog) : null;
-      const groups = plan ? `<table><thead><tr><th>Groupe</th><th>${plan.config.efforts.map((value) => `${value}"`).join(' / ')}</th><th>Joueurs</th></tr></thead><tbody>${plan.groups.filter((group) => group.members.length).map((group) => `<tr><td>G${group.index + 1}</td><td>${group.distances.map(metres).join(' / ')}</td><td>${group.members.map((member) => html(member.player.display_name)).join(', ')}</td></tr>`).join('')}</tbody></table>${plan.missing.length ? `<p>Sans VMI : ${plan.missing.map((player) => html(player.display_name)).join(', ')}</p>` : ''}` : '';
-      const dose = [part.sets && part.reps ? `${part.sets} × ${part.reps}` : '', part.rest ? `récup. ${part.rest}` : '', part.prog ? `${part.prog.percent} % VMI` : ''].filter(Boolean).join(' · ');
-      return `<div class="fs-part fx">${index && part.linked ? '<p>Enchaîner avec :</p>' : ''}${ficheBlock(part, index, false)}${dose ? `<p>${html(dose)}</p>` : ''}${part.load ? loadSheet(part) : ''}${groups}</div>${part.tests ? testSheet(part) : ''}`;
-    }).join('');
+    const blocks = orderedParts(item).map((part, index) => `<div class="fs-part fx">${index && part.linked ? '<p>Enchaîner avec :</p>' : ''}${ficheBlock(part, index, false)}${partExtras(part)}</div>`).join('');
     const adapted = admin.players.filter((player) => player.active).map((player) => ({ player, ...playerDecision(player) })).filter((row) => row.level !== 'normal');
     return `<div class="field-sheet"><h2>${html(item.title)}</h2><p>${html(planDay(item.date, { weekday: 'long', day: 'numeric', month: 'long' }))}${item.start ? ` à ${html(item.start)}` : ''} · ${item.duration} min · RPE prévu ${item.rpe}/10${item.quality ? ` · ${html(qualityName(item.quality))}` : ''}</p><div class="fx">${ficheHead(item, false)}</div>${equipment.length ? `<p><strong>Matériel :</strong> ${html(equipment.join(', '))}</p>` : ''}${blocks || '<p>Aucun exercice : ajoute-les dans « Contenu ».</p>'}${adapted.length ? `<h3>Adaptations</h3><ul>${adapted.map((row) => `<li><strong>${html(row.player.display_name)}</strong> : ${PLAN_LEVELS[row.level][0].toLowerCase()}${row.decided ? '' : ' (proposé, à valider)'}${row.note ? ` · ${html(row.note)}` : ''}</li>`).join('')}</ul>` : ''}</div>`;
   }
   function openSheet(item) {
     const markup = sessionSheet(item);
-    const dialog = openDialog(`<div class="secure-dialog-content">${markup}<div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-print>Imprimer</button><button class="btn" type="button" data-action="close-dialog">Fermer</button></div></div>`);
+    const dialog = openDialog(`<div class="secure-dialog-content">${markup}<div class="secure-dialog-actions"><button class="btn" type="button" data-export="pdf">PDF</button><button class="btn" type="button" data-export="xlsx">Excel</button><button class="btn button-secondary" type="button" data-print>Imprimer</button><button class="btn button-secondary" type="button" data-action="close-dialog">Fermer</button></div></div>`);
     dialog.classList.add('pp-wide', 'is-fiche');
+    many('[data-export]', dialog).forEach((button) => { button.onclick = () => exportFiche(item, button.dataset.export, button); });
     loadSchemas(dialog);
     one('[data-print]', dialog).onclick = () => {
       dialog.close();
@@ -6182,6 +6529,236 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
       setTimeout(() => window.print(), 150);
     };
   }
+
+  // ——— Onglet Composition : créer un onze de départ ———
+  const XI_FORMATIONS = {
+    ...FORMATIONS,
+    '4-4-2 losange': [['DG', 'DC', 'DC', 'DD'], ['MDC'], ['MC', 'MC'], ['MOC'], ['BU', 'BU']],
+    '4-3-2-1': [['DG', 'DC', 'DC', 'DD'], ['MC', 'MDC', 'MC'], ['MOC', 'MOC'], ['BU']],
+    '4-2-4': [['DG', 'DC', 'DC', 'DD'], ['MC', 'MC'], ['AG', 'BU', 'BU', 'AD']],
+    '3-1-4-2': [['DC', 'DC', 'DC'], ['MDC'], ['MG', 'MC', 'MC', 'MD'], ['BU', 'BU']],
+    '5-4-1': [['DG', 'DC', 'DC', 'DC', 'DD'], ['MG', 'MC', 'MC', 'MD'], ['BU']],
+  };
+  const xiSlots = (name) => formationSlots(name, XI_FORMATIONS);
+  const XI_KIT = { kit: { p: 'plain', c1: '#c8102e', c2: '#ffffff' }, gk: { p: 'plain', c1: '#f2c230', c2: '#111111' } };
+  const xiState = { compo: null, id: '', dirty: false, selected: -1, q: '', drag: null };
+  const newCompo = () => ({ title: 'Lyon-La Duchère U14', subtitle: '', formation: DEFAULT_FORMATION, slots: xiSlots(DEFAULT_FORMATION).map((slot) => ({ ...slot, name: '', number: '' })), subs: [], coach: '', captain: -1, pitch: 'gazon', showSystem: true, kit: { ...XI_KIT.kit }, gk: { ...XI_KIT.gk } });
+  const xiCompo = () => (xiState.compo ||= newCompo());
+  const xiPerson = (player) => ({ name: shortName(player.display_name), number: player.shirt_number ? String(player.shirt_number) : '', player_id: player.id });
+  const xiUsed = () => new Set([...xiCompo().slots, ...xiCompo().subs].map((item) => item.player_id).filter(Boolean));
+  const xiLogo = () => new URL('../../icon-192.png', EXO_IMAGES).href;
+  const xiField = (key, label, value, extra = '') => `<label class="secure-field">${label}<input data-xi="${key}" value="${html(value || '')}" ${extra}></label>`;
+  function renderCompo() {
+    const compo = xiCompo();
+    const saved = planRows('plan_xi_').sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+    const used = xiUsed();
+    const q = searchKey(xiState.q);
+    const free = admin.players.filter((player) => player.active && !used.has(player.id) && (!q || searchKey(player.display_name).includes(q))).sort((a, b) => a.display_name.localeCompare(b.display_name, 'fr'));
+    const matches = [...admin.matches].filter((match) => admin.matchPlayers.some((row) => row.match_id === match.id && row.status === 'Titulaire')).sort((a, b) => String(b.match_date).localeCompare(String(a.match_date)));
+    const patterns = (key) => `<label class="secure-field">Motif<select data-xi-kit="${key}.p">${[['plain', 'Uni'], ['stripes', 'Rayures'], ['hoops', 'Cerceaux'], ['half', 'Moitié'], ['sash', 'Bande']].map(([value, label]) => `<option value="${value}" ${value === compo[key].p ? 'selected' : ''}>${label}</option>`).join('')}</select></label>`;
+    const kit = (key, label) => `<fieldset class="xi-kit"><legend>${label}</legend><label class="secure-field">Couleur<input type="color" data-xi-kit="${key}.c1" value="${html(compo[key].c1)}"></label><label class="secure-field">2e couleur<input type="color" data-xi-kit="${key}.c2" value="${html(compo[key].c2)}"></label>${patterns(key)}</fieldset>`;
+    return `<div class="secure-title"><div><p class="eyebrow">ONZE DE DÉPART</p><h1>Composition</h1><p>${readOnly ? 'Consultation des compositions du staff.' : 'Glisse les joueurs sur le terrain, ou touche un maillot pour choisir.'}</p></div><div class="secure-actions">${readOnly ? '' : '<button class="btn" type="button" data-xi-do="save">Enregistrer</button>'}<button class="btn button-secondary" type="button" data-xi-do="image">Télécharger l’image</button>${navigator.canShare ? '<button class="btn button-secondary" type="button" data-xi-do="share">Partager</button>' : ''}${readOnly ? '' : '<button class="btn button-secondary" type="button" data-xi-do="new">Nouvelle</button>'}</div></div>
+      ${saved.length ? `<div class="xi-saved" role="group" aria-label="Compositions enregistrées">${saved.map((item) => `<button type="button" data-xi-open="${html(item.id)}" aria-pressed="${item.id === xiState.id}"><strong>${html(item.title || 'Composition')}</strong><small>${html([item.subtitle, item.formation].filter(Boolean).join(' · '))}</small></button>`).join('')}</div>` : ''}
+      <div class="xi-page"><div class="xi-board" id="xi-board"><p class="secure-muted">Chargement du terrain…</p></div><div class="xi-side">
+      <section class="secure-panel"><h2>Joueurs</h2>${readOnly ? '' : `<input type="search" data-xi-q placeholder="Rechercher un joueur" aria-label="Rechercher un joueur" value="${html(xiState.q)}"><div class="xi-chips">${free.map((player) => `<button type="button" data-xi-player="${html(player.id)}"><strong>${html(shortName(player.display_name))}</strong><small>${html(player.position || '')}</small></button>`).join('') || '<p class="secure-muted">Tous les joueurs trouvés sont placés.</p>'}</div>`}<h3>Remplaçants</h3><div class="xi-chips is-bench" data-xi-bench>${compo.subs.map((item, index) => `<button type="button" data-xi-sub="${index}"><strong>${html(`${item.number ? `${item.number} ` : ''}${item.name}`)}</strong></button>`).join('')}${readOnly ? '' : '<button type="button" class="xi-add" data-xi-do="sub">+ Ajouter</button>'}</div></section>
+      ${readOnly ? '' : `<section class="secure-panel"><h2>Réglages</h2><div class="xi-fields">${xiField('title', 'Titre', compo.title, 'maxlength="34"')}${xiField('subtitle', 'Match, date ou lieu', compo.subtitle, 'maxlength="50"')}<label class="secure-field">Système<select data-xi-formation>${Object.keys(XI_FORMATIONS).map((name) => `<option ${name === compo.formation ? 'selected' : ''}>${name}</option>`).join('')}</select></label>${xiField('coach', 'Entraîneur', compo.coach, 'maxlength="40"')}<label class="secure-field">Terrain<select data-xi="pitch"><option value="gazon">Gazon</option><option value="simple" ${compo.pitch === 'simple' ? 'selected' : ''}>Simplifié</option></select></label>${matches.length ? `<label class="secure-field">Reprendre un match<select data-xi-match><option value="">Choisir</option>${matches.slice(0, 40).map((match) => `<option value="${html(match.id)}">${html(`${shortDay(match.match_date)} · ${matchTitle(match)}`)}</option>`).join('')}</select></label>` : ''}</div><label class="xi-check"><input type="checkbox" data-xi-system ${compo.showSystem === false ? '' : 'checked'}> Afficher le système sur l’image</label><div class="xi-kits">${kit('kit', 'Maillot des joueurs')}${kit('gk', 'Maillot du gardien')}</div><div class="secure-actions"><button class="btn button-secondary" type="button" data-xi-do="reset">Remettre les postes en place</button><button class="btn button-secondary" type="button" data-xi-do="copy">Dupliquer</button>${xiState.id ? '<button class="btn button-secondary" type="button" data-xi-do="delete">Supprimer</button>' : ''}</div></section>`}</div></div>`;
+  }
+  async function drawCompo() {
+    const box = one('#xi-board');
+    if (!box) return;
+    try { await loadTool('tactique'); } catch { box.innerHTML = '<p class="secure-muted">Terrain indisponible. Vérifie ta connexion et réessaie.</p>'; return; }
+    if (box.isConnected) box.innerHTML = window.SuiviTactique.compoSvg(xiCompo(), { logo: xiLogo(), edit: !readOnly });
+  }
+  const xiChanged = () => { xiState.dirty = true; renderAdmin(); };
+  // Lignes où placer un joueur dont on connaît seulement le secteur (Gardien, Défenseur, Milieu, Attaquant).
+  const XI_LINES = [[/^(GB|gard)/i, /^GB$/], [/^d[ée]f/i, /^D/], [/^mil/i, /^M/], [/^(att|avant)/i, /^(AG|AD|BU)$/]];
+  // Premier poste libre du joueur, sinon première place libre, sinon le banc.
+  function xiAdd(player, index) {
+    const compo = xiCompo();
+    let at = index ?? compo.slots.findIndex((slot) => !slot.name && slot.code === player.position);
+    const line = XI_LINES.find(([test]) => test.test(player.position || ''))?.[1];
+    if (at < 0 && line) at = compo.slots.findIndex((slot) => !slot.name && line.test(slot.code));
+    if (at < 0) at = compo.slots.findIndex((slot) => !slot.name && slot.code !== 'GB');
+    if (at < 0) compo.subs.push(xiPerson(player));
+    else {
+      const old = compo.slots[at];
+      if (old.name) compo.subs.push({ name: old.name, number: old.number, player_id: old.player_id });
+      Object.assign(old, { player_id: '' }, xiPerson(player));
+    }
+    xiChanged();
+  }
+  function openXiDialog(target) {
+    const compo = xiCompo();
+    const sub = target === 'sub' || typeof target === 'string';
+    const index = sub ? (target === 'sub' ? -1 : Number(target.slice(4))) : target;
+    const current = sub ? compo.subs[index] : compo.slots[index];
+    const used = xiUsed();
+    const list = admin.players.filter((player) => player.active && (!used.has(player.id) || player.id === current?.player_id)).sort((a, b) => a.display_name.localeCompare(b.display_name, 'fr'));
+    const dialog = openDialog(`<form id="xi-player"><h2>${sub ? 'Remplaçant' : `Poste ${html(current.code)}`}</h2><label class="secure-field">Joueur de l’effectif<select name="player"><option value="">Nom libre</option>${list.map((player) => `<option value="${html(player.id)}" ${player.id === current?.player_id ? 'selected' : ''}>${html(player.display_name)}</option>`).join('')}</select></label><div class="measure-fields"><label class="secure-field">Nom affiché<input name="name" maxlength="20" value="${html(current?.name || '')}"></label><label class="secure-field">Numéro<input name="number" maxlength="3" inputmode="numeric" value="${html(current?.number || '')}"></label></div>${sub ? '' : `<label class="xi-check"><input type="checkbox" name="captain" ${compo.captain === index ? 'checked' : ''}> Capitaine</label>`}<div class="secure-dialog-actions">${current?.name ? `<button class="btn button-secondary" type="button" data-xi-remove>Retirer</button>${sub ? '' : '<button class="btn button-secondary" type="button" data-xi-bench-it>Mettre sur le banc</button>'}` : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Valider</button></div></form>`);
+    const form = one('#xi-player', dialog);
+    form.player.onchange = () => { const player = admin.players.find((item) => item.id === form.player.value); if (player) { const person = xiPerson(player); form.elements.name.value = person.name; form.number.value = person.number; } };
+    const finish = () => { dialog.close(); xiChanged(); };
+    const clear = () => { if (sub) compo.subs.splice(index, 1); else { Object.assign(current, { name: '', number: '', player_id: '' }); if (compo.captain === index) compo.captain = -1; } };
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      const person = { name: form.elements.name.value.trim(), number: form.number.value.trim(), player_id: form.player.value };
+      if (!person.name) { if (current?.name) clear(); finish(); return; }
+      if (index < 0) compo.subs.push(person);
+      else Object.assign(current, person);
+      if (!sub) { if (form.captain.checked) compo.captain = index; else if (compo.captain === index) compo.captain = -1; }
+      finish();
+    };
+    const remove = one('[data-xi-remove]', dialog);
+    if (remove) remove.onclick = () => { clear(); finish(); };
+    const bench = one('[data-xi-bench-it]', dialog);
+    if (bench) bench.onclick = () => { compo.subs.push({ name: current.name, number: current.number, player_id: current.player_id }); clear(); finish(); };
+  }
+  // Une composition en cours et pas enregistrée n'est jamais remplacée sans demander.
+  const xiReplace = (compo, id = '') => {
+    const go = () => { Object.assign(xiState, { compo: JSON.parse(JSON.stringify(compo)), id, dirty: false, q: '' }); renderAdmin(); };
+    if (xiState.dirty) planConfirm('Quitter sans enregistrer ?', 'La composition en cours sera perdue.', 'Continuer', go); else go();
+  };
+  async function xiPicture(share, button) {
+    button.disabled = true;
+    try {
+      await loadTool('tactique');
+      const blob = await window.SuiviTactique.compoImage(xiCompo(), xiLogo());
+      const file = new File([blob], 'composition.png', { type: 'image/png' });
+      if (share && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
+      else { downloadFile(blob, 'composition.png'); toast('Image téléchargée.'); }
+    } catch (error) { if (error?.name !== 'AbortError') toast('Image impossible à créer. Réessaie.'); } finally { button.disabled = false; }
+  }
+  document.addEventListener('click', async (event) => {
+    const button = event.target.closest?.('#secure-content [data-xi-do],#secure-content [data-xi-open],#secure-content [data-xi-player],#secure-content [data-xi-sub]');
+    if (!button || xiState.skipClick) return;
+    const compo = xiCompo();
+    const { xiDo, xiOpen, xiPlayer, xiSub } = button.dataset;
+    if (xiOpen) { const { id, at, ...value } = planRows('plan_xi_').find((item) => item.id === xiOpen); xiReplace({ ...newCompo(), ...value }, id); }
+    else if (xiDo === 'image' || xiDo === 'share') xiPicture(xiDo === 'share', button);
+    else if (readOnly) toast('Accès en lecture seule.');
+    else if (xiPlayer) xiAdd(admin.players.find((player) => player.id === xiPlayer));
+    else if (xiSub) openXiDialog(`sub:${xiSub}`);
+    else if (xiDo === 'sub') openXiDialog('sub');
+    else if (xiDo === 'new') xiReplace(newCompo());
+    else if (xiDo === 'reset') { xiSlots(compo.formation).forEach(({ x, y }, index) => Object.assign(compo.slots[index], { x, y })); xiChanged(); }
+    else if (xiDo === 'copy') { Object.assign(xiState, { id: '', compo: { ...compo, title: `${compo.title} (copie)`.slice(0, 34) } }); xiChanged(); toast('Copie prête : modifie-la puis enregistre.'); }
+    else if (xiDo === 'save') {
+      button.disabled = true;
+      const id = xiState.id || planId();
+      const ok = await savePlanRow(`plan_xi_${id}`, { ...JSON.parse(JSON.stringify(compo)), at: new Date().toISOString() });
+      if (ok) Object.assign(xiState, { id, dirty: false });
+      toast(ok ? 'Composition enregistrée.' : PLAN_SAVE_ERROR);
+      if (activeTab === 'compo') renderAdmin();
+    } else if (xiDo === 'delete') planConfirm('Supprimer cette composition ?', `« ${compo.title} » sera supprimée définitivement.`, 'Supprimer', async () => {
+      if (!await deletePlanRow(`plan_xi_${xiState.id}`)) { toast(PLAN_SAVE_ERROR); return; }
+      Object.assign(xiState, { compo: null, id: '', dirty: false });
+      renderAdmin();
+      toast('Composition supprimée.');
+    });
+  });
+  document.addEventListener('input', (event) => {
+    const { target } = event;
+    if (!target.closest?.('#secure-content')) return;
+    const compo = xiState.compo;
+    if (target.matches('[data-xi-q]')) { xiState.q = target.value; const at = target.selectionStart; renderAdmin(); const field = one('[data-xi-q]'); field.focus(); try { field.setSelectionRange(at, at); } catch { /* champ sans sélection */ } }
+    else if (compo && target.dataset.xi) { compo[target.dataset.xi] = target.value; xiState.dirty = true; drawCompo(); }
+    else if (compo && target.dataset.xiKit) { const [key, name] = target.dataset.xiKit.split('.'); compo[key][name] = target.value; xiState.dirty = true; drawCompo(); }
+  });
+  document.addEventListener('change', (event) => {
+    const { target } = event;
+    if (!target.closest?.('#secure-content')) return;
+    const compo = xiState.compo;
+    if (target.matches('[data-xi-system]')) { compo.showSystem = target.checked; xiState.dirty = true; drawCompo(); }
+    else if (target.matches('[data-xi-formation]')) {
+      // Changer de système garde les joueurs : même poste d'abord, puis les places restantes.
+      const next = xiSlots(target.value).map((slot) => ({ ...slot, name: '', number: '', player_id: '' }));
+      const left = compo.slots.map((slot, index) => ({ ...slot, captain: compo.captain === index }));
+      const put = (test) => next.forEach((slot) => { if (slot.from) return; const at = left.findIndex((item) => test(item, slot)); if (at < 0) return; const [item] = left.splice(at, 1); Object.assign(slot, { from: true, name: item.name, number: item.number, player_id: item.player_id, captain: item.captain }); });
+      put((item, slot) => item.code === slot.code);
+      put(() => true);
+      compo.captain = next.findIndex((slot) => slot.captain);
+      compo.slots = next.map(({ from, captain, ...slot }) => slot);
+      compo.formation = target.value;
+      xiChanged();
+    } else if (target.matches('[data-xi-match]')) {
+      const match = admin.matches.find((item) => item.id === target.value);
+      if (!match) return;
+      const { slots, assigned, extra } = lineupFor(match);
+      const person = (entry) => (entry ? xiPerson(entry.player) : { name: '', number: '', player_id: '' });
+      const bench = sheetPlayers(match).filter((player) => matchRowFor(match.id, player.id).status === 'Remplaçant').map((player) => ({ player }));
+      const next = { ...compo, title: matchTitle(match).slice(0, 34), subtitle: planDay(match.match_date, { day: 'numeric', month: 'long', year: 'numeric' }), formation: formationOf(match), slots: slots.map((slot, index) => ({ ...slot, ...person(assigned[index]) })), subs: [...extra, ...bench].map(person), captain: -1 };
+      target.value = '';
+      xiReplace(next);
+    }
+  });
+  // Glisser un joueur (liste ou terrain) : sur un autre maillot, les deux échangent leur place.
+  document.addEventListener('pointerdown', (event) => {
+    if (readOnly || event.button || activeTab !== 'compo') return;
+    const slot = event.target.closest?.('#xi-board [data-slot]');
+    const chip = event.target.closest?.('[data-xi-player],[data-xi-sub]');
+    if (!slot && !chip) return;
+    // Sur téléphone, un glissement dans la liste doit continuer à la faire défiler.
+    if (chip && event.pointerType === 'touch') return;
+    if (slot) event.preventDefault();
+    xiState.skipClick = false;
+    xiState.drag = { id: event.pointerId, x: event.clientX, y: event.clientY, index: slot ? Number(slot.dataset.slot) : -1, chip, moved: false };
+  });
+  document.addEventListener('pointermove', (event) => {
+    const { drag } = xiState;
+    if (!drag || drag.id !== event.pointerId) return;
+    if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 7) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      if (drag.index >= 0) drag.start = { ...xiCompo().slots[drag.index] };
+      else { document.body.insertAdjacentHTML('beforeend', `<div class="xi-ghost">${html(one('strong', drag.chip).textContent)}</div>`); drag.ghost = document.body.lastElementChild; }
+    }
+    event.preventDefault();
+    if (drag.ghost) { drag.ghost.style.transform = `translate(${event.clientX + 10}px,${event.clientY + 10}px)`; return; }
+    const board = one('#xi-board svg');
+    if (!board) return;
+    const [x, y] = window.SuiviTactique.compoPoint(board, event);
+    Object.assign(xiCompo().slots[drag.index], { x, y });
+    // Le maillot est déplacé sans tout redessiner : le doigt garde sa prise.
+    one(`[data-slot="${drag.index}"]`, board).setAttribute('transform', window.SuiviTactique.compoPlace({ x, y }));
+  });
+  const xiDrop = (event) => {
+    const { drag } = xiState;
+    if (!drag || drag.id !== event.pointerId) return;
+    xiState.drag = null;
+    drag.ghost?.remove();
+    const compo = xiCompo();
+    if (!drag.moved) { if (drag.index >= 0 && event.type === 'pointerup') openXiDialog(drag.index); return; }
+    if (event.type !== 'pointerup') { if (drag.start) Object.assign(compo.slots[drag.index], drag.start); xiChanged(); return; }
+    // Le relâchement ne doit pas compter en plus comme un appui.
+    xiState.skipClick = true;
+    setTimeout(() => { xiState.skipClick = false; }, 0);
+    const board = one('#xi-board svg');
+    const box = board.getBoundingClientRect();
+    const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+    const [x, y] = window.SuiviTactique.compoPoint(board, event);
+    const near = compo.slots.map((slot, index) => ({ index, distance: Math.hypot((slot.x - x) * 7.2, (slot.y - y) * 8) })).filter((item) => item.index !== drag.index).sort((a, b) => a.distance - b.distance)[0];
+    if (drag.index >= 0) {
+      if (near.distance < 45) {
+        const slot = compo.slots[drag.index];
+        const other = compo.slots[near.index];
+        Object.assign(slot, { x: drag.start.x, y: drag.start.y });
+        ['name', 'number', 'player_id'].forEach((key) => { [slot[key], other[key]] = [other[key] || '', slot[key] || '']; });
+        if (compo.captain === drag.index) compo.captain = near.index; else if (compo.captain === near.index) compo.captain = drag.index;
+      }
+      xiChanged();
+    } else if (inside && drag.chip.dataset.xiPlayer) xiAdd(admin.players.find((player) => player.id === drag.chip.dataset.xiPlayer), near.index);
+    else if (inside) {
+      const at = Number(drag.chip.dataset.xiSub);
+      const [entering] = compo.subs.splice(at, 1);
+      const slot = compo.slots[near.index];
+      if (slot.name) compo.subs.splice(at, 0, { name: slot.name, number: slot.number, player_id: slot.player_id });
+      Object.assign(slot, { player_id: '' }, entering);
+      xiChanged();
+    }
+  };
+  document.addEventListener('pointerup', xiDrop);
+  document.addEventListener('pointercancel', xiDrop);
+  document.addEventListener('keydown', (event) => { const slot = event.target.closest?.('#xi-board [data-slot]'); if (slot && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openXiDialog(Number(slot.dataset.slot)); } });
 
   // ——— Joueurs : adaptations et retour de blessure ———
   function playerDecision(player) {
@@ -6439,7 +7016,6 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     if (one('.planif:not(.is-page)')) { setupPlanning(); return; }
     const box = one('.planif.is-page');
     if (!box) return;
-    many('.fx textarea', box).forEach(fitCell);
     loadSchemas(box);
     box.style.setProperty('--pl-top', `${Math.round(box.getBoundingClientRect().top + window.scrollY)}px`);
     const scroller = one('.pl-page', box);
@@ -6510,7 +7086,7 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     else if (prep === 'src-all') {
       const source = planSources().find((item) => item.key === id);
       const first = build.parts.push(...source.parts.map(copyPart)) - source.parts.length;
-      Object.entries(source.sheet || {}).forEach(([key, value]) => { if (key !== 'number' && value && !build.sheet[key]) build.sheet[key] = value; });
+      Object.entries(source.sheet || {}).forEach(([key, value]) => { if (['number', 'fmt'].includes(key) || !value || build.sheet[key]) return; build.sheet[key] = value; if (source.sheet.fmt?.[key]) build.sheet.fmt = { ...build.sheet.fmt, [key]: source.sheet.fmt[key] }; });
       keepPart(first);
     }
     else if (prep === 'part-tests') openPartTestsDialog(id === '' ? null : Number(id));
@@ -6543,6 +7119,7 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     } else if (prep === 'build-close') leaveBuilder(show);
     else if (prep === 'build-save') saveBuilder();
     else if (prep === 'build-sheet') openSheet(build);
+    else if (prep === 'build-pdf' || prep === 'build-xlsx') exportFiche(build, prep.slice(6), button);
     else if (prep === 'build-template') toast(await savePlanRow(`plan_tpl_${planId()}`, { kind: 'session', title: build.title, color: qualityColor(build.quality), duration: build.duration, rpe: Number(build.rpe), quality: build.quality, parts: build.parts, sheet: { ...build.sheet, number: '' } }) ? 'Modèle ajouté au calendrier, avec son contenu.' : PLAN_SAVE_ERROR);
     else if (prep === 'part-add') {
       const item = planExos().find((entry) => entry.id === id);
@@ -6560,8 +7137,8 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     const { target } = event;
     if (!target.closest?.('.pl-space')) return;
     const { build } = planState;
-    if (target.matches('.fx textarea')) fitCell(target);
-    if (build && target.dataset.sheet) { build.sheet[target.dataset.sheet] = target.value; build.dirty = true; }
+    if (build && target.matches('.fx-edit')) storeCell(target, readCell(target));
+    else if (build && target.dataset.sheet) { build.sheet[target.dataset.sheet] = target.value; build.dirty = true; }
     else if (target.matches('[data-exo-q]')) {
       planState.exoQ = target.value;
       const position = target.selectionStart;
@@ -6636,12 +7213,15 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     .fx-gear{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));margin:12px 0;border:1px solid var(--fx);background:#fff;color:#1d2c26}.fx-gear>*{display:grid;justify-items:center;align-content:start;gap:2px;padding:5px 2px;font-size:11.5px;color:#1d2c26;text-align:center}.fx-gear>*+*{border-left:1px solid #c9cfca}.fx-gear svg{max-width:100%}
     .fx-grid{display:grid;grid-template-columns:32px minmax(0,28fr) minmax(0,28fr) minmax(0,41fr);border:1px solid var(--fx);background:var(--fb);color:var(--fi)}.fx-org{display:grid;place-items:center;background:color-mix(in srgb,var(--fi) 16%,var(--fb))}.fx-org span{writing-mode:vertical-rl;transform:rotate(180deg);font:700 13px 'Inter','Segoe UI',system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase}.fx-col{display:flex;flex-direction:column;min-width:0;border-left:1px solid var(--fx)}.fx-cell{display:flex;flex-direction:column}.fx-cell+.fx-cell h4{border-top:1px solid var(--fx)}.fx-cell h4{border-bottom:1px solid var(--fx);text-transform:uppercase}.fx-cell.is-grow{flex:1}.fx-text{min-height:30px;padding:6px 8px;font-size:13px;line-height:1.4;white-space:pre-line;overflow-wrap:anywhere}strong.fx-title{display:block;padding:6px 8px 0;font-size:14px}
     .fx-smalls{display:grid;grid-template-columns:1fr .8fr 1.35fr 1fr}.fx-small{display:block;min-width:0;border-bottom:1px solid var(--fx)}.fx-small+.fx-small{border-left:1px solid var(--fx)}.fx-small span{padding:5px 2px;border-bottom:1px solid var(--fx);font-size:11.5px;text-transform:uppercase}.fx-field{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:170px;padding:8px;background:#c4d79b}.fx-field .pp-schema,.planif .fx-field .pp-schema,.field-sheet .fx-field .pp-schema{width:100%;margin:0;background:none}.fx-field .pp-schema img{max-height:380px;object-fit:contain}
-    .planif .fx input,.planif .fx textarea{display:block;width:100%;min-width:0;min-height:32px;margin:0;padding:6px 8px;border:0;border-radius:0;background:transparent;color:var(--fi);font:400 13.5px/1.4 'Inter','Segoe UI',system-ui,sans-serif}.planif .fx-h input,.planif .fx-h textarea,.planif .fx-small input,.planif .fx-gear input{text-align:center}.planif .fx-gear input{min-height:26px;padding:2px;color:#1d2c26;font-size:12.5px;border-top:1px solid #c9cfca}.planif .fx textarea{flex:1;resize:none;overflow:hidden}.planif .fx textarea.fx-title{flex:none;padding-bottom:0;font-weight:700;font-size:14px}.planif .fx-grid input:hover,.planif .fx-grid textarea:hover,.planif .fx-head input:hover{background:var(--hover)}.planif .fx input:focus,.planif .fx textarea:focus{outline:2px solid #3987e5;outline-offset:-2px}.planif .fx input::placeholder,.planif .fx textarea::placeholder{color:var(--soft)}.planif .fx-gear input::placeholder{color:#58665d}
+    .planif .fx input,.planif .fx .fx-edit{display:block;width:100%;min-width:0;min-height:32px;margin:0;padding:6px 8px;border:0;border-radius:0;background:transparent;color:var(--fi);font:400 13.5px/1.4 'Inter','Segoe UI',system-ui,sans-serif}.planif .fx-h input,.planif .fx-h .fx-edit,.planif .fx-small input,.planif .fx-gear input{text-align:center}.planif .fx-gear input{min-height:26px;padding:2px;color:#1d2c26;font-size:12.5px;border-top:1px solid #c9cfca}.planif .fx .fx-edit{flex:1;box-sizing:border-box}.planif .fx .fx-edit.fx-title{flex:none;padding-bottom:0;font-weight:700;font-size:14px}.planif .fx-grid input:hover,.planif .fx-grid .fx-edit:hover,.planif .fx-head input:hover{background:var(--hover)}.planif .fx input:focus,.planif .fx .fx-edit:focus{outline:2px solid #3987e5;outline-offset:-2px}.planif .fx input::placeholder{color:var(--soft)}.planif .fx-gear input::placeholder{color:#58665d}
     .pp-part.fx{margin-bottom:16px}.planif .pp-part-head button:disabled{opacity:.3}.planif .fx .pp-part-fields input,.planif .fx .pp-part-fields select{border:1px solid var(--line);border-radius:8px;background:var(--bg)}.fx-more{margin-top:8px;font-size:13px}.fx-more summary{padding:6px 0;color:var(--soft);cursor:pointer}.fx-more .pp-btn{margin-top:10px}.planif .fx .pp-link input{width:18px;min-height:18px;height:18px}.fx .pp-soft{margin:8px 0 0}
     .pp-switch{display:flex;gap:3px;margin-bottom:10px;padding:3px;border-radius:9px;background:var(--panel);border:1px solid var(--line)}.planif .pp-switch button{flex:1;min-height:34px;padding:4px 6px;border-radius:7px;font-size:13px;color:var(--soft)}.planif .pp-switch button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}.pp-pick.is-sessions{max-height:62vh}.pp-pick details{border:1px solid var(--line);border-radius:8px;background:var(--panel)}.pp-pick summary{padding:9px 12px;font-size:13px;cursor:pointer}.pp-pick details[open]{padding-bottom:8px}.planif .pp-pick details button{display:block;width:calc(100% - 16px);margin:6px 8px 0;border-left-width:1px;background:var(--bg)}.planif .pp-pick .is-all{font-weight:600;text-align:center}
     .fx-schemas{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;max-height:52vh;overflow:auto}.fx-schemas button{padding:6px;border:1px solid #d9dfda;border-radius:8px;background:#fff;color:#1d2c26;font:inherit;text-align:left;cursor:pointer}.fx-schemas img{display:block;width:100%;height:86px;object-fit:contain;background:#c4d79b}.fx-schemas small{display:block;margin-top:4px;font-size:12px}html.theme-dark dialog .fx-schemas img{filter:none}html body dialog.is-fiche{width:min(1100px,calc(100vw - 20px))}
+    .fx-bar{position:sticky;top:-20px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-size:13px}.planif .fx-bar button,.planif .fx-bar select{min-width:36px;min-height:36px;padding:0 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font-size:14px;cursor:pointer}.planif .fx-bar button:hover{border-color:var(--soft)}.planif .fx-bar button[aria-pressed=true]{outline:2px solid #3987e5;outline-offset:-1px}.fx-swatches{display:flex;gap:5px;align-items:center}.planif .fx-swatches button{width:28px;min-width:28px;min-height:28px;padding:0;border-radius:50%;font-weight:700}.planif .fx-swatches button[style]{background:var(--c);border-color:#0004}.planif .fx-swatches input{width:34px;height:30px;padding:1px;border:1px solid var(--line);border-radius:7px;background:none}.fx-bar small{color:var(--soft);font-size:12px}
+    .planif .fx .fx-ink{color:var(--c1)}html.theme-dark .planif .fx .fx-ink{color:var(--c2)}html.theme-dark .planif .fx-gear .fx-ink{color:var(--c1)}.fx-ink{color:var(--c1)}.planif .fx .fx-edit{white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}.planif .fx .fx-edit.fx-title:empty::before{content:'Nom de l’exercice';color:var(--soft);font-weight:400}.planif .fx .is-target{background:var(--hover)}
+    .xi-page{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:20px;align-items:start}.xi-board svg{display:block;width:100%;height:auto;border-radius:12px;touch-action:pan-y;user-select:none;-webkit-user-select:none}.xi-board [data-slot]{touch-action:none}.xi-board [data-slot]:focus-visible{outline:3px solid #fff}html.theme-dark .xi-board svg,html.theme-dark .xi-kit input[type=color]{filter:invert(1) hue-rotate(180deg)}html.theme-dark .xi-board svg image{filter:none}.xi-side{display:grid;gap:14px;min-width:0}.xi-side h3{margin:16px 0 8px;font-size:15px}.xi-side input[type=search]{box-sizing:border-box;width:100%;min-height:40px;margin-bottom:10px;padding:0 12px;border:1px solid #d9dfda;border-radius:8px;font:inherit}.xi-chips{display:flex;flex-wrap:wrap;gap:6px;max-height:250px;overflow:auto}.xi-chips button{display:flex;align-items:center;gap:6px;min-height:38px;padding:6px 11px;border:1px solid #d9dfda;border-radius:8px;background:#fff;color:#1d2c26;font:inherit;font-size:13.5px;cursor:pointer}.xi-chips button:hover,.xi-saved button:hover{border-color:#8e1b2c}.xi-chips small,.xi-saved small{color:#58665d;font-size:12px}.xi-chips .xi-add{border-style:dashed}.xi-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 12px}.xi-kits{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:12px 0}.xi-kit{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:8px;min-width:0;margin:0;padding:8px 12px 12px;border:1px solid #d9dfda;border-radius:9px}.xi-kit input[type=color]{width:100%;height:42px;padding:3px}.xi-check{display:flex;align-items:center;gap:9px;margin:10px 0;font-size:14px}.xi-check input{width:18px;height:18px}.xi-saved{display:flex;gap:8px;margin-bottom:16px;padding-bottom:4px;overflow-x:auto}.xi-saved button{display:grid;flex:none;gap:2px;padding:9px 13px;border:1px solid #d9dfda;border-radius:9px;background:#fff;color:#1d2c26;font:inherit;font-size:13.5px;text-align:left;cursor:pointer}.xi-saved button[aria-pressed=true]{border-color:#8e1b2c;background:#fbeff0}.xi-ghost{position:fixed;left:0;top:0;z-index:90;padding:7px 12px;border-radius:8px;background:#8e1b2c;color:#fff;font:600 13px Inter,system-ui,sans-serif;pointer-events:none}@media(max-width:980px){.xi-page{grid-template-columns:minmax(0,1fr)}.xi-board{max-width:560px;margin:0 auto;width:100%}}@media(max-width:760px){.fx-bar{top:-14px;flex-wrap:nowrap;overflow-x:auto;padding:6px 8px;scrollbar-width:none}.fx-bar>*{flex:none}.planif .fx-bar select{font-size:16px}.fx-bar small{display:none}.planif .fx-swatches button{width:32px;min-width:32px;min-height:32px}}
     @container(max-width:720px){.fx-grid{grid-template-columns:minmax(0,1fr)}.fx-org{display:none}.fx-col{border-left:0}.fx-col+.fx-col{border-top:1px solid var(--fx)}.fx-head{grid-template-columns:minmax(0,1fr)}.fx-logo{display:none}.fx-h{border-left:0}.fx-h:nth-of-type(n+2){border-top:1px solid var(--fx)}.fx-gear{grid-template-columns:repeat(4,minmax(0,1fr))}.fx-gear>*{border-bottom:1px solid #c9cfca}}
-    @media(max-width:760px){.planif .fx input,.planif .fx textarea,.planif .fx select{font-size:16px!important}dialog .fx-grid,dialog .fx-head{grid-template-columns:minmax(0,1fr)}dialog .fx-org,dialog .fx-logo{display:none}dialog .fx-col,dialog .fx-h{border-left:0}dialog .fx-col+.fx-col,dialog .fx-h:nth-of-type(n+2){border-top:1px solid var(--fx)}dialog .fx-gear{grid-template-columns:repeat(4,minmax(0,1fr))}html body .pl-paint button[data-paint]:not(.is-text){width:34px;height:34px}}
+    @media(max-width:760px){.planif .fx input,.planif .fx .fx-edit,.planif .fx select{font-size:16px!important}dialog .fx-grid,dialog .fx-head{grid-template-columns:minmax(0,1fr)}dialog .fx-org,dialog .fx-logo{display:none}dialog .fx-col,dialog .fx-h{border-left:0}dialog .fx-col+.fx-col,dialog .fx-h:nth-of-type(n+2){border-top:1px solid var(--fx)}dialog .fx-gear{grid-template-columns:repeat(4,minmax(0,1fr))}html body .pl-paint button[data-paint]:not(.is-text){width:34px;height:34px}}
     @media print{.full-sheet .fx-small b{font-size:11px}.full-sheet .fx-gear>*{font-size:10px}.full-sheet .field-sheet>p,.full-sheet .fs-part>p{margin:4px 0;font-size:12px}.full-sheet strong.fx-title{font-size:12.5px}.full-sheet .fx-gear{margin:6px 0}.full-sheet .fx,.full-sheet .fx *{print-color-adjust:exact;-webkit-print-color-adjust:exact}.full-sheet .fx-field{min-height:120px}.full-sheet .fx-field .pp-schema{display:block!important}.full-sheet .fx-field .pp-schema img{max-height:230px}.full-sheet .fx-text{font-size:11px}.full-sheet .field-sheet h2{font-size:16px}}
     .planif .pp-card.is-open{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}.pp-testgrid{max-height:70vh;overflow:auto;margin-bottom:12px}.pp-testgrid thead th{position:sticky;top:0;z-index:2;background:var(--bg)}.pp-table th[scope=row]{color:var(--ink);font-weight:500;white-space:nowrap}.pp-testgrid th:first-child{position:sticky;left:0;z-index:1;background:var(--bg)}.pp-testgrid thead th:first-child{z-index:3}.pp-testgrid input{width:88px;min-height:38px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);font:500 15px 'Inter','Segoe UI',system-ui,sans-serif}.pp-table small{color:var(--soft);font-size:12px}.pp-testgrid small{display:block;white-space:nowrap}.pp-trend{max-width:720px;margin:0 0 14px}.pp-trend figcaption{font-size:13px;color:var(--soft)}.pp-trend svg{display:block;width:100%}.pp-trend text{font-size:13px;font-weight:600;fill:var(--ink);text-anchor:middle}.pp-trend .is-soft{fill:var(--soft);font-weight:400}.tr-line{fill:none;stroke:var(--real);stroke-width:2}.tr-dot{fill:var(--real);stroke:var(--bg);stroke-width:2}.planif .pp-part-head .is-text{width:auto;padding:0 8px;font-size:13px}.pp-part.is-linked{margin-top:-10px;border-top-style:dashed;border-top-left-radius:0;border-top-right-radius:0}.pp-link{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px}.is-load{margin-top:8px}.pp-replace{display:grid;gap:7px;max-height:50vh;overflow:auto}.pp-replace button{padding:10px 12px;border:1px solid #d9dfda;border-radius:8px;background:#fff;color:#1d2c26;font:inherit;text-align:left;cursor:pointer}.pp-replace small{display:block;color:#58665d}.pp-sets{display:flex;flex-wrap:wrap;gap:8px}
     .pp-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}.pp-field{display:grid;gap:5px;margin:12px 0;font-size:13px;color:var(--soft)}.planif .pp-field textarea,.planif .pp-field select,.pp-filters input,.pp-filters select,.pp-build-info select,.pp-part-fields input,.pp-part-fields select{width:100%;min-height:38px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:400 14px 'Inter','Segoe UI',system-ui,sans-serif}.pp-filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.pp-filters>*{flex:1 1 180px;max-width:360px}

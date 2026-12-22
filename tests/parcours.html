@@ -671,7 +671,7 @@
   if (partie !== 'Joueur') doc = await open('maquettes/staff.html?convoc&future');
   await check('Staff : fiche de séance modifiable, reprise d’une séance, couleurs', async () => {
     const win = doc.defaultView;
-    const type = (selector, value) => { const field = doc.querySelector(selector); must(field, `case absente : ${selector}`); field.value = value; field.dispatchEvent(new win.Event('input', { bubbles: true })); };
+    const type = (selector, value) => { const field = doc.querySelector(selector); must(field, `case absente : ${selector}`); if (field.matches('input')) field.value = value; else field.textContent = value; field.dispatchEvent(new win.Event('input', { bubbles: true })); };
     const saved = (prefix) => win.__upserts.flat().filter((row) => row.key?.startsWith(prefix)).at(-1);
     await click(doc, '.secure-nav [data-tab="planning"]', 500);
     await click(doc, '[data-plan-view="week"]');
@@ -689,8 +689,8 @@
     must(doc.querySelectorAll('.is-sessions details').length >= 41, 'séances de la saison absentes');
     await click(doc, '[data-prep="src-all"][data-id="club|20"]', 300);
     must(doc.querySelectorAll('.pp-part').length === 3, 'séance non reprise');
-    must(/largeur/.test(doc.querySelector('[data-sheet="principle"]').value), 'en-tête non repris');
-    must(/pt/.test(doc.querySelector('[data-part="2"][data-f="goal"]').value) && doc.querySelector('[data-part="2"][data-f="space"]').value === '45 × 35 m', 'cases non remplies');
+    must(/largeur/.test(doc.querySelector('[data-sheet="principle"]').textContent), 'en-tête non repris');
+    must(/pt/.test(doc.querySelector('[data-part="2"][data-f="goal"]').textContent) && doc.querySelector('[data-part="2"][data-f="space"]').value === '45 × 35 m', 'cases non remplies');
     await click(doc, '[data-prep="src-add"][data-id="club|3"][data-n="2"]', 300);
     await click(doc, '.fx-add', 200);
     must(doc.querySelectorAll('.pp-part').length === 5, 'exercice non ajouté');
@@ -726,6 +726,120 @@
     await click(doc, '[data-prep="back"]', 300);
     must(!/#101080|#7fb2fa/.test(doc.querySelector('.an-bar').getAttribute('style')), 'couleur du bloc non appliquée');
     return '';
+  });
+  await check('Staff : fiche de séance, mise en forme du texte et exports PDF / Excel', async () => {
+    const win = doc.defaultView;
+    const saved = (prefix) => win.__upserts.flat().filter((row) => row.key?.startsWith(prefix)).at(-1);
+    await click(doc, '.secure-nav [data-tab="planning"]', 500);
+    await click(doc, '[data-prep="module"][data-id="cal"]', 300);
+    await click(doc, '[data-plan-view="week"]');
+    [...doc.querySelectorAll('[data-plan-open="session"]')].at(-1).click(); await wait(300);
+    await click(doc, '[data-pop="build"]');
+    await click(doc, '.fx-add', 200);
+    const index = doc.querySelectorAll('.pp-part').length - 1;
+    const cell = (key) => doc.querySelector(`[data-part="${index}"][data-f="${key}"]`);
+    const write = (key, value) => { const field = cell(key); if (field.matches('input')) field.value = value; else field.textContent = value; field.dispatchEvent(new win.Event('input', { bubbles: true })); };
+    write('title', 'Exercice mis en forme');
+    write('notes', 'Passer puis courir');
+    write('space', '20 × 20 m');
+    // Un seul mot en gras, rouge, grande taille.
+    const select = (key, from, to) => { const field = cell(key); field.click(); const range = doc.createRange(); range.setStart(field.firstChild, from); range.setEnd(field.firstChild, to); win.getSelection().removeAllRanges(); win.getSelection().addRange(range); };
+    select('notes', 7, 11);
+    await wait(100);
+    await click(doc, '[data-fmt="b"]', 50);
+    await click(doc, '[data-fmt-color="#c8102e"]', 50);
+    const size = doc.querySelector('[data-fmt-size]');
+    size.value = '18';
+    size.dispatchEvent(new win.Event('change', { bubbles: true }));
+    // Case entière en italique et souligné, puis petite case en bleu.
+    cell('space').click();
+    await click(doc, '[data-fmt="i"]', 50);
+    await click(doc, '[data-fmt="u"]', 50);
+    await click(doc, '[data-fmt-color="#1f5fbf"]', 50);
+    await click(doc, '[data-prep="build-save"]', 300);
+    const part = (saved('plan_s_') || saved('plan_evt_')).value.parts[index];
+    must(part.notes === 'Passer puis courir' && JSON.stringify(part.fmt.notes) === '[[7,{}],[4,{"b":1,"s":18,"c":"#c8102e"}],[7,{}]]', `mise en forme du mot incorrecte : ${JSON.stringify(part.fmt)}`);
+    must(JSON.stringify(part.fmt.space) === '[[9,{"i":1,"u":1,"c":"#1f5fbf"}]]', 'mise en forme de la petite case incorrecte');
+    // Exports : vrais fichiers, avec le texte et la mise en forme.
+    const files = [];
+    const real = win.URL.createObjectURL;
+    const press = win.HTMLAnchorElement.prototype.click;
+    win.URL.createObjectURL = (blob) => { files.push(blob); return real.call(win.URL, blob); };
+    win.HTMLAnchorElement.prototype.click = () => {};
+    try {
+      await click(doc, '[data-prep="build-pdf"]', 200);
+      for (let turn = 0; turn < 40 && files.length < 1; turn += 1) await wait(100);
+      await wait(100);
+      await click(doc, '[data-prep="build-xlsx"]', 200);
+      for (let turn = 0; turn < 40 && files.length < 2; turn += 1) await wait(100);
+    } finally { win.URL.createObjectURL = real; win.HTMLAnchorElement.prototype.click = press; }
+    must(files.length === 2, 'fichiers non créés');
+    const [pdf, xlsx] = await Promise.all(files.map((file) => file.text()));
+    must(pdf.startsWith('%PDF-1.4') && pdf.trimEnd().endsWith('%%EOF') && /\/F1 [\d.]+ Tf 0\.78 0\.06 0\.18 rg [^\n]*\(puis\)/.test(pdf), 'PDF incorrect');
+    must(xlsx.startsWith('PK') && /<b\/><sz val="16.5"\/><color rgb="FFC8102E"\/>/.test(xlsx) && /ORGANISATION/.test(xlsx) && /xl\/drawings\/drawing1.xml/.test(xlsx), 'fichier Excel incorrect');
+    await click(doc, '[data-prep="build-sheet"]', 300);
+    must(doc.querySelectorAll('dialog[open] [data-export]').length === 2 && [...doc.querySelectorAll('dialog[open] .fx-text span')].some((item) => item.textContent === 'puis'), 'fiche terrain : exports ou mise en forme absents');
+    doc.querySelector('dialog[open]').close();
+  });
+  await check('Staff : planche tactique (dessiner, annuler, enregistrer, modifier)', async () => {
+    const win = doc.defaultView;
+    const saved = () => win.__upserts.flat().filter((row) => row.key?.startsWith('plan_img_'));
+    const index = doc.querySelectorAll('.pp-part').length - 1;
+    await click(doc, `[data-prep="part-schema"][data-id="${index}"]`, 300);
+    await click(doc, 'dialog[open] [data-draw=""]', 800);
+    const board = () => doc.querySelector('dialog.tb[open] .tb-canvas svg');
+    must(board(), 'planche non ouverte');
+    const box = board().getBoundingClientRect();
+    const fire = (type, x, y) => { const target = doc.elementFromPoint(box.left + box.width * x, box.top + box.height * y) || board(); (board().contains(target) ? target : board()).dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, button: 0, clientX: box.left + box.width * x, clientY: box.top + box.height * y })); };
+    board().setPointerCapture = () => {};
+    const count = () => doc.querySelectorAll('.tb [data-i]').length;
+    await click(doc, '[data-tool="player"]', 50);
+    fire('pointerdown', 0.3, 0.6); fire('pointerup', 0.3, 0.6);
+    fire('pointerdown', 0.7, 0.6); fire('pointerup', 0.7, 0.6);
+    await click(doc, '[data-tool="pass"]', 50);
+    fire('pointerdown', 0.35, 0.6); fire('pointermove', 0.5, 0.55); fire('pointermove', 0.65, 0.6); fire('pointerup', 0.65, 0.6);
+    must(count() === 3, `objets dessinés : ${count()}`);
+    await click(doc, '[data-tb="undo"]', 50);
+    must(count() === 2, 'annulation sans effet');
+    await click(doc, '[data-tb="redo"]', 50);
+    must(count() === 3, 'rétablissement sans effet');
+    await click(doc, '[data-tb="save"]', 900);
+    const value = saved().at(-1)?.value;
+    must(value?.data.startsWith('data:image/jpeg') && value.board.items.length === 3 && !doc.querySelector('dialog.tb[open]'), 'dessin non enregistré');
+    must(doc.querySelectorAll('.fx-field')[index].querySelector('img')?.src === value.data, 'schéma absent de la fiche');
+    await click(doc, `[data-prep="part-schema"][data-id="${index}"]`, 300);
+    await click(doc, 'dialog[open] [data-draw="edit"]', 500);
+    must(count() === 3, 'dessin non rouvert');
+    await click(doc, '[data-tb="close"]', 200);
+    await click(doc, '[data-prep="build-save"]', 300);
+    await click(doc, '[data-prep="build-close"]', 300);
+  });
+  await check('Staff : onglet Composition (onze, système, image)', async () => {
+    const win = doc.defaultView;
+    await click(doc, '.secure-nav [data-tab="compo"]', 900);
+    const named = () => [...doc.querySelectorAll('#xi-board [data-slot]')].filter((slot) => !/à choisir/.test(slot.getAttribute('aria-label'))).length;
+    must(doc.querySelectorAll('#xi-board [data-slot]').length === 11, 'terrain incomplet');
+    await click(doc, '[data-xi-player]', 200);
+    await click(doc, '[data-xi-player]', 200);
+    must(named() === 2, 'joueurs non placés');
+    const pick = doc.querySelector('[data-xi-formation]');
+    pick.value = '3-5-2';
+    pick.dispatchEvent(new win.Event('change', { bubbles: true }));
+    await wait(200);
+    must(named() === 2 && [...doc.querySelectorAll('#xi-board [data-slot]')].filter((slot) => /^DC/.test(slot.getAttribute('aria-label'))).length === 3, 'changement de système incorrect');
+    await click(doc, '[data-xi-do="sub"]', 200);
+    doc.querySelector('#xi-player [name="name"]').value = 'Joueur invité';
+    await click(doc, '#xi-player [type="submit"]', 200);
+    must(/Joueur invité/.test(doc.querySelector('[data-xi-bench]').innerText) && /Joueur invité/.test(doc.querySelector('#xi-board').textContent), 'remplaçant absent');
+    await click(doc, '[data-xi-do="save"]', 300);
+    const row = win.__upserts.flat().filter((item) => item.key?.startsWith('plan_xi_')).at(-1);
+    must(row?.value.slots.length === 11 && row.value.formation === '3-5-2' && doc.querySelector('[data-xi-open][aria-pressed="true"]'), 'composition non enregistrée');
+    const blob = await win.SuiviTactique.compoImage(row.value, '');
+    must(blob?.type === 'image/png' && blob.size > 20000, 'image non créée');
+    await click(doc, '[data-xi-do="new"]', 300);
+    must(named() === 0, 'nouvelle composition non vide');
+    await click(doc, '[data-xi-open]', 300);
+    must(named() === 2, 'composition non rouverte');
   });
 
   // ——— Compte joueur ———

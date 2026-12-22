@@ -7,7 +7,7 @@
 <p class="intro">Vérifie les règles de calcul de <code>calculs.js</code> (seuils, scores, charge, blessures, téléphone…). Aucune donnée réelle n’est utilisée.</p>
 <div id="summary" class="summary">Tests en cours…</div>
 <table><thead><tr><th>Résultat</th><th>Test</th><th>Détail</th></tr></thead><tbody id="results"></tbody></table>
-<script src="../calculs.js"></script><script src="../excel.js"></script>
+<script src="../calculs.js"></script><script src="../excel.js"></script><script src="../fiche.js"></script>
 <script>
 (function () {
   const C = window.SuiviCalc;
@@ -388,6 +388,24 @@
   });
   test('Préparation : adaptation proposée', () => {
     eq([C.adaptAdvice({}).level, C.adaptAdvice({ injury: 'out', growth: 'red' }).level, C.adaptAdvice({ injury: 'progressive' }).level, C.adaptAdvice({ growth: 'red' }).level, C.adaptAdvice({ growth: 'orange' }).level, C.adaptAdvice({ loadState: 'load-over' }).level], ['normal', 'indiv', 'adapted', 'adapted', 'light', 'light']);
+  });
+
+  const ficheTest = (count, notes = 'Texte simple') => {
+    const cell = (text, runs = []) => ({ text, runs });
+    const area = (label, text, grow) => ({ label, grow, cells: [cell(text)] });
+    return { title: 'Essai é', head: ['N°', 'Phase', 'Catégorie', 'Principe', 'Date', 'Physique'].map((label) => [label, cell('45')]), gear: Array.from({ length: 12 }, () => ['Cônes', cell('3'), null]), logo: null, blocks: Array.from({ length: count }, () => ({ left: [area('Objectif', 'A (b) \\ é → fin'), area('But(s)', ''), { label: 'Consignes', grow: true, cells: [cell(notes, [[5, { b: 1, c: '#ff0000' }]])] }], right: [area('Comportements', '', true), area('Variables', ''), area('Critères', '')], smalls: ['Surface', 'Durée', 'Séquence', 'Effectif'].map((label) => [label, cell('10')]), image: null, extras: [{ text: 'récup. 1 min' }, { rows: [['Joueur', 'Test'], ['A & B', '']] }] })) };
+  };
+  test('Fiche en PDF : pages, renvois et texte', () => {
+    const bytes = window.SuiviFiche.buildPdf(ficheTest(9, 'Très long. '.repeat(130)));
+    const pdf = new TextDecoder('latin1').decode(bytes);
+    const start = Number(/startxref\n(\d+)/.exec(pdf)[1]);
+    const offsets = [...pdf.slice(start).matchAll(/^(\d{10}) 00000 n/gm)].map((match) => Number(match[1]));
+    eq(offsets.every((at, index) => pdf.startsWith(`${index + 1} 0 obj`, at)), true);
+    eq([/\(A \\050b\\051 \\134 \\351 -> fin\)/.test(pdf), Number(/\/Count (\d+)/.exec(pdf)[1]) >= 3], [true, true]);
+  });
+  test('Fiche en Excel : cases à leur place, textes mis en forme', () => {
+    const file = new TextDecoder().decode(window.SuiviFiche.buildExcel(ficheTest(2)));
+    eq([/<c r="K1" s="\d+"><v>45<\/v>/.test(file), /<c r="B9"[^>]*><is><t[^>]*>OBJECTIF/.test(file), /<c r="B30"[^>]*><is><t[^>]*>OBJECTIF/.test(file), /<b\/><sz val="12"\/><color rgb="FFFF0000"\/>[^\n]*?>Texte</.test(file), file.includes('<t xml:space="preserve">A &amp; B</t>'), file.includes('<mergeCell ref="A9:A25"/>')], [true, true, true, true, true, true]);
   });
 
   // ——— Affichage ———

@@ -201,5 +201,5 @@
     });
   }
 
-  window.SuiviExcel = { buildXlsx, sheetFromObjects, crc32, column, readXlsx };
+  window.SuiviExcel = { zip, xml, buildXlsx, sheetFromObjects, crc32, column, readXlsx };
 })();
