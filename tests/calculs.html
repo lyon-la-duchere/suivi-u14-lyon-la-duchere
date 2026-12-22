@@ -358,6 +358,38 @@
       [{ column: 0, columns: 2 }, { column: 1, columns: 2 }, { column: 0, columns: 2 }, { column: 0, columns: 1 }]);
   });
 
+  test('Préparation : progression d’un bloc et semaine allégée', () => {
+    eq(C.blockFactors(3, 10, true).map((item) => [Math.round(item.duration * 100), item.rpe, item.light]), [[100, 0, false], [110, 0, false], [75, -1, true]]);
+    eq(C.blockFactors(1, 5, true)[0].light, false);
+  });
+  test('Préparation : séances placées par rapport au match', () => {
+    const week = [{ ref: 'match', offset: 2 }, { ref: 'match', offset: -3 }, { ref: 'match', offset: -1 }];
+    // Lundi 4 janvier 2027, match samedi 9, match précédent dimanche 3.
+    eq(C.placeWeek(week, { monday: '2027-01-04', match: '2027-01-09', previous: '2027-01-03' }), ['2027-01-05', '2027-01-06', '2027-01-08']);
+    eq(C.placeWeek(week, { monday: '2027-01-04', match: '2027-01-09', previous: '2027-01-03', matchDays: ['2027-01-09'], usualDays: [0, 2, 4, 5] }), ['2027-01-04', '2027-01-06', '2027-01-08']);
+    eq(C.placeWeek([{ ref: 'match', offset: -6 }], { monday: '2027-01-04', match: '2027-01-06' }), ['2027-01-04']);
+  });
+  test('Préparation : jours habituels', () => {
+    const sessions = ['2027-01-04', '2027-01-06', '2027-01-11', '2027-01-13', '2027-01-14'].map((date) => ({ session_date: date, session_type: 'training', start_time: '18:30:00' }));
+    eq(C.usualTraining(sessions, '2027-01-15'), { days: [0, 2], start: '18:30' });
+    eq(C.usualTraining([], '2027-01-15'), { days: [], start: '' });
+  });
+  test('Préparation : alertes de charge', () => {
+    const weeks = [1000, 1000, 1200, 1700].map((load, index) => ({ monday: C.shiftDays('2027-01-04', index * 7), load }));
+    const alerts = C.planAlerts(weeks, [{ date: '2027-01-05', rpe: 7 }, { date: '2027-01-06', rpe: 8 }, { date: '2027-01-08', rpe: 7 }]);
+    eq(alerts.map((item) => [item.type, item.date]), [['hard', '2027-01-06'], ['load', '2027-01-25']]);
+    eq(C.planAlerts(weeks.slice(0, 2), []), []);
+  });
+  test('Préparation : progression aux tests d’un bloc', () => {
+    const history = [{ date: '2026-12-20', value: 4.8 }, { date: '2027-01-05', value: 4.7 }, { date: '2027-02-02', value: 4.5 }];
+    const result = C.blockProgress(history, '2027-01-04', '2027-01-31', true);
+    eq([result.start.value, result.end.value, result.better], [4.7, 4.5, true]);
+    eq(C.blockProgress(history.slice(0, 2), '2027-01-04', '2027-01-31', true), null);
+  });
+  test('Préparation : adaptation proposée', () => {
+    eq([C.adaptAdvice({}).level, C.adaptAdvice({ injury: 'out', growth: 'red' }).level, C.adaptAdvice({ injury: 'progressive' }).level, C.adaptAdvice({ growth: 'red' }).level, C.adaptAdvice({ growth: 'orange' }).level, C.adaptAdvice({ loadState: 'load-over' }).level], ['normal', 'indiv', 'adapted', 'adapted', 'light', 'light']);
+  });
+
   // ——— Affichage ———
   const failed = results.filter((result) => !result.ok);
   document.getElementById('results').innerHTML = results.map((result) => `<tr class="${result.ok ? 'ok' : 'ko'}"><td>${result.ok ? '✓ OK' : '✗ ÉCHEC'}</td><td>${result.name}</td><td>${result.detail || ''}</td></tr>`).join('');

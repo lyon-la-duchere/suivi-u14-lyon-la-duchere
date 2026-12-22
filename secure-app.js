@@ -38,7 +38,7 @@
   // Calculs partagés (calculs.js, chargé avant ce fichier).
   if (!window.SuiviCalc) { console.error("calculs.js manquant"); return; }
   const {
-    todayKey, shiftDays, dayDiff, mondayOf, timeToMinutes, minutesToTime, layoutEvents, isMatch, weekLoadTone, sessionLoadTone, wellnessTone,
+    todayKey, shiftDays, dayDiff, mondayOf, timeToMinutes, minutesToTime, layoutEvents, blockFactors, placeWeek, usualTraining, planAlerts, blockProgress, adaptAdvice, isMatch, weekLoadTone, sessionLoadTone, wellnessTone,
     WELLNESS_WEIGHTS, wellnessScore, loadIndicators, injuryStatus, injuryDaysOut,
     scaleOptions, phoneDigits, phoneLogin, loginIdentifier, contactText, stableJson,
     teamStats, ageOn, maturityOffset, heightVelocity, growthStatus, currentSeason, inSeason, nextSeasonLabel,
@@ -1092,7 +1092,7 @@
     else if (activeTab === 'players') content.innerHTML = renderPlayers();
     else if (activeTab === 'tests') content.innerHTML = renderTests();
     else if (activeTab === 'programming') content.innerHTML = renderProgramming();
-    else if (activeTab === 'planning') content.innerHTML = renderPlanning();
+    else if (activeTab === 'planning') content.innerHTML = renderPlanSpace();
     else if (activeTab === 'accounts') content.innerHTML = renderAccountsPage();
     else if (activeTab === 'attendance') content.innerHTML = renderAttendance();
     else if (activeTab === 'wellness') content.innerHTML = renderWellness();
@@ -1109,7 +1109,7 @@
     content.insertAdjacentHTML('afterbegin', `${offlineBanner()}${seasonBanner()}`);
     const planning = !profile && activeTab === 'planning';
     content.classList.toggle('is-planning', planning);
-    if (planning) setupPlanning();
+    if (planning) setupPlanSpace();
     foldHelp(content);
     markStickyColumns(content);
     many('#weekly-load-panel .workload-chart-wrap', content).forEach((wrap) => { wrap.scrollLeft = wrap.scrollWidth; });
@@ -2200,16 +2200,16 @@
   const progDistance = (vmi, seconds, exercise, percent) => (vmi / 3.6) * seconds * (percent / 100) * 0.9 / progLegs(seconds, exercise);
   const metres = (value) => (value === null || !Number.isFinite(value) ? '—' : `${(Math.round(value * 2) / 2).toLocaleString('fr-FR')} m`);
 
-  function programmingPlan() {
-    const config = PROG_EXERCISES[progState.exercise];
+  function programmingPlan(state = progState) {
+    const config = PROG_EXERCISES[state.exercise];
     const players = admin.players.filter((player) => player.active).sort((a, b) => a.display_name.localeCompare(b.display_name, 'fr'));
     const withVmi = [];
     const missing = [];
     players.forEach((player) => {
       const test = lastTest(player.id, 'vmi');
       if (!test || !Number.isFinite(test.value) || test.value <= 0) { missing.push(player); return; }
-      const distances = config.efforts.map((seconds) => progDistance(test.value, seconds, progState.exercise, progState.percent));
-      withVmi.push({ player, vmi: test.value, date: test.date, distances, included: !progState.excluded.has(player.id) });
+      const distances = config.efforts.map((seconds) => progDistance(test.value, seconds, state.exercise, state.percent));
+      withVmi.push({ player, vmi: test.value, date: test.date, distances, included: !state.excluded.has(player.id) });
     });
     const ranked = withVmi.filter((item) => item.included).sort((a, b) => b.vmi - a.vmi || a.player.display_name.localeCompare(b.player.display_name, 'fr'));
     const groups = vmiGroups(ranked.map((item) => item.vmi), PROG_MAX_GAP).map((indexes, index) => ({ index, members: indexes.map((position) => ranked[position]) }));
@@ -4816,7 +4816,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     match: { label: 'Matchs', one: 'Match', glyph: 'ball', hint: 'Visibles par les joueurs' },
     meeting: { label: 'Réunions', one: 'Réunion', glyph: 'message', hint: 'Staff uniquement' },
     rdv: { label: 'Rendez-vous', one: 'Rendez-vous', glyph: 'user', hint: 'Staff uniquement' },
-    cycle: { label: 'Cycles de travail', one: 'Cycle', glyph: 'chart', hint: 'Staff uniquement' },
+    cycle: { label: 'Blocs de travail', one: 'Bloc', glyph: 'chart', hint: 'Staff uniquement' },
   };
   const PLAN_DEFAULT_TEMPLATES = [
     ['s1', 'session', 'Séance collective', 'vert', 90, 6], ['s2', 'session', 'Récupération J+1', 'menthe', 60, 3], ['s3', 'session', 'Séance intensive', 'orange', 90, 8],
@@ -4848,29 +4848,30 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       const start = timeToMinutes(session.start_time);
       const end = timeToMinutes(session.end_time);
       const duration = start !== null && end > start ? end - start : session.duration_minutes || 90;
-      return { kind: 'session', id: session.id, title: session.title, date: session.session_date, start, duration, place: session.location || '', team: '', color: isMatch(session) ? 'rouge' : colors.get(`session|${nameKey(session.title)}`) || 'vert', raw: session };
+      const meta = sessionMeta(session.id);
+      return { kind: 'session', id: session.id, title: session.title, date: session.session_date, start, duration, place: session.location || '', team: '', color: isMatch(session) ? 'rouge' : colors.get(`session|${nameKey(session.title)}`) || qualityColor(meta?.quality), raw: session };
     });
     (admin.matches || []).forEach((match) => list.push({ kind: 'match', id: match.id, title: `${match.team} · ${matchTitle(match)}`, date: match.match_date, start: timeToMinutes(match.kickoff_time), duration: match.duration_minutes || 80, place: match.venue || '', team: match.team, color: PLAN_TEAM_COLORS[match.team], raw: match }));
     planRows('plan_evt_').forEach((item) => {
       const player = item.player_id ? admin.players.find((entry) => entry.id === item.player_id) : null;
-      list.push({ kind: item.kind === 'rdv' ? 'rdv' : 'meeting', id: item.id, title: `${item.title}${player ? ` · ${player.display_name}` : ''}`, date: item.date, start: timeToMinutes(item.start), duration: item.duration || 30, place: item.place || '', team: '', color: item.color, raw: item });
+      list.push({ kind: ['rdv', 'draft'].includes(item.kind) ? item.kind : 'meeting', id: item.id, title: `${item.title}${player ? ` · ${player.display_name}` : ''}`, date: item.date, start: timeToMinutes(item.start), duration: item.duration || 30, place: item.place || '', team: '', color: item.color, raw: item });
     });
     const q = searchKey(planState.q);
     return list.filter((item) => item.date
-      && (!planState.filter || item.kind === planState.filter || (planState.filter === 'staff' && ['meeting', 'rdv'].includes(item.kind)) || item.team === planState.filter)
+      && (!planState.filter || item.kind === planState.filter || (planState.filter === 'session' && item.kind === 'draft') || (planState.filter === 'staff' && ['meeting', 'rdv'].includes(item.kind)) || item.team === planState.filter)
       && (!q || searchKey(`${item.title} ${item.place}`).includes(q)))
       .sort((a, b) => a.date.localeCompare(b.date) || (a.start ?? -1) - (b.start ?? -1) || a.title.localeCompare(b.title));
   }
   const planCycles = () => planRows('plan_cyc_').filter((item) => item.from && item.to).sort((a, b) => a.from.localeCompare(b.from));
 
   // ——— Affichage ———
-  const planEventButton = (item, extra = '', style = '') => `<button type="button" class="pl-event ${extra}" style="--c:${planColor(item.color)};${style}" data-plan-open="${item.kind}" data-id="${html(item.id)}" ${readOnly ? '' : `data-plan-drag="${item.kind}"`} title="${html(item.title)}"><b>${icon(isMatch(item.raw) ? 'ball' : PLAN_KINDS[item.kind].glyph)}<span>${html(item.title)}</span></b><small>${item.start === null ? 'Sans horaire' : `${minutesToTime(item.start)} · ${planDuration(item.duration)}`}</small></button>`;
+  const planEventButton = (item, extra = '', style = '') => `<button type="button" class="pl-event ${extra} ${item.kind === 'draft' ? 'is-draft' : ''}" style="--c:${planColor(item.color)};${style}" data-plan-open="${item.kind}" data-id="${html(item.id)}" ${readOnly ? '' : `data-plan-drag="${item.kind}"`} title="${html(item.title)}"><b>${icon(isMatch(item.raw) ? 'ball' : planKind(item.kind).glyph)}<span>${html(item.title)}</span></b><small>${item.start === null ? 'Sans horaire' : `${minutesToTime(item.start)} · ${planDuration(item.duration)}`}</small></button>`;
   const planCycleBars = (days) => {
     const [first, last] = [days[0], days.at(-1)];
-    return planCycles().filter((item) => item.from <= last && item.to >= first).map((item) => {
+    return [...planCycles(), ...planMarkers().map((item) => ({ ...item, marker: true, color: item.type === 'tests' ? 'ciel' : 'jaune' }))].filter((item) => item.from <= last && item.to >= first).map((item) => {
       const start = days.indexOf(item.from < first ? first : item.from);
       const end = days.indexOf(item.to > last ? last : item.to);
-      return `<button type="button" class="pl-cycle" style="--c:${planColor(item.color)};grid-column:${start + 1}/${end + 2}" data-plan-open="cycle" data-id="${html(item.id)}"><span>${html(item.title)}</span></button>`;
+      return `<button type="button" class="pl-cycle" style="--c:${planColor(item.color)};grid-column:${start + 1}/${end + 2}" ${item.marker ? 'data-prep="marker"' : 'data-plan-open="cycle"'} data-id="${html(item.id)}"><span>${html(item.title)}</span></button>`;
     }).join('');
   };
   function renderPlanGrid(days, events) {
@@ -4883,7 +4884,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
     const columns = `--days:${days.length}`;
     const heads = days.map((day) => {
-      const minutes = events.filter((item) => item.date === day && item.kind === 'session').reduce((sum, item) => sum + item.duration, 0);
+      const minutes = events.filter((item) => item.date === day && ['session', 'draft'].includes(item.kind)).reduce((sum, item) => sum + item.duration, 0);
       return `<button type="button" class="pl-head ${day === today ? 'is-today' : ''}" data-plan-day="${day}">${planDay(day, { weekday: 'short' })} <strong>${Number(day.slice(8))}</strong>${minutes ? `<i>${planDuration(minutes)}</i>` : ''}</button>`;
     }).join('');
     const allDay = days.map((day) => `<div class="pl-allday" data-plan-cell="${day}">${events.filter((item) => item.date === day && item.start === null).map((item) => planEventButton(item, 'is-chip')).join('')}</div>`).join('');
@@ -4897,7 +4898,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
         return planEventButton(item, item.duration < 45 ? 'is-block is-short' : 'is-block', `top:${((item.start / 60 - from) / hours.length) * 100}%;height:${(Math.max(30, item.duration) / 60 / hours.length) * 100}%;left:${(column / count) * 100}%;width:${100 / count}%`);
       }).join('')}</div>`;
     }).join('');
-    return `<div class="pl-scroll" style="${columns}"><div class="pl-top"><div class="pl-row"><span class="pl-gutter"></span>${heads}</div>${cycles ? `<div class="pl-row"><span class="pl-gutter">Cycles</span><div class="pl-cycles">${cycles}</div></div>` : ''}<div class="pl-row pl-row-allday"><span class="pl-gutter">Sans h.</span>${allDay}</div></div><div class="pl-row pl-hours" style="--hours:${hours.length}"><div class="pl-gutter pl-times">${hours.map((hour) => `<span>${String(hour).padStart(2, '0')}:00</span>`).join('')}</div>${cols}</div></div>`;
+    return `<div class="pl-scroll" style="${columns}"><div class="pl-top"><div class="pl-row"><span class="pl-gutter"></span>${heads}</div>${cycles ? `<div class="pl-row"><span class="pl-gutter">Blocs</span><div class="pl-cycles">${cycles}</div></div>` : ''}<div class="pl-row pl-row-allday"><span class="pl-gutter">Sans h.</span>${allDay}</div></div><div class="pl-row pl-hours" style="--hours:${hours.length}"><div class="pl-gutter pl-times">${hours.map((hour) => `<span>${String(hour).padStart(2, '0')}:00</span>`).join('')}</div>${cols}</div></div>`;
   }
   function renderPlanMonth(events) {
     const month = planState.date.slice(0, 7);
@@ -4938,7 +4939,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       const offset = dayDiff(mondayOf(`${key}-01`), `${key}-01`);
       const inMonth = events.filter((item) => item.date.startsWith(key));
       const games = inMonth.filter((item) => item.kind === 'match').length;
-      const sessions = inMonth.filter((item) => item.kind === 'session').length;
+      const sessions = inMonth.filter((item) => ['session', 'draft'].includes(item.kind)).length;
       return `<section class="pl-mini"><button type="button" class="pl-mini-title" data-plan-month="${key}">${html(planDay(`${key}-15`, { month: 'long', year: 'numeric' }))}</button><p>${plural(sessions, 'séance')} · ${plural(games, 'match')}</p><div class="pl-mini-grid">${'<span></span>'.repeat(offset)}${Array.from({ length: count }, (_, dayIndex) => {
         const day = `${key}-${String(dayIndex + 1).padStart(2, '0')}`;
         const list = byDay.get(day) || [];
@@ -4971,8 +4972,10 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       const open = !planState.closed[kind];
       return `<section class="pl-section"><div class="pl-section-head"><button type="button" data-plan-toggle="${kind}" aria-expanded="${open}">${info.label}<small>${info.hint}</small></button>${kind === 'match' || readOnly ? '' : `<button type="button" class="pl-add" data-plan-template-new="${kind}" aria-label="Nouveau modèle : ${info.one}" title="Nouveau modèle">+</button>`}</div>${open ? `<div class="pl-chips">${templates.filter((item) => item.kind === kind).map((item) => `<button type="button" class="pl-chip" style="--c:${planColor(item.color)}" data-plan-template="${html(item.id)}" ${readOnly || planState.manage ? '' : 'data-plan-drag="template"'} data-id="${html(item.id)}" ${readOnly || (planState.manage && item.fixed) ? 'disabled' : ''}>${icon(planState.manage && !item.fixed ? 'edit' : info.glyph)}${html(item.title)}</button>`).join('') || '<p class="pl-empty">Aucun modèle.</p>'}</div>` : ''}</section>`;
     }).join('');
+    const [spanFrom, spanTo] = view === 'week' ? [week[0], week[6]] : [date, date];
+    const waiting = ['week', 'day'].includes(view) ? events.filter((item) => item.kind === 'draft' && item.date >= spanFrom && item.date <= spanTo).length : 0;
     const filters = [['', 'Tout le planning'], ['session', 'Séances'], ['match', 'Tous les matchs'], ...TEAMS.map((team) => [team, `Matchs ${team}`]), ['staff', 'Réunions et rendez-vous']];
-    return `<div class="planif ${planState.side ? '' : 'side-closed'} ${planState.sheet ? 'sheet-open' : ''} ${planState.manage ? 'is-manage' : ''}"><h1 class="pl-sr">Planification</h1><aside class="pl-side"><div class="pl-side-top"><label class="pl-search">${icon('search')}<input type="search" data-plan-search placeholder="Rechercher" value="${html(planState.q)}" aria-label="Rechercher dans le planning"></label><button type="button" class="pl-icon pl-sheet-close" data-plan-sheet aria-label="Fermer les modèles">×</button></div><div class="pl-side-title"><span>Modèles d’événements</span>${readOnly ? '' : `<button type="button" data-plan-manage>${planState.manage ? 'Terminé' : 'Modifier'}</button>`}</div><div class="pl-side-body">${sections}</div><p class="pl-side-foot">${readOnly ? 'Consultation seule' : planState.manage ? 'Touche un modèle pour le modifier' : planPhone() ? 'Touche un modèle pour l’ajouter' : 'Glisse un modèle dans le calendrier'}</p></aside><div class="pl-main"><div class="pl-bar"><button type="button" class="pl-icon pl-side-toggle" data-plan-side aria-label="Afficher ou masquer les modèles" title="Modèles">${icon('menu')}</button><button type="button" class="pl-pill" data-plan-today>Aujourd’hui</button><button type="button" class="pl-icon" data-plan-step="-1" aria-label="Précédent">‹</button><button type="button" class="pl-icon" data-plan-step="1" aria-label="Suivant">›</button><h2>${html(planTitle())}</h2><select data-plan-filter aria-label="Filtrer le planning">${filters.map(([value, label]) => `<option value="${value}" ${planState.filter === value ? 'selected' : ''}>${label}</option>`).join('')}</select><div class="pl-views" role="group" aria-label="Vue">${PLAN_VIEWS.map(([key, label]) => `<button type="button" class="${key === view ? 'is-active' : ''}" aria-pressed="${key === view}" data-plan-view="${key}">${label}</button>`).join('')}</div>${readOnly ? '' : '<button type="button" class="pl-icon pl-new" data-plan-new aria-label="Ajouter un événement" title="Ajouter">+</button>'}</div>${strip}${body}${planState.undo ? `<div class="pl-undo" role="status"><span>${html(planState.undo.text)}</span><button type="button" data-plan-undo>Annuler</button></div>` : ''}</div></div>`;
+    return `<div class="planif ${planState.side ? '' : 'side-closed'} ${planState.sheet ? 'sheet-open' : ''} ${planState.manage ? 'is-manage' : ''}"><h1 class="pl-sr">Planification</h1><aside class="pl-side"><div class="pl-side-top"><label class="pl-search">${icon('search')}<input type="search" data-plan-search placeholder="Rechercher" value="${html(planState.q)}" aria-label="Rechercher dans le planning"></label><button type="button" class="pl-icon pl-sheet-close" data-plan-sheet aria-label="Fermer les modèles">×</button></div><div class="pl-side-title"><span>Modèles d’événements</span>${readOnly ? '' : `<button type="button" data-plan-manage>${planState.manage ? 'Terminé' : 'Modifier'}</button>`}</div><div class="pl-side-body">${sections}</div><p class="pl-side-foot">${readOnly ? 'Consultation seule' : planState.manage ? 'Touche un modèle pour le modifier' : planPhone() ? 'Touche un modèle pour l’ajouter' : 'Glisse un modèle dans le calendrier'}</p></aside><div class="pl-main"><div class="pl-bar"><button type="button" class="pl-icon pl-side-toggle" data-plan-side aria-label="Afficher ou masquer les modèles" title="Modèles">${icon('menu')}</button><button type="button" class="pl-pill" data-plan-today>Aujourd’hui</button><button type="button" class="pl-icon" data-plan-step="-1" aria-label="Précédent">‹</button><button type="button" class="pl-icon" data-plan-step="1" aria-label="Suivant">›</button><h2>${html(planTitle())}</h2>${waiting ? `<button type="button" class="pl-pill pl-publish" data-prep="publish" data-from="${spanFrom}" data-to="${spanTo}" data-w>Publier ${waiting}</button>` : ''}<select data-plan-filter aria-label="Filtrer le planning">${filters.map(([value, label]) => `<option value="${value}" ${planState.filter === value ? 'selected' : ''}>${label}</option>`).join('')}</select><div class="pl-views" role="group" aria-label="Vue">${PLAN_VIEWS.map(([key, label]) => `<button type="button" class="${key === view ? 'is-active' : ''}" aria-pressed="${key === view}" data-plan-view="${key}">${label}</button>`).join('')}</div>${readOnly ? '' : '<button type="button" class="pl-icon pl-new" data-plan-new aria-label="Ajouter un événement" title="Ajouter">+</button>'}</div>${strip}${body}${planState.undo ? `<div class="pl-undo" role="status"><span>${html(planState.undo.text)}</span><button type="button" data-plan-undo>Annuler</button></div>` : ''}</div></div>`;
   }
   // Après chaque affichage : hauteur de l’espace, et heure de départ de la grille (ou position gardée).
   function setupPlanning() {
@@ -5087,24 +5090,6 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const remove = one('[data-plan-remove]', dialog);
     if (remove) remove.onclick = () => removePlanRow(`plan_evt_${item.id}`, item.title);
   }
-  function openPlanCycleDialog(item, preset = {}) {
-    const source = item || preset;
-    const from = source.from || source.date || planState.date;
-    const dialog = openDialog(`<form id="plan-cycle"><h2>${item ? 'Modifier le cycle' : 'Nouveau cycle de travail'}</h2><p>Visible par le staff uniquement. Affiché en bande au-dessus des jours.</p><label class="secure-field">Nom<input name="title" required maxlength="60" value="${html(source.title || '')}" placeholder="Ex. Morphocycle 1"></label><div class="measure-fields"><label class="secure-field">Du<input type="date" name="from" required value="${html(from)}"></label><label class="secure-field">Au<input type="date" name="to" required value="${html(source.to || shiftDays(from, (source.duration || 7) - 1))}"></label></div><label class="secure-field">Objectifs<textarea name="notes" rows="3" maxlength="1000">${html(source.notes || '')}</textarea></label>${planColorField(source.color || 'turquoise')}<p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${item ? '<button class="btn button-secondary" type="button" data-plan-remove>Supprimer</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
-    const form = one('#plan-cycle', dialog);
-    form.onsubmit = async (event) => {
-      event.preventDefault();
-      const data = Object.fromEntries(new FormData(form));
-      if (!data.title.trim()) { planError(dialog, 'Donne un nom.'); return; }
-      if (data.to < data.from) { planError(dialog, 'La fin doit être après le début.'); return; }
-      if (!await savePlanRow(`plan_cyc_${item?.id || planId()}`, { title: data.title.trim(), from: data.from, to: data.to, notes: data.notes.trim(), color: data.color })) { planError(dialog, PLAN_SAVE_ERROR); return; }
-      dialog.close();
-      renderAdmin();
-      toast('Cycle enregistré.');
-    };
-    const remove = one('[data-plan-remove]', dialog);
-    if (remove) remove.onclick = () => removePlanRow(`plan_cyc_${item.id}`, item.title);
-  }
   function removePlanRow(key, title) {
     planConfirm('Supprimer ?', `« ${title} » sera supprimé définitivement.`, 'Supprimer', async () => {
       if (!await deletePlanRow(key)) { toast('Suppression impossible : rien n’a changé.'); return; }
@@ -5120,7 +5105,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       event.preventDefault();
       const data = Object.fromEntries(new FormData(form));
       if (!data.title.trim()) { planError(dialog, 'Donne un nom.'); return; }
-      if (!await savePlanRow(`plan_tpl_${item?.id || planId()}`, { kind, title: data.title.trim(), color: data.color, duration: Number(data.duration), rpe: data.rpe ? Number(data.rpe) : null })) { planError(dialog, PLAN_SAVE_ERROR); return; }
+      if (!await savePlanRow(`plan_tpl_${item?.id || planId()}`, { kind, title: data.title.trim(), color: data.color, duration: Number(data.duration), rpe: data.rpe ? Number(data.rpe) : null, quality: item?.quality || '', parts: item?.parts || [] })) { planError(dialog, PLAN_SAVE_ERROR); return; }
       dialog.close();
       renderAdmin();
       toast('Modèle enregistré.');
@@ -5139,13 +5124,14 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   function createFromTemplate(template, date, time = null) {
     planState.sheet = false;
     const start = time === null ? '' : minutesToTime(time);
-    if (template.kind === 'session') openSessionDialog(null, { title: template.title, session_date: date, duration_minutes: template.duration, start_time: start, end_time: start ? minutesToTime(Math.min(1439, time + template.duration)) : '', rpe: template.rpe });
+    if (template.kind === 'session') openSessionDialog(null, { title: template.title, session_date: date, duration_minutes: template.duration, start_time: start, end_time: start ? minutesToTime(Math.min(1439, time + template.duration)) : '', rpe: template.rpe, plan: { quality: template.quality || '', parts: template.parts || [] } });
     else if (template.kind === 'match') openMatchDialog(null, { match_date: date, team: template.team });
-    else if (template.kind === 'cycle') openPlanCycleDialog(null, { ...template, date });
+    else if (template.kind === 'cycle') openBlocDialog(null, { title: template.title, duration: template.duration, date, ...(template.title === 'Récupération' ? { quality: 'recup', target: 900, progress: 0 } : {}) });
+    else if (template.kind === 'draft') openDraftDialog(null, { date, start });
     else openPlanItemDialog(template.kind, null, { ...template, date, start });
   }
   function openPlanNewDialog(date, time = null) {
-    const dialog = openDialog(`<div class="secure-dialog-content"><h2>Ajouter au planning</h2><p>${html(planDay(date, { weekday: 'long', day: 'numeric', month: 'long' }))}${time === null ? '' : ` à ${minutesToTime(time)}`}</p><div class="pl-new-list">${Object.entries(PLAN_KINDS).map(([kind, info]) => `<button type="button" data-kind="${kind}">${icon(info.glyph)}<span><strong>${info.one}</strong><small>${info.hint}</small></span></button>`).join('')}</div><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button></div></div>`);
+    const dialog = openDialog(`<div class="secure-dialog-content"><h2>Ajouter au planning</h2><p>${html(planDay(date, { weekday: 'long', day: 'numeric', month: 'long' }))}${time === null ? '' : ` à ${minutesToTime(time)}`}</p><div class="pl-new-list">${Object.entries(PLAN_KINDS).map(([kind, info]) => `<button type="button" data-kind="${kind}">${icon(info.glyph)}<span><strong>${info.one}</strong><small>${info.hint}</small></span></button>`).join('')}<button type="button" data-kind="draft">${icon('pen')}<span><strong>Séance prévue</strong><small>Staff uniquement, à publier plus tard</small></span></button></div><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button></div></div>`);
     dialog.addEventListener('click', (event) => {
       const kind = event.target.closest('[data-kind]')?.dataset.kind;
       if (!kind) return;
@@ -5166,10 +5152,8 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   // Fiche d’un événement, à côté de la case touchée (en bas de l’écran sur téléphone).
   function openPlanPopover(kind, id, anchor) {
     if (kind === 'cycle') {
-      const cycle = planCycles().find((item) => item.id === id);
-      if (!cycle) return;
-      if (!readOnly) openPlanCycleDialog(cycle);
-      else toast(`${cycle.title} · du ${dateText(cycle.from)} au ${dateText(cycle.to)}`);
+      Object.assign(planState, { module: 'annual', bloc: id, scroll: null });
+      renderAdmin();
       return;
     }
     const item = planEvents().find((entry) => entry.kind === kind && entry.id === id);
@@ -5177,6 +5161,11 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const { raw } = item;
     const lines = [['calendar', planDay(item.date, { weekday: 'long', day: 'numeric', month: 'long' })], ['clock', item.start === null ? `Sans horaire · ${planDuration(item.duration)}` : `${minutesToTime(item.start)} – ${minutesToTime(Math.min(1439, item.start + item.duration))} (${planDuration(item.duration)})`]];
     if (item.place) lines.push(['pin', item.place]);
+    const training = ['session', 'draft'].includes(kind) && !isMatch(raw) ? findTraining(kind, id) : null;
+    if (training) lines.push(['run', `${training.quality ? `${qualityName(training.quality)} · ` : ''}RPE prévu ${training.rpe}/10${training.known ? '' : ' (estimé)'} · ${fr(training.duration * training.rpe, 0)} UA`], ['list', training.parts.length ? `${plural(training.parts.length, 'exercice')} · ${minutesOf(training.parts)} min` : 'Aucun exercice']);
+    const felt = training && kind === 'session' ? feltRpe(training) : null;
+    if (felt) lines.push(['run', `RPE ressenti ${fr(felt.mean)}/10 (${plural(felt.count, 'réponse')})${felt.text ? ` : ${felt.text}` : ''}`]);
+    if (kind === 'draft') lines.push(['eyeoff', 'Pas encore visible des joueurs']);
     if (kind === 'session') {
       const attendance = admin.attendance.filter((row) => row.session_id === id);
       const responses = admin.responses.filter((row) => row.session_id === id);
@@ -5192,7 +5181,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     } else if (raw.notes) lines.push(['info', raw.notes]);
     const own = ['session', 'match'].includes(kind);
     const canDuplicate = !readOnly && !(kind === 'session' && isMatch(raw)) && kind !== 'match';
-    const dialog = openDialog(`<div class="pl-pop-box" style="--c:${planColor(item.color)}"><header><strong>${icon(PLAN_KINDS[kind].glyph)}${html(item.title)}</strong><button type="button" data-action="close-dialog" aria-label="Fermer">×</button></header><ul>${lines.map(([glyph, text]) => `<li>${icon(glyph)}<span>${html(text)}</span></li>`).join('')}</ul><footer>${own ? `<button type="button" class="is-main" data-pop="open">${kind === 'match' ? 'Feuille de match' : 'Ouvrir la séance'}</button>` : ''}${readOnly ? '' : `<button type="button" data-pop="edit">Modifier</button><button type="button" data-pop="move">Déplacer</button>${canDuplicate ? '<button type="button" data-pop="copy">Dupliquer</button>' : ''}${kind === 'match' ? '' : '<button type="button" data-pop="delete">Supprimer</button>'}`}</footer></div>`);
+    const dialog = openDialog(`<div class="pl-pop-box" style="--c:${planColor(item.color)}"><header><strong>${icon(planKind(kind).glyph)}${html(item.title)}</strong><button type="button" data-action="close-dialog" aria-label="Fermer">×</button></header><ul>${lines.map(([glyph, text]) => `<li>${icon(glyph)}<span>${html(text)}</span></li>`).join('')}</ul><footer>${own ? `<button type="button" class="is-main" data-pop="open">${kind === 'match' ? 'Feuille de match' : 'Ouvrir la séance'}</button>` : ''}${kind === 'draft' && !readOnly ? '<button type="button" class="is-main" data-pop="publish">Publier</button>' : ''}${training ? `${readOnly ? '' : '<button type="button" data-pop="build">Contenu</button>'}<button type="button" data-pop="sheet">Fiche terrain</button>` : ''}${readOnly ? '' : `<button type="button" data-pop="edit">Modifier</button><button type="button" data-pop="move">Déplacer</button>${canDuplicate ? '<button type="button" data-pop="copy">Dupliquer</button>' : ''}${kind === 'match' ? '' : '<button type="button" data-pop="delete">Supprimer</button>'}`}</footer></div>`);
     dialog.classList.add('pl-pop');
     if (!planPhone() && anchor) {
       const box = anchor.getBoundingClientRect();
@@ -5210,9 +5199,12 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
         if (kind === 'match') matchDetailId = id; else { selectedSessionId = id; detailSessionId = id; }
         renderAdmin();
         window.scrollTo(0, 0);
-      } else if (action === 'move') openPlanMoveDialog(item);
-      else if (action === 'edit') { if (kind === 'session') openSessionDialog(raw); else if (kind === 'match') openMatchDialog(raw); else openPlanItemDialog(kind, raw); }
-      else if (action === 'copy') { if (kind === 'session') openSessionDialog(null, { ...raw, session_date: shiftDays(item.date, 7) }); else openPlanItemDialog(kind, null, { ...raw, date: shiftDays(item.date, 7) }); }
+      } else if (action === 'publish') publishDrafts([training]);
+      else if (action === 'build') openBuilder(training);
+      else if (action === 'sheet') openSheet(training);
+      else if (action === 'move') openPlanMoveDialog(item);
+      else if (action === 'edit') { if (kind === 'session') openSessionDialog(raw); else if (kind === 'match') openMatchDialog(raw); else if (kind === 'draft') openDraftDialog(raw); else openPlanItemDialog(kind, raw); }
+      else if (action === 'copy') { if (kind === 'session') openSessionDialog(null, { ...raw, session_date: shiftDays(item.date, 7), rpe: training?.rpe, plan: sessionMeta(id) }); else if (kind === 'draft') openDraftDialog(null, { ...raw, date: shiftDays(item.date, 7) }); else openPlanItemDialog(kind, null, { ...raw, date: shiftDays(item.date, 7) }); }
       else if (action === 'delete') { if (kind === 'session') openDeleteSessionDialog(raw); else removePlanRow(`plan_evt_${id}`, item.title); }
     });
   }
@@ -5337,35 +5329,956 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
 
   document.head.insertAdjacentHTML('beforeend', `<style>
     html body .secure-content.is-planning{max-width:none;padding:0}.is-planning .season-banner,.is-planning .offline-banner{margin:8px 12px}
-    .planif{--bg:#141816;--panel:#1b201e;--line:#2c3330;--soft:#9aa6a0;--ink:#f1f4f2;--accent:#a32338;position:relative;display:grid;grid-template-columns:290px minmax(0,1fr);height:max(540px,calc(100vh - var(--pl-top,120px)));background:var(--bg);color:var(--ink);overflow:hidden;font-family:'Inter','Segoe UI',system-ui,sans-serif}
-    html.theme-dark .planif,html.theme-dark .pl-ghost{filter:invert(1) hue-rotate(180deg)}
-    .planif button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer;letter-spacing:0;text-transform:none}.planif button:focus-visible,.planif input:focus-visible,.planif select:focus-visible{outline:2px solid #fff;outline-offset:1px}.planif .line-ico{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .planif{--bg:#fff;--panel:#f6f8f5;--line:#dde3de;--soft:#5d6b64;--ink:#1d2c26;--accent:#8e1b2c;--hover:#1d2c260d;--drop:#1d2c261f;--warm:#a8500c;--real:#2a78d6;--target:#c9511f;position:relative;display:grid;grid-template-columns:290px minmax(0,1fr);height:max(540px,calc(100vh - var(--pl-top,120px)));background:var(--bg);color:var(--ink);overflow:hidden;font-family:'Inter','Segoe UI',system-ui,sans-serif}
+    html.theme-dark .planif{color-scheme:dark;--bg:#141816;--panel:#1b201e;--line:#2c3330;--soft:#a3afa9;--ink:#f1f4f2;--accent:#a32338;--hover:#ffffff0d;--drop:#ffffff1f;--warm:#f49a52;--real:#3987e5;--target:#e8773f}html.theme-dark .planif,html.theme-dark .pl-ghost{filter:invert(1) hue-rotate(180deg)}
+    .planif button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer;letter-spacing:0;text-transform:none}.planif button:focus-visible,.planif input:focus-visible,.planif select:focus-visible{outline:2px solid var(--ink);outline-offset:1px}.planif .line-ico{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .pl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
     .planif.side-closed{grid-template-columns:minmax(0,1fr)}.planif.side-closed .pl-side{display:none}
     .pl-side{display:flex;flex-direction:column;min-height:0;background:var(--panel);border-right:1px solid var(--line)}.pl-side-top{display:flex;gap:8px;padding:12px}.pl-search{flex:1;display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--soft)}.planif .pl-search input{flex:1;min-width:0;height:36px;border:0;background:transparent;color:var(--ink);font:400 13px inherit;font-family:inherit;outline:0;box-shadow:none;padding:0}.planif .pl-search input::placeholder{color:var(--soft)}.planif .pl-icon.pl-sheet-close{display:none}
     .pl-side-title{display:flex;align-items:center;justify-content:space-between;padding:4px 14px 10px;color:var(--soft);font-size:12px}.pl-side-title button{font-size:12px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:4px}
-    .pl-side-body{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}.pl-section{border-top:1px solid var(--line);padding:10px 14px 12px}.pl-section-head{display:flex;align-items:center;gap:8px}.planif .pl-section-head>button:first-child{flex:1;display:flex;align-items:baseline;gap:8px;padding:5px 0;font-size:14px;font-weight:650;text-align:left}.pl-section-head small{font-size:11px;font-weight:400;color:var(--soft)}.planif .pl-add{width:26px;height:26px;border-radius:50%;background:var(--ink);color:#141816;font-size:17px;line-height:1;font-weight:600}
+    .pl-side-body{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}.pl-section{border-top:1px solid var(--line);padding:10px 14px 12px}.pl-section-head{display:flex;align-items:center;gap:8px}.planif .pl-section-head>button:first-child{flex:1;display:flex;align-items:baseline;gap:8px;padding:5px 0;font-size:14px;font-weight:650;text-align:left}.pl-section-head small{font-size:11px;font-weight:400;color:var(--soft)}.planif .pl-add{width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:17px;line-height:1;font-weight:600}
     .pl-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.planif .pl-chip{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:5px 11px 5px 9px;border-radius:999px;background:var(--c);color:#14201a;font-size:12px;font-weight:650;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.planif .pl-chip:hover{filter:brightness(1.08)}.planif .pl-chip:disabled{opacity:.55;cursor:default}.is-manage .pl-chip{cursor:pointer}.pl-side-foot{margin:0;padding:11px;border-top:1px solid var(--line);color:var(--soft);font-size:12px;text-align:center}.pl-empty{margin:0;color:var(--soft);font-size:13px}
     .pl-main{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0}.pl-bar{display:flex;align-items:center;gap:8px;padding:12px;border-bottom:1px solid var(--line)}.pl-bar h2{margin:0 auto 0 6px;font-size:17px;font-weight:650;white-space:nowrap;color:var(--ink)}.pl-bar h2::first-letter{text-transform:uppercase}.planif .pl-pill{height:36px;padding:0 14px;border:1px solid var(--line);border-radius:999px;font-size:13px}.planif .pl-icon{display:grid;place-items:center;width:36px;height:36px;flex:none;border:1px solid var(--line);border-radius:9px;font-size:18px;line-height:1}.planif .pl-new{background:var(--accent);border-color:var(--accent);color:#fff;font-size:21px}
-    .planif .pl-bar select{height:36px;max-width:190px;padding:0 8px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);font-size:13px;font-family:inherit}.pl-views{display:flex;padding:3px;border:1px solid var(--line);border-radius:999px}.planif .pl-views button{height:30px;padding:0 12px;border-radius:999px;font-size:13px;color:var(--soft)}.planif .pl-views .is-active{background:var(--ink);color:#141816;font-weight:650}
-    .pl-scroll{flex:1;min-height:0;overflow:auto;position:relative;scrollbar-width:thin;scrollbar-color:var(--line) transparent}.pl-top{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--line)}.pl-row{display:grid;grid-template-columns:54px repeat(var(--days),minmax(0,1fr))}.pl-gutter{font-size:11px;color:var(--soft);padding:5px 6px;text-align:right}.planif .pl-head{padding:9px 4px;border-left:1px solid var(--line);font-size:13px;color:var(--soft)}.pl-head strong{font-size:16px;color:var(--ink)}.pl-head i{margin-left:6px;font-style:normal;font-size:12px;color:#f49a52}.pl-head.is-today strong{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff}
+    .planif .pl-bar select{height:36px;max-width:190px;padding:0 8px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);font-size:13px;font-family:inherit}.pl-views{display:flex;padding:3px;border:1px solid var(--line);border-radius:999px}.planif .pl-views button{height:30px;padding:0 12px;border-radius:999px;font-size:13px;color:var(--soft)}.planif .pl-views .is-active{background:var(--ink);color:var(--bg);font-weight:650}
+    .pl-scroll{flex:1;min-height:0;overflow:auto;position:relative;scrollbar-width:thin;scrollbar-color:var(--line) transparent}.pl-top{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--line)}.pl-row{display:grid;grid-template-columns:54px repeat(var(--days),minmax(0,1fr))}.pl-gutter{font-size:11px;color:var(--soft);padding:5px 6px;text-align:right}.planif .pl-head{padding:9px 4px;border-left:1px solid var(--line);font-size:13px;color:var(--soft)}.pl-head strong{font-size:16px;color:var(--ink)}.pl-head i{margin-left:6px;font-style:normal;font-size:12px;color:var(--warm)}.pl-head.is-today strong{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff}
     .pl-row .pl-cycles{grid-column:2/-1}.pl-cycles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px 0;padding:2px 0}[style*="--days:1"] .pl-cycles{grid-template-columns:minmax(0,1fr)}.planif .pl-cycle{min-height:22px;margin:0 2px;padding:2px 9px;border-radius:5px;background:var(--c);color:#14201a;font-size:12px;font-weight:650;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.pl-allday{min-height:26px;padding:2px;border-left:1px solid var(--line);display:grid;gap:2px;align-content:start}
-    .pl-hours{height:calc(var(--hours)*56px)}.pl-times{display:grid;grid-template-rows:repeat(var(--hours),1fr);padding:0 6px}.pl-times span{transform:translateY(-7px)}.pl-times span:first-child{transform:none}.pl-col{position:relative;border-left:1px solid var(--line);background-image:linear-gradient(var(--line) 1px,transparent 1px);background-size:100% 56px;cursor:cell}.pl-col.is-today{background-color:#ffffff08}.pl-now{position:absolute;left:0;right:0;border-top:2px solid #f07f7d;z-index:2;pointer-events:none}.is-drop{background-color:#ffffff1c!important}
+    .pl-hours{height:calc(var(--hours)*56px)}.pl-times{display:grid;grid-template-rows:repeat(var(--hours),1fr);padding:0 6px}.pl-times span{transform:translateY(-7px)}.pl-times span:first-child{transform:none}.pl-col{position:relative;border-left:1px solid var(--line);background-image:linear-gradient(var(--line) 1px,transparent 1px);background-size:100% 56px;cursor:cell}.pl-col.is-today{background-color:var(--hover)}.pl-now{position:absolute;left:0;right:0;border-top:2px solid #f07f7d;z-index:2;pointer-events:none}.is-drop{background-color:var(--drop)!important}
     .planif .pl-event{display:block;min-width:0;overflow:hidden;padding:4px 7px;border-radius:6px;background:var(--c);color:#14201a;text-align:left;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.planif .pl-event[data-plan-drag]{cursor:grab}.pl-event b{display:flex;align-items:center;gap:5px;min-width:0;font-size:12px;font-weight:650;line-height:1.35}.pl-event b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl-event small{display:block;margin-top:2px;font-size:11px;color:#14201acc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.planif .pl-event.is-block{position:absolute;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;border:1px solid var(--bg);z-index:1}.pl-event.is-short small,.pl-event.is-chip small{display:none}.planif .pl-event.is-chip{width:100%;padding:2px 6px}.planif .pl-event.is-line{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 12px}.pl-event.is-line b{font-size:14px}.pl-event.is-line small{margin:0;font-size:13px;flex:none}.planif .is-dragging{opacity:.4}
     .pl-month{display:flex;flex-direction:column}.pl-month-head,.pl-week-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.pl-month-head{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line)}.pl-month-head span{padding:8px;font-size:12px;color:var(--soft)}.pl-week{flex:1 0 auto;display:flex;flex-direction:column;border-bottom:1px solid var(--line)}.pl-week-days{flex:1}.pl-cell{display:grid;gap:3px;align-content:start;min-width:0;min-height:104px;padding:4px;border-left:1px solid var(--line);cursor:cell}.pl-cell.is-out{opacity:.45}.planif .pl-num{justify-self:start;min-width:26px;height:26px;border-radius:50%;font-size:13px}.pl-cell.is-today .pl-num,.pl-agenda-date.is-today strong{background:var(--accent);color:#fff}.planif .pl-more{font-size:12px;color:var(--soft);text-align:left;padding:2px 6px}
     .pl-agenda{padding:14px;display:grid;gap:12px;align-content:start}.pl-agenda-day{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;border-top:1px solid var(--line);padding-top:12px}.pl-agenda-day>div{display:grid;gap:6px}.planif .pl-agenda-date{display:grid;justify-items:center;align-content:start;font-size:12px;color:var(--soft)}.pl-agenda-date strong{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;font-size:20px;color:var(--ink)}
-    .pl-season{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px 26px;padding:18px;align-content:start}.planif .pl-mini-title{padding:0;font-size:15px;font-weight:650;text-transform:capitalize}.pl-mini p{margin:3px 0 8px;font-size:12px;color:var(--soft)}.pl-mini-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.planif .pl-mini-grid button{height:28px;padding:0;border-radius:5px;font-size:12px;color:var(--soft)}.planif .pl-mini-grid .has-event{background:var(--c);color:#14201a;font-weight:650}.planif .pl-mini-grid .is-today{outline:2px solid #fff}
-    .pl-strip{display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid var(--line);padding:6px}.planif .pl-strip button{display:grid;justify-items:center;gap:3px;padding:5px 0;border-radius:9px;font-size:12px;color:var(--soft)}.pl-strip strong{font-size:16px;color:var(--ink)}.planif .pl-strip .is-active{background:var(--ink)}.pl-strip .is-active,.pl-strip .is-active strong{color:#141816}.pl-strip i{display:flex;gap:3px;height:5px}.pl-strip u{width:5px;height:5px;border-radius:50%}
+    .pl-season{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px 26px;padding:18px;align-content:start}.planif .pl-mini-title{padding:0;font-size:15px;font-weight:650;text-transform:capitalize}.pl-mini p{margin:3px 0 8px;font-size:12px;color:var(--soft)}.pl-mini-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.planif .pl-mini-grid button{height:28px;padding:0;border-radius:5px;font-size:12px;color:var(--soft)}.planif .pl-mini-grid .has-event{background:var(--c);color:#14201a;font-weight:650}.planif .pl-mini-grid .is-today{outline:2px solid var(--ink)}
+    .pl-strip{display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid var(--line);padding:6px}.planif .pl-strip button{display:grid;justify-items:center;gap:3px;padding:5px 0;border-radius:9px;font-size:12px;color:var(--soft)}.pl-strip strong{font-size:16px;color:var(--ink)}.planif .pl-strip .is-active{background:var(--ink)}.pl-strip .is-active,.pl-strip .is-active strong{color:var(--bg)}.pl-strip i{display:flex;gap:3px;height:5px}.pl-strip u{width:5px;height:5px;border-radius:50%}
     .pl-strip+.pl-scroll .pl-top>.pl-row:first-child{display:none}
-    .pl-undo{position:absolute;left:50%;bottom:16px;z-index:8;transform:translateX(-50%);display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100% - 24px);padding:10px 10px 10px 16px;border-radius:10px;background:var(--ink);color:#141816;font-size:13px}.planif .pl-undo button{padding:8px 12px;border-radius:7px;background:#141816;color:#fff;font-weight:650;font-size:13px}
+    .pl-undo{position:absolute;left:50%;bottom:16px;z-index:8;transform:translateX(-50%);display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100% - 24px);padding:10px 10px 10px 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:13px}.planif .pl-undo button{padding:8px 12px;border-radius:7px;background:var(--bg);color:var(--ink);font-weight:650;font-size:13px}
     .pl-ghost{position:fixed;left:0;top:0;z-index:9999;max-width:290px;padding:7px 12px;border-radius:8px;color:#14201a;font:650 13px 'Inter','Segoe UI',system-ui,sans-serif;pointer-events:none;box-shadow:0 8px 24px #0006}.pl-dragging,.pl-dragging *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
     .pl-colors{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;padding:0;border:0}.pl-colors legend{margin-bottom:6px;color:#58665d;font-size:11px}.pl-colors label{position:relative;cursor:pointer}.pl-colors input{position:absolute;opacity:0;width:32px;height:32px;margin:0}.pl-colors i{display:block;width:32px;height:32px;border-radius:50%}.pl-colors input:checked+i{box-shadow:0 0 0 2px #fff,0 0 0 4px #1d2c26}.pl-colors input:focus-visible+i{outline:2px solid #1760a8;outline-offset:4px}
     .pl-new-list{display:grid;gap:8px;margin-top:12px}.pl-new-list button{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 14px;border:1px solid #e2e8e1;border-radius:10px;background:#fff;color:#1d2c26;text-align:left;cursor:pointer}.pl-new-list button:hover{background:#f3f5ef}.pl-new-list strong,.pl-new-list small{display:block}.pl-new-list strong{font-size:14px}.pl-new-list small{color:#6d7971;font-size:12px}.pl-new-list .line-ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}
-    html body dialog.pl-pop,html body dialog.pl-pop button{font-family:'Inter','Segoe UI',system-ui,sans-serif}html body dialog.pl-pop{width:min(350px,calc(100vw - 20px));padding:0;border:1px solid #3a423f;border-radius:12px;background:#1b201e;color:#f1f4f2;overflow:hidden}dialog.pl-pop::backdrop{background:#0003}.pl-pop header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 8px 10px 14px;background:var(--c);color:#14201a}.pl-pop header strong{display:flex;align-items:center;gap:8px;font-size:15px}.pl-pop header button{width:36px;height:36px;border:0;background:none;color:inherit;font-size:22px;cursor:pointer}.pl-pop .line-ico{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8}.pl-pop ul{display:grid;gap:11px;margin:0;padding:15px;list-style:none;max-height:45vh;overflow:auto}.pl-pop li{display:flex;gap:10px;font-size:13px;line-height:1.4}.pl-pop li span::first-letter{text-transform:uppercase}.pl-pop li .line-ico{color:#9aa6a0}.pl-pop footer{display:flex;flex-wrap:wrap;gap:7px;padding:12px 15px;border-top:1px solid #2c3330}.pl-pop footer button{min-height:36px;padding:0 12px;border:1px solid #3a423f;border-radius:8px;background:none;color:#f1f4f2;font-size:13px;cursor:pointer}.pl-pop footer .is-main{background:#f1f4f2;color:#141816;font-weight:650}
+    html body dialog.pl-pop,html body dialog.pl-pop button{font-family:'Inter','Segoe UI',system-ui,sans-serif}html body dialog.pl-pop{width:min(350px,calc(100vw - 20px));padding:0;border:1px solid #d9dfda;border-radius:12px;background:#fff;color:#1d2c26;overflow:hidden}dialog.pl-pop::backdrop{background:#0003}.pl-pop header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 8px 10px 14px;background:var(--c);color:#14201a}.pl-pop header strong{display:flex;align-items:center;gap:8px;font-size:15px}.pl-pop header button{width:36px;height:36px;border:0;background:none;color:inherit;font-size:22px;cursor:pointer}.pl-pop .line-ico{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8}.pl-pop ul{display:grid;gap:11px;margin:0;padding:15px;list-style:none;max-height:45vh;overflow:auto}.pl-pop li{display:flex;gap:10px;font-size:13px;line-height:1.4}.pl-pop li span::first-letter{text-transform:uppercase}.pl-pop li .line-ico{color:#5d6b64}.pl-pop footer{display:flex;flex-wrap:wrap;gap:7px;padding:12px 15px;border-top:1px solid #e2e8e1}.pl-pop footer button{min-height:36px;padding:0 12px;border:1px solid #d9dfda;border-radius:8px;background:none;color:#1d2c26;font-size:13px;cursor:pointer}.pl-pop footer .is-main{background:#1d2c26;color:#fff;font-weight:650}html.theme-dark body dialog.pl-pop{background:#1b201e;color:#f1f4f2;border-color:#3a423f}html.theme-dark .pl-pop footer{border-color:#2c3330}html.theme-dark .pl-pop footer button{color:#f1f4f2;border-color:#3a423f}html.theme-dark .pl-pop footer .is-main{background:#f1f4f2;color:#141816}
     @media(max-width:1080px){.pl-bar{flex-wrap:wrap}.planif{grid-template-columns:250px minmax(0,1fr)}}
     @media(max-width:760px){.planif,.planif.side-closed{display:block;height:max(460px,calc(100dvh - var(--pl-top,120px) - 62px - env(safe-area-inset-bottom)))}.pl-main{height:100%}.pl-side,.planif.side-closed .pl-side{display:none}.planif.sheet-open .pl-side{display:flex;position:absolute;inset:0;z-index:10;border:0}.planif .pl-icon.pl-sheet-close{display:grid;width:40px;height:40px}.planif .pl-chip{min-height:40px;font-size:14px;padding:8px 14px 8px 11px}.planif .pl-add{width:34px;height:34px}
       .pl-bar{gap:6px;padding:8px}.pl-bar h2{order:1;flex:1 0 100%;margin:0 2px;font-size:16px;white-space:normal}.planif .pl-bar select{flex:1;min-width:0;font-size:14px}.planif .pl-pill{padding:0 10px}.pl-views{order:2;width:100%}.planif .pl-views button{flex:1;padding:0;font-size:12.5px}.pl-row{grid-template-columns:44px repeat(var(--days),minmax(0,1fr))}.planif .pl-head{padding:7px 0;font-size:11px}.pl-head strong{display:block}.pl-head i{display:none}.pl-gutter{font-size:10px;padding:4px 3px}.pl-cell{min-height:86px;padding:2px}.planif .pl-event.is-chip{padding:2px 3px}.pl-event.is-chip .line-ico{display:none}[style*="--days:7"] .pl-event{padding:3px}[style*="--days:7"] .pl-event b{font-size:10px}[style*="--days:7"] .pl-event b span{white-space:normal}[style*="--days:7"] .pl-event .line-ico,[style*="--days:7"] .pl-event small{display:none}.pl-month .pl-event b{font-size:10px}.pl-agenda-day{grid-template-columns:52px minmax(0,1fr)}.pl-season{grid-template-columns:1fr 1fr;gap:18px 14px;padding:12px}.planif .pl-mini-grid button{height:24px;font-size:10px}.pl-undo{width:calc(100% - 20px);justify-content:space-between}
       html body dialog.pl-pop{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:16px 16px 0 0}.pl-pop footer{padding-bottom:calc(14px + env(safe-area-inset-bottom))}.pl-pop footer button{min-height:44px;flex:1 1 40%}}
+  </style>`);
+
+  // ═══════════════ Préparation physique (onglets de la Planification) ═══════════════
+  // Tout est réservé au staff et rangé dans app_settings, une ligne par élément : plan_cyc_ (blocs), plan_wk_ (semaines types),
+  // plan_exo_ (exercices), plan_bt_ (modèles de bloc), plan_mrk_ (vacances, tests), plan_s_ (contenu et RPE prévu d’une séance),
+  // plan_r_ (retour de blessure), plan_adapt (décisions par joueur). Une séance « prévue » (plan_evt_, kind = draft) n’est pas
+  // visible des joueurs tant qu’elle n’est pas publiée.
+  const PLAN_QUALITIES = {
+    aerobie: ['Puissance aérobie', 'bleu', ['Endurance']], vitesse: ['Vitesse', 'rouge', ['Vitesse']], force: ['Force', 'orange', ['Force haut', 'Force bas']],
+    appuis: ['Appuis et agilité', 'violet', ['Agilité']], coordination: ['Coordination', 'rose', []], mobilite: ['Mobilité et prévention', 'turquoise', []],
+    recup: ['Récupération', 'menthe', []], technique: ['Technico-tactique', 'jaune', []],
+  };
+  const PLAN_QUALITY_TESTS = { aerobie: ['vmi'], vitesse: ['t10', 't30'], force: ['cmj_h', 'pompes'], appuis: ['a505'] };
+  const PLAN_PHASES = [['warm', 'Échauffement'], ['speed', 'Vitesse et appuis'], ['strength', 'Force et prévention'], ['aerobic', 'Aérobie'], ['game', 'Jeu et technique'], ['cool', 'Retour au calme']];
+  const PLAN_PHASE_OF = { aerobie: 'aerobic', vitesse: 'speed', appuis: 'speed', force: 'strength', mobilite: 'strength', coordination: 'warm', recup: 'cool', technique: 'game' };
+  const PLAN_MODULES = [['cal', 'Calendrier'], ['annual', 'Programmation annuelle'], ['weeks', 'Semaines types'], ['exos', 'Exercices'], ['tests', 'Tests et mesures'], ['players', 'Joueurs']];
+  const PLAN_MATCH_RPE = 8;
+  const PLAN_DEFAULT_RPE = 6;
+  const PLAN_LEVELS = { normal: ['Comme le groupe', 'Séance complète.'], light: ['Volume réduit', 'Environ 20 % de répétitions en moins, même qualité.'], adapted: ['Séance adaptée', 'Moins de sauts, de sprints et de freinages. Garder technique, mobilité et gainage.'], indiv: ['Programme individuel', 'Hors du groupe, selon les étapes de reprise.'] };
+  const PLAN_RETURN_STAGES = [['Soins et mobilité', 'Marche et mobilité sans douleur, accord du médical.'], ['Course en ligne', 'Course continue puis accélérations progressives, sans douleur pendant ni le lendemain.'], ['Appuis et intensité', 'Changements de direction, freinages, sauts, sprints à pleine vitesse.'], ['Retour partiel au groupe', 'Échauffement et jeu sans opposition, puis avec opposition réduite.'], ['Retour complet', 'Au moins une semaine complète d’entraînement avant un match.']];
+  const PLAN_DEFAULT_EXOS = [
+    ['e1', 'coordination', 'Gammes athlétiques', 8, 2, '20 m', '30 s', 'Plots', 'Talons-fesses, montées de genoux, pas chassés, griffés. Buste haut, contacts légers.'],
+    ['e2', 'coordination', 'Échelle de rythme', 6, 3, '4 passages', 'Retour marché', 'Échelle', 'Un puis deux appuis par case, regard devant.'],
+    ['e3', 'coordination', 'Corde à sauter', 5, 4, '30 s', '30 s', 'Cordes', 'Petits rebonds, chevilles toniques. À éviter en cas de douleur au genou ou au talon.'],
+    ['e4', 'mobilite', 'Mobilité hanches et chevilles', 8, 2, '8 par côté', '', 'Aucun', 'Fentes avec rotation, squat profond tenu, genou au mur.'],
+    ['e5', 'mobilite', 'Équilibre sur un pied', 5, 3, '30 s par côté', '15 s', 'Ballons', 'Avec passe en vol, genou dans l’axe du pied.'],
+    ['e6', 'mobilite', 'Ischio-jambiers à deux (nordique)', 6, 2, '4 à 5', '90 s', 'Tapis', 'Descente lente et contrôlée, corps gainé. Peu de répétitions au début.'],
+    ['e7', 'mobilite', 'Adducteurs (Copenhague genou plié)', 5, 2, '6 par côté', '45 s', 'Tapis', 'Version courte, appui sous le genou.'],
+    ['e8', 'force', 'Gainage ventral et latéral', 6, 3, '30 s', '20 s', 'Tapis', 'Bassin neutre, arrêter quand la position se dégrade.'],
+    ['e9', 'force', 'Squat au poids du corps', 6, 3, '10', '60 s', 'Aucun', 'Genoux dans l’axe, talons au sol. La technique avant la charge.'],
+    ['e10', 'force', 'Fentes avant', 6, 3, '8 par jambe', '60 s', 'Aucun', 'Grand pas, buste droit, poussée du talon.'],
+    ['e11', 'force', 'Pompes', 5, 3, '8 à 12', '60 s', 'Tapis', 'Sur les genoux si besoin, corps aligné.'],
+    ['e12', 'force', 'Pont fessier', 5, 3, '12', '45 s', 'Tapis', 'Version sur une jambe pour progresser.'],
+    ['e13', 'force', 'Sauts avec réception contrôlée', 6, 3, '5', '90 s', 'Petites haies', 'Réception silencieuse, 2 s d’arrêt. À réduire en pleine croissance.'],
+    ['e14', 'vitesse', 'Sprints 10 m départs variés', 10, 6, '10 m', '60 s', 'Plots', 'Debout, de dos, au sol. Récupération complète entre les courses.'],
+    ['e15', 'vitesse', 'Sprints 20 à 30 m', 12, 5, '20 à 30 m', '2 min', 'Plots', 'Intensité maximale, jamais en état de fatigue.'],
+    ['e16', 'vitesse', 'Duels de vitesse avec ballon', 12, 6, '15 m', '90 s', 'Ballons, but', 'Départ au signal, finir par une frappe.'],
+    ['e17', 'appuis', 'Slalom et changements de direction', 10, 5, '10 s', '60 s', 'Piquets, plots', 'Baisser le centre de gravité avant l’appui.'],
+    ['e18', 'appuis', 'Navette 5-10-5', 10, 5, '1 passage', '75 s', 'Plots', 'Freiner court, repartir fort, des deux côtés.'],
+    ['e19', 'appuis', 'Réaction miroir à deux', 8, 5, '8 s', '45 s', 'Plots', 'Un meneur, un suiveur, puis inverser.'],
+    ['e20', 'aerobie', 'Jeu réduit 4 contre 4', 20, 4, '4 min', '1 min', 'Ballons, chasubles, buts', 'Terrain 30 × 25 m, relances rapides.'],
+    ['e21', 'aerobie', 'Circuit technique continu', 15, 3, '4 min', '1 min', 'Ballons, plots', 'Conduite, passe, course. Allure régulière.'],
+    ['e22', 'technique', 'Conservation 5 contre 5 + 2', 15, 3, '4 min', '1 min', 'Ballons, chasubles', 'Jouer en deux touches, changer les jokers.'],
+    ['e23', 'technique', 'Match à thème', 20, 2, '10 min', '2 min', 'Ballons, chasubles, buts', 'Une consigne principale par période.'],
+    ['e24', 'recup', 'Footing léger et étirements', 10, 1, '10 min', '', 'Aucun', 'Allure où l’on peut parler.'],
+    ['e25', 'recup', 'Retour au calme et respiration', 6, 1, '6 min', '', 'Tapis', 'Respiration lente, bilan de la séance.'],
+  ].map(([id, quality, title, minutes, sets, reps, rest, equipment, notes]) => ({ id, quality, title, minutes, sets, reps, rest, equipment, notes, video: '' }));
+  const planRef = (title, ref, offset, duration, rpe, quality) => ({ title, ref, offset, duration, rpe, quality, start: '' });
+  const PLAN_DEFAULT_WEEKS = [
+    { id: 'w1', title: '1 match', sessions: [planRef('Reprise et technique', 'match', 2, 75, 5, 'technique'), planRef('Séance intensive', 'match', -3, 90, 7, 'main'), planRef('Veille de match', 'match', -1, 60, 4, 'vitesse')] },
+    { id: 'w2', title: '2 matchs', sessions: [planRef('Récupération', 'match', 2, 45, 3, 'recup'), planRef('Veille de match', 'match', -1, 60, 4, 'vitesse')] },
+    { id: 'w3', title: 'Sans match', sessions: [planRef('Développement', 'day', 0, 90, 6, 'main'), planRef('Séance intensive', 'day', 2, 90, 7, 'second'), planRef('Jeu et technique', 'day', 4, 90, 6, 'technique')] },
+    { id: 'w4', title: 'Reprise', sessions: [planRef('Reprise aérobie', 'day', 0, 60, 4, 'aerobie'), planRef('Renforcement', 'day', 2, 75, 5, 'force'), planRef('Jeu et appuis', 'day', 4, 75, 5, 'appuis')] },
+    { id: 'w5', title: 'Récupération', sessions: [planRef('Mobilité et jeu', 'day', 0, 60, 3, 'mobilite'), planRef('Jeu léger', 'day', 2, 60, 4, 'technique')] },
+  ];
+  planState.module = 'cal';
+  Object.assign(planState, { bloc: '', build: null, week: 'w1', exoQ: '', exoQuality: '', groupBy: 'state' });
+
+  const planKey = (id) => String(id).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const planKind = (kind) => PLAN_KINDS[kind] || { label: 'Séances prévues', one: 'Séance prévue', glyph: 'pen', hint: 'Staff uniquement, à publier plus tard' };
+  const planRow = (key) => (admin.planRows || []).find((row) => row.key === key)?.value || null;
+  const sessionMeta = (id) => planRow(`plan_s_${planKey(id)}`);
+  const qualityName = (key) => PLAN_QUALITIES[key]?.[0] || 'Non précisée';
+  const qualityColor = (key) => PLAN_QUALITIES[key]?.[1] || 'vert';
+  const qualityOptions = (current, extra = '') => `${extra}${Object.entries(PLAN_QUALITIES).map(([key, [label]]) => `<option value="${key}" ${key === current ? 'selected' : ''}>${label}</option>`).join('')}`;
+  const rpeOptions = (current) => [2, 3, 4, 5, 6, 7, 8, 9, 10].map((value) => `<option ${value === Number(current) ? 'selected' : ''}>${value}</option>`).join('');
+  const planTag = (quality) => (quality ? `<span class="pp-tag" style="--c:${planColor(qualityColor(quality))}">${html(qualityName(quality))}</span>` : '');
+  const mergeDefaults = (defaults, prefix) => {
+    const saved = new Map(planRows(prefix).map((item) => [item.id, item]));
+    return [...defaults.map((item) => saved.get(item.id) || item), ...[...saved.values()].filter((item) => !defaults.some((base) => base.id === item.id))].filter((item) => !item.deleted);
+  };
+  const planExos = () => mergeDefaults(PLAN_DEFAULT_EXOS, 'plan_exo_').sort((a, b) => a.title.localeCompare(b.title, 'fr'));
+  const planWeeks = () => mergeDefaults(PLAN_DEFAULT_WEEKS, 'plan_wk_');
+  const planMarkers = () => planRows('plan_mrk_').sort((a, b) => a.from.localeCompare(b.from));
+  const planBlocs = () => planCycles().map((item) => ({ ...item, secondary: item.secondary || [], weeks: Math.max(1, Math.ceil((dayDiff(mondayOf(item.from), item.to) + 1) / 7)) }));
+  const blocFactors = (bloc) => blockFactors(bloc.weeks, bloc.progress || 0, !!bloc.deload);
+  const minutesOf = (parts) => (parts || []).reduce((sum, part) => sum + (Number(part.minutes) || 0), 0);
+  const shortDay = (key) => planDay(key, { weekday: 'short', day: 'numeric', month: 'short' });
+  const weekLabel = (monday) => `${planDay(monday, { day: 'numeric', month: 'short' })} – ${planDay(shiftDays(monday, 6), { day: 'numeric', month: 'short' })}`;
+
+  // Séances (réelles et prévues) avec leur charge ; « known » : RPE enregistré, sinon estimation.
+  function planTrainings() {
+    const templates = new Map(planTemplates().filter((item) => item.kind === 'session').map((item) => [nameKey(item.title), item]));
+    const real = admin.sessions.filter((session) => !isMatch(session)).map((session) => {
+      const meta = sessionMeta(session.id) || {};
+      return { kind: 'session', id: session.id, date: session.session_date, title: session.title, start: timeText(session.start_time), duration: session.duration_minutes || 90, rpe: Number(meta.rpe) || templates.get(nameKey(session.title))?.rpe || PLAN_DEFAULT_RPE, known: !!meta.rpe, quality: meta.quality || '', parts: meta.parts || [], raw: session };
+    });
+    const drafts = planRows('plan_evt_').filter((item) => item.kind === 'draft' && item.date).map((item) => ({ kind: 'draft', id: item.id, date: item.date, title: item.title, start: item.start || '', duration: item.duration, rpe: item.rpe, known: true, quality: item.quality || '', parts: item.parts || [], bloc: item.bloc || '', raw: item }));
+    return [...real, ...drafts].sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
+  }
+  const planMatchDays = () => new Set([...(admin.matches || []).map((match) => match.match_date), ...admin.sessions.filter(isMatch).map((session) => session.session_date)]);
+  function planLoads() {
+    const trainings = planTrainings();
+    const matchDays = planMatchDays();
+    const today = todayKey();
+    const thisWeek = mondayOf(today);
+    const planned = new Map();
+    const real = new Map();
+    const target = new Map();
+    const add = (map, date, value) => map.set(mondayOf(date), (map.get(mondayOf(date)) || 0) + value);
+    trainings.forEach((item) => { if (item.known || item.date >= today) add(planned, item.date, item.duration * item.rpe); });
+    matchDays.forEach((date) => { if (planned.has(mondayOf(date)) || mondayOf(date) >= thisWeek) add(planned, date, 80 * PLAN_MATCH_RPE); });
+    const dates = new Map(admin.sessions.map((session) => [session.id, session.session_date]));
+    const bySession = new Map();
+    admin.workloadResponses.forEach((row) => { if (row.training_load != null && dates.has(row.session_id)) (bySession.get(row.session_id) || bySession.set(row.session_id, []).get(row.session_id)).push(Number(row.training_load)); });
+    bySession.forEach((list, id) => add(real, dates.get(id), list.reduce((sum, value) => sum + value, 0) / list.length));
+    planBlocs().forEach((bloc) => { if (bloc.target) blocFactors(bloc).forEach((factor, index) => target.set(shiftDays(mondayOf(bloc.from), index * 7), Math.round(bloc.target * factor.load))); });
+    const weeks = Array.from({ length: 13 }, (_, index) => shiftDays(thisWeek, (index - 4) * 7)).map((monday) => ({ monday, load: monday < thisWeek ? real.get(monday) || 0 : planned.get(monday) || 0 }));
+    const alerts = planAlerts(weeks, [...trainings.filter((item) => item.date >= shiftDays(today, -1)), ...[...matchDays].filter((date) => date >= shiftDays(today, -1)).map((date) => ({ date, rpe: PLAN_MATCH_RPE }))]).filter((item) => item.date >= thisWeek);
+    return { trainings, matchDays, planned, real, target, alerts };
+  }
+  const alertText = (item) => (item.type === 'load' ? `Semaine du ${shortDay(item.date)} : charge prévue à ${fr(item.ratio, 2)} fois la moyenne des semaines précédentes (conseillé : 1,3 au plus).` : `Deux jours intenses de suite : ${shortDay(item.previous)} et ${shortDay(item.date)}.`);
+  const alertList = (alerts) => (alerts.length ? `<ul class="pp-alerts">${alerts.map((item) => `<li>${icon('alert')}<span>${html(alertText(item))}</span></li>`).join('')}</ul>` : `<p class="pp-ok">${icon('check')} Aucune alerte de charge sur les prochaines semaines.</p>`);
+
+  // ——— Programmation annuelle ———
+  function renderPlanAnnual() {
+    const loads = planLoads();
+    const blocs = planBlocs();
+    const markers = planMarkers();
+    const start = mondayOf(`${planSeasonStart()}-01`);
+    const mondays = Array.from({ length: 53 }, (_, index) => shiftDays(start, index * 7));
+    const last = shiftDays(mondays.at(-1), 6);
+    const thisWeek = mondayOf(todayKey());
+    const place = (from, to) => `grid-column:${Math.max(0, Math.floor(dayDiff(start, from < start ? start : from) / 7)) + 1}/${Math.floor(dayDiff(start, to > last ? last : to) / 7) + 2}`;
+    const visible = (item) => item.from <= last && item.to >= start;
+    const months = [];
+    mondays.forEach((monday) => { const month = shiftDays(monday, 3).slice(0, 7); if (months.at(-1)?.month === month) months.at(-1).count += 1; else months.push({ month, count: 1 }); });
+    const row = (label, content, extra = '') => `<div class="an-row"><div class="an-label">${label}</div><div class="an-track" ${extra}>${content}</div></div>`;
+    const games = mondays.map((monday, index) => {
+      const count = [...loads.matchDays].filter((date) => mondayOf(date) === monday).length;
+      return count ? `<span class="an-match" style="grid-column:${index + 1}" title="${plural(count, 'jour')} de match">${count}</span>` : '';
+    }).join('');
+    const qualities = Object.entries(PLAN_QUALITIES).map(([key, [label, color]]) => row(label, blocs.filter(visible).filter((bloc) => bloc.quality === key || bloc.secondary.includes(key)).map((bloc) => `<button type="button" class="an-bar ${bloc.quality === key ? '' : 'is-second'}" style="--c:${planColor(color)};${place(bloc.from, bloc.to)}" data-prep="bloc" data-id="${html(bloc.id)}" title="${html(`${bloc.title} · ${label}${bloc.quality === key ? '' : ' (secondaire)'}`)}">${html(bloc.title)}</button>`).join(''), `data-prep-track="${key}"`)).join('');
+    // Barres = charge réelle, trait plein = prévue, tirets = visée. Une seule échelle (UA par joueur et par semaine).
+    const W = 30;
+    const H = 150;
+    const top = Math.max(2000, ...mondays.flatMap((monday) => [loads.planned, loads.real, loads.target].map((map) => map.get(monday) || 0))) * 1.08;
+    const y = (value) => H - (value / top) * H;
+    const segments = (map, inset) => mondays.map((monday, index) => (map.get(monday) ? `M${index * W + inset} ${y(map.get(monday)).toFixed(1)}h${W - inset * 2}` : '')).join('');
+    const values = (monday) => [['Visée', loads.target], ['Prévue', loads.planned], ['Réelle', loads.real]].map(([name, map]) => `${name} : ${map.get(monday) ? `${fr(map.get(monday), 0)} UA` : '—'}`).join(' · ');
+    const ticks = [0, 1000, 2000, 3000, 4000].filter((value) => value < top);
+    const chart = `<svg class="an-chart" width="${W * 53}" height="${H + 2}" viewBox="0 0 ${W * 53} ${H + 2}" role="img" aria-label="Charge visée, prévue et réelle par semaine">${ticks.map((value) => `<path class="an-grid" d="M0 ${y(value)}H${W * 53}"/>`).join('')}${mondays.map((monday, index) => (loads.real.get(monday) ? `<rect class="an-real" x="${index * W + 7}" y="${y(loads.real.get(monday))}" width="${W - 14}" height="${H - y(loads.real.get(monday))}" rx="3"/>` : '')).join('')}<path class="an-target" d="${segments(loads.target, 2)}"/><path class="an-plan" d="${segments(loads.planned, 4)}"/>${mondays.map((monday, index) => `<rect class="an-hit" x="${index * W}" y="0" width="${W}" height="${H}" data-tip="${html(`${weekLabel(monday)} · ${values(monday)}`)}"/>`).join('')}</svg>`;
+    const scale = `<div class="an-scale" style="height:${H}px">${ticks.map((value) => `<span style="bottom:${(value / top) * 100}%">${fr(value, 0)}</span>`).join('')}</div>`;
+    const table = mondays.filter((monday) => [loads.planned, loads.real, loads.target].some((map) => map.get(monday))).map((monday) => `<tr><td>${html(weekLabel(monday))}</td>${[loads.target, loads.planned, loads.real].map((map) => `<td>${map.get(monday) ? fr(map.get(monday), 0) : '—'}</td>`).join('')}</tr>`).join('');
+    const models = planRows('plan_bt_');
+    return `<div class="pp-head"><div><h2>${html(`Saison ${start.slice(0, 4)}-${Number(start.slice(0, 4)) + 1}`)}</h2><p>Une ligne par qualité, une colonne par semaine. Touche une ligne pour y poser un bloc.</p></div><div class="pp-actions"><button type="button" class="pp-btn is-main" data-prep="bloc-new" data-w>+ Nouveau bloc</button><button type="button" class="pp-btn" data-prep="marker-new" data-w>+ Vacances</button><button type="button" class="pp-btn" data-prep="testday-new" data-w>+ Tests</button></div></div>
+<div class="an-scroll"><div class="an-grid-box" style="--n:53"><div class="an-row an-months"><div class="an-label"></div><div class="an-track">${months.map((item) => `<span style="grid-column:span ${item.count}">${html(planDay(`${item.month}-15`, { month: item.count > 2 ? 'long' : 'short' }))}</span>`).join('')}</div></div><div class="an-row an-weeks"><div class="an-label">Semaine du</div><div class="an-track">${mondays.map((monday) => `<button type="button" class="${monday === thisWeek ? 'is-now' : ''}" data-prep="goto-week" data-id="${monday}" title="${html(weekLabel(monday))}">${Number(monday.slice(8))}</button>`).join('')}</div></div>${row('Matchs', games)}${row('Vacances, tests', markers.filter(visible).map((item) => `<button type="button" class="an-bar an-marker" style="--c:${planColor(item.type === 'tests' ? 'ciel' : 'jaune')};${place(item.from, item.to)}" data-prep="marker" data-id="${html(item.id)}" title="${html(`${item.title} · ${shortDay(item.from)} – ${shortDay(item.to)}`)}">${html(item.title)}</button>`).join(''))}${qualities}<div class="an-row an-load"><div class="an-label"><strong>Charge</strong><small>UA / semaine</small>${scale}</div><div class="an-chart-box">${chart}</div></div></div></div>
+<div class="an-legend"><span><i class="k-real"></i>Réelle (moyenne par joueur)</span><span><i class="k-plan"></i>Prévue</span><span><i class="k-target"></i>Visée par le bloc</span><output id="an-tip">Survole ou touche une semaine pour voir ses chiffres.</output></div>
+<details class="pp-details"><summary>Voir les chiffres et la méthode</summary><p>Charge = durée × RPE. Une séance sans RPE enregistré compte ${PLAN_DEFAULT_RPE}/10, un jour de match 80 min à ${PLAN_MATCH_RPE}/10. Pour les semaines passées, la charge prévue n’apparaît que si un RPE avait été enregistré.</p>${table ? `<div class="pp-table"><table><thead><tr><th>Semaine</th><th>Visée</th><th>Prévue</th><th>Réelle</th></tr></thead><tbody>${table}</tbody></table></div>` : ''}</details>
+<section class="pp-section"><h3>À surveiller</h3>${alertList(loads.alerts)}</section>
+<section class="pp-section"><h3>Blocs de la saison</h3>${blocs.filter(visible).length ? `<div class="pp-cards">${blocs.filter(visible).map((bloc) => `<button type="button" class="pp-card" style="--c:${planColor(bloc.color)}" data-prep="bloc" data-id="${html(bloc.id)}"><strong>${html(bloc.title)}</strong><span>${html(shortDay(bloc.from))} – ${html(shortDay(bloc.to))} · ${plural(bloc.weeks, 'semaine')}</span><span>${bloc.quality ? html(qualityName(bloc.quality)) : 'Qualité à choisir'}</span></button>`).join('')}</div>` : '<p class="pl-empty">Aucun bloc. Commence par « Nouveau bloc ».</p>'}</section>
+${models.length ? `<section class="pp-section"><h3>Modèles de bloc</h3><div class="pp-cards">${models.map((model) => `<div class="pp-card" style="--c:${planColor(qualityColor(model.quality))}"><strong>${html(model.title)}</strong><span>${plural(model.weeks, 'semaine')} · ${plural((model.sessions || []).length, 'séance')}</span><span class="pp-actions"><button type="button" class="pp-btn" data-prep="model-use" data-id="${html(model.id)}" data-w>Utiliser</button><button type="button" class="pp-btn" data-prep="model-delete" data-id="${html(model.id)}" data-w>Supprimer</button></span></div>`).join('')}</div></section>` : ''}`;
+  }
+
+  // ——— Page d’un bloc : semaines, publication, bilan ———
+  const sessionDone = (item) => item.kind === 'session' && item.date <= todayKey() && (admin.attendance.some((row) => row.session_id === item.id && row.status === 'present') || admin.workloadResponses.some((row) => row.session_id === item.id));
+  function renderPlanBloc(bloc) {
+    const loads = planLoads();
+    const inside = loads.trainings.filter((item) => item.date >= bloc.from && item.date <= bloc.to);
+    const factors = blocFactors(bloc);
+    const drafts = inside.filter((item) => item.kind === 'draft');
+    const value = (map, monday) => (map.get(monday) ? `${fr(map.get(monday), 0)} UA` : '—');
+    const weeks = factors.map((factor, index) => {
+      const monday = shiftDays(mondayOf(bloc.from), index * 7);
+      const list = inside.filter((item) => mondayOf(item.date) === monday);
+      const games = [...loads.matchDays].filter((date) => mondayOf(date) === monday).length;
+      const holiday = planMarkers().filter((item) => item.from <= shiftDays(monday, 6) && item.to >= monday);
+      const waiting = list.filter((item) => item.kind === 'draft').length;
+      return `<article class="pp-week"><header><strong>Semaine ${index + 1}${factor.light ? ' · allégée' : ''}</strong><span>${html(weekLabel(monday))}</span></header><p>${[games ? plural(games, 'jour') + ' de match' : 'Aucun match saisi', ...holiday.map((item) => item.title)].map(html).join(' · ')}</p><dl><div><dt>Visée</dt><dd>${value(loads.target, monday)}</dd></div><div><dt>Prévue</dt><dd>${value(loads.planned, monday)}</dd></div><div><dt>Réelle</dt><dd>${value(loads.real, monday)}</dd></div></dl><div class="pp-list">${list.map((item) => `<button type="button" class="pp-line ${item.kind === 'draft' ? 'is-draft' : ''}" style="--c:${planColor(qualityColor(item.quality))}" data-prep="session" data-kind="${item.kind}" data-id="${html(item.id)}"><strong>${html(shortDay(item.date))}</strong><span>${html(item.title)}</span><small>${item.duration} min · RPE ${item.rpe}${item.kind === 'draft' ? ' · à publier' : ''}${feltText(item)}</small></button>`).join('') || '<p class="pl-empty">Aucune séance.</p>'}</div>${waiting ? `<button type="button" class="pp-btn" data-prep="publish" data-from="${monday}" data-to="${shiftDays(monday, 6)}" data-w>Publier ${plural(waiting, 'séance')}</button>` : ''}</article>`;
+    }).join('');
+    // Volume par qualité : prévu (séances du bloc) et fait (présences ou RPE saisis).
+    const volume = Object.keys(PLAN_QUALITIES).map((key) => ({ key, list: inside.filter((item) => item.quality === key) })).filter((item) => item.list.length || item.key === bloc.quality);
+    const unknown = inside.filter((item) => !item.quality).length;
+    const volumeRows = volume.map(({ key, list }) => { const done = list.filter(sessionDone); return `<tr><td>${planTag(key)}</td><td>${list.length}</td><td>${done.length}</td><td>${done.reduce((sum, item) => sum + item.duration, 0)} min</td></tr>`; }).join('');
+    const cats = [...new Set([bloc.quality, ...bloc.secondary].flatMap((key) => PLAN_QUALITIES[key]?.[2] || []))];
+    const tests = Object.values(testInfo()).filter((test) => cats.includes(test.cat)).map((test) => ({ test, rows: admin.players.filter((player) => player.active).map((player) => ({ player, result: blockProgress(testHistory(player.id, test.key), bloc.from, bloc.to, test.lower) })).filter((item) => item.result) })).filter((item) => item.rows.length);
+    const signed = (number) => `${number > 0 ? '+' : ''}${tv(Math.round(number * 100) / 100)}`;
+    const testBlocks = tests.map(({ test, rows }) => {
+      const better = rows.filter((item) => item.result.better).length;
+      return `<details class="pp-details"><summary><strong>${html(test.label)}</strong> : ${better} joueur${better > 1 ? 's' : ''} en progrès sur ${rows.length} · moyenne ${signed(rows.reduce((sum, item) => sum + item.result.delta, 0) / rows.length)} ${html(test.unit)}</summary><div class="pp-table"><table><thead><tr><th>Joueur</th><th>Avant</th><th>Après</th><th>Évolution</th></tr></thead><tbody>${rows.map(({ player, result }) => `<tr><td>${html(player.display_name)}</td><td>${tv(result.start.value)}</td><td>${tv(result.end.value)}</td><td>${signed(result.delta)}${result.better === null ? '' : result.better ? ' · mieux' : ' · moins bien'}</td></tr>`).join('')}</tbody></table></div></details>`;
+    }).join('');
+    return `<button type="button" class="pp-back" data-prep="back">‹ Programmation annuelle</button><div class="pp-head"><div><h2>${html(bloc.title)}</h2><p>${html(shortDay(bloc.from))} – ${html(shortDay(bloc.to))} · ${plural(bloc.weeks, 'semaine')}</p><p class="pp-tags">${planTag(bloc.quality)}${bloc.secondary.map(planTag).join('')}</p>${bloc.notes ? `<p>${html(bloc.notes)}</p>` : ''}</div><div class="pp-actions"><button type="button" class="pp-btn is-main" data-prep="fill" data-w>Remplir avec des semaines types</button><button type="button" class="pp-btn" data-prep="testday-new" data-w>Programmer les tests</button><button type="button" class="pp-btn" data-prep="bloc-edit" data-w>Modifier</button><button type="button" class="pp-btn" data-prep="model-save" data-w>Enregistrer comme modèle</button></div></div>
+${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à publier : le staff les voit, pas les joueurs. Publie-les semaine par semaine.</p>` : ''}<div class="pp-weeks">${weeks}</div>
+<section class="pp-section"><h3>Bilan du bloc</h3><div class="pp-two"><div><h4>Volume par qualité</h4><div class="pp-table"><table><thead><tr><th>Qualité</th><th>Prévues</th><th>Faites</th><th>Temps fait</th></tr></thead><tbody>${volumeRows || '<tr><td colspan="4">Aucune séance classée.</td></tr>'}</tbody></table></div>${unknown ? `<p class="pl-empty">${plural(unknown, 'séance')} sans qualité : précise-la dans son contenu.</p>` : ''}</div><div><h4>Tests avant et après</h4>${testBlocks || `<p class="pl-empty">${cats.length ? `Pas encore de joueur testé avant et après ce bloc (${html(cats.join(', '))}). Il faut un test dans les 6 semaines avant ou la première semaine, puis un autre jusqu’à 2 semaines après la fin.` : 'Pas de test lié à cette qualité.'}</p>`}</div></div><label class="pp-field">Conclusion du staff<textarea rows="3" maxlength="2000" id="bloc-review" ${readOnly ? 'disabled' : ''}>${html(bloc.review || '')}</textarea></label><button type="button" class="pp-btn" data-prep="review-save" data-w>Enregistrer la conclusion</button></section>`;
+  }
+  function openBlocDialog(bloc, preset = {}) {
+    const source = bloc || preset;
+    const from = source.from || source.date || mondayOf(planState.date);
+    const weeks = source.weeks || Math.max(1, Math.round((source.duration || 28) / 7));
+    const dialog = openDialog(`<form id="plan-cycle"><h2>${bloc ? 'Modifier le bloc' : 'Nouveau bloc'}</h2><p>Visible par le staff uniquement.</p><label class="secure-field">Nom<input name="title" required maxlength="60" value="${html(source.title || '')}" placeholder="Ex. Développement aérobie 1"></label><div class="measure-fields"><label class="secure-field">Qualité principale<select name="quality">${qualityOptions(source.quality || 'aerobie')}</select></label><label class="secure-field">Première semaine (date)<input type="date" name="from" required value="${html(from)}"></label><label class="secure-field">Nombre de semaines<input type="number" name="weeks" min="1" max="16" required value="${weeks}"></label><label class="secure-field">Charge visée, semaine 1 (UA)<input type="number" name="target" min="0" max="6000" step="50" value="${html(source.target ?? 1600)}"></label><label class="secure-field">Hausse par semaine (%)<input type="number" name="progress" min="0" max="20" value="${html(source.progress ?? 5)}"></label></div><label class="secure-check"><input type="checkbox" name="deload" ${source.deload ?? weeks > 2 ? 'checked' : ''}> Alléger la dernière semaine</label><fieldset class="pp-checks"><legend>Qualités secondaires (2 au plus)</legend>${Object.entries(PLAN_QUALITIES).map(([key, [label]]) => `<label><input type="checkbox" name="secondary" value="${key}" ${(source.secondary || []).includes(key) ? 'checked' : ''}> ${label}</label>`).join('')}</fieldset><label class="secure-field">Objectif<textarea name="notes" rows="2" maxlength="1000">${html(source.notes || '')}</textarea></label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${bloc ? '<button class="btn button-secondary" type="button" data-plan-remove>Supprimer</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    const form = one('#plan-cycle', dialog);
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const data = new FormData(form);
+      const title = data.get('title').trim();
+      const secondary = data.getAll('secondary').filter((key) => key !== data.get('quality'));
+      if (!title) { planError(dialog, 'Donne un nom.'); return; }
+      if (secondary.length > 2) { planError(dialog, 'Choisis deux qualités secondaires au plus.'); return; }
+      const start = mondayOf(data.get('from'));
+      const id = bloc?.id || planId();
+      const value = { title, from: start, to: shiftDays(start, Number(data.get('weeks')) * 7 - 1), notes: data.get('notes').trim(), quality: data.get('quality'), secondary, color: qualityColor(data.get('quality')), target: Number(data.get('target')) || 0, progress: Number(data.get('progress')) || 0, deload: data.has('deload'), review: bloc?.review || '' };
+      if (!await savePlanRow(`plan_cyc_${id}`, value)) { planError(dialog, PLAN_SAVE_ERROR); return; }
+      dialog.close();
+      Object.assign(planState, { module: 'annual', bloc: id });
+      renderAdmin();
+      toast('Bloc enregistré.');
+    };
+    const remove = one('[data-plan-remove]', dialog);
+    if (remove) remove.onclick = () => {
+      const drafts = planRows('plan_evt_').filter((item) => item.kind === 'draft' && item.bloc === bloc.id);
+      planConfirm('Supprimer ce bloc ?', `« ${bloc.title} »${drafts.length ? ` et ses ${plural(drafts.length, 'séance')} non publiées seront supprimés` : ' sera supprimé'}. Les séances déjà publiées restent.`, 'Supprimer', async () => {
+        if (!await deletePlanRows([`plan_cyc_${bloc.id}`, ...drafts.map((item) => `plan_evt_${item.id}`)])) { toast('Suppression impossible : rien n’a changé.'); return; }
+        planState.bloc = '';
+        renderAdmin();
+        toast('Bloc supprimé.');
+      });
+    };
+  }
+  function openMarkerDialog(marker, date) {
+    if (marker?.type === 'tests') { openTestDayDialog(marker); return; }
+    const from = marker?.from || date || planState.date;
+    const dialog = openDialog(`<form id="plan-marker"><h2>${marker ? 'Modifier les vacances' : 'Vacances'}</h2><div class="measure-fields"><label class="secure-field">Type<select name="type"><option value="vacances">Vacances</option></select></label><label class="secure-field">Nom<input name="title" maxlength="40" value="${html(marker?.title || '')}" placeholder="Ex. Vacances d’hiver"></label><label class="secure-field">Du<input type="date" name="from" required value="${html(from)}"></label><label class="secure-field">Au<input type="date" name="to" required value="${html(marker?.to || from)}"></label></div><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${marker ? '<button class="btn button-secondary" type="button" data-plan-remove>Supprimer</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    const form = one('#plan-marker', dialog);
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(form));
+      if (data.to < data.from) { planError(dialog, 'La fin doit être après le début.'); return; }
+      if (!await savePlanRow(`plan_mrk_${marker?.id || planId()}`, { type: data.type, title: data.title.trim() || (data.type === 'tests' ? 'Tests' : 'Vacances'), from: data.from, to: data.to })) { planError(dialog, PLAN_SAVE_ERROR); return; }
+      dialog.close();
+      renderAdmin();
+    };
+    const remove = one('[data-plan-remove]', dialog);
+    if (remove) remove.onclick = () => removePlanRow(`plan_mrk_${marker.id}`, marker.title);
+  }
+
+  // ——— Semaines types ———
+  const refOptions = (item) => { const current = `${item.ref}:${item.offset}`; const list = [...[-6, -5, -4, -3, -2, -1].map((value) => [`match:${value}`, `J${value} (avant match)`]), ...[1, 2, 3].map((value) => [`match:${value}`, `J+${value} (après match)`]), ...['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'].map((name, index) => [`day:${index}`, name])]; return list.map(([value, label]) => `<option value="${value}" ${value === current ? 'selected' : ''}>${label}</option>`).join(''); };
+  const refLabel = (item) => (item.ref === 'match' ? `J${item.offset > 0 ? '+' : ''}${item.offset}` : ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'][item.offset]);
+  const weekQuality = (key) => ({ main: 'Qualité principale du bloc', second: 'Qualité secondaire du bloc' }[key] || qualityName(key));
+  function renderPlanWeeks() {
+    return `<div class="pp-head"><div><h2>Semaines types</h2><p>Les séances se placent par rapport au match (J-3, J+2…) ou à un jour fixe. Pour les utiliser : ouvre un bloc, puis « Remplir avec des semaines types ».</p></div><div class="pp-actions"><button type="button" class="pp-btn is-main" data-prep="week-new" data-w>+ Nouvelle semaine type</button></div></div><div class="pp-weeks">${planWeeks().map((week) => `<article class="pp-week"><header><strong>${html(week.title)}</strong><span>${fr(week.sessions.reduce((sum, item) => sum + item.duration * item.rpe, 0), 0)} UA hors match</span></header><div class="pp-list">${week.sessions.map((item) => `<div class="pp-line" style="--c:${planColor(qualityColor(item.quality))}"><strong>${refLabel(item)}</strong><span>${html(item.title)}</span><small>${item.duration} min · RPE ${item.rpe} · ${html(weekQuality(item.quality))}</small></div>`).join('')}</div><button type="button" class="pp-btn" data-prep="week-edit" data-id="${html(week.id)}" data-w>Modifier</button></article>`).join('')}</div>`;
+  }
+  function openWeekDialog(week) {
+    const rows = (week?.sessions || [planRef('Séance', 'match', -3, 90, 6, 'main')]).map((item) => ({ ...item }));
+    const dialog = openDialog('<form id="plan-week"></form>');
+    dialog.classList.add('pp-wide');
+    const form = one('#plan-week', dialog);
+    let title = week?.title || '';
+    const draw = () => {
+      form.innerHTML = `<h2>${week ? 'Modifier la semaine type' : 'Nouvelle semaine type'}</h2><label class="secure-field">Nom<input name="title" required maxlength="40" value="${html(title)}"></label><div class="pp-rows">${rows.map((item, index) => `<div class="pp-row" data-index="${index}"><label>Séance<input data-f="title" required maxlength="60" value="${html(item.title)}"></label><label>Quand<select data-f="when">${refOptions(item)}</select></label><label>Minutes<input data-f="duration" type="number" min="10" max="240" required value="${item.duration}"></label><label>RPE<select data-f="rpe">${rpeOptions(item.rpe)}</select></label><label>Qualité<select data-f="quality">${qualityOptions(item.quality, `<option value="main" ${item.quality === 'main' ? 'selected' : ''}>Principale du bloc</option><option value="second" ${item.quality === 'second' ? 'selected' : ''}>Secondaire du bloc</option>`)}</select></label><button type="button" data-remove="${index}" aria-label="Retirer cette séance">×</button></div>`).join('')}</div><button class="btn button-secondary" type="button" data-add>+ Ajouter une séance</button><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${week ? '<button class="btn button-secondary" type="button" data-plan-remove>Supprimer</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div>`;
+    };
+    draw();
+    form.addEventListener('input', (event) => {
+      if (event.target.name === 'title') { title = event.target.value; return; }
+      const item = rows[event.target.closest('[data-index]')?.dataset.index];
+      const field = event.target.dataset.f;
+      if (!item || !field) return;
+      if (field === 'when') { const [ref, offset] = event.target.value.split(':'); Object.assign(item, { ref, offset: Number(offset) }); }
+      else item[field] = ['duration', 'rpe'].includes(field) ? Number(event.target.value) : event.target.value;
+    });
+    form.addEventListener('click', async (event) => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if ('add' in button.dataset) { rows.push(planRef('Séance', 'match', -2, 75, 6, 'main')); draw(); }
+      else if (button.dataset.remove) { rows.splice(Number(button.dataset.remove), 1); draw(); }
+      else if ('planRemove' in button.dataset) {
+        const base = PLAN_DEFAULT_WEEKS.some((item) => item.id === week.id);
+        if (!(base ? await savePlanRow(`plan_wk_${week.id}`, { ...week, deleted: true }) : await deletePlanRow(`plan_wk_${week.id}`))) { planError(dialog, PLAN_SAVE_ERROR); return; }
+        dialog.close();
+        renderAdmin();
+      }
+    });
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      if (!rows.length) { planError(dialog, 'Ajoute au moins une séance.'); return; }
+      if (!await savePlanRow(`plan_wk_${week?.id || planId()}`, { title: title.trim() || 'Semaine type', sessions: rows })) { planError(dialog, PLAN_SAVE_ERROR); return; }
+      dialog.close();
+      renderAdmin();
+      toast('Semaine type enregistrée.');
+    };
+  }
+  // Remplissage d’un bloc : une semaine type par semaine, aperçu modifiable, puis séances « prévues ».
+  function openFillDialog(bloc) {
+    const weeks = planWeeks();
+    if (!weeks.length) { toast('Crée d’abord une semaine type.'); return; }
+    const usual = usualTraining(admin.sessions);
+    const templates = planTemplates().filter((item) => item.kind === 'session');
+    const trainings = planTrainings();
+    const matchDays = [...planMatchDays()].sort();
+    const holidays = planMarkers().filter((item) => item.type === 'vacances');
+    const pick = (index) => {
+      const monday = shiftDays(mondayOf(bloc.from), index * 7);
+      const games = matchDays.filter((date) => mondayOf(date) === monday).length;
+      const wanted = games > 1 ? 'w2' : games === 0 && matchDays.some((date) => date > monday) ? 'w3' : 'w1';
+      return weeks.find((week) => week.id === wanted)?.id || weeks[0].id;
+    };
+    const chosen = Array.from({ length: bloc.weeks }, (_, index) => pick(index));
+    let snap = usual.days.length > 0;
+    let rows = [];
+    const build = () => {
+      rows = blocFactors(bloc).flatMap((factor, index) => {
+        const monday = shiftDays(mondayOf(bloc.from), index * 7);
+        const week = weeks.find((item) => item.id === chosen[index]);
+        const games = matchDays.filter((date) => mondayOf(date) === monday);
+        const dates = placeWeek(week.sessions, { monday, match: games.at(-1) || '', previous: matchDays.filter((date) => date < monday && dayDiff(date, monday) <= 7).at(-1) || '', matchDays: games, usualDays: snap ? usual.days : [] });
+        return week.sessions.map((item, position) => {
+          const quality = item.quality === 'main' ? bloc.quality || '' : item.quality === 'second' ? bloc.secondary[0] || bloc.quality || '' : item.quality;
+          const date = dates[position];
+          const holiday = holidays.find((entry) => entry.from <= date && entry.to >= date);
+          const busy = trainings.find((entry) => entry.date === date) || games.includes(date);
+          return { week: index, title: item.title, date, start: item.start || usual.start || '', duration: Math.max(20, Math.min(180, Math.round((item.duration * factor.duration) / 5) * 5)), rpe: Math.max(2, item.rpe + factor.rpe), quality, parts: templates.find((entry) => nameKey(entry.title) === nameKey(item.title))?.parts || [], on: !holiday && !busy && date >= todayKey(), why: holiday ? holiday.title : busy ? 'jour déjà pris' : date < todayKey() ? 'date passée' : '' };
+        });
+      });
+    };
+    const dialog = openDialog('<form id="plan-fill"></form>');
+    dialog.classList.add('pp-wide');
+    const form = one('#plan-fill', dialog);
+    const summary = () => {
+      const active = rows.filter((row) => row.on);
+      const button = one('button[type="submit"]', form);
+      button.textContent = `Ajouter ${plural(active.length, 'séance')}`;
+      button.disabled = !active.length;
+      const games = new Set(matchDays);
+      const others = trainings.filter((item) => item.date >= shiftDays(bloc.from, -28) && item.date <= bloc.to);
+      const monday = mondayOf(bloc.from);
+      const list = Array.from({ length: bloc.weeks + 4 }, (_, index) => shiftDays(monday, (index - 4) * 7)).map((key) => ({ monday: key, load: [...others, ...active].filter((item) => mondayOf(item.date) === key).reduce((sum, item) => sum + item.duration * item.rpe, 0) + [...games].filter((date) => mondayOf(date) === key).length * 80 * PLAN_MATCH_RPE }));
+      const alerts = planAlerts(list, [...others, ...active, ...[...games].map((date) => ({ date, rpe: PLAN_MATCH_RPE }))]).filter((item) => item.date >= monday && item.date <= bloc.to);
+      one('#fill-alerts', form).innerHTML = alertList(alerts).replace('sur les prochaines semaines', 'avec ce programme');
+    };
+    const draw = () => {
+      form.innerHTML = `<h2>Remplir « ${html(bloc.title)} »</h2><p>Les séances seront visibles du staff seulement, jusqu’à leur publication.</p><div class="pp-picks">${chosen.map((id, index) => `<label>Semaine ${index + 1}<select data-week="${index}">${weeks.map((week) => `<option value="${html(week.id)}" ${week.id === id ? 'selected' : ''}>${html(week.title)}</option>`).join('')}</select></label>`).join('')}</div>${usual.days.length ? `<label class="secure-check"><input type="checkbox" data-snap ${snap ? 'checked' : ''}> Caler sur vos jours habituels (${usual.days.map((day) => ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'][day]).join(', ')})</label>` : ''}<div class="pp-rows">${rows.map((row, index) => `${index === 0 || rows[index - 1].week !== row.week ? `<h3>Semaine ${row.week + 1}</h3>` : ''}<div class="pp-row is-fill" data-index="${index}"><label class="pp-on"><input type="checkbox" data-f="on" ${row.on ? 'checked' : ''} aria-label="Garder ${html(row.title)}"></label><label>Séance${row.why ? ` · ${html(row.why)}` : ''}<input data-f="title" maxlength="80" value="${html(row.title)}"></label><label>Date<input data-f="date" type="date" value="${row.date}"></label><label>Heure<input data-f="start" type="time" value="${html(row.start)}"></label><label>Minutes<input data-f="duration" type="number" min="10" max="240" value="${row.duration}"></label><label>RPE<select data-f="rpe">${rpeOptions(row.rpe)}</select></label></div>`).join('')}</div><div id="fill-alerts"></div><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Ajouter</button></div>`;
+      summary();
+    };
+    build();
+    draw();
+    form.addEventListener('change', (event) => {
+      const { target } = event;
+      if (target.dataset.week) { chosen[Number(target.dataset.week)] = target.value; build(); draw(); return; }
+      if ('snap' in target.dataset) { snap = target.checked; build(); draw(); return; }
+      const row = rows[target.closest('[data-index]')?.dataset.index];
+      const field = target.dataset.f;
+      if (!row || !field) return;
+      row[field] = field === 'on' ? target.checked : ['duration', 'rpe'].includes(field) ? Number(target.value) : target.value;
+      summary();
+    });
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const active = rows.filter((row) => row.on);
+      if (active.some((row) => !row.date || !row.title.trim() || !(row.duration >= 10))) { planError(dialog, 'Chaque séance a besoin d’un nom, d’une date et d’une durée.'); return; }
+      const list = active.map((row) => ({ key: `plan_evt_${planId()}`, value: { kind: 'draft', title: row.title.trim(), date: row.date, start: row.start || null, duration: row.duration, rpe: row.rpe, quality: row.quality, parts: row.parts, bloc: bloc.id, color: qualityColor(row.quality) } }));
+      if (!await savePlanRows(list)) { planError(dialog, PLAN_SAVE_ERROR); return; }
+      dialog.close();
+      showPlanUndo(`${plural(list.length, 'séance')} ajoutée${list.length > 1 ? 's' : ''} au bloc.`, async () => { if (await deletePlanRows(list.map((row) => row.key))) renderAdmin(); else toast('Annulation impossible.'); });
+      renderAdmin();
+    };
+  }
+  async function savePlanRows(list) {
+    const now = new Date().toISOString();
+    const { error } = await client.from('app_settings').upsert(list.map((row) => ({ ...row, updated_at: now })));
+    if (error) return false;
+    const keys = new Set(list.map((row) => row.key));
+    admin.planRows = [...(admin.planRows || []).filter((row) => !keys.has(row.key)), ...list];
+    return true;
+  }
+  async function deletePlanRows(keys) {
+    const { error } = await client.from('app_settings').delete().in('key', keys);
+    if (error) return false;
+    admin.planRows = (admin.planRows || []).filter((row) => !keys.includes(row.key));
+    return true;
+  }
+  // Publication : la séance prévue devient une vraie séance (questionnaires, présences), puis le brouillon est retiré.
+  async function publishDraft(item) {
+    const { data, error } = await client.functions.invoke('create-session-links', { body: { title: item.title, sessionDate: item.date, sessionType: 'training', durationMinutes: item.duration } });
+    const id = data?.session?.id;
+    if (error || !id) return false;
+    // Le contenu est copié sur la séance, puis la séance prévue est retirée pour ne pas être publiée deux fois.
+    const plan = [`plan_s_${planKey(id)}`, { rpe: item.rpe, quality: item.quality, parts: item.parts }];
+    let complete = await savePlanRow(...plan) || await savePlanRow(...plan);
+    if (!await deletePlanRow(`plan_evt_${item.id}`)) complete = false;
+    const start = timeToMinutes(item.start);
+    if (start !== null && admin.portalSchemaReady && (await client.from('sessions').update({ start_time: minutesToTime(start), end_time: minutesToTime(Math.min(1439, start + item.duration)) }).eq('id', id)).error) complete = false;
+    await markInjuredInSession(id);
+    return complete ? 'ok' : 'partial';
+  }
+  function publishDrafts(list) {
+    if (!list.length) return;
+    planConfirm(`Publier ${plural(list.length, 'séance')} ?`, `${list.map((item) => `${shortDay(item.date)} : ${item.title}`).join(' ; ')}. Les joueurs les verront dans leur espace et pourront répondre aux questionnaires. Aucune notification n’est envoyée maintenant ; les rappels habituels partiront le jour de la séance.`, 'Publier', async () => {
+      let done = 0;
+      let partial = 0;
+      for (const item of list) {
+        toast(`Publication ${done + 1} sur ${list.length}…`, 15000);
+        let result = false;
+        try { result = await publishDraft(item); } catch { result = false; }
+        if (!result) break;
+        done += 1;
+        if (result === 'partial') partial += 1;
+      }
+      if (done) try { await loadAdmin(); } catch { /* affichage actualisé au prochain chargement */ }
+      renderAdmin();
+      toast(done === list.length ? `${plural(done, 'séance')} publiée${done > 1 ? 's' : ''}.${partial ? ' Vérifie les horaires et le contenu : un enregistrement a échoué.' : ''}` : `${done} sur ${list.length} publiée${done > 1 ? 's' : ''}. Les autres restent à publier : vérifie ta connexion et réessaie.`, 6000);
+    });
+  }
+  function openDraftDialog(item, preset = {}) {
+    const source = item || preset;
+    const dialog = openDialog(`<form id="plan-draft"><h2>${item ? 'Modifier la séance prévue' : 'Séance prévue'}</h2><p>Visible par le staff uniquement, jusqu’à sa publication.</p><label class="secure-field">Nom<input name="title" required maxlength="80" value="${html(source.title || '')}"></label><div class="measure-fields"><label class="secure-field">Date<input type="date" name="date" required value="${html(source.date || planState.date)}"></label><label class="secure-field">Heure<input type="time" name="start" value="${html(source.start || '')}"></label><label class="secure-field">Durée (minutes)<input type="number" name="duration" min="10" max="240" required value="${html(source.duration || 90)}"></label><label class="secure-field">Intensité prévue (RPE)<select name="rpe">${rpeOptions(source.rpe || PLAN_DEFAULT_RPE)}</select></label><label class="secure-field">Qualité<select name="quality">${qualityOptions(source.quality || 'technique')}</select></label></div><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    const form = one('#plan-draft', dialog);
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(form));
+      if (!data.title.trim()) { planError(dialog, 'Donne un nom.'); return; }
+      if (!await savePlanRow(`plan_evt_${item?.id || planId()}`, { kind: 'draft', title: data.title.trim(), date: data.date, start: data.start || null, duration: Number(data.duration), rpe: Number(data.rpe), quality: data.quality, color: qualityColor(data.quality), parts: source.parts || [], bloc: source.bloc || '' })) { planError(dialog, PLAN_SAVE_ERROR); return; }
+      dialog.close();
+      renderAdmin();
+      toast('Séance prévue enregistrée.');
+    };
+  }
+  // Modèles de bloc : séances rangées par semaine et jour, réutilisables à une autre date.
+  function saveBlocModel(bloc) {
+    const list = planTrainings().filter((item) => item.date >= bloc.from && item.date <= bloc.to);
+    if (!list.length) { toast('Ce bloc n’a encore aucune séance.'); return; }
+    const first = mondayOf(bloc.from);
+    planConfirm('Enregistrer comme modèle ?', `« ${bloc.title} » : ${plural(bloc.weeks, 'semaine')} et ${plural(list.length, 'séance')}, avec leur contenu.`, 'Enregistrer', async () => {
+      const value = { title: bloc.title, quality: bloc.quality || '', secondary: bloc.secondary, weeks: bloc.weeks, target: bloc.target || 0, progress: bloc.progress || 0, deload: !!bloc.deload, notes: bloc.notes || '', sessions: list.map((item) => ({ day: dayDiff(first, item.date), title: item.title, start: item.start || null, duration: item.duration, rpe: item.rpe, quality: item.quality, parts: item.parts })) };
+      toast(await savePlanRow(`plan_bt_${planId()}`, value) ? 'Modèle de bloc enregistré.' : PLAN_SAVE_ERROR);
+      renderAdmin();
+    });
+  }
+  function useBlocModel(model) {
+    const dialog = openDialog(`<form id="plan-model"><h2>Utiliser « ${html(model.title)} »</h2><p>${plural(model.weeks, 'semaine')} et ${plural(model.sessions.length, 'séance')}, visibles du staff seulement jusqu’à leur publication.</p><label class="secure-field">Première semaine (date)<input type="date" name="from" required value="${mondayOf(shiftDays(todayKey(), 7))}"></label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Créer le bloc</button></div></form>`);
+    one('#plan-model', dialog).onsubmit = async (event) => {
+      event.preventDefault();
+      const start = mondayOf(event.currentTarget.elements.from.value);
+      const id = planId();
+      const { sessions, id: _, ...rest } = model;
+      const list = [{ key: `plan_cyc_${id}`, value: { ...rest, color: qualityColor(model.quality), from: start, to: shiftDays(start, model.weeks * 7 - 1), review: '' } }, ...sessions.map(({ day, ...item }) => ({ key: `plan_evt_${planId()}`, value: { ...item, kind: 'draft', date: shiftDays(start, day), bloc: id, color: qualityColor(item.quality) } }))];
+      if (!await savePlanRows(list)) { planError(dialog, PLAN_SAVE_ERROR); return; }
+      dialog.close();
+      planState.bloc = id;
+      renderAdmin();
+      toast('Bloc créé : vérifie les dates par rapport aux matchs.');
+    };
+  }
+
+  // ——— Exercices ———
+  const exoMatches = () => { const q = searchKey(planState.exoQ); return planExos().filter((item) => (!planState.exoQuality || item.quality === planState.exoQuality) && (!q || searchKey(`${item.title} ${item.equipment} ${item.notes}`).includes(q))); };
+  const exoDose = (item) => [item.sets && item.reps ? `${item.sets} × ${item.reps}` : item.reps || '', item.rest ? `récup. ${item.rest}` : '', item.minutes ? `${item.minutes} min` : ''].filter(Boolean).join(' · ');
+  const exoFilters = () => `<div class="pp-filters"><input type="search" data-exo-q placeholder="Rechercher un exercice" aria-label="Rechercher un exercice" value="${html(planState.exoQ)}"><select data-exo-quality aria-label="Qualité travaillée"><option value="">Toutes les qualités</option>${qualityOptions(planState.exoQuality)}</select></div>`;
+  const safeVideo = (url) => (/^https:\/\//i.test(url || '') ? url : '');
+  function renderPlanExos() {
+    const list = exoMatches();
+    return `<div class="pp-head"><div><h2>Exercices</h2><p>Ta bibliothèque : modifie les exercices fournis et ajoute les tiens.</p></div><div class="pp-actions"><button type="button" class="pp-btn is-main" data-prep="exo-new" data-w>+ Nouvel exercice</button></div></div>${exoFilters()}<div class="pp-exos">${list.map((item) => `<article class="pp-exo"><header><strong>${html(item.title)}</strong>${planTag(item.quality)}</header><p class="pp-dose">${html(exoDose(item))}</p>${item.notes ? `<p>${html(item.notes)}</p>` : ''}${item.equipment ? `<p class="pp-soft">Matériel : ${html(item.equipment)}</p>` : ''}<div class="pp-actions">${safeVideo(item.video) ? `<a class="pp-btn" href="${html(item.video)}" target="_blank" rel="noopener noreferrer">Voir la vidéo</a>` : ''}<button type="button" class="pp-btn" data-prep="exo-edit" data-id="${html(item.id)}" data-w>Modifier</button></div></article>`).join('') || '<p class="pl-empty">Aucun exercice trouvé.</p>'}</div>`;
+  }
+  function openExoDialog(item) {
+    const dialog = openDialog(`<form id="plan-exo"><h2>${item ? 'Modifier l’exercice' : 'Nouvel exercice'}</h2><label class="secure-field">Nom<input name="title" required maxlength="80" value="${html(item?.title || '')}"></label><div class="measure-fields"><label class="secure-field">Qualité travaillée<select name="quality">${qualityOptions(item?.quality || planState.exoQuality || 'force')}</select></label><label class="secure-field">Durée totale (minutes)<input type="number" name="minutes" min="1" max="120" required value="${html(item?.minutes || 8)}"></label><label class="secure-field">Séries<input type="number" name="sets" min="1" max="30" value="${html(item?.sets || '')}"></label><label class="secure-field">Répétitions ou durée<input name="reps" maxlength="40" value="${html(item?.reps || '')}" placeholder="Ex. 8 par jambe"></label><label class="secure-field">Récupération<input name="rest" maxlength="40" value="${html(item?.rest || '')}" placeholder="Ex. 60 s"></label><label class="secure-field">Matériel<input name="equipment" maxlength="120" value="${html(item?.equipment || '')}"></label></div><label class="secure-field">Consignes<textarea name="notes" rows="3" maxlength="1000">${html(item?.notes || '')}</textarea></label><label class="secure-field">Lien vidéo (https)<input name="video" type="url" maxlength="400" value="${html(item?.video || '')}" placeholder="https://…"></label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${item ? '<button class="btn button-secondary" type="button" data-plan-remove>Supprimer</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    const form = one('#plan-exo', dialog);
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const data = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, value.trim()]));
+      if (!data.title) { planError(dialog, 'Donne un nom.'); return; }
+      if (data.video && !safeVideo(data.video)) { planError(dialog, 'Le lien vidéo doit commencer par https://'); return; }
+      if (!await savePlanRow(`plan_exo_${item?.id || planId()}`, { ...data, minutes: Number(data.minutes), sets: Number(data.sets) || null })) { planError(dialog, PLAN_SAVE_ERROR); return; }
+      dialog.close();
+      renderAdmin();
+      toast('Exercice enregistré.');
+    };
+    const remove = one('[data-plan-remove]', dialog);
+    if (remove) remove.onclick = async () => {
+      const base = PLAN_DEFAULT_EXOS.some((entry) => entry.id === item.id);
+      if (!(base ? await savePlanRow(`plan_exo_${item.id}`, { ...item, deleted: true }) : await deletePlanRow(`plan_exo_${item.id}`))) { planError(dialog, PLAN_SAVE_ERROR); return; }
+      dialog.close();
+      renderAdmin();
+      toast('Exercice supprimé. Les séances qui l’utilisent le gardent.');
+    };
+  }
+
+  // ——— Constructeur de séance ———
+  const findTraining = (kind, id) => planTrainings().find((item) => item.kind === kind && item.id === id);
+  function openBuilder(item) {
+    planState.build = { kind: item.kind, id: item.id, title: item.title, date: item.date, start: item.start, duration: item.duration, rpe: item.rpe, quality: item.quality, parts: (item.parts || []).map((part) => ({ ...part })), dirty: false, back: planState.module };
+    planState.scroll = null;
+    renderAdmin();
+  }
+  function renderBuilder() {
+    const { build } = planState;
+    const total = minutesOf(build.parts);
+    const field = (index, key, label, extra = '') => `<label>${label}<input data-part="${index}" data-f="${key}" value="${html(build.parts[index][key] ?? '')}" ${extra}></label>`;
+    const phases = PLAN_PHASES.map(([key, label]) => {
+      const list = build.parts.map((part, index) => ({ part, index })).filter(({ part }) => part.phase === key);
+      return `<section class="pp-phase"><h3>${label}<span>${minutesOf(list.map((item) => item.part))} min</span></h3>${list.map(({ part, index }, position) => `<div class="pp-part ${position && part.linked ? 'is-linked' : ''}"><div class="pp-part-head"><strong>${html(part.title)}</strong><span>${part.prog ? '' : `<button type="button" class="is-text" data-prep="part-replace" data-id="${index}">Remplacer</button>`}<button type="button" data-prep="part-up" data-id="${index}" aria-label="Monter">↑</button><button type="button" data-prep="part-down" data-id="${index}" aria-label="Descendre">↓</button><button type="button" data-prep="part-remove" data-id="${index}" aria-label="Retirer">×</button></span></div><div class="pp-part-fields">${field(index, 'minutes', 'Minutes', 'type="number" min="0" max="180"')}${field(index, 'sets', 'Séries', 'type="number" min="0" max="50"')}${part.prog ? `<label>% de la VMI<select data-part="${index}" data-f="percent">${[80, 85, 90, 95, 100, 105, 110, 115, 120].map((value) => `<option ${value === part.prog.percent ? 'selected' : ''}>${value}</option>`).join('')}</select></label>` : ''}${field(index, 'reps', 'Répétitions', 'maxlength="40"')}${field(index, 'rest', 'Récupération', 'maxlength="40"')}<label>Phase<select data-part="${index}" data-f="phase">${PLAN_PHASES.map(([value, name]) => `<option value="${value}" ${value === part.phase ? 'selected' : ''}>${name}</option>`).join('')}</select></label></div>${part.prog ? `<p class="pp-soft">Groupes : ${html(progSummary(part.prog))}</p>` : `<div class="pp-part-fields is-load"><label>Dose d’après un test<select data-part="${index}" data-f="loadKey"><option value="">Aucun</option>${loadTests().map((test) => `<option value="${html(test.key)}" ${part.load?.key === test.key ? 'selected' : ''}>${html(metricName(test))}</option>`).join('')}</select></label>${part.load ? `<label>% du résultat<input type="number" min="10" max="150" step="5" data-part="${index}" data-f="loadPercent" value="${part.load.percent}"></label>` : ''}</div>${part.load ? `<div class="pp-soft">${loadSheet(part)}</div>` : ''}`}${position ? `<label class="pp-link"><input type="checkbox" data-part="${index}" data-f="linked" ${part.linked ? 'checked' : ''}> Enchaîner avec l’exercice précédent</label>` : ''}<label class="pp-field">Consignes<textarea rows="2" maxlength="1000" data-part="${index}" data-f="notes">${html(part.notes || '')}</textarea></label></div>`).join('')}</section>`;
+    }).join('');
+    return `<button type="button" class="pp-back" data-prep="build-close">‹ Retour</button><div class="pp-head"><div><h2>${html(build.title)}</h2><p>${html(shortDay(build.date))}${build.start ? ` à ${html(build.start)}` : ''} · ${build.duration} min prévues</p></div><div class="pp-actions"><button type="button" class="pp-btn is-main" data-prep="build-save" data-w>Enregistrer</button><button type="button" class="pp-btn" data-prep="build-sheet">Fiche terrain</button><button type="button" class="pp-btn" data-prep="build-template" data-w>En faire un modèle</button></div></div><div class="pp-build-info"><label>Qualité<select data-build="quality"><option value="">À choisir</option>${qualityOptions(build.quality)}</select></label><label>RPE prévu<select data-build="rpe">${rpeOptions(build.rpe)}</select></label><p id="build-total" class="${total > build.duration ? 'is-over' : ''}">${total} min sur ${build.duration}${total > build.duration ? ' : trop long' : ''}</p></div><div class="pp-builder"><aside><h3>Ajouter</h3><div class="pp-actions">${Object.entries(PROG_EXERCISES).map(([key, item]) => `<button type="button" class="pp-btn" data-prep="part-prog" data-id="${key}">${html(item.short)}</button>`).join('')}</div>${exoFilters()}<div class="pp-pick">${exoMatches().map((item) => `<button type="button" data-prep="part-add" data-id="${html(item.id)}" style="--c:${planColor(qualityColor(item.quality))}"><strong>${html(item.title)}</strong><small>${html(exoDose(item))}</small></button>`).join('') || '<p class="pl-empty">Aucun exercice trouvé.</p>'}</div></aside><div>${phases}</div></div>`;
+  }
+  const progPlanFor = (prog) => programmingPlan({ exercise: PROG_EXERCISES[prog.exercise] ? prog.exercise : 'n3030', percent: prog.percent, excluded: new Set(admin.players.filter((player) => playerDecision(player).level === 'indiv').map((player) => player.id)) });
+  const progSummary = (prog) => { const plan = progPlanFor(prog); return plan.groups.filter((group) => group.members.length).map((group) => `G${group.index + 1} (${group.members.length}) ${group.distances.map(metres).join(' / ')}`).join(' ; ') || 'aucune VMI enregistrée'; };
+  async function saveBuilder() {
+    const { build } = planState;
+    const plan = { rpe: Number(build.rpe), quality: build.quality, parts: build.parts };
+    const draft = build.kind === 'draft' ? planRow(`plan_evt_${build.id}`) : null;
+    const ok = build.kind === 'draft' ? !!draft && await savePlanRow(`plan_evt_${build.id}`, { ...draft, ...plan, color: qualityColor(build.quality) }) : await savePlanRow(`plan_s_${planKey(build.id)}`, plan);
+    if (!ok) { toast(PLAN_SAVE_ERROR); return; }
+    build.dirty = false;
+    toast('Séance enregistrée.');
+  }
+  // Fiche terrain : lisible sur téléphone et imprimable. Aucune raison médicale n’y figure.
+  function sessionSheet(item) {
+    const equipment = [...new Set(item.parts.flatMap((part) => (part.equipment || '').split(',').map((text) => text.trim())).filter((text) => text && text !== 'Aucun'))];
+    const phases = PLAN_PHASES.map(([key, label]) => {
+      const parts = item.parts.filter((part) => part.phase === key);
+      if (!parts.length) return '';
+      return `<h3>${label} · ${minutesOf(parts)} min</h3>${parts.map((part, position) => {
+        const plan = part.prog ? progPlanFor(part.prog) : null;
+        const groups = plan ? `<table><thead><tr><th>Groupe</th><th>${plan.config.efforts.map((value) => `${value}"`).join(' / ')}</th><th>Joueurs</th></tr></thead><tbody>${plan.groups.filter((group) => group.members.length).map((group) => `<tr><td>G${group.index + 1}</td><td>${group.distances.map(metres).join(' / ')}</td><td>${group.members.map((member) => html(member.player.display_name)).join(', ')}</td></tr>`).join('')}</tbody></table>${plan.missing.length ? `<p>Sans VMI : ${plan.missing.map((player) => html(player.display_name)).join(', ')}</p>` : ''}` : '';
+        return `<div class="fs-part"><p>${position && part.linked ? 'Enchaîner avec : ' : ''}<strong>${html(part.title)}</strong> · ${html(exoDose(part))}${part.prog ? ` · ${part.prog.percent} % VMI` : ''}</p>${part.notes ? `<p>${html(part.notes)}</p>` : ''}${part.load ? loadSheet(part) : ''}${groups}</div>`;
+      }).join('')}`;
+    }).join('');
+    const adapted = admin.players.filter((player) => player.active).map((player) => ({ player, ...playerDecision(player) })).filter((row) => row.level !== 'normal');
+    return `<div class="field-sheet"><h2>${html(item.title)}</h2><p>${html(planDay(item.date, { weekday: 'long', day: 'numeric', month: 'long' }))}${item.start ? ` à ${html(item.start)}` : ''} · ${item.duration} min · RPE prévu ${item.rpe}/10${item.quality ? ` · ${html(qualityName(item.quality))}` : ''}</p>${equipment.length ? `<p><strong>Matériel :</strong> ${html(equipment.join(', '))}</p>` : ''}${phases || '<p>Aucun exercice : ajoute-les dans « Contenu ».</p>'}${adapted.length ? `<h3>Adaptations</h3><ul>${adapted.map((row) => `<li><strong>${html(row.player.display_name)}</strong> : ${PLAN_LEVELS[row.level][0].toLowerCase()}${row.decided ? '' : ' (proposé, à valider)'}${row.note ? ` · ${html(row.note)}` : ''}</li>`).join('')}</ul>` : ''}</div>`;
+  }
+  function openSheet(item) {
+    const markup = sessionSheet(item);
+    const dialog = openDialog(`<div class="secure-dialog-content">${markup}<div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-print>Imprimer</button><button class="btn" type="button" data-action="close-dialog">Fermer</button></div></div>`);
+    dialog.classList.add('pp-wide');
+    one('[data-print]', dialog).onclick = () => {
+      dialog.close();
+      one('#print-report')?.remove();
+      document.body.insertAdjacentHTML('beforeend', `<div id="print-report"><div class="full-sheet">${markup}</div></div>`);
+      document.body.classList.add('printing-report');
+      const done = () => { document.body.classList.remove('printing-report'); one('#print-report')?.remove(); window.removeEventListener('afterprint', done); };
+      window.addEventListener('afterprint', done);
+      setTimeout(() => window.print(), 150);
+    };
+  }
+
+  // ——— Joueurs : adaptations et retour de blessure ———
+  function playerDecision(player) {
+    const load = playerLoadMetrics(player);
+    const injury = admin.injuriesReady ? currentInjury(player.id) : null;
+    const growth = admin.growthReady ? playerGrowth(player).status : null;
+    const advice = adaptAdvice({ injury: injury ? injuryStatus(injury) : '', growth: growth?.tone || '', loadState: load.loadState, weekTone: weekLoadTone(load.weeklyLoad) });
+    const saved = planRow('plan_adapt')?.[player.id];
+    const active = saved && saved.until >= todayKey() ? saved : null;
+    return { level: active?.level || advice.level, note: active?.note || '', until: active?.until || '', decided: !!active, advice, injury, growth, load };
+  }
+  function renderPlanPlayers() {
+    const rows = admin.players.filter((player) => player.active).sort((a, b) => a.display_name.localeCompare(b.display_name, 'fr')).map((player) => ({ player, ...playerDecision(player), vmi: lastTest(player.id, 'vmi')?.value || null }));
+    const vmiSets = vmiGroups(rows.map((row) => row.vmi ?? NaN), PROG_MAX_GAP);
+    const groups = planState.groupBy === 'vmi'
+      ? [...vmiSets.map((set, index) => [`Groupe ${index + 1} · VMI ${fr(rows[set.at(-1)].vmi)} à ${fr(rows[set[0]].vmi)} km/h`, set.map((position) => rows[position])]), ['Sans VMI', rows.filter((row) => !row.vmi)]]
+      : planState.groupBy === 'growth'
+        ? [['pre', 'Avant le pic de croissance'], ['peak', 'Autour du pic'], ['post', 'Après le pic'], [null, 'Croissance non calculée']].map(([phase, label]) => [label, rows.filter((row) => (row.growth?.phase ?? null) === phase)])
+        : Object.entries(PLAN_LEVELS).reverse().map(([level, [label]]) => [label, rows.filter((row) => row.level === level)]);
+    const facts = (row) => [row.vmi ? `VMI ${fr(row.vmi)}` : 'VMI manquante', row.growth?.label || 'Croissance non calculée', `${fr(row.load.weeklyLoad, 0)} UA sur 7 j`].join(' · ');
+    const injured = rows.filter((row) => row.injury);
+    return `<div class="pp-head"><div><h2>Joueurs</h2><p>L’appli propose, tu décides. Une décision vaut 14 jours, puis la proposition revient.</p></div><label class="pp-field">Grouper par<select data-group-by>${[['state', 'Adaptation'], ['vmi', 'VMI'], ['growth', 'Croissance']].map(([value, label]) => `<option value="${value}" ${value === planState.groupBy ? 'selected' : ''}>${label}</option>`).join('')}</select></label></div>
+${injured.length ? `<section class="pp-section"><h3>Retour de blessure</h3><p class="pl-empty">Repères généraux : l’avis du médecin ou du kiné passe toujours avant. Valide une étape seulement si elle se passe sans douleur.</p><div class="pp-weeks">${injured.map(({ player, injury }) => { const stages = planRow(`plan_r_${planKey(injury.id)}`)?.stages || []; const current = stages.length; return `<article class="pp-week"><header><strong>${html(player.display_name)}</strong><span>${html(injuryLabel(injury))}</span></header><ol class="pp-stages">${PLAN_RETURN_STAGES.map(([title, detail], index) => `<li class="${index < current ? 'is-done' : index === current ? 'is-now' : ''}"><strong>${title}</strong><small>${index < current ? `Validée le ${html(shortDay(stages[index]))}` : detail}</small></li>`).join('')}</ol>${returnTests(player, injury)}<div class="pp-actions">${current < PLAN_RETURN_STAGES.length ? `<button type="button" class="pp-btn is-main" data-prep="stage" data-id="${html(injury.id)}" data-w>Valider l’étape ${current + 1}</button>` : '<p class="pl-empty">Parcours terminé : pense à clôturer la blessure dans sa fiche.</p>'}${current ? `<button type="button" class="pp-btn" data-prep="stage-back" data-id="${html(injury.id)}" data-w>Revenir en arrière</button>` : ''}</div></article>`; }).join('')}</div></section>` : ''}
+${groups.filter(([, list]) => list.length).map(([label, list]) => `<section class="pp-section"><h3>${html(label)} <small>${plural(list.length, 'joueur')}</small></h3><div class="pp-players">${list.map((row) => `<article><div><strong>${html(row.player.display_name)}</strong><small>${html(facts(row))}</small></div><div><span class="pp-level l-${row.level}">${PLAN_LEVELS[row.level][0]}</span><small>${row.decided ? `Décidé jusqu’au ${html(shortDay(row.until))}${row.note ? ` · ${html(row.note)}` : ''}` : row.advice.reasons.length ? `Proposé : ${html(row.advice.reasons.join(', '))}` : 'Rien à signaler'}</small></div><button type="button" class="pp-btn" data-prep="decide" data-id="${html(row.player.id)}" data-w>Décider</button></article>`).join('')}</div></section>`).join('')}`;
+  }
+  function openDecisionDialog(player) {
+    const current = playerDecision(player);
+    const dialog = openDialog(`<form id="plan-decide"><h2>${html(player.display_name)}</h2><p>Proposition : ${PLAN_LEVELS[current.advice.level][0].toLowerCase()}${current.advice.reasons.length ? ` (${html(current.advice.reasons.join(', ').toLowerCase())})` : ''}.</p><fieldset class="pp-choices"><legend>Ta décision</legend>${Object.entries(PLAN_LEVELS).map(([key, [label, detail]]) => `<label><input type="radio" name="level" value="${key}" ${key === current.level ? 'checked' : ''}><span><strong>${label}</strong><small>${detail}</small></span></label>`).join('')}</fieldset><label class="secure-field">Jusqu’au<input type="date" name="until" required min="${todayKey()}" value="${html(current.until || shiftDays(todayKey(), 14))}"></label><label class="secure-field">Consigne (affichée sur la fiche terrain)<input name="note" maxlength="120" value="${html(current.note)}" placeholder="Ex. pas de sauts"></label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${current.decided ? '<button class="btn button-secondary" type="button" data-auto>Revenir à la proposition</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    const form = one('#plan-decide', dialog);
+    const save = async (value) => {
+      const next = Object.fromEntries(Object.entries(planRow('plan_adapt') || {}).filter(([id, item]) => id !== player.id && item.until >= todayKey()));
+      if (value) next[player.id] = value;
+      if (!await savePlanRow('plan_adapt', next)) { planError(dialog, PLAN_SAVE_ERROR); return; }
+      dialog.close();
+      renderAdmin();
+    };
+    form.onsubmit = (event) => { event.preventDefault(); const data = Object.fromEntries(new FormData(form)); save({ level: data.level, until: data.until, note: data.note.trim() }); };
+    const auto = one('[data-auto]', dialog);
+    if (auto) auto.onclick = () => save(null);
+  }
+
+  // ——— Tests et mesures ———
+  // Les résultats vont dans les mêmes tables que l’onglet Tests et la fiche joueur (player_tests, player_measurements) : rien à saisir deux fois.
+  const PLAN_BODY = [['m:weight_kg', 'Poids', 'kg', 20, 150], ['m:height_cm', 'Taille', 'cm', 100, 220], ['m:sitting_height_cm', 'Taille assise', 'cm', 50, 120]];
+  const PLAN_TEST_SETS = [['Mesures (croissance)', PLAN_BODY.map(([key]) => key)], ['Vitesse et sauts', ['t10', 't30', 'cmj_h']], ['Endurance', ['vmi']], ['Batterie complète', ['m:weight_kg', 'm:height_cm', 'm:sitting_height_cm', 't10', 't30', 'a505', 'cmj_h', 'vmi']]];
+  Object.assign(planState, { testDay: '', testInput: {}, testKey: 'vmi' });
+  const metricInfo = (key) => { const body = PLAN_BODY.find(([id]) => id === key); return body ? { key, label: body[1], unit: body[2], min: body[3], max: body[4], neutral: true } : testInfo()[key] || { key, label: key, unit: '' }; };
+  const metricHistory = (playerId, key) => (key.startsWith('m:')
+    ? measurementsFor(playerId).filter((row) => row[key.slice(2)] != null).map((row) => ({ date: row.measured_on, value: Number(row[key.slice(2)]) })).sort((a, b) => a.date.localeCompare(b.date))
+    : testHistory(playerId, key));
+  const metricName = (info) => `${info.label}${info.unit ? ` (${info.unit})` : ''}`;
+  const metricGroups = () => [['Mesures', PLAN_BODY.map(([key]) => key)], ...testCatalog(testSettings()).map(([cat, list]) => [cat, list.map(([key]) => key)])];
+  const testDays = () => planMarkers().filter((item) => item.type === 'tests');
+  const planPlayers = () => admin.players.filter((player) => player.active).sort((a, b) => a.display_name.localeCompare(b.display_name, 'fr'));
+  const signedValue = (number) => `${number > 0 ? '+' : ''}${tv(Math.round(number * 100) / 100)}`;
+  const inputDirty = () => Object.keys(planState.testInput).length > 0;
+
+  function renderPlanTests() {
+    if (!admin.testsReady) return '<p class="pl-empty">Les tests ne sont pas disponibles pour ce compte.</p>';
+    const players = planPlayers();
+    const days = testDays();
+    const today = todayKey();
+    const day = days.find((item) => item.id === planState.testDay) || null;
+    const cards = [...days.filter((item) => item.to >= today), ...days.filter((item) => item.to < today).reverse()].map((item) => {
+      const keys = item.tests || [];
+      const filled = keys.reduce((sum, key) => sum + players.filter((player) => metricHistory(player.id, key).some((row) => row.date >= item.from && row.date <= item.to)).length, 0);
+      return `<button type="button" class="pp-card ${item.id === day?.id ? 'is-open' : ''}" style="--c:${planColor('ciel')}" data-prep="testday" data-id="${html(item.id)}"><strong>${html(item.title)}</strong><span>${html(shortDay(item.from))}${item.to !== item.from ? ` – ${html(shortDay(item.to))}` : ''}</span><span>${keys.length ? `${html(keys.map((key) => metricInfo(key).label).join(', '))} · ${filled} résultat${filled > 1 ? 's' : ''} sur ${keys.length * players.length}` : 'Tests à choisir'}</span></button>`;
+    }).join('');
+    const grid = day ? renderTestGrid(day, players) : '';
+    return `<div class="pp-head"><div><h2>Tests et mesures</h2><p>Programme une journée, saisis tout le groupe d’un coup, puis suis l’évolution. Tout est partagé avec l’onglet Tests et les fiches joueurs.</p></div><div class="pp-actions"><button type="button" class="pp-btn is-main" data-prep="testday-new" data-w>+ Programmer une journée</button></div></div>${cards ? `<div class="pp-cards">${cards}</div>` : '<p class="pl-empty">Aucune journée de tests programmée.</p>'}${grid}${renderTestTrend(players)}`;
+  }
+  function renderTestGrid(day, players) {
+    const keys = day.tests || [];
+    const cell = (player, key) => {
+      const info = metricInfo(key);
+      const history = metricHistory(player.id, key);
+      const current = history.filter((row) => row.date >= day.from && row.date <= day.to).at(-1);
+      const before = history.filter((row) => row.date < day.from).at(-1);
+      const typed = planState.testInput[`${player.id}|${key}`];
+      const value = typed ?? (current ? String(current.value).replace('.', ',') : '');
+      return `<td><input type="text" inputmode="decimal" autocomplete="off" data-metric="${html(key)}" data-player="${html(player.id)}" value="${html(value)}" aria-label="${html(`${info.label}, ${player.display_name}`)}" ${readOnly ? 'disabled' : ''}><small>${before ? `avant : ${tv(before.value)}${current ? ` · ${signedValue(current.value - before.value)}` : ''}` : 'premier test'}</small></td>`;
+    };
+    return `<section class="pp-section"><div class="pp-head"><div><h3>${html(day.title)} · ${html(shortDay(day.from))}</h3><p>Une case vide n’enregistre rien. Date enregistrée : ${html(dateText(day.from))}.</p></div><div class="pp-actions"><button type="button" class="pp-btn" data-prep="testday-edit" data-w>Modifier la journée</button></div></div>${keys.length ? `<div class="pp-table pp-testgrid"><table><thead><tr><th>Joueur</th>${keys.map((key) => `<th>${html(metricName(metricInfo(key)))}</th>`).join('')}</tr></thead><tbody>${players.map((player) => `<tr><th scope="row">${html(player.display_name)}</th>${keys.map((key) => cell(player, key)).join('')}</tr>`).join('')}</tbody></table></div><button type="button" class="pp-btn is-main" data-prep="testday-save" data-w>Enregistrer les résultats</button>` : '<p class="pl-empty">Choisis les tests avec « Modifier la journée ».</p>'}</section>`;
+  }
+  function renderTestTrend(players) {
+    const info = metricInfo(planState.testKey);
+    const rows = players.map((player) => ({ player, history: metricHistory(player.id, planState.testKey) })).filter((row) => row.history.length);
+    const byDate = new Map();
+    rows.forEach((row) => row.history.forEach((item) => byDate.set(item.date, [...(byDate.get(item.date) || []), item.value])));
+    // Une moyenne n’a de sens que si une bonne partie du groupe a été testée ce jour-là.
+    const need = Math.max(2, Math.ceil(rows.length / 2));
+    const points = [...byDate].filter(([, list]) => list.length >= need).sort(([a], [b]) => a.localeCompare(b)).slice(-10).map(([date, list]) => ({ date, count: list.length, value: list.reduce((sum, value) => sum + value, 0) / list.length }));
+    let chart = '';
+    if (points.length > 1) {
+      const W = 680;
+      const low = Math.min(...points.map((item) => item.value));
+      const high = Math.max(...points.map((item) => item.value));
+      const span = high - low || 1;
+      const days = dayDiff(points[0].date, points.at(-1).date) || 1;
+      const x = (item) => 50 + (dayDiff(points[0].date, item.date) / days) * (W - 100);
+      const y = (item) => 120 - ((item.value - low) / span) * 80;
+      chart = `<figure class="pp-trend"><figcaption>Moyenne du groupe, ${html(metricName(info))}. ${info.neutral ? '' : info.lower ? 'Plus bas = mieux.' : 'Plus haut = mieux.'}</figcaption><svg viewBox="0 0 ${W} 160" role="img" aria-label="Évolution de la moyenne du groupe"><path class="an-grid" d="M30 136H${W - 30}"/><path class="tr-line" d="M${points.map((item) => `${x(item).toFixed(1)} ${y(item).toFixed(1)}`).join('L')}"/>${points.map((item, index) => { const ends = index === 0 || index === points.length - 1; return `<circle class="tr-dot" cx="${x(item)}" cy="${y(item)}" r="5"><title>${html(`${shortDay(item.date)} : ${tv(item.value)} (${plural(item.count, 'joueur')})`)}</title></circle>${ends ? `<text x="${x(item)}" y="${y(item) - 13}">${tv(item.value)}</text><text class="is-soft" x="${x(item)}" y="154">${html(planDay(item.date, { day: 'numeric', month: 'short', year: '2-digit' }))}</text>` : ''}`; }).join('')}</svg></figure>`;
+    }
+    const table = rows.map(({ player, history }) => {
+      const first = history[0];
+      const last = history.at(-1);
+      const previous = history.at(-2);
+      const values = history.map((item) => item.value);
+      const best = info.lower ? Math.min(...values) : Math.max(...values);
+      const record = !info.neutral && previous && last.value === best && (info.lower ? values.slice(0, -1).every((value) => value > best) : values.slice(0, -1).every((value) => value < best));
+      return `<tr><th scope="row">${html(player.display_name)}</th><td>${tv(first.value)} <small>${html(shortDate(first.date))}</small></td><td>${previous ? tv(previous.value) : '—'}</td><td>${tv(last.value)} <small>${html(shortDate(last.date))}</small>${record ? ' <span class="pp-level">Record</span>' : ''}</td><td>${previous ? signedValue(last.value - previous.value) : '—'}</td></tr>`;
+    }).join('');
+    return `<section class="pp-section"><div class="pp-head"><h3>Évolution</h3><label class="pp-field">Test ou mesure<select data-trend-key>${metricGroups().map(([cat, keys]) => `<optgroup label="${html(cat)}">${keys.map((key) => `<option value="${html(key)}" ${key === planState.testKey ? 'selected' : ''}>${html(metricName(metricInfo(key)))}</option>`).join('')}</optgroup>`).join('')}</select></label></div>${chart}${table ? `<div class="pp-table"><table><thead><tr><th>Joueur</th><th>Premier</th><th>Avant-dernier</th><th>Dernier</th><th>Évolution</th></tr></thead><tbody>${table}</tbody></table></div>` : '<p class="pl-empty">Aucun résultat pour ce test.</p>'}</section>`;
+  }
+  function openTestDayDialog(day, preset = {}) {
+    const source = day || preset;
+    const chosen = new Set(source.tests || []);
+    const dialog = openDialog(`<form id="plan-testday"><h2>${day ? 'Modifier la journée' : 'Programmer des tests'}</h2><p>Visible par le staff uniquement. Pense à créer aussi la séance si les joueurs doivent la voir.</p><div class="measure-fields"><label class="secure-field">Nom<input name="title" maxlength="40" value="${html(source.title || '')}" placeholder="Tests"></label><label class="secure-field">Date<input type="date" name="from" required value="${html(source.from || todayKey())}"></label>${day ? '' : `<label class="secure-field">Refaire les mêmes tests le (facultatif)<input type="date" name="again" value="${html(source.again || '')}"></label>`}</div><div class="pp-sets">${PLAN_TEST_SETS.map(([label], index) => `<button type="button" class="btn button-secondary" data-set="${index}">${label}</button>`).join('')}</div>${metricGroups().map(([cat, keys]) => `<fieldset class="pp-checks"><legend>${html(cat)}</legend>${keys.map((key) => `<label><input type="checkbox" name="tests" value="${html(key)}" ${chosen.has(key) ? 'checked' : ''}> ${html(metricName(metricInfo(key)))}</label>`).join('')}</fieldset>`).join('')}<p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${day ? '<button class="btn button-secondary" type="button" data-plan-remove>Supprimer</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    dialog.classList.add('pp-wide');
+    const form = one('#plan-testday', dialog);
+    many('[data-set]', form).forEach((button) => { button.onclick = () => { const keys = PLAN_TEST_SETS[Number(button.dataset.set)][1]; many('[name="tests"]', form).forEach((box) => { box.checked = keys.includes(box.value); }); }; });
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const data = new FormData(form);
+      const tests = data.getAll('tests');
+      if (!tests.length) { planError(dialog, 'Choisis au moins un test ou une mesure.'); return; }
+      const again = data.get('again');
+      if (again && again <= data.get('from')) { planError(dialog, 'La deuxième date doit être après la première.'); return; }
+      const id = day?.id || planId();
+      const value = (date) => ({ type: 'tests', title: data.get('title').trim() || 'Tests', from: date, to: date, tests });
+      if (!await savePlanRows([{ key: `plan_mrk_${id}`, value: value(data.get('from')) }, ...(again ? [{ key: `plan_mrk_${planId()}`, value: value(again) }] : [])])) { planError(dialog, PLAN_SAVE_ERROR); return; }
+      dialog.close();
+      Object.assign(planState, { module: 'tests', testDay: id });
+      renderAdmin();
+      toast(again ? 'Deux journées de tests programmées.' : 'Journée de tests enregistrée.');
+    };
+    const remove = one('[data-plan-remove]', dialog);
+    if (remove) remove.onclick = () => planConfirm('Supprimer cette journée ?', `« ${day.title} » disparaît du planning. Les résultats déjà saisis sont conservés.`, 'Supprimer', async () => {
+      if (!await deletePlanRow(`plan_mrk_${day.id}`)) { toast('Suppression impossible.'); return; }
+      Object.assign(planState, { testDay: '', testInput: {} });
+      renderAdmin();
+    });
+  }
+  async function saveTestDay() {
+    const day = testDays().find((item) => item.id === planState.testDay);
+    if (!day) return;
+    const tests = [];
+    const bodies = new Map();
+    const problems = [];
+    Object.entries(planState.testInput).forEach(([id, text]) => {
+      if (!text.trim()) return;
+      const [playerId, key] = id.split('|');
+      const info = metricInfo(key);
+      const value = parseNumber(text);
+      if (value === null || value < 0 || (info.min && (value < info.min || value > info.max))) { problems.push(`${info.label} de ${admin.players.find((player) => player.id === playerId)?.display_name}`); return; }
+      if (key.startsWith('m:')) bodies.set(playerId, { ...bodies.get(playerId), [key.slice(2)]: value });
+      else tests.push({ player_id: playerId, test_key: key, measured_on: day.from, value, source: 'Saisie' });
+    });
+    if (problems.length) { toast(`À corriger : ${problems.slice(0, 3).join(', ')}${problems.length > 3 ? '…' : ''}. Rien n’a été enregistré.`, 6000); return; }
+    if (!tests.length && !bodies.size) { toast('Aucun nouveau résultat à enregistrer.'); return; }
+    // Une mesure existe déjà ce jour-là : elle est complétée, sinon elle est créée.
+    const inserts = [];
+    const updates = [];
+    bodies.forEach((values, playerId) => {
+      const existing = measurementsFor(playerId).find((row) => row.measured_on === day.from);
+      if (existing) updates.push([existing.id, values]);
+      else inserts.push({ player_id: playerId, measured_on: day.from, note: day.title, weight_kg: null, height_cm: null, sitting_height_cm: null, ...values });
+    });
+    const results = await Promise.all([
+      ...(tests.length ? [client.from('player_tests').upsert(tests, { onConflict: 'player_id,test_key,measured_on' })] : []),
+      ...(inserts.length ? [client.from('player_measurements').insert(inserts)] : []),
+      ...updates.map(([id, values]) => client.from('player_measurements').update(values).eq('id', id)),
+    ].map(async (request) => { try { return await request; } catch (error) { return { error }; } }));
+    const failed = results.some((result) => result.error);
+    if (!failed) planState.testInput = {};
+    try { await loadAdmin(); } catch { /* affichage actualisé au prochain chargement */ }
+    renderAdmin();
+    toast(failed ? 'Une partie n’a pas été enregistrée. Ta saisie est gardée : réessaie.' : 'Résultats enregistrés.', 5000);
+  }
+  // Retest après blessure : dernier résultat avant l’arrêt et premier résultat depuis.
+  function returnTests(player, injury) {
+    const rows = ['vmi', 't10', 't30', 'cmj_h'].map((key) => {
+      const history = testHistory(player.id, key);
+      return { info: metricInfo(key), before: history.filter((item) => item.date < injury.injury_date).at(-1), after: history.filter((item) => item.date > injury.injury_date).at(-1) };
+    }).filter((row) => row.before);
+    return rows.length ? `<details class="pp-details"><summary>Retests de reprise</summary>${rows.map(({ info, before, after }) => `<p>${html(info.label)} : ${tv(before.value)} avant, ${after ? `${tv(after.value)} depuis (${signedValue(after.value - before.value)} ${html(info.unit)})` : 'à refaire'}</p>`).join('')}</details>` : '';
+  }
+  // Charge individuelle : pourcentage du dernier test du joueur (ex. 60 % du maximum de pompes).
+  const loadTests = () => Object.values(testInfo()).filter((test) => !test.lower && (/^(kg|km\/h|rép\.|s|cm)$/.test(test.unit || '')) && admin.players.some((player) => player.active && lastTest(player.id, test.key)));
+  function partLoads(part) {
+    const info = metricInfo(part.load.key);
+    const round = (value) => (info.unit === 'kg' ? Math.round(value * 2) / 2 : info.unit === 'km/h' ? Math.round(value * 10) / 10 : Math.round(value));
+    return planPlayers().filter((player) => playerDecision(player).level !== 'indiv').map((player) => ({ player, value: lastTest(player.id, part.load.key)?.value ?? null })).map((row) => ({ ...row, target: row.value === null ? null : round((row.value * part.load.percent) / 100), unit: info.unit }));
+  }
+  const loadSheet = (part) => { const rows = partLoads(part); const known = rows.filter((row) => row.target !== null); const missing = rows.filter((row) => row.target === null); return `<p><strong>${part.load.percent} % de ${html(metricInfo(part.load.key).label)} :</strong> ${known.map((row) => `${html(row.player.display_name)} ${tv(row.target)} ${html(row.unit)}`).join(' ; ') || 'aucun test enregistré'}</p>${missing.length ? `<p>Sans test : ${missing.map((row) => html(row.player.display_name)).join(', ')}</p>` : ''}`; };
+  function openReplaceDialog(index) {
+    const part = planState.build.parts[index];
+    const list = planExos().filter((item) => item.title !== part.title && (part.quality ? item.quality === part.quality : PLAN_PHASE_OF[item.quality] === part.phase));
+    const dialog = openDialog(`<div class="secure-dialog-content"><h2>Remplacer « ${html(part.title)} »</h2><p>Exercices de la même famille.</p><div class="pp-replace">${list.map((item) => `<button type="button" data-id="${html(item.id)}"><strong>${html(item.title)}</strong><small>${html([exoDose(item), item.equipment].filter(Boolean).join(' · '))}</small></button>`).join('') || '<p>Aucun autre exercice de cette famille.</p>'}</div><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button></div></div>`);
+    many('.pp-replace button', dialog).forEach((button) => { button.onclick = () => {
+      const { title, sets, reps, rest, minutes, notes, equipment, video, quality } = planExos().find((item) => item.id === button.dataset.id);
+      Object.assign(part, { title, sets, reps, rest, minutes, notes, equipment, video, quality, prog: undefined, load: undefined });
+      planState.build.dirty = true;
+      dialog.close();
+      renderAdmin();
+    }; });
+  }
+  const feltText = (item) => { const felt = item.kind === 'session' ? feltRpe(item) : null; return felt ? ` · ressenti ${fr(felt.mean)}${felt.text ? ` (${felt.text})` : ''}` : ''; };
+  // Ressenti des joueurs après la séance, comparé à l’intensité prévue.
+  function feltRpe(item) {
+    const values = admin.workloadResponses.filter((row) => row.session_id === item.id && row.rpe != null).map((row) => Number(row.rpe));
+    if (!values.length) return null;
+    const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+    return { mean, count: values.length, text: !item.known || Math.abs(mean - item.rpe) < 1.5 ? '' : mean > item.rpe ? 'plus dur que prévu' : 'plus facile que prévu' };
+  }
+
+  // ——— Cadre et actions ———
+  function renderPlanSpace() {
+    if (planState.build && planState.module === 'cal' && !findTraining(planState.build.kind, planState.build.id) && !planState.build.dirty) planState.build = null;
+    const tabs = `<nav class="pl-modules" aria-label="Rubriques de la planification">${PLAN_MODULES.map(([key, label]) => `<button type="button" class="${key === planState.module ? 'is-active' : ''}" data-prep="module" data-id="${key}">${label}</button>`).join('')}</nav>`;
+    const bloc = planState.module === 'annual' && planState.bloc ? planBlocs().find((item) => item.id === planState.bloc) : null;
+    if (!planState.build && planState.module === 'cal') return `<div class="pl-space">${tabs}${renderPlanning()}</div>`;
+    const page = planState.build ? renderBuilder() : bloc ? renderPlanBloc(bloc) : { annual: renderPlanAnnual, weeks: renderPlanWeeks, exos: renderPlanExos, tests: renderPlanTests, players: renderPlanPlayers }[planState.module]();
+    const undo = planState.undo ? `<div class="pl-undo" role="status"><span>${html(planState.undo.text)}</span><button type="button" data-plan-undo>Annuler</button></div>` : '';
+    return `<div class="pl-space">${tabs}<div class="planif is-page"><h1 class="pl-sr">Planification</h1><div class="pl-page">${page}</div>${undo}</div></div>`;
+  }
+  function setupPlanSpace() {
+    const modules = one('.pl-modules');
+    const active = one('.is-active', modules || document);
+    if (modules && active) modules.scrollLeft = active.offsetLeft - (modules.clientWidth - active.offsetWidth) / 2;
+    if (one('.planif:not(.is-page)')) { setupPlanning(); return; }
+    const box = one('.planif.is-page');
+    if (!box) return;
+    box.style.setProperty('--pl-top', `${Math.round(box.getBoundingClientRect().top + window.scrollY)}px`);
+    const scroller = one('.pl-page', box);
+    const key = planState.build ? 'build' : `${planState.module}${planState.bloc}`;
+    const annual = one('.an-scroll', scroller);
+    if (planState.scroll?.key === key) { scroller.scrollTop = planState.scroll.top; if (annual) annual.scrollLeft = planState.scroll.left; }
+    else if (annual) annual.scrollLeft = Math.max(0, (one('.an-weeks .is-now', annual)?.offsetLeft || 0) - 260);
+    const keep = () => { planState.scroll = { key, top: scroller.scrollTop, left: annual?.scrollLeft || 0 }; };
+    scroller.addEventListener('scroll', keep, { passive: true });
+    annual?.addEventListener('scroll', keep, { passive: true });
+  }
+  const leaveBuilder = (go) => {
+    const leave = () => { planState.build = null; planState.testInput = {}; go(); };
+    if (planState.build?.dirty || inputDirty()) planConfirm('Quitter sans enregistrer ?', 'Ce que tu as saisi et pas enregistré sera perdu.', 'Quitter', leave);
+    else leave();
+  };
+  document.addEventListener('click', async (event) => {
+    const space = event.target.closest?.('.pl-space');
+    if (!space) return;
+    const button = event.target.closest('[data-prep]');
+    if (!button) {
+      const track = event.target.closest('[data-prep-track]');
+      if (track && !readOnly) {
+        const box = track.getBoundingClientRect();
+        const index = Math.max(0, Math.min(52, Math.floor(((event.clientX - box.left) / box.width) * 53)));
+        openBlocDialog(null, { quality: track.dataset.prepTrack, from: shiftDays(mondayOf(`${planSeasonStart()}-01`), index * 7) });
+      }
+      return;
+    }
+    const { prep, id } = button.dataset;
+    if ('w' in button.dataset && readOnly) { toast('Accès en lecture seule.'); return; }
+    const { build } = planState;
+    const bloc = planState.bloc ? planBlocs().find((item) => item.id === planState.bloc) : null;
+    const show = () => { planState.scroll = null; renderAdmin(); };
+    const keepPart = (index) => { build.dirty = true; renderAdmin(); if (index !== undefined) one(`[data-part="${index}"]`)?.closest('.pp-part')?.scrollIntoView({ block: 'nearest' }); };
+    if (prep === 'module') leaveBuilder(() => { planState.module = id; planState.bloc = ''; show(); });
+    else if (prep === 'back') { planState.bloc = ''; show(); }
+    else if (prep === 'bloc') { planState.bloc = id; show(); }
+    else if (prep === 'goto-week') { Object.assign(planState, { module: 'cal', view: 'week', date: id }); show(); }
+    else if (prep === 'bloc-new') openBlocDialog(null);
+    else if (prep === 'bloc-edit') openBlocDialog(bloc);
+    else if (prep === 'marker-new') openMarkerDialog(null);
+    else if (prep === 'marker') {
+      const marker = planMarkers().find((item) => item.id === id);
+      if (marker.type === 'tests') { Object.assign(planState, { module: 'tests', testDay: id, testInput: {} }); show(); }
+      else if (!readOnly) openMarkerDialog(marker);
+    } else if (prep === 'testday') {
+      const go = () => { Object.assign(planState, { testDay: planState.testDay === id ? '' : id, testInput: {} }); renderAdmin(); };
+      if (inputDirty()) planConfirm('Quitter sans enregistrer ?', 'Les résultats saisis et non enregistrés seront perdus.', 'Quitter', go); else go();
+    } else if (prep === 'testday-new') openTestDayDialog(null, bloc ? { title: `Tests ${bloc.title}`.slice(0, 40), from: bloc.from, again: bloc.to, tests: [bloc.quality, ...bloc.secondary].flatMap((key) => PLAN_QUALITY_TESTS[key] || []) } : {});
+    else if (prep === 'testday-edit') openTestDayDialog(testDays().find((item) => item.id === planState.testDay));
+    else if (prep === 'testday-save') saveTestDay();
+    else if (prep === 'part-replace') openReplaceDialog(Number(id));
+    else if (prep === 'fill') openFillDialog(bloc);
+    else if (prep === 'publish') publishDrafts(planTrainings().filter((item) => item.kind === 'draft' && item.date >= button.dataset.from && item.date <= button.dataset.to));
+    else if (prep === 'session') openPlanPopover(button.dataset.kind, id, button);
+    else if (prep === 'review-save') { const { id: key, weeks, ...value } = bloc; toast(await savePlanRow(`plan_cyc_${key}`, { ...value, review: one('#bloc-review').value.trim() }) ? 'Conclusion enregistrée.' : PLAN_SAVE_ERROR); }
+    else if (prep === 'model-save') saveBlocModel(bloc);
+    else if (prep === 'model-use') useBlocModel(planRows('plan_bt_').find((item) => item.id === id));
+    else if (prep === 'model-delete') removePlanRow(`plan_bt_${id}`, planRow(`plan_bt_${id}`).title);
+    else if (prep === 'week-new') openWeekDialog(null);
+    else if (prep === 'week-edit') openWeekDialog(planWeeks().find((item) => item.id === id));
+    else if (prep === 'exo-new') openExoDialog(null);
+    else if (prep === 'exo-edit') openExoDialog(planExos().find((item) => item.id === id));
+    else if (prep === 'decide') openDecisionDialog(admin.players.find((player) => player.id === id));
+    else if (prep === 'stage' || prep === 'stage-back') {
+      const key = `plan_r_${planKey(id)}`;
+      const stages = planRow(key)?.stages || [];
+      if (!await savePlanRow(key, { stages: prep === 'stage' ? [...stages, todayKey()] : stages.slice(0, -1) })) { toast(PLAN_SAVE_ERROR); return; }
+      renderAdmin();
+    } else if (prep === 'build-close') leaveBuilder(show);
+    else if (prep === 'build-save') saveBuilder();
+    else if (prep === 'build-sheet') openSheet(build);
+    else if (prep === 'build-template') toast(await savePlanRow(`plan_tpl_${planId()}`, { kind: 'session', title: build.title, color: qualityColor(build.quality), duration: build.duration, rpe: Number(build.rpe), quality: build.quality, parts: build.parts }) ? 'Modèle ajouté au calendrier, avec son contenu.' : PLAN_SAVE_ERROR);
+    else if (prep === 'part-add') {
+      const { title, sets, reps, rest, minutes, notes, equipment, video, quality } = planExos().find((item) => item.id === id);
+      build.parts.push({ quality, phase: PLAN_PHASE_OF[quality] || 'game', title, sets, reps, rest, minutes, notes, equipment, video });
+      keepPart(build.parts.length - 1);
+    } else if (prep === 'part-prog') {
+      build.parts.push({ phase: 'aerobic', title: PROG_EXERCISES[id].label, sets: 2, reps: id === 'pyramide' ? '1 pyramide' : '6 min', rest: '3 min', minutes: 15, notes: '', equipment: 'Plots', prog: { exercise: id, percent: 100 } });
+      keepPart(build.parts.length - 1);
+    } else if (prep === 'part-remove') { build.parts.splice(Number(id), 1); keepPart(); }
+    else if (prep === 'part-up' || prep === 'part-down') {
+      // On échange avec l’exercice voisin de la même phase.
+      const from = Number(id);
+      const same = build.parts.map((part, index) => index).filter((index) => build.parts[index].phase === build.parts[from].phase);
+      const to = same[same.indexOf(from) + (prep === 'part-up' ? -1 : 1)];
+      if (to !== undefined) { [build.parts[from], build.parts[to]] = [build.parts[to], build.parts[from]]; keepPart(to); }
+    }
+  });
+  document.addEventListener('input', (event) => {
+    const { target } = event;
+    if (!target.closest?.('.pl-space')) return;
+    const { build } = planState;
+    if (target.matches('[data-exo-q]')) {
+      planState.exoQ = target.value;
+      const position = target.selectionStart;
+      renderAdmin();
+      const field = one('[data-exo-q]');
+      field?.focus();
+      try { field?.setSelectionRange(position, position); } catch { /* champ sans sélection */ }
+    } else if (target.dataset.metric) planState.testInput[`${target.dataset.player}|${target.dataset.metric}`] = target.value;
+    else if (build && target.dataset.part && !['phase', 'percent', 'loadKey', 'loadPercent', 'linked'].includes(target.dataset.f)) {
+      const value = ['minutes', 'sets'].includes(target.dataset.f) ? Number(target.value) || null : target.value;
+      build.parts[Number(target.dataset.part)][target.dataset.f] = value;
+      build.dirty = true;
+      const total = minutesOf(build.parts);
+      const box = one('#build-total');
+      box.textContent = `${total} min sur ${build.duration}${total > build.duration ? ' : trop long' : ''}`;
+      box.classList.toggle('is-over', total > build.duration);
+    }
+  });
+  document.addEventListener('change', (event) => {
+    const { target } = event;
+    if (!target.closest?.('.pl-space')) return;
+    const { build } = planState;
+    if (target.matches('[data-exo-quality]')) { planState.exoQuality = target.value; renderAdmin(); }
+    else if (target.matches('[data-trend-key]')) { planState.testKey = target.value; renderAdmin(); }
+    else if (target.matches('[data-group-by]')) { planState.groupBy = target.value; renderAdmin(); }
+    else if (build && target.dataset.build) { build[target.dataset.build] = target.value; build.dirty = true; }
+    else if (build && ['phase', 'percent', 'loadKey', 'loadPercent', 'linked'].includes(target.dataset.f)) {
+      const part = build.parts[Number(target.dataset.part)];
+      if (target.dataset.f === 'phase') part.phase = target.value;
+      else if (target.dataset.f === 'linked') part.linked = target.checked;
+      else if (target.dataset.f === 'loadKey') part.load = target.value ? { key: target.value, percent: part.load?.percent || 70 } : undefined;
+      else if (target.dataset.f === 'loadPercent') part.load = { ...part.load, percent: Math.max(10, Math.min(150, Number(target.value) || 70)) };
+      else part.prog = { ...part.prog, percent: Number(target.value) };
+      build.dirty = true;
+      renderAdmin();
+    }
+  });
+  const showPlanTip = (event) => { const tip = event.target.dataset?.tip; if (tip && one('#an-tip')) one('#an-tip').textContent = tip; };
+  document.addEventListener('pointerover', showPlanTip);
+  document.addEventListener('pointerdown', showPlanTip);
+
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    #secure-admin.read-only .pl-space [data-w]{display:none!important}
+    .pl-modules{display:flex;gap:4px;padding:8px 12px;overflow-x:auto;background:#fff;border-bottom:1px solid #d9dfda;scrollbar-width:none}.pl-modules button{flex:none;height:38px;padding:0 15px;border:0;border-radius:9px;background:none;color:#4e5a53;font:500 14px 'Inter','Segoe UI',system-ui,sans-serif;cursor:pointer}.pl-modules button:hover{background:#f3f5ef}.pl-modules .is-active,.pl-modules .is-active:hover{background:#1d2c26;color:#fff;font-weight:650}.pl-modules button:focus-visible{outline:2px solid #1760a8;outline-offset:1px}
+    .planif.is-page{display:block}.pl-page{height:100%;overflow:auto;padding:20px;font-size:14px;line-height:1.45}.pl-page h2{margin:0;font-size:22px;color:var(--ink)}.pl-page h3{margin:0 0 10px;font-size:16px;color:var(--ink)}.pl-page h3 small{font-weight:400;color:var(--soft)}.pl-page h4{margin:0 0 8px;font-size:14px;color:var(--ink)}.pl-page p{margin:4px 0;color:var(--soft);max-width:72ch;font-size:14px}
+    .pl-page input,.pl-page select,.pl-page textarea,.pp-wide input,.pp-wide select{box-sizing:border-box}
+    .pp-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px}.pp-actions{display:flex;flex-wrap:wrap;gap:8px}.planif .pp-btn{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);font-size:14px;text-decoration:none}.planif .pp-btn:hover{border-color:var(--soft)}.planif .pp-btn.is-main{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}.planif .pp-back{padding:0 0 10px;color:var(--soft);font-size:14px}.pp-section{margin-top:28px}.pp-info{padding:10px 14px;border-radius:9px;background:var(--panel)}
+    .an-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;position:relative}.an-grid-box{width:max-content}.an-row{display:grid;grid-template-columns:168px auto;border-bottom:1px solid var(--line)}.an-row:last-child{border-bottom:0}.an-label{position:sticky;left:0;z-index:3;padding:8px 12px;background:var(--panel);border-right:1px solid var(--line);font-size:13px;color:var(--ink)}.an-label small{display:block;font-size:12px;color:var(--soft)}.an-track{display:grid;grid-template-columns:repeat(var(--n),30px);grid-auto-rows:minmax(28px,auto);align-items:center;min-height:36px;background-image:linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:30px 100%}.an-track[data-prep-track]{cursor:cell}.an-track[data-prep-track]:hover{background-color:var(--hover)}.an-months .an-track,.an-weeks .an-track{background-image:none;min-height:30px}.an-months span{padding-left:6px;border-left:1px solid var(--line);font-size:13px;font-weight:600;overflow:hidden;white-space:nowrap}.an-months span::first-letter{text-transform:uppercase}.planif .an-weeks button{height:28px;padding:0;font-size:12px;color:var(--soft)}.planif .an-weeks .is-now{background:var(--accent);color:#fff;border-radius:7px;font-weight:650}.an-match{justify-self:center;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:12px;font-weight:650}.planif .an-bar{min-width:0;height:24px;margin:2px 1px;padding:0 7px;border-radius:5px;background:var(--c);color:#14201a;font-size:12px;font-weight:650;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.planif .an-bar.is-second{background:color-mix(in srgb,var(--c) 28%,var(--bg));color:var(--ink);font-weight:500;border:1px dashed var(--c)}.an-load .an-label{position:sticky}.an-scale{position:absolute;right:6px;bottom:9px;width:50px}.an-scale span{position:absolute;right:0;transform:translateY(50%);font-size:11px;color:var(--soft)}.an-chart-box{padding:14px 0 8px}.an-chart{display:block}.an-grid{stroke:var(--line);fill:none}.an-real{fill:var(--real)}.an-plan{stroke:var(--ink);stroke-width:2.5;fill:none}.an-target{stroke:var(--target);stroke-width:2;stroke-dasharray:5 4;fill:none}.an-hit{fill:transparent}.an-hit:hover{fill:var(--hover)}
+    .an-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0;font-size:13px;color:var(--ink)}.an-legend span{display:flex;align-items:center;gap:7px}.an-legend i{width:18px;height:0}.k-real{height:12px!important;border-radius:3px;background:var(--real)}.k-plan{border-top:3px solid var(--ink)}.k-target{border-top:2px dashed var(--target)}.an-legend output{flex:1 1 100%;color:var(--soft)}
+    .pp-details{margin:8px 0;border:1px solid var(--line);border-radius:9px;padding:10px 14px}.pp-details summary{cursor:pointer;font-size:14px}.pp-table{overflow-x:auto}.pp-table table{width:100%;border-collapse:collapse;font-size:13px}.pp-table th,.pp-table td{padding:7px 10px 7px 0;border-bottom:1px solid var(--line);text-align:left}.pp-table th{font-weight:500;color:var(--soft)}.pp-table td{font-variant-numeric:tabular-nums}
+    .pp-alerts{display:grid;gap:8px;margin:8px 0;padding:0;list-style:none}.pp-alerts li,.pp-ok{display:flex;gap:9px;align-items:flex-start;font-size:14px}.pp-alerts .line-ico,.pp-ok .line-ico{width:18px;height:18px;flex:none;margin-top:1px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.pp-alerts .line-ico{color:var(--warm)}
+    .pp-cards,.pp-exos{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.planif .pp-card{display:grid;gap:4px;align-content:start;padding:14px;border:1px solid var(--line);border-top:5px solid var(--c);border-radius:10px;background:var(--panel);text-align:left;font-size:13px;color:var(--soft)}.pp-card strong{font-size:15px;color:var(--ink)}.planif button.pp-card:hover{border-color:var(--c)}.pp-tags{display:flex;flex-wrap:wrap;gap:6px}.pp-tag{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--c);color:#14201a;font-size:12px;font-weight:600;white-space:nowrap}
+    .pp-weeks{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}.pp-week{display:flex;flex-direction:column;gap:9px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.pp-week>.pp-btn{align-self:flex-start}.pp-week header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px}.pp-week header span,.pp-week>p{margin:0;font-size:13px;color:var(--soft)}.pp-week dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}.pp-week dt{font-size:12px;color:var(--soft)}.pp-week dd{margin:0;font-weight:650;font-variant-numeric:tabular-nums}.pp-list{display:grid;gap:6px}.planif .pp-line{display:grid;grid-template-columns:auto 1fr;gap:1px 9px;width:100%;padding:8px 10px;border-radius:8px;background:var(--c);color:#14201a;text-align:left;font-size:13px}.pp-line small{grid-column:1/-1;font-size:12px}.planif .pp-line.is-draft{background:color-mix(in srgb,var(--c) 26%,var(--bg));color:var(--ink);border:1px dashed var(--c)}
+    .planif .pp-card.is-open{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}.pp-testgrid{max-height:70vh;overflow:auto;margin-bottom:12px}.pp-testgrid thead th{position:sticky;top:0;z-index:2;background:var(--bg)}.pp-table th[scope=row]{color:var(--ink);font-weight:500;white-space:nowrap}.pp-testgrid th:first-child{position:sticky;left:0;z-index:1;background:var(--bg)}.pp-testgrid thead th:first-child{z-index:3}.pp-testgrid input{width:88px;min-height:38px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);font:500 15px 'Inter','Segoe UI',system-ui,sans-serif}.pp-table small{color:var(--soft);font-size:12px}.pp-testgrid small{display:block;white-space:nowrap}.pp-trend{max-width:720px;margin:0 0 14px}.pp-trend figcaption{font-size:13px;color:var(--soft)}.pp-trend svg{display:block;width:100%}.pp-trend text{font-size:13px;font-weight:600;fill:var(--ink);text-anchor:middle}.pp-trend .is-soft{fill:var(--soft);font-weight:400}.tr-line{fill:none;stroke:var(--real);stroke-width:2}.tr-dot{fill:var(--real);stroke:var(--bg);stroke-width:2}.planif .pp-part-head .is-text{width:auto;padding:0 8px;font-size:13px}.pp-part.is-linked{margin-top:-10px;border-top-style:dashed;border-top-left-radius:0;border-top-right-radius:0}.pp-link{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px}.is-load{margin-top:8px}.pp-replace{display:grid;gap:7px;max-height:50vh;overflow:auto}.pp-replace button{padding:10px 12px;border:1px solid #d9dfda;border-radius:8px;background:#fff;color:#1d2c26;font:inherit;text-align:left;cursor:pointer}.pp-replace small{display:block;color:#58665d}.pp-sets{display:flex;flex-wrap:wrap;gap:8px}
+    .pp-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}.pp-field{display:grid;gap:5px;margin:12px 0;font-size:13px;color:var(--soft)}.planif .pp-field textarea,.planif .pp-field select,.pp-filters input,.pp-filters select,.pp-build-info select,.pp-part-fields input,.pp-part-fields select{width:100%;min-height:38px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:400 14px 'Inter','Segoe UI',system-ui,sans-serif}.pp-filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.pp-filters>*{flex:1 1 180px;max-width:360px}
+    .pp-exo{display:flex;flex-direction:column;gap:5px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.pp-exo header{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between}.pp-exo p{margin:0;font-size:13px}.pp-exo .pp-dose{color:var(--ink);font-weight:600}.pp-exo .pp-actions{margin-top:auto;padding-top:6px}
+    .pp-build-info{display:flex;flex-wrap:wrap;align-items:end;gap:14px;margin-bottom:18px}.pp-build-info label{display:grid;gap:4px;font-size:13px;color:var(--soft)}#build-total{margin:0;padding:8px 14px;border-radius:8px;background:var(--panel);color:var(--ink);font-weight:650}#build-total.is-over{background:#a32338;color:#fff}.pp-builder{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:start}.pp-builder aside{position:sticky;top:0}.pp-builder aside .pp-filters{margin-top:12px}.pp-pick{display:grid;gap:6px;max-height:55vh;overflow:auto}.planif .pp-pick button{padding:9px 12px;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:8px;background:var(--panel);text-align:left;font-size:13px}.planif .pp-pick button:hover{border-color:var(--c)}.pp-pick small{display:block;font-size:12px;color:var(--soft)}.pp-phase{padding-bottom:16px}.pp-phase h3{display:flex;justify-content:space-between;padding-bottom:6px;border-bottom:1px solid var(--line)}.pp-phase h3 span{font-size:13px;font-weight:400;color:var(--soft)}.pp-part{padding:12px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.pp-part-head{display:flex;justify-content:space-between;gap:10px;align-items:start}.pp-part-head span{display:flex}.planif .pp-part-head button{width:34px;height:34px;font-size:17px;color:var(--soft)}.pp-part-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.pp-part-fields label{display:grid;gap:3px;font-size:12px;color:var(--soft)}.pp-soft{font-size:13px;color:var(--soft)}
+    .pp-players{display:grid;border-top:1px solid var(--line)}.pp-players article{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.pp-players small,.pp-stages small{display:block;font-size:13px;color:var(--soft)}.pp-level{display:inline-block;padding:3px 10px;border-radius:999px;color:#14201a;font-size:13px;font-weight:600;background:#a5ecb8}.l-light{background:#f3d362}.l-adapted{background:#f49a52}.l-indiv{background:#f07f7d}.pp-stages{display:grid;gap:9px;margin:0;padding-left:20px;font-size:14px}.pp-stages li{color:var(--soft)}.pp-stages .is-done strong{text-decoration:line-through}.pp-stages .is-now,.pp-stages .is-now strong{color:var(--ink)}
+    html body dialog.pp-wide{width:min(900px,calc(100vw - 20px));max-width:none}.pp-rows{display:grid;gap:8px;margin:10px 0}.pp-rows h3{margin:8px 0 0;font-size:14px}.pp-row{display:grid;grid-template-columns:2fr 1.5fr 80px 70px 1.7fr 34px;gap:8px;align-items:end}.pp-row.is-fill{grid-template-columns:26px 2fr 1.2fr 100px 80px 70px}.pp-row label,.pp-picks label{display:grid;gap:3px;min-width:0;font-size:12px;color:#58665d}.pp-row input:not([type=checkbox]),.pp-row select,.pp-picks select{width:100%;min-width:0;min-height:36px;padding:5px 8px;border:1px solid #d9dfda;border-radius:7px;background:#fff;font-size:13px}.pp-row .pp-on{padding-bottom:8px}.pp-row .pp-on input{width:20px;height:20px}.pp-row>button{height:36px;border:0;background:none;font-size:20px;cursor:pointer}.pp-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+    .pp-checks,.pp-choices{display:flex;flex-wrap:wrap;gap:8px 16px;margin:12px 0;padding:0;border:0;font-size:13px}.pp-checks legend,.pp-choices legend{margin-bottom:6px;font-size:12px;color:#58665d}.pp-checks label{display:flex;gap:6px;align-items:center}.pp-choices{display:grid}.pp-choices label{display:flex;gap:10px;align-items:flex-start}.pp-choices small{display:block;color:#58665d}
+    .field-sheet{font-size:15px;line-height:1.5;color:#1d2c26}.field-sheet h2{margin:0;font-size:21px}.secure-dialog .field-sheet p{margin:4px 0;font-size:15px;color:#1d2c26}.field-sheet h3{margin:16px 0 6px;padding-bottom:3px;border-bottom:2px solid #8e1b2c;font-size:16px}.fs-part{margin-bottom:10px;break-inside:avoid}.field-sheet table{width:100%;border-collapse:collapse;font-size:14px}.field-sheet th,.field-sheet td{padding:5px 8px;border:1px solid #d9dfda;text-align:left;vertical-align:top}.field-sheet ul{margin:0;padding-left:20px}
+    .planif .pl-event.is-draft{background:color-mix(in srgb,var(--c) 28%,var(--bg));color:var(--ink);border:1px dashed var(--c)}.pl-event.is-draft small{color:var(--soft)}
+    @media(max-width:760px){.pl-page{padding:14px 12px 24px}.pp-builder{grid-template-columns:minmax(0,1fr)}.pp-builder aside{position:static}.pp-pick{max-height:230px}.pp-players article{grid-template-columns:1fr auto}.pp-players article>div:first-child{grid-column:1/-1}.planif .pp-btn{min-height:42px}.an-row{grid-template-columns:104px auto}.an-label{padding:7px;font-size:12px}.pp-row,.pp-row.is-fill{grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:10px;border-bottom:1px solid #e2e8e1}.pp-row label:nth-of-type(1),.pp-row.is-fill label:nth-of-type(2){grid-column:1/-1}.pp-row.is-fill .pp-on{grid-column:1/-1;padding:0}.pp-weeks{grid-template-columns:minmax(0,1fr)}}
   </style>`);
 
   // Calendrier mensuel des séances et des matchs (feuilles de match), navigation mois par mois.
@@ -6276,7 +7189,8 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   }
   function openSessionDialog(session, preset = null) {
     const editing = !!session;
-    const source = session || preset;
+    const meta = session ? sessionMeta(session.id) : null;
+    const source = session ? { ...session, rpe: meta?.rpe } : preset;
     const dialog = openDialog(`<form id="session-form"><h2>${editing ? 'Modifier la séance' : 'Nouvel entraînement U14'}</h2><label class="secure-field">Nom de la séance<input name="title" required maxlength="80" value="${html(source?.title || '')}" placeholder="Ex. Entraînement collectif"></label><label class="secure-field">Date<input name="session_date" type="date" required value="${html(source?.session_date || new Date().toLocaleDateString('sv-SE'))}"></label><label class="secure-field">Durée commune à la séance (minutes)<input name="duration_minutes" type="number" min="1" max="300" step="1" value="${html(source?.duration_minutes ?? '')}" placeholder="Ex. 90"></label>${admin.portalSchemaReady ? `<div class="measure-fields"><label class="secure-field">Heure de début<input name="start_time" type="time" value="${html(timeText(source?.start_time))}"></label><label class="secure-field">Heure de fin<input name="end_time" type="time" value="${html(timeText(source?.end_time))}"></label></div><label class="secure-field">Lieu<input name="location" maxlength="120" value="${html(source?.location || '')}" placeholder="Ex. Stade de La Duchère, terrain synthétique"></label>` : ''}${admin.convocationSchemaReady ? `<label class="secure-field">Infos complémentaires <span class="secure-muted">(facultatif, visibles par les joueurs)</span><textarea name="details" maxlength="1000" rows="4" placeholder="Ex. Prévoir la tenue blanche, gourde obligatoire, séance vidéo après l’entraînement…">${html(source?.details || '')}</textarea></label>` : ''}<details class="plan-box" open><summary>Charge prévue</summary><label class="secure-field">Intensité prévue (RPE 1 à 10)<select name="planned_rpe">${[3, 4, 5, 6, 7, 8, 9].map((value) => `<option value="${value}" ${value === (source?.rpe || 6) ? 'selected' : ''}>${value} · ${html(window.SuiviCalc.RPE_LABELS[value]?.[0] || '')}</option>`).join('')}</select></label><div id="planned-load"></div></details><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">${editing ? 'Enregistrer' : 'Créer l’entraînement'}</button></div></form>`);
     const planForm = one('#session-form', dialog);
     const refreshPlan = () => { one('#planned-load', planForm).innerHTML = plannedLoadPreview(planForm.elements.session_date.value, Number(planForm.elements.duration_minutes.value) || 0, Number(planForm.elements.planned_rpe.value), session?.id || ''); };
@@ -6315,6 +7229,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
           one('#dialog-error', dialog).textContent = 'Impossible de modifier la séance.';
           return;
         }
+        if (Number(formData.get('planned_rpe')) !== Number(meta?.rpe)) await savePlanRow(`plan_s_${planKey(session.id)}`, { quality: '', parts: [], ...meta, rpe: Number(formData.get('planned_rpe')) });
         dialog.close();
         await loadAdmin();
         renderAdmin();
@@ -6353,6 +7268,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
           if (scheduleError) toast('Séance créée, mais les horaires n’ont pas pu être enregistrés : modifie-la pour les ajouter.');
         }
       }
+      if (data.session?.id && !await savePlanRow(`plan_s_${planKey(data.session.id)}`, { quality: preset?.plan?.quality || '', parts: preset?.plan?.parts || [], rpe: Number(formData.get('planned_rpe')) })) toast('Séance créée, mais sa charge prévue n’a pas été enregistrée.');
       await markInjuredInSession(data.session?.id);
       notifyPush('session', data.session?.id);
       dialog.close();

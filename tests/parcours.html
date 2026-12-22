@@ -229,6 +229,80 @@
     }
     await click(doc, '[data-plan-view="week"]', 250);
   });
+  await check('Staff : préparation physique (bloc, semaines, contenu, tests, joueurs)', async () => {
+    const win = frame.contentWindow;
+    const open = (id) => click(doc, `[data-prep="module"][data-id="${id}"]`, 300);
+    const submit = async (id) => { doc.querySelector(`${id} button[type="submit"]`).click(); await wait(350); must(!doc.querySelector(`dialog[open] ${id}`), `${id} non enregistré : ${doc.querySelector('#dialog-error')?.innerText}`); };
+    await click(doc, '.secure-nav [data-tab="planning"]', 400);
+    await open('annual');
+    must(doc.querySelectorAll('[data-prep-track]').length === 8 && doc.querySelector('.an-real'), 'programmation annuelle incomplète');
+    // Bloc de 3 semaines, rempli avec les semaines types.
+    await click(doc, '[data-prep="bloc-new"]', 250);
+    const form = doc.querySelector('#plan-cycle');
+    form.elements.title.value = 'Bloc essai';
+    form.elements.from.value = win.SuiviCalc.shiftDays(win.SuiviCalc.mondayOf(win.SuiviCalc.todayKey()), 14);
+    form.elements.weeks.value = 3;
+    await submit('#plan-cycle');
+    must(doc.querySelectorAll('.pp-week').length === 3, 'semaines du bloc absentes');
+    await click(doc, '[data-prep="fill"]', 300);
+    must(doc.querySelectorAll('.pp-row.is-fill').length >= 6 && doc.querySelector('#fill-alerts')?.innerText, 'aperçu de remplissage absent');
+    await submit('#plan-fill');
+    const drafts = win.__upserts.at(-1);
+    must(drafts.length >= 6 && drafts.every((row) => /^plan_evt_[a-z0-9]{1,31}$/.test(row.key) && row.value.kind === 'draft'), 'séances prévues non enregistrées');
+    must(doc.querySelectorAll('.pp-line.is-draft').length === drafts.length, 'séances prévues non affichées');
+    // Contenu d’une séance : exercice, course par groupes, dose individuelle, fiche terrain.
+    await click(doc, '.pp-line.is-draft', 250);
+    await click(doc, '[data-pop="build"]', 300);
+    await click(doc, '[data-prep="part-add"]', 200);
+    await click(doc, '[data-prep="part-prog"][data-id="n3030"]', 200);
+    must(doc.querySelectorAll('.pp-part').length === 2 && /Groupes : G1/.test(doc.querySelector('.pp-builder').innerText), 'groupes VMI absents');
+    await click(doc, '[data-prep="build-sheet"]', 250);
+    must(/G1/.test(doc.querySelector('.field-sheet')?.innerText || '') && !/Ischio|Élongation/.test(doc.querySelector('.field-sheet').innerText), 'fiche terrain incorrecte');
+    doc.querySelector('dialog[open]').close();
+    await click(doc, '[data-prep="build-save"]', 250);
+    must(win.__upserts.at(-1).value.parts?.length === 2, 'contenu non enregistré');
+    await click(doc, '[data-prep="build-close"]', 250);
+    // Publication : si le serveur refuse, la séance prévue est conservée.
+    const waiting = doc.querySelectorAll('.pp-line.is-draft').length;
+    await click(doc, '[data-prep="publish"]', 250);
+    doc.querySelector('#plan-confirm button[type="submit"]').click();
+    await wait(500);
+    must(doc.querySelectorAll('.pp-line.is-draft').length === waiting, 'séance perdue après un échec de publication');
+    // Journée de tests : saisie collective, valeurs impossibles refusées.
+    await open('tests');
+    await click(doc, '[data-prep="testday-new"]', 250);
+    await click(doc, '[data-set="3"]', 50);
+    await submit('#plan-testday');
+    const type = (key, value) => { const input = doc.querySelector(`[data-metric="${key}"]`); input.value = value; input.dispatchEvent(new win.Event('input', { bubbles: true })); };
+    type('m:height_cm', '900');
+    const before = win.__upserts.length;
+    await click(doc, '[data-prep="testday-save"]', 250);
+    must(win.__upserts.length === before, 'taille impossible acceptée');
+    type('m:height_cm', '161,5');
+    type('vmi', '18,5');
+    await click(doc, '[data-prep="testday-save"]', 600);
+    must(win.__upserts.at(-1)[0].test_key === 'vmi' && win.__upserts.at(-1)[0].value === 18.5, 'test non enregistré');
+    const [table, rows] = win.__inserts.at(-1);
+    must(table === 'player_measurements' && rows[0].height_cm === 161.5, 'mesure non enregistrée');
+    // Joueurs : la décision du staff remplace la proposition.
+    await open('players');
+    await click(doc, '[data-prep="decide"]', 250);
+    doc.querySelector('#plan-decide [value="light"]').checked = true;
+    await submit('#plan-decide');
+    must(win.__upserts.at(-1).key === 'plan_adapt' && /Décidé jusqu/.test(doc.querySelector('.pl-page').innerText), 'décision non enregistrée');
+    for (const id of ['weeks', 'exos', 'cal']) await open(id);
+    must(doc.querySelector('.pl-event, .pl-grid, .pl-scroll'), 'retour au calendrier impossible');
+  });
+  await check('Staff : la planification suit le thème de l’appli', async () => {
+    const root = doc.documentElement;
+    const color = () => frame.contentWindow.getComputedStyle(doc.querySelector('.planif')).backgroundColor;
+    const dark = root.classList.contains('theme-dark');
+    root.classList.remove('theme-dark');
+    must(color() === 'rgb(255, 255, 255)', `fond clair attendu : ${color()}`);
+    root.classList.add('theme-dark');
+    must(color() !== 'rgb(255, 255, 255)', 'fond sombre attendu');
+    root.classList.toggle('theme-dark', dark);
+  });
   await check('Staff : mise en page téléphone (375 px, aucun débordement)', async () => {
     frame.style.width = '375px';
     await wait(300);

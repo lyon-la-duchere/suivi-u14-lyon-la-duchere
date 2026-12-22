@@ -1,4 +1,4 @@
-const CACHE = 'wellness-u14-v39';
+const CACHE = 'wellness-u14-v40';
 // Fichiers de l'appli, tous servis depuis le site (y compris la bibliothèque Supabase, version figée).
 const SHELL = ['./', 'index.html', 'calculs.js', 'excel.js', 'secure-app.js', 'vendor/supabase-2.120.1.min.js', 'manifest.webmanifest', 'logo.svg', 'Logo_Lyon_La_Duchère_-_2021 (1).svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 const DEV = ['localhost', '127.0.0.1'].includes(self.location.hostname) && !self.location.search.includes('cache');

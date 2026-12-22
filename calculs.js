@@ -627,8 +627,82 @@
     return stats;
   }
 
+  // ——— Préparation physique : blocs, semaines types, alertes ———
+  // Progression d’un bloc : la durée augmente de x % par semaine ; la dernière semaine peut être allégée (durée −25 %, RPE −1).
+  function blockFactors(weeks, progress = 0, deload = false) {
+    return Array.from({ length: Math.max(1, weeks) }, (_, index) => {
+      if (deload && weeks > 1 && index === weeks - 1) return { duration: 0.75, rpe: -1, load: 0.62, light: true };
+      const factor = (1 + progress / 100) ** index;
+      return { duration: factor, rpe: 0, load: factor, light: false };
+    });
+  }
+  // Dates d’une semaine type. Repère « match » : J−3 = 3 jours avant le match de la semaine, J+2 = 2 jours après le match précédent.
+  // usualDays (0 = lundi) : si le club a assez de jours habituels, chaque séance prend le plus proche, dans l’ordre.
+  function placeWeek(sessions, { monday, match = '', previous = '', matchDays = [], usualDays = [] }) {
+    const last = shiftDays(monday, 6);
+    const raw = sessions.map((item) => {
+      const date = item.ref === 'day' ? shiftDays(monday, item.offset) : item.offset > 0 ? shiftDays(previous || shiftDays(monday, -2), item.offset) : shiftDays(match || shiftDays(monday, 5), item.offset);
+      return date < monday ? monday : date > last ? last : date;
+    });
+    const free = [...new Set(usualDays)].sort((a, b) => a - b).map((day) => shiftDays(monday, day)).filter((date) => !matchDays.includes(date));
+    if (free.length < sessions.length || !sessions.length) return raw;
+    const order = raw.map((date, index) => ({ date, index })).sort((a, b) => a.date.localeCompare(b.date));
+    let best = { cost: Infinity, picks: [] };
+    const search = (position, from, cost, picks) => {
+      if (cost >= best.cost) return;
+      if (position === order.length) { best = { cost, picks }; return; }
+      for (let next = from; next <= free.length - (order.length - position); next += 1) search(position + 1, next + 1, cost + Math.abs(dayDiff(order[position].date, free[next])), [...picks, free[next]]);
+    };
+    search(0, 0, 0, []);
+    const dates = [];
+    order.forEach((item, position) => { dates[item.index] = best.picks[position]; });
+    return dates;
+  }
+  // Jours et heure d’entraînement habituels (60 derniers jours de séances).
+  function usualTraining(sessions, today = todayKey()) {
+    const recent = sessions.filter((item) => !isMatch(item) && item.session_date <= today && dayDiff(item.session_date, today) <= 60);
+    const count = (list) => list.reduce((map, value) => map.set(value, (map.get(value) || 0) + 1), new Map());
+    const days = count(recent.map((item) => dayDiff(mondayOf(item.session_date), item.session_date)));
+    const most = Math.max(0, ...days.values());
+    const starts = [...count(recent.map((item) => (item.start_time || '').slice(0, 5)).filter(Boolean))].sort((a, b) => b[1] - a[1]);
+    return { days: [...days].filter(([, value]) => value >= 2 && value >= most * 0.4).map(([day]) => day).sort((a, b) => a - b), start: starts[0]?.[0] || '' };
+  }
+  // Alertes : semaine à plus de 1,3 fois la moyenne des 4 précédentes ; deux jours intenses (RPE ≥ 7) qui se suivent.
+  function planAlerts(weeks, days) {
+    const alerts = [];
+    weeks.forEach((week, index) => {
+      const before = weeks.slice(Math.max(0, index - 4), index).filter((item) => item.load > 0);
+      if (before.length < 2 || !week.load) return;
+      const mean = before.reduce((sum, item) => sum + item.load, 0) / before.length;
+      if (week.load / mean > 1.3) alerts.push({ type: 'load', date: week.monday, ratio: week.load / mean });
+    });
+    const hard = [...new Set(days.filter((item) => item.rpe >= 7).map((item) => item.date))].sort();
+    hard.forEach((date, index) => { if (index && dayDiff(hard[index - 1], date) === 1) alerts.push({ type: 'hard', date, previous: hard[index - 1] }); });
+    return alerts.sort((a, b) => a.date.localeCompare(b.date));
+  }
+  // Progression sur un bloc : dernier test avant le bloc (6 semaines avant à 1 semaine après son début) → dernier test ensuite (2 semaines après la fin au plus).
+  function blockProgress(history, from, to, lower = false) {
+    const start = history.filter((item) => item.date >= shiftDays(from, -42) && item.date <= shiftDays(from, 7)).at(-1);
+    const end = history.filter((item) => item.date > shiftDays(from, 7) && item.date <= shiftDays(to, 14)).at(-1);
+    if (!start || !end) return null;
+    const delta = end.value - start.value;
+    return { start, end, delta, better: delta === 0 ? null : lower ? delta < 0 : delta > 0 };
+  }
+  // Adaptation proposée pour un joueur (le staff décide).
+  function adaptAdvice({ injury = '', growth = '', loadState = '', weekTone = '' }) {
+    if (injury === 'out') return { level: 'indiv', reasons: ['Blessure en cours'] };
+    const reasons = [];
+    let level = 'normal';
+    if (injury === 'progressive') { level = 'adapted'; reasons.push('Reprise après blessure'); }
+    if (growth === 'red') { level = 'adapted'; reasons.push('Pleine croissance ou pic tout proche'); }
+    else if (growth === 'orange') { if (level === 'normal') level = 'light'; reasons.push('Autour du pic de croissance'); }
+    if (['load-over', 'load-risk'].includes(loadState) || weekTone === 'red') { if (level === 'normal') level = 'light'; reasons.push('Charge récente élevée'); }
+    return { level, reasons };
+  }
+
   window.SuiviCalc = {
     todayKey, shiftDays, dayDiff, mondayOf, timeToMinutes, minutesToTime, layoutEvents,
+    blockFactors, placeWeek, usualTraining, planAlerts, blockProgress, adaptAdvice,
     isMatch, weekLoadTone, sessionLoadTone, wellnessTone,
     WELLNESS_WEIGHTS, wellnessScore, loadIndicators,
     injuryStatus, injuryDaysOut,
