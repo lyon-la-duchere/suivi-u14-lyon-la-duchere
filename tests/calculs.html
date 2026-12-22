@@ -352,6 +352,12 @@
     eq(C.vmiGroups([18, NaN, 17]).flat().sort(), [0, 2]);
   });
 
+  test('Planning : horaires et événements qui se chevauchent', () => {
+    eq([C.timeToMinutes('18:30:00'), C.timeToMinutes(''), C.timeToMinutes(null), C.minutesToTime(1110), C.minutesToTime(65)], [1110, null, null, '18:30', '01:05']);
+    eq(C.layoutEvents([{ start: 600, end: 690 }, { start: 660, end: 720 }, { start: 690, end: 750 }, { start: 800, end: 860 }]),
+      [{ column: 0, columns: 2 }, { column: 1, columns: 2 }, { column: 0, columns: 2 }, { column: 0, columns: 1 }]);
+  });
+
   // ——— Affichage ———
   const failed = results.filter((result) => !result.ok);
   document.getElementById('results').innerHTML = results.map((result) => `<tr class="${result.ok ? 'ok' : 'ko'}"><td>${result.ok ? '✓ OK' : '✗ ÉCHEC'}</td><td>${result.name}</td><td>${result.detail || ''}</td></tr>`).join('');

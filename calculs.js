@@ -12,6 +12,27 @@
   // Lundi de la semaine d’une date (« AAAA-MM-JJ »).
   const mondayOf = (key) => shiftDays(key, -((new Date(`${key}T12:00:00`).getDay() + 6) % 7));
 
+  // Horaires du planning : « 18:30:00 » <-> 1110 minutes.
+  const timeToMinutes = (value) => { const found = /^(\d{1,2}):(\d{2})/.exec(value || ''); return found ? Number(found[1]) * 60 + Number(found[2]) : null; };
+  const minutesToTime = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  // Événements qui se chevauchent : colonne de chacun et nombre de colonnes de son groupe.
+  function layoutEvents(events) {
+    const places = [];
+    let group = [];
+    let ends = [];
+    const close = () => { group.forEach((index) => { places[index].columns = ends.length; }); group = []; ends = []; };
+    events.map((event, index) => ({ ...event, index })).sort((a, b) => a.start - b.start || b.end - a.end).forEach((event) => {
+      if (ends.length && ends.every((end) => end <= event.start)) close();
+      let column = ends.findIndex((end) => end <= event.start);
+      if (column < 0) column = ends.length;
+      ends[column] = event.end;
+      places[event.index] = { column, columns: 1 };
+      group.push(event.index);
+    });
+    close();
+    return places;
+  }
+
   // ——— Séances et seuils de couleur ———
   const isMatch = (session) => session?.session_type === 'match';
   const weekLoadTone = (value) => (value > 2300 ? 'red' : value >= 1900 ? 'orange' : value >= 1500 ? 'green' : 'blue');
@@ -607,7 +628,7 @@
   }
 
   window.SuiviCalc = {
-    todayKey, shiftDays, dayDiff, mondayOf,
+    todayKey, shiftDays, dayDiff, mondayOf, timeToMinutes, minutesToTime, layoutEvents,
     isMatch, weekLoadTone, sessionLoadTone, wellnessTone,
     WELLNESS_WEIGHTS, wellnessScore, loadIndicators,
     injuryStatus, injuryDaysOut,

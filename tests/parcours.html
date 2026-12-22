@@ -181,6 +181,54 @@
     errors.splice(count);
     must(/rien n’a été enregistré/.test(doc.querySelector('.secure-toast')?.innerText || ''), 'aucun message affiché');
   });
+  await check('Staff : planification (vues, modèles, glisser-déposer, annulation)', async () => {
+    const win = frame.contentWindow;
+    await click(doc, '.secure-nav [data-tab="planning"]', 500);
+    for (const view of ['month', 'day', 'agenda', 'season', 'week']) {
+      await click(doc, `[data-plan-view="${view}"]`, 200);
+      must(doc.querySelector(`[data-plan-view="${view}"].is-active`), `vue ${view} non affichée`);
+    }
+    must(doc.querySelectorAll('.pl-chip').length >= 15, 'modèles absents');
+    const drag = async (source, target, ratio = 0.5) => {
+      const from = source.getBoundingClientRect();
+      const send = (type, node, x, y) => node.dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'mouse', button: 0, clientX: x, clientY: y }));
+      send('pointerdown', source, from.left + 6, from.top + 4);
+      send('pointermove', doc.body, from.left + 20, from.top + 20);
+      const to = target.getBoundingClientRect();
+      const y = to.top + to.height * ratio;
+      send('pointermove', doc.body, to.left + to.width / 2, y);
+      send('pointerup', doc.body, to.left + to.width / 2, y);
+      await wait(350);
+    };
+    // Un modèle déposé dans le mois ouvre la création, à la bonne date.
+    await click(doc, '[data-plan-view="month"]', 250);
+    const cell = doc.querySelectorAll('.pl-cell:not(.is-out)')[9];
+    await drag(doc.querySelector('[data-plan-template="s2"]'), cell, 0.8);
+    const form = doc.querySelector('#session-form');
+    must(form?.elements.title.value === 'Récupération J+1' && form.elements.session_date.value === cell.dataset.planCell, 'création depuis un modèle incorrecte');
+    doc.querySelector('dialog[open]').close();
+    // Réunion enregistrée, déplacée, puis déplacement annulé.
+    await drag(doc.querySelector('[data-plan-template="m1"]'), cell, 0.8);
+    doc.querySelector('#plan-item button[type="submit"]').click();
+    await wait(350);
+    const key = win.__upserts.at(-1).key;
+    must(/^plan_evt_[a-z0-9]+$/.test(key), `clé inattendue : ${key}`);
+    const other = doc.querySelectorAll('.pl-cell:not(.is-out)')[16];
+    const target = other.dataset.planCell;
+    const origin = win.__upserts.at(-1).value.date;
+    await drag(doc.querySelector('[data-plan-open="meeting"]'), other, 0.9);
+    must(win.__upserts.at(-1).value.date === target, 'réunion non déplacée');
+    await click(doc, '[data-plan-undo]', 350);
+    must(win.__upserts.at(-1).value.date === origin, 'annulation sans effet');
+    // Une séance passée demande une confirmation avant de bouger.
+    const past = [...doc.querySelectorAll('[data-plan-open="session"]')][0];
+    if (past) {
+      await drag(past, doc.querySelector(`.pl-cell[data-plan-cell="${target}"]`), 0.9);
+      must(doc.querySelector('#plan-confirm'), 'aucune confirmation pour une séance passée');
+      doc.querySelector('dialog[open]').close();
+    }
+    await click(doc, '[data-plan-view="week"]', 250);
+  });
   await check('Staff : mise en page téléphone (375 px, aucun débordement)', async () => {
     frame.style.width = '375px';
     await wait(300);

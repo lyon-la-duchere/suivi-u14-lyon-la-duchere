@@ -38,7 +38,7 @@
   // Calculs partagés (calculs.js, chargé avant ce fichier).
   if (!window.SuiviCalc) { console.error("calculs.js manquant"); return; }
   const {
-    todayKey, shiftDays, dayDiff, isMatch, weekLoadTone, sessionLoadTone, wellnessTone,
+    todayKey, shiftDays, dayDiff, mondayOf, timeToMinutes, minutesToTime, layoutEvents, isMatch, weekLoadTone, sessionLoadTone, wellnessTone,
     WELLNESS_WEIGHTS, wellnessScore, loadIndicators, injuryStatus, injuryDaysOut,
     scaleOptions, phoneDigits, phoneLogin, loginIdentifier, contactText, stableJson,
     teamStats, ageOn, maturityOffset, heightVelocity, growthStatus, currentSeason, inSeason, nextSeasonLabel,
@@ -879,6 +879,7 @@
     admin.measurements.forEach((row) => { row.sitting_height_cm = row.sitting_height_cm ?? null; });
     admin.matchPlayers.forEach((row) => { row.video_stats = row.video_stats || null; });
     const savedTests = (r.settings.data || []).find((row) => row.key === 'tests')?.value;
+    admin.planRows = (r.settings.data || []).filter((row) => row.key.startsWith('plan_') && row.value);
     if (savedTests) admin.testSettings = { hidden: savedTests.hidden || [], custom: savedTests.custom || [] };
     if (!baseReadOnly) {
       admin.staffSchemaReady = !r.members.error && !owner?.error;
@@ -911,7 +912,7 @@
     one('.shell').hidden = true;
     let root = one('#secure-admin');
     if (!root) {
-      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-search-btn" id="secure-search" type="button" title="Chercher un joueur" aria-label="Chercher un joueur">${icon('search')}</button><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Accueil</button><button data-tab="players">Effectif</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge</button><button data-tab="wellness">Wellness</button><button data-tab="programming">Programmation</button><button data-tab="messages">Messagerie</button><div class="nav-more"><button type="button" class="nav-more-toggle" aria-expanded="false" aria-haspopup="true">Plus <span class="nav-count nav-more-count" hidden></span> ▾</button><div class="nav-more-menu" hidden><button data-tab="weekly">Bilan de la semaine</button><button data-tab="accounts">Espace joueurs</button><button data-tab="questions">Questionnaires</button></div></div></nav><nav class="bottom-nav" aria-label="Menu principal"><button data-tab="home">${icon('home')}Accueil</button><button data-tab="players">${icon('team')}Effectif</button><button data-tab="sessions">${icon('calendar')}Séances</button><button data-tab="matches">${icon('ball')}Matchs</button><button type="button" class="bottom-more">${icon('menu')}Plus<i class="nav-count bottom-more-count" hidden></i></button></nav><main class="secure-content" id="secure-content"></main></div>`);
+      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-search-btn" id="secure-search" type="button" title="Chercher un joueur" aria-label="Chercher un joueur">${icon('search')}</button><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Accueil</button><button data-tab="players">Effectif</button><button data-tab="planning">Planification</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge</button><button data-tab="wellness">Wellness</button><button data-tab="programming">Programmation</button><button data-tab="messages">Messagerie</button><div class="nav-more"><button type="button" class="nav-more-toggle" aria-expanded="false" aria-haspopup="true">Plus <span class="nav-count nav-more-count" hidden></span> ▾</button><div class="nav-more-menu" hidden><button data-tab="weekly">Bilan de la semaine</button><button data-tab="accounts">Espace joueurs</button><button data-tab="questions">Questionnaires</button></div></div></nav><nav class="bottom-nav" aria-label="Menu principal"><button data-tab="home">${icon('home')}Accueil</button><button data-tab="players">${icon('team')}Effectif</button><button data-tab="sessions">${icon('calendar')}Séances</button><button data-tab="matches">${icon('ball')}Matchs</button><button type="button" class="bottom-more">${icon('menu')}Plus<i class="nav-count bottom-more-count" hidden></i></button></nav><main class="secure-content" id="secure-content"></main></div>`);
       root = one('#secure-admin');
       root.addEventListener('click', handleAction);
       root.addEventListener('change', (event) => {
@@ -997,7 +998,7 @@
     window.scrollTo(0, 0);
   }
   // Téléphone : « Plus » ouvre la liste des autres pages.
-  const MORE_TABS = [['weekly', 'report', 'Bilan de la semaine'], ['playtime', 'clock', 'Temps de jeu'], ['attendance', 'check', 'Présences'], ['workload', 'chart', 'Charge'], ['wellness', 'heart', 'Wellness'], ['programming', 'run', 'Programmation'], ['messages', 'message', 'Messagerie'], ['accounts', 'family', 'Espace joueurs'], ['questions', 'list', 'Questionnaires']];
+  const MORE_TABS = [['planning', 'calendar', 'Planification'], ['weekly', 'report', 'Bilan de la semaine'], ['playtime', 'clock', 'Temps de jeu'], ['attendance', 'check', 'Présences'], ['workload', 'chart', 'Charge'], ['wellness', 'heart', 'Wellness'], ['programming', 'run', 'Programmation'], ['messages', 'message', 'Messagerie'], ['accounts', 'family', 'Espace joueurs'], ['questions', 'list', 'Questionnaires']];
   function openMoreSheet() {
     const pending = admin.portalSchemaReady && !baseReadOnly ? pendingAccounts().length : 0;
     const tabs = MORE_TABS.filter(([tab]) => tab !== 'accounts' || (admin.portalSchemaReady && !baseReadOnly));
@@ -1091,6 +1092,7 @@
     else if (activeTab === 'players') content.innerHTML = renderPlayers();
     else if (activeTab === 'tests') content.innerHTML = renderTests();
     else if (activeTab === 'programming') content.innerHTML = renderProgramming();
+    else if (activeTab === 'planning') content.innerHTML = renderPlanning();
     else if (activeTab === 'accounts') content.innerHTML = renderAccountsPage();
     else if (activeTab === 'attendance') content.innerHTML = renderAttendance();
     else if (activeTab === 'wellness') content.innerHTML = renderWellness();
@@ -1105,6 +1107,9 @@
       if (!detailSessionId) applySessionFilters();
     }
     content.insertAdjacentHTML('afterbegin', `${offlineBanner()}${seasonBanner()}`);
+    const planning = !profile && activeTab === 'planning';
+    content.classList.toggle('is-planning', planning);
+    if (planning) setupPlanning();
     foldHelp(content);
     markStickyColumns(content);
     many('#weekly-load-panel .workload-chart-wrap', content).forEach((wrap) => { wrap.scrollLeft = wrap.scrollWidth; });
@@ -3943,11 +3948,12 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     refreshMatchSheet(match, playerId);
   }
 
-  function openMatchDialog(match) {
+  function openMatchDialog(match, preset = null) {
     const editing = !!match;
+    const source = match || preset;
     const option = (value, current, label = value) => `<option value="${html(value)}" ${value === current ? 'selected' : ''}>${html(label)}</option>`;
-    const team = match?.team || matchTeamFilter || 'U14R1';
-    const dialog = openDialog(`<form id="match-form"><h2>${editing ? 'Modifier le match' : 'Nouveau match'}</h2><div class="measure-fields"><label class="secure-field">Date<input name="match_date" type="date" required value="${html(match?.match_date || todayKey())}"></label><label class="secure-field">Équipe<select name="team">${TEAMS.map((value) => option(value, team)).join('')}</select></label><label class="secure-field">Compétition<select name="competition">${COMPETITIONS.map((value) => option(value, match?.competition || (team === 'Amical' ? 'Amical' : 'Championnat'))).join('')}</select></label><label class="secure-field">Journée / nom<input name="label" maxlength="40" value="${html(match?.label || '')}" placeholder="Ex. J12"></label></div><label class="secure-field">Adversaire<input name="opponent" required maxlength="80" value="${html(match?.opponent || '')}"></label><div class="measure-fields"><label class="secure-field">Lieu du match<select name="home_away">${Object.entries(HOME_AWAY).map(([value, label]) => option(value, match?.home_away || 'DOM', label)).join('')}</select></label><label class="secure-field">Stade / ville<input name="venue" maxlength="80" value="${html(match?.venue || '')}"></label><label class="secure-field">Score La Duchère<input name="score_for" type="number" min="0" max="99" inputmode="numeric" value="${html(match?.score_for ?? '')}"></label><label class="secure-field">Score adversaire<input name="score_against" type="number" min="0" max="99" inputmode="numeric" value="${html(match?.score_against ?? '')}"></label><label class="secure-field">Durée (min)<input name="duration_minutes" type="number" min="10" max="150" required value="${html(match?.duration_minutes ?? 80)}"></label></div><label class="secure-field">Lien vidéo<input name="video_url" type="url" maxlength="300" value="${html(match?.video_url || '')}" placeholder="https://"></label><label class="secure-field">Notes<textarea name="notes" maxlength="1000" rows="3">${html(match?.notes || '')}</textarea></label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">${editing ? 'Enregistrer' : 'Créer la feuille de match'}</button></div></form>`);
+    const team = source?.team || matchTeamFilter || 'U14R1';
+    const dialog = openDialog(`<form id="match-form"><h2>${editing ? 'Modifier le match' : 'Nouveau match'}</h2><div class="measure-fields"><label class="secure-field">Date<input name="match_date" type="date" required value="${html(source?.match_date || todayKey())}"></label><label class="secure-field">Équipe<select name="team">${TEAMS.map((value) => option(value, team)).join('')}</select></label><label class="secure-field">Compétition<select name="competition">${COMPETITIONS.map((value) => option(value, source?.competition || (team === 'Amical' ? 'Amical' : 'Championnat'))).join('')}</select></label><label class="secure-field">Journée / nom<input name="label" maxlength="40" value="${html(source?.label || '')}" placeholder="Ex. J12"></label></div><label class="secure-field">Adversaire<input name="opponent" required maxlength="80" value="${html(source?.opponent || '')}"></label><div class="measure-fields"><label class="secure-field">Lieu du match<select name="home_away">${Object.entries(HOME_AWAY).map(([value, label]) => option(value, source?.home_away || 'DOM', label)).join('')}</select></label><label class="secure-field">Stade / ville<input name="venue" maxlength="80" value="${html(source?.venue || '')}"></label><label class="secure-field">Score La Duchère<input name="score_for" type="number" min="0" max="99" inputmode="numeric" value="${html(source?.score_for ?? '')}"></label><label class="secure-field">Score adversaire<input name="score_against" type="number" min="0" max="99" inputmode="numeric" value="${html(source?.score_against ?? '')}"></label><label class="secure-field">Durée (min)<input name="duration_minutes" type="number" min="10" max="150" required value="${html(source?.duration_minutes ?? 80)}"></label></div><label class="secure-field">Lien vidéo<input name="video_url" type="url" maxlength="300" value="${html(source?.video_url || '')}" placeholder="https://"></label><label class="secure-field">Notes<textarea name="notes" maxlength="1000" rows="3">${html(source?.notes || '')}</textarea></label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">${editing ? 'Enregistrer' : 'Créer la feuille de match'}</button></div></form>`);
     one('#match-form', dialog).onsubmit = async (event) => {
       event.preventDefault();
       const form = event.currentTarget;
@@ -4797,6 +4803,570 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   }
 
   const monthLabel = (key) => new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(new Date(`${key}-15T12:00:00`)).toUpperCase();
+
+  // ═══════════════ Planification ═══════════════
+  // Espace dédié : modèles à gauche (à glisser), calendrier à droite (mois, semaine, jour, agenda, saison).
+  // Séances et matchs restent dans leurs tables. Réunions, rendez-vous, cycles et modèles (staff uniquement)
+  // sont rangés dans app_settings, une ligne par élément : plan_tpl_…, plan_evt_…, plan_cyc_….
+  const PLAN_COLORS = { vert: '#6fcf7c', menthe: '#a5ecb8', rouge: '#f07f7d', orange: '#f49a52', jaune: '#f3d362', bleu: '#7fb2fa', ciel: '#aee7fb', violet: '#b09af8', rose: '#dd96f3', turquoise: '#66d3bf' };
+  const PLAN_TEAM_COLORS = { U14R1: 'rouge', U15D2: 'bleu', U15R1: 'violet', Amical: 'jaune' };
+  const PLAN_VIEWS = [['month', 'Mois'], ['week', 'Semaine'], ['day', 'Jour'], ['agenda', 'Agenda'], ['season', 'Saison']];
+  const PLAN_KINDS = {
+    session: { label: 'Séances', one: 'Séance', glyph: 'run', hint: 'Visibles par les joueurs' },
+    match: { label: 'Matchs', one: 'Match', glyph: 'ball', hint: 'Visibles par les joueurs' },
+    meeting: { label: 'Réunions', one: 'Réunion', glyph: 'message', hint: 'Staff uniquement' },
+    rdv: { label: 'Rendez-vous', one: 'Rendez-vous', glyph: 'user', hint: 'Staff uniquement' },
+    cycle: { label: 'Cycles de travail', one: 'Cycle', glyph: 'chart', hint: 'Staff uniquement' },
+  };
+  const PLAN_DEFAULT_TEMPLATES = [
+    ['s1', 'session', 'Séance collective', 'vert', 90, 6], ['s2', 'session', 'Récupération J+1', 'menthe', 60, 3], ['s3', 'session', 'Séance intensive', 'orange', 90, 8],
+    ['s4', 'session', 'Veille de match', 'jaune', 60, 4], ['s5', 'session', 'Préparation physique', 'bleu', 60, 7],
+    ['m1', 'meeting', 'Réunion staff', 'violet', 60], ['m2', 'meeting', 'Analyse vidéo', 'ciel', 30], ['m3', 'meeting', 'Réunion parents', 'rose', 60],
+    ['r1', 'rdv', 'Kiné', 'turquoise', 30], ['r2', 'rdv', 'Rendez-vous médical', 'rouge', 30], ['r3', 'rdv', 'Entretien individuel', 'ciel', 20], ['r4', 'rdv', 'Réathlétisation', 'orange', 45],
+    ['c1', 'cycle', 'Développement', 'turquoise', 21], ['c2', 'cycle', 'Compétition', 'violet', 28], ['c3', 'cycle', 'Récupération', 'menthe', 7],
+  ].map(([id, kind, title, color, duration, rpe]) => ({ id, kind, title, color, duration, rpe: rpe || null }));
+  const planPhone = () => window.matchMedia('(max-width:760px)').matches;
+  const planState = { view: '', date: todayKey(), filter: '', q: '', side: true, sheet: false, manage: false, closed: {}, scroll: null, undo: null };
+  try { const saved = JSON.parse(localStorage.getItem('suivi-planif')) || {}; ['view', 'side', 'closed'].forEach((key) => { if (saved[key] !== undefined) planState[key] = saved[key]; }); } catch { /* stockage indisponible */ }
+  const savePlanState = () => { try { localStorage.setItem('suivi-planif', JSON.stringify({ view: planState.view, side: planState.side, closed: planState.closed })); } catch { /* stockage indisponible */ } };
+  const planColor = (name) => PLAN_COLORS[name] || PLAN_COLORS.vert;
+  const planRows = (prefix) => (admin.planRows || []).filter((row) => row.key.startsWith(prefix)).map((row) => ({ ...row.value, id: row.key.slice(prefix.length) }));
+  const planId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+  const planDay = (key, options) => new Intl.DateTimeFormat('fr-FR', options).format(new Date(`${key}T12:00:00`));
+  const planDuration = (minutes) => (minutes >= 60 ? `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${String(minutes % 60).padStart(2, '0')}` : ''}` : `${minutes} min`);
+
+  function planTemplates() {
+    const saved = new Map(planRows('plan_tpl_').map((item) => [item.id, item]));
+    const list = PLAN_DEFAULT_TEMPLATES.map((item) => saved.get(item.id) || item);
+    saved.forEach((item, id) => { if (!PLAN_DEFAULT_TEMPLATES.some((base) => base.id === id)) list.push(item); });
+    return [...list.filter((item) => !item.deleted), ...TEAMS.map((team) => ({ id: `team-${team}`, kind: 'match', title: team, team, color: PLAN_TEAM_COLORS[team], duration: 80, fixed: true }))];
+  }
+  function planEvents() {
+    const templates = planTemplates();
+    const colors = new Map(templates.map((item) => [`${item.kind}|${nameKey(item.title)}`, item.color]));
+    const list = admin.sessions.map((session) => {
+      const start = timeToMinutes(session.start_time);
+      const end = timeToMinutes(session.end_time);
+      const duration = start !== null && end > start ? end - start : session.duration_minutes || 90;
+      return { kind: 'session', id: session.id, title: session.title, date: session.session_date, start, duration, place: session.location || '', team: '', color: isMatch(session) ? 'rouge' : colors.get(`session|${nameKey(session.title)}`) || 'vert', raw: session };
+    });
+    (admin.matches || []).forEach((match) => list.push({ kind: 'match', id: match.id, title: `${match.team} · ${matchTitle(match)}`, date: match.match_date, start: timeToMinutes(match.kickoff_time), duration: match.duration_minutes || 80, place: match.venue || '', team: match.team, color: PLAN_TEAM_COLORS[match.team], raw: match }));
+    planRows('plan_evt_').forEach((item) => {
+      const player = item.player_id ? admin.players.find((entry) => entry.id === item.player_id) : null;
+      list.push({ kind: item.kind === 'rdv' ? 'rdv' : 'meeting', id: item.id, title: `${item.title}${player ? ` · ${player.display_name}` : ''}`, date: item.date, start: timeToMinutes(item.start), duration: item.duration || 30, place: item.place || '', team: '', color: item.color, raw: item });
+    });
+    const q = searchKey(planState.q);
+    return list.filter((item) => item.date
+      && (!planState.filter || item.kind === planState.filter || (planState.filter === 'staff' && ['meeting', 'rdv'].includes(item.kind)) || item.team === planState.filter)
+      && (!q || searchKey(`${item.title} ${item.place}`).includes(q)))
+      .sort((a, b) => a.date.localeCompare(b.date) || (a.start ?? -1) - (b.start ?? -1) || a.title.localeCompare(b.title));
+  }
+  const planCycles = () => planRows('plan_cyc_').filter((item) => item.from && item.to).sort((a, b) => a.from.localeCompare(b.from));
+
+  // ——— Affichage ———
+  const planEventButton = (item, extra = '', style = '') => `<button type="button" class="pl-event ${extra}" style="--c:${planColor(item.color)};${style}" data-plan-open="${item.kind}" data-id="${html(item.id)}" ${readOnly ? '' : `data-plan-drag="${item.kind}"`} title="${html(item.title)}"><b>${icon(isMatch(item.raw) ? 'ball' : PLAN_KINDS[item.kind].glyph)}<span>${html(item.title)}</span></b><small>${item.start === null ? 'Sans horaire' : `${minutesToTime(item.start)} · ${planDuration(item.duration)}`}</small></button>`;
+  const planCycleBars = (days) => {
+    const [first, last] = [days[0], days.at(-1)];
+    return planCycles().filter((item) => item.from <= last && item.to >= first).map((item) => {
+      const start = days.indexOf(item.from < first ? first : item.from);
+      const end = days.indexOf(item.to > last ? last : item.to);
+      return `<button type="button" class="pl-cycle" style="--c:${planColor(item.color)};grid-column:${start + 1}/${end + 2}" data-plan-open="cycle" data-id="${html(item.id)}"><span>${html(item.title)}</span></button>`;
+    }).join('');
+  };
+  function renderPlanGrid(days, events) {
+    const timed = events.filter((item) => days.includes(item.date) && item.start !== null);
+    const from = Math.min(8, ...timed.map((item) => Math.floor(item.start / 60)));
+    const to = Math.max(22, ...timed.map((item) => Math.min(24, Math.ceil((item.start + item.duration) / 60))));
+    const hours = Array.from({ length: to - from }, (_, index) => from + index);
+    const today = todayKey();
+    const now = new Date();
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    const columns = `--days:${days.length}`;
+    const heads = days.map((day) => {
+      const minutes = events.filter((item) => item.date === day && item.kind === 'session').reduce((sum, item) => sum + item.duration, 0);
+      return `<button type="button" class="pl-head ${day === today ? 'is-today' : ''}" data-plan-day="${day}">${planDay(day, { weekday: 'short' })} <strong>${Number(day.slice(8))}</strong>${minutes ? `<i>${planDuration(minutes)}</i>` : ''}</button>`;
+    }).join('');
+    const allDay = days.map((day) => `<div class="pl-allday" data-plan-cell="${day}">${events.filter((item) => item.date === day && item.start === null).map((item) => planEventButton(item, 'is-chip')).join('')}</div>`).join('');
+    const cycles = planCycleBars(days);
+    const cols = days.map((day) => {
+      const list = timed.filter((item) => item.date === day);
+      const places = layoutEvents(list.map((item) => ({ start: item.start, end: item.start + Math.max(30, item.duration) })));
+      const line = day === today && nowMinutes >= from * 60 && nowMinutes < to * 60 ? `<div class="pl-now" style="top:${((nowMinutes / 60 - from) / hours.length) * 100}%"></div>` : '';
+      return `<div class="pl-col ${day === today ? 'is-today' : ''}" data-plan-cell="${day}" data-from="${from}" data-hours="${hours.length}">${line}${list.map((item, index) => {
+        const { column, columns: count } = places[index];
+        return planEventButton(item, item.duration < 45 ? 'is-block is-short' : 'is-block', `top:${((item.start / 60 - from) / hours.length) * 100}%;height:${(Math.max(30, item.duration) / 60 / hours.length) * 100}%;left:${(column / count) * 100}%;width:${100 / count}%`);
+      }).join('')}</div>`;
+    }).join('');
+    return `<div class="pl-scroll" style="${columns}"><div class="pl-top"><div class="pl-row"><span class="pl-gutter"></span>${heads}</div>${cycles ? `<div class="pl-row"><span class="pl-gutter">Cycles</span><div class="pl-cycles">${cycles}</div></div>` : ''}<div class="pl-row pl-row-allday"><span class="pl-gutter">Sans h.</span>${allDay}</div></div><div class="pl-row pl-hours" style="--hours:${hours.length}"><div class="pl-gutter pl-times">${hours.map((hour) => `<span>${String(hour).padStart(2, '0')}:00</span>`).join('')}</div>${cols}</div></div>`;
+  }
+  function renderPlanMonth(events) {
+    const month = planState.date.slice(0, 7);
+    const weeks = [];
+    for (let day = mondayOf(`${month}-01`); day.slice(0, 7) <= month; day = shiftDays(day, 7)) weeks.push(Array.from({ length: 7 }, (_, index) => shiftDays(day, index)));
+    const today = todayKey();
+    const limit = planPhone() ? 3 : 4;
+    return `<div class="pl-scroll pl-month"><div class="pl-month-head">${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((name) => `<span>${name}</span>`).join('')}</div>${weeks.map((days) => {
+      const cycles = planCycleBars(days);
+      return `<div class="pl-week">${cycles ? `<div class="pl-cycles">${cycles}</div>` : ''}<div class="pl-week-days">${days.map((day) => {
+        const list = events.filter((item) => item.date === day);
+        return `<div class="pl-cell ${day.startsWith(month) ? '' : 'is-out'} ${day === today ? 'is-today' : ''}" data-plan-cell="${day}"><button type="button" class="pl-num" data-plan-day="${day}" aria-label="${html(planDay(day, { day: 'numeric', month: 'long' }))}">${Number(day.slice(8))}</button>${list.slice(0, limit).map((item) => planEventButton(item, 'is-chip')).join('')}${list.length > limit ? `<button type="button" class="pl-more" data-plan-day="${day}">+ ${list.length - limit}</button>` : ''}</div>`;
+      }).join('')}</div></div>`;
+    }).join('')}</div>`;
+  }
+  function renderPlanAgenda(events) {
+    const end = shiftDays(planState.date, 27);
+    const list = events.filter((item) => item.date >= planState.date && item.date <= end);
+    const days = [...new Set(list.map((item) => item.date))];
+    const cycles = planCycles().filter((item) => item.from <= end && item.to >= planState.date);
+    return `<div class="pl-scroll pl-agenda">${cycles.map((item) => `<button type="button" class="pl-cycle" style="--c:${planColor(item.color)}" data-plan-open="cycle" data-id="${html(item.id)}"><span>${html(item.title)} · du ${html(planDay(item.from, { day: 'numeric', month: 'short' }))} au ${html(planDay(item.to, { day: 'numeric', month: 'short' }))}</span></button>`).join('')}${days.map((day) => `<div class="pl-agenda-day"><button type="button" class="pl-agenda-date ${day === todayKey() ? 'is-today' : ''}" data-plan-day="${day}"><strong>${Number(day.slice(8))}</strong>${html(planDay(day, { weekday: 'short', month: 'short' }))}</button><div>${list.filter((item) => item.date === day).map((item) => planEventButton(item, 'is-line')).join('')}</div></div>`).join('') || '<p class="pl-empty">Rien de prévu sur ces 4 semaines.</p>'}</div>`;
+  }
+  function planSeasonStart() {
+    const season = activeSeason();
+    if (season?.starts_on && season.starts_on <= planState.date && (!season.ends_on || season.ends_on >= planState.date)) return season.starts_on.slice(0, 7);
+    const [year, month] = planState.date.split('-').map(Number);
+    return `${month >= 7 ? year : year - 1}-07`;
+  }
+  function renderPlanSeason(events) {
+    const [year, month] = planSeasonStart().split('-').map(Number);
+    const byDay = new Map();
+    events.forEach((item) => (byDay.get(item.date) || byDay.set(item.date, []).get(item.date)).push(item));
+    const cycles = planCycles();
+    const today = todayKey();
+    return `<div class="pl-scroll pl-season">${Array.from({ length: 12 }, (_, index) => {
+      const key = new Date(year, month - 1 + index, 1, 12).toLocaleDateString('sv-SE').slice(0, 7);
+      const count = new Date(Number(key.slice(0, 4)), Number(key.slice(5)), 0).getDate();
+      const offset = dayDiff(mondayOf(`${key}-01`), `${key}-01`);
+      const inMonth = events.filter((item) => item.date.startsWith(key));
+      const games = inMonth.filter((item) => item.kind === 'match').length;
+      const sessions = inMonth.filter((item) => item.kind === 'session').length;
+      return `<section class="pl-mini"><button type="button" class="pl-mini-title" data-plan-month="${key}">${html(planDay(`${key}-15`, { month: 'long', year: 'numeric' }))}</button><p>${plural(sessions, 'séance')} · ${plural(games, 'match')}</p><div class="pl-mini-grid">${'<span></span>'.repeat(offset)}${Array.from({ length: count }, (_, dayIndex) => {
+        const day = `${key}-${String(dayIndex + 1).padStart(2, '0')}`;
+        const list = byDay.get(day) || [];
+        const main = list.find((item) => item.kind === 'match') || list[0];
+        const cycle = cycles.find((item) => item.from <= day && item.to >= day);
+        return `<button type="button" class="${main ? 'has-event' : ''} ${day === today ? 'is-today' : ''}" style="${main ? `--c:${planColor(main.color)};` : ''}${cycle ? `box-shadow:inset 0 -3px ${planColor(cycle.color)}` : ''}" data-plan-day="${day}" title="${html([...list.map((item) => item.title), cycle ? `Cycle : ${cycle.title}` : ''].filter(Boolean).join(' · '))}">${dayIndex + 1}</button>`;
+      }).join('')}</div></section>`;
+    }).join('')}</div>`;
+  }
+  function planTitle() {
+    const { view, date } = planState;
+    if (view === 'season') { const start = Number(planSeasonStart().slice(0, 4)); return `Saison ${start}-${start + 1}`; }
+    if (view === 'day') return planDay(date, { weekday: 'long', day: 'numeric', month: 'long' });
+    if (view === 'agenda') return `À partir du ${planDay(date, { day: 'numeric', month: 'long' })}`;
+    if (view === 'week') {
+      const [from, to] = [mondayOf(date), shiftDays(mondayOf(date), 6)];
+      return from.slice(0, 7) === to.slice(0, 7) ? planDay(from, { month: 'long', year: 'numeric' }) : `${planDay(from, { month: 'short' })} – ${planDay(to, { month: 'short', year: 'numeric' })}`;
+    }
+    return planDay(date, { month: 'long', year: 'numeric' });
+  }
+  function renderPlanning() {
+    if (!PLAN_VIEWS.some(([key]) => key === planState.view)) planState.view = planPhone() ? 'day' : 'week';
+    const { view, date } = planState;
+    const events = planEvents();
+    const templates = planTemplates();
+    const week = Array.from({ length: 7 }, (_, index) => shiftDays(mondayOf(date), index));
+    const body = view === 'month' ? renderPlanMonth(events) : view === 'agenda' ? renderPlanAgenda(events) : view === 'season' ? renderPlanSeason(events) : renderPlanGrid(view === 'day' ? [date] : week, events);
+    const strip = view === 'day' ? `<div class="pl-strip">${week.map((day) => `<button type="button" class="${day === date ? 'is-active' : ''} ${day === todayKey() ? 'is-today' : ''}" data-plan-day="${day}" data-plan-cell="${day}">${planDay(day, { weekday: 'narrow' })}<strong>${Number(day.slice(8))}</strong><i>${events.filter((item) => item.date === day).slice(0, 3).map((item) => `<u style="background:${planColor(item.color)}"></u>`).join('')}</i></button>`).join('')}</div>` : '';
+    const sections = Object.entries(PLAN_KINDS).map(([kind, info]) => {
+      const open = !planState.closed[kind];
+      return `<section class="pl-section"><div class="pl-section-head"><button type="button" data-plan-toggle="${kind}" aria-expanded="${open}">${info.label}<small>${info.hint}</small></button>${kind === 'match' || readOnly ? '' : `<button type="button" class="pl-add" data-plan-template-new="${kind}" aria-label="Nouveau modèle : ${info.one}" title="Nouveau modèle">+</button>`}</div>${open ? `<div class="pl-chips">${templates.filter((item) => item.kind === kind).map((item) => `<button type="button" class="pl-chip" style="--c:${planColor(item.color)}" data-plan-template="${html(item.id)}" ${readOnly || planState.manage ? '' : 'data-plan-drag="template"'} data-id="${html(item.id)}" ${readOnly || (planState.manage && item.fixed) ? 'disabled' : ''}>${icon(planState.manage && !item.fixed ? 'edit' : info.glyph)}${html(item.title)}</button>`).join('') || '<p class="pl-empty">Aucun modèle.</p>'}</div>` : ''}</section>`;
+    }).join('');
+    const filters = [['', 'Tout le planning'], ['session', 'Séances'], ['match', 'Tous les matchs'], ...TEAMS.map((team) => [team, `Matchs ${team}`]), ['staff', 'Réunions et rendez-vous']];
+    return `<div class="planif ${planState.side ? '' : 'side-closed'} ${planState.sheet ? 'sheet-open' : ''} ${planState.manage ? 'is-manage' : ''}"><h1 class="pl-sr">Planification</h1><aside class="pl-side"><div class="pl-side-top"><label class="pl-search">${icon('search')}<input type="search" data-plan-search placeholder="Rechercher" value="${html(planState.q)}" aria-label="Rechercher dans le planning"></label><button type="button" class="pl-icon pl-sheet-close" data-plan-sheet aria-label="Fermer les modèles">×</button></div><div class="pl-side-title"><span>Modèles d’événements</span>${readOnly ? '' : `<button type="button" data-plan-manage>${planState.manage ? 'Terminé' : 'Modifier'}</button>`}</div><div class="pl-side-body">${sections}</div><p class="pl-side-foot">${readOnly ? 'Consultation seule' : planState.manage ? 'Touche un modèle pour le modifier' : planPhone() ? 'Touche un modèle pour l’ajouter' : 'Glisse un modèle dans le calendrier'}</p></aside><div class="pl-main"><div class="pl-bar"><button type="button" class="pl-icon pl-side-toggle" data-plan-side aria-label="Afficher ou masquer les modèles" title="Modèles">${icon('menu')}</button><button type="button" class="pl-pill" data-plan-today>Aujourd’hui</button><button type="button" class="pl-icon" data-plan-step="-1" aria-label="Précédent">‹</button><button type="button" class="pl-icon" data-plan-step="1" aria-label="Suivant">›</button><h2>${html(planTitle())}</h2><select data-plan-filter aria-label="Filtrer le planning">${filters.map(([value, label]) => `<option value="${value}" ${planState.filter === value ? 'selected' : ''}>${label}</option>`).join('')}</select><div class="pl-views" role="group" aria-label="Vue">${PLAN_VIEWS.map(([key, label]) => `<button type="button" class="${key === view ? 'is-active' : ''}" aria-pressed="${key === view}" data-plan-view="${key}">${label}</button>`).join('')}</div>${readOnly ? '' : '<button type="button" class="pl-icon pl-new" data-plan-new aria-label="Ajouter un événement" title="Ajouter">+</button>'}</div>${strip}${body}${planState.undo ? `<div class="pl-undo" role="status"><span>${html(planState.undo.text)}</span><button type="button" data-plan-undo>Annuler</button></div>` : ''}</div></div>`;
+  }
+  // Après chaque affichage : hauteur de l’espace, et heure de départ de la grille (ou position gardée).
+  function setupPlanning() {
+    const box = one('.planif');
+    if (!box) return;
+    const top = box.getBoundingClientRect().top + window.scrollY;
+    box.style.setProperty('--pl-top', `${Math.round(top)}px`);
+    const scroller = one('.pl-scroll', box);
+    const hours = one('.pl-hours', scroller);
+    const key = `${planState.view}`;
+    if (planState.scroll?.key === key) scroller.scrollTop = planState.scroll.top;
+    else if (hours) {
+      const events = many('.pl-event.is-block', hours);
+      const first = events.length ? Math.min(...events.map((event) => event.offsetTop)) : hours.offsetHeight * 0.6;
+      scroller.scrollTop = Math.max(0, first - 40);
+    }
+    scroller.addEventListener('scroll', () => { planState.scroll = { key, top: scroller.scrollTop }; }, { passive: true });
+  }
+
+  // ——— Enregistrement ———
+  async function savePlanRow(key, value) {
+    const { error } = await client.from('app_settings').upsert({ key, value, updated_at: new Date().toISOString() });
+    if (error) return false;
+    admin.planRows = [...(admin.planRows || []).filter((row) => row.key !== key), { key, value }];
+    return true;
+  }
+  async function deletePlanRow(key) {
+    const { error } = await client.from('app_settings').delete().eq('key', key);
+    if (error) return false;
+    admin.planRows = (admin.planRows || []).filter((row) => row.key !== key);
+    return true;
+  }
+  let planUndoTimer;
+  function showPlanUndo(text, undo) {
+    planState.undo = { text, undo };
+    clearTimeout(planUndoTimer);
+    planUndoTimer = setTimeout(() => { planState.undo = null; one('.pl-undo')?.remove(); }, 9000);
+  }
+  function planConfirm(title, text, label, action) {
+    const dialog = openDialog(`<form id="plan-confirm"><h2>${html(title)}</h2><p>${html(text)}</p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">${html(label)}</button></div></form>`);
+    one('#plan-confirm', dialog).onsubmit = (event) => { event.preventDefault(); dialog.close(); action(); };
+  }
+  // Nouveaux champs pour un déplacement ; time = null : seule la date change.
+  function planMoveValues(item, date, time) {
+    const raw = item.raw;
+    if (item.kind === 'session') {
+      const values = { session_date: date };
+      if (time !== null && admin.portalSchemaReady) Object.assign(values, { start_time: minutesToTime(time), end_time: minutesToTime(Math.min(1439, time + item.duration)) });
+      return values;
+    }
+    if (item.kind === 'match') {
+      const values = { match_date: date };
+      if (time !== null && admin.convocationSchemaReady) {
+        values.kickoff_time = minutesToTime(time);
+        // Le rendez-vous garde le même écart avec le coup d’envoi.
+        const meeting = timeToMinutes(raw.meeting_time);
+        if (meeting !== null && item.start !== null) values.meeting_time = minutesToTime(Math.max(0, meeting + time - item.start));
+      }
+      return values;
+    }
+    return { date, ...(time === null ? {} : { start: minutesToTime(time) }) };
+  }
+  async function applyPlanMove(item, values, text) {
+    const before = Object.fromEntries(Object.keys(values).map((key) => [key, item.raw[key] ?? null]));
+    let ok;
+    if (item.kind === 'session' || item.kind === 'match') {
+      const { error } = await client.from(item.kind === 'session' ? 'sessions' : 'matches').update(values).eq('id', item.id);
+      ok = !error;
+    } else {
+      const { id, ...value } = item.raw;
+      ok = await savePlanRow(`plan_evt_${id}`, { ...value, ...values });
+    }
+    if (!ok) { toast('Déplacement impossible : rien n’a été enregistré.'); return; }
+    if (item.kind === 'session' || item.kind === 'match') Object.assign((item.kind === 'session' ? admin.sessions : admin.matches).find((row) => row.id === item.id) || {}, values);
+    if (text) showPlanUndo(text, () => applyPlanMove({ ...item, raw: { ...item.raw, ...values } }, before, ''));
+    else planState.undo = null;
+    if (activeTab === 'planning') renderAdmin();
+  }
+  function movePlanItem(item, date, time) {
+    if (readOnly) { toast('Accès en lecture seule.'); return; }
+    if (item.date === date && (time === null || time === item.start)) return;
+    if (['session', 'match'].includes(item.kind) && admin.seasonsReady && !inSeason(activeSeason(), date)) { toast('Cette date est en dehors de la saison affichée.'); return; }
+    const values = planMoveValues(item, date, time);
+    const when = `${planDay(date, { weekday: 'short', day: 'numeric', month: 'short' })}${time === null ? '' : ` à ${minutesToTime(time)}`}`;
+    const go = () => applyPlanMove(item, values, `« ${item.title} » déplacé au ${when}.${['session', 'match'].includes(item.kind) ? ' Les joueurs ne sont pas prévenus.' : ''}`);
+    const answers = item.kind === 'session' ? [...admin.responses, ...admin.workloadResponses].filter((row) => row.session_id === item.id).length : 0;
+    if (answers || (item.kind === 'session' && item.date < todayKey())) planConfirm('Déplacer cette séance ?', `« ${item.title} » est ${item.date < todayKey() ? 'déjà passée' : 'à venir'}${answers ? ` et compte ${plural(answers, 'réponse')} de joueurs. Ces réponses suivront la séance` : ''}. Nouvelle date : ${when}. Les calculs de charge changeront en conséquence.`, 'Déplacer', go);
+    else if (item.kind === 'match') planConfirm('Déplacer ce match ?', `« ${item.title} » passera au ${when}.${item.raw.convocation_sent_at ? ' La convocation est déjà envoyée : pense à prévenir les joueurs et les parents.' : ''}`, 'Déplacer', go);
+    else go();
+  }
+
+  // ——— Fenêtres ———
+  const planColorField = (current) => `<fieldset class="pl-colors"><legend>Couleur</legend>${Object.entries(PLAN_COLORS).map(([name, value]) => `<label title="${name}"><input type="radio" name="color" value="${name}" ${name === current ? 'checked' : ''} aria-label="${name}"><i style="background:${value}"></i></label>`).join('')}</fieldset>`;
+  const planError = (dialog, text) => { one('#dialog-error', dialog).textContent = text; };
+  const PLAN_SAVE_ERROR = 'Enregistrement impossible. Vérifie ta connexion et réessaie.';
+  function openPlanItemDialog(kind, item, preset = {}) {
+    const source = item || preset;
+    const info = PLAN_KINDS[kind];
+    const players = [...admin.players].filter((player) => player.active || player.id === source.player_id).sort((a, b) => a.display_name.localeCompare(b.display_name));
+    const dialog = openDialog(`<form id="plan-item"><h2>${item ? 'Modifier' : 'Ajouter'} · ${info.one.toLowerCase()}</h2><p>Visible par le staff uniquement.</p><label class="secure-field">Nom<input name="title" required maxlength="80" value="${html(source.title || '')}"></label>${kind === 'rdv' ? `<label class="secure-field">Joueur<select name="player_id"><option value="">Aucun en particulier</option>${players.map((player) => `<option value="${html(player.id)}" ${player.id === source.player_id ? 'selected' : ''}>${html(player.display_name)}</option>`).join('')}</select></label>` : ''}<div class="measure-fields"><label class="secure-field">Date<input type="date" name="date" required value="${html(source.date || planState.date)}"></label><label class="secure-field">Heure<input type="time" name="start" value="${html(source.start || '')}"></label><label class="secure-field">Durée (minutes)<input type="number" name="duration" min="5" max="600" required value="${html(source.duration || 60)}"></label><label class="secure-field">Lieu<input name="place" maxlength="120" value="${html(source.place || '')}"></label></div><label class="secure-field">Notes<textarea name="notes" rows="3" maxlength="1000">${html(source.notes || '')}</textarea></label>${planColorField(source.color || 'violet')}<p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${item ? '<button class="btn button-secondary" type="button" data-plan-remove>Supprimer</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    const form = one('#plan-item', dialog);
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(form));
+      const value = { kind, title: data.title.trim(), date: data.date, start: data.start || null, duration: Number(data.duration), place: data.place.trim(), notes: data.notes.trim(), color: data.color, player_id: data.player_id || null };
+      if (!value.title) { planError(dialog, 'Donne un nom.'); return; }
+      if (!await savePlanRow(`plan_evt_${item?.id || planId()}`, value)) { planError(dialog, PLAN_SAVE_ERROR); return; }
+      dialog.close();
+      renderAdmin();
+      toast('Enregistré.');
+    };
+    const remove = one('[data-plan-remove]', dialog);
+    if (remove) remove.onclick = () => removePlanRow(`plan_evt_${item.id}`, item.title);
+  }
+  function openPlanCycleDialog(item, preset = {}) {
+    const source = item || preset;
+    const from = source.from || source.date || planState.date;
+    const dialog = openDialog(`<form id="plan-cycle"><h2>${item ? 'Modifier le cycle' : 'Nouveau cycle de travail'}</h2><p>Visible par le staff uniquement. Affiché en bande au-dessus des jours.</p><label class="secure-field">Nom<input name="title" required maxlength="60" value="${html(source.title || '')}" placeholder="Ex. Morphocycle 1"></label><div class="measure-fields"><label class="secure-field">Du<input type="date" name="from" required value="${html(from)}"></label><label class="secure-field">Au<input type="date" name="to" required value="${html(source.to || shiftDays(from, (source.duration || 7) - 1))}"></label></div><label class="secure-field">Objectifs<textarea name="notes" rows="3" maxlength="1000">${html(source.notes || '')}</textarea></label>${planColorField(source.color || 'turquoise')}<p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${item ? '<button class="btn button-secondary" type="button" data-plan-remove>Supprimer</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    const form = one('#plan-cycle', dialog);
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(form));
+      if (!data.title.trim()) { planError(dialog, 'Donne un nom.'); return; }
+      if (data.to < data.from) { planError(dialog, 'La fin doit être après le début.'); return; }
+      if (!await savePlanRow(`plan_cyc_${item?.id || planId()}`, { title: data.title.trim(), from: data.from, to: data.to, notes: data.notes.trim(), color: data.color })) { planError(dialog, PLAN_SAVE_ERROR); return; }
+      dialog.close();
+      renderAdmin();
+      toast('Cycle enregistré.');
+    };
+    const remove = one('[data-plan-remove]', dialog);
+    if (remove) remove.onclick = () => removePlanRow(`plan_cyc_${item.id}`, item.title);
+  }
+  function removePlanRow(key, title) {
+    planConfirm('Supprimer ?', `« ${title} » sera supprimé définitivement.`, 'Supprimer', async () => {
+      if (!await deletePlanRow(key)) { toast('Suppression impossible : rien n’a changé.'); return; }
+      renderAdmin();
+      toast('Supprimé.');
+    });
+  }
+  function openPlanTemplateDialog(kind, item) {
+    const cycle = kind === 'cycle';
+    const dialog = openDialog(`<form id="plan-template"><h2>${item ? 'Modifier le modèle' : 'Nouveau modèle'} · ${PLAN_KINDS[kind].one.toLowerCase()}</h2><p>Un modèle se glisse dans le calendrier. Les événements déjà créés ne sont pas modifiés.</p><label class="secure-field">Nom<input name="title" required maxlength="60" value="${html(item?.title || '')}"></label><div class="measure-fields"><label class="secure-field">Durée (${cycle ? 'jours' : 'minutes'})<input type="number" name="duration" required min="${cycle ? 1 : 5}" max="300" value="${html(item?.duration || (cycle ? 7 : 60))}"></label>${kind === 'session' ? `<label class="secure-field">Intensité prévue (RPE)<select name="rpe">${[3, 4, 5, 6, 7, 8, 9].map((value) => `<option ${value === (item?.rpe || 6) ? 'selected' : ''}>${value}</option>`).join('')}</select></label>` : ''}</div>${planColorField(item?.color || 'vert')}<p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${item ? '<button class="btn button-secondary" type="button" data-plan-remove>Supprimer</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    const form = one('#plan-template', dialog);
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(form));
+      if (!data.title.trim()) { planError(dialog, 'Donne un nom.'); return; }
+      if (!await savePlanRow(`plan_tpl_${item?.id || planId()}`, { kind, title: data.title.trim(), color: data.color, duration: Number(data.duration), rpe: data.rpe ? Number(data.rpe) : null })) { planError(dialog, PLAN_SAVE_ERROR); return; }
+      dialog.close();
+      renderAdmin();
+      toast('Modèle enregistré.');
+    };
+    const remove = one('[data-plan-remove]', dialog);
+    if (remove) remove.onclick = async () => {
+      // Un modèle fourni d’origine est masqué ; un modèle ajouté est supprimé.
+      const base = PLAN_DEFAULT_TEMPLATES.some((entry) => entry.id === item.id);
+      if (!(base ? await savePlanRow(`plan_tpl_${item.id}`, { ...item, deleted: true }) : await deletePlanRow(`plan_tpl_${item.id}`))) { planError(dialog, PLAN_SAVE_ERROR); return; }
+      dialog.close();
+      renderAdmin();
+      toast('Modèle supprimé.');
+    };
+  }
+  // Création à partir d’un modèle, à une date (et une heure si connue).
+  function createFromTemplate(template, date, time = null) {
+    planState.sheet = false;
+    const start = time === null ? '' : minutesToTime(time);
+    if (template.kind === 'session') openSessionDialog(null, { title: template.title, session_date: date, duration_minutes: template.duration, start_time: start, end_time: start ? minutesToTime(Math.min(1439, time + template.duration)) : '', rpe: template.rpe });
+    else if (template.kind === 'match') openMatchDialog(null, { match_date: date, team: template.team });
+    else if (template.kind === 'cycle') openPlanCycleDialog(null, { ...template, date });
+    else openPlanItemDialog(template.kind, null, { ...template, date, start });
+  }
+  function openPlanNewDialog(date, time = null) {
+    const dialog = openDialog(`<div class="secure-dialog-content"><h2>Ajouter au planning</h2><p>${html(planDay(date, { weekday: 'long', day: 'numeric', month: 'long' }))}${time === null ? '' : ` à ${minutesToTime(time)}`}</p><div class="pl-new-list">${Object.entries(PLAN_KINDS).map(([kind, info]) => `<button type="button" data-kind="${kind}">${icon(info.glyph)}<span><strong>${info.one}</strong><small>${info.hint}</small></span></button>`).join('')}</div><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button></div></div>`);
+    dialog.addEventListener('click', (event) => {
+      const kind = event.target.closest('[data-kind]')?.dataset.kind;
+      if (!kind) return;
+      dialog.close();
+      createFromTemplate({ kind, title: '', team: 'U14R1', color: '', duration: { session: 90, cycle: 7 }[kind] || 60, rpe: 6 }, date, time);
+    });
+  }
+  function openPlanMoveDialog(item) {
+    const dialog = openDialog(`<form id="plan-move"><h2>Déplacer</h2><p>${html(item.title)}</p><div class="measure-fields"><label class="secure-field">Nouvelle date<input type="date" name="date" required value="${html(item.date)}"></label><label class="secure-field">Heure de début<input type="time" name="time" value="${item.start === null ? '' : minutesToTime(item.start)}"></label></div><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Déplacer</button></div></form>`);
+    one('#plan-move', dialog).onsubmit = (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const [date, time] = [form.elements.date.value, timeToMinutes(form.elements.time.value)];
+      dialog.close();
+      movePlanItem(item, date, time);
+    };
+  }
+  // Fiche d’un événement, à côté de la case touchée (en bas de l’écran sur téléphone).
+  function openPlanPopover(kind, id, anchor) {
+    if (kind === 'cycle') {
+      const cycle = planCycles().find((item) => item.id === id);
+      if (!cycle) return;
+      if (!readOnly) openPlanCycleDialog(cycle);
+      else toast(`${cycle.title} · du ${dateText(cycle.from)} au ${dateText(cycle.to)}`);
+      return;
+    }
+    const item = planEvents().find((entry) => entry.kind === kind && entry.id === id);
+    if (!item) return;
+    const { raw } = item;
+    const lines = [['calendar', planDay(item.date, { weekday: 'long', day: 'numeric', month: 'long' })], ['clock', item.start === null ? `Sans horaire · ${planDuration(item.duration)}` : `${minutesToTime(item.start)} – ${minutesToTime(Math.min(1439, item.start + item.duration))} (${planDuration(item.duration)})`]];
+    if (item.place) lines.push(['pin', item.place]);
+    if (kind === 'session') {
+      const attendance = admin.attendance.filter((row) => row.session_id === id);
+      const responses = admin.responses.filter((row) => row.session_id === id);
+      const loads = admin.workloadResponses.filter((row) => row.session_id === id);
+      const scores = responses.map((row) => wellnessScore(raw, row)).filter((value) => value !== null);
+      if (attendance.length) lines.push(['team', `${attendance.filter((row) => row.status === 'present').length} présents sur ${attendance.length} pointés`]);
+      if (scores.length) lines.push(['heart', `Wellness moyen ${fr(scores.reduce((sum, value) => sum + value, 0) / scores.length, 0)} % (${plural(scores.length, 'réponse')})`]);
+      if (loads.length) lines.push(['chart', `Charge moyenne ${fr(loads.reduce((sum, row) => sum + (row.training_load || 0), 0) / loads.length, 0)} UA`]);
+      if (raw.details) lines.push(['info', raw.details]);
+    } else if (kind === 'match') {
+      lines.push(['ball', matchResult(raw) ? `Score ${scoreText(raw)}` : 'À jouer']);
+      if (raw.meeting_time) lines.push(['bell', `Rendez-vous ${timeText(raw.meeting_time)}${raw.meeting_place ? ` · ${raw.meeting_place}` : ''}`]);
+    } else if (raw.notes) lines.push(['info', raw.notes]);
+    const own = ['session', 'match'].includes(kind);
+    const canDuplicate = !readOnly && !(kind === 'session' && isMatch(raw)) && kind !== 'match';
+    const dialog = openDialog(`<div class="pl-pop-box" style="--c:${planColor(item.color)}"><header><strong>${icon(PLAN_KINDS[kind].glyph)}${html(item.title)}</strong><button type="button" data-action="close-dialog" aria-label="Fermer">×</button></header><ul>${lines.map(([glyph, text]) => `<li>${icon(glyph)}<span>${html(text)}</span></li>`).join('')}</ul><footer>${own ? `<button type="button" class="is-main" data-pop="open">${kind === 'match' ? 'Feuille de match' : 'Ouvrir la séance'}</button>` : ''}${readOnly ? '' : `<button type="button" data-pop="edit">Modifier</button><button type="button" data-pop="move">Déplacer</button>${canDuplicate ? '<button type="button" data-pop="copy">Dupliquer</button>' : ''}${kind === 'match' ? '' : '<button type="button" data-pop="delete">Supprimer</button>'}`}</footer></div>`);
+    dialog.classList.add('pl-pop');
+    if (!planPhone() && anchor) {
+      const box = anchor.getBoundingClientRect();
+      const size = dialog.getBoundingClientRect();
+      const left = box.right + 8 + size.width < window.innerWidth ? box.right + 8 : Math.max(8, box.left - size.width - 8);
+      Object.assign(dialog.style, { margin: '0', left: `${left}px`, top: `${Math.max(8, Math.min(box.top, window.innerHeight - size.height - 8))}px` });
+    }
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) { dialog.close(); return; }
+      const action = event.target.closest('[data-pop]')?.dataset.pop;
+      if (!action) return;
+      dialog.close();
+      if (action === 'open') {
+        activeTab = kind === 'match' ? 'matches' : 'sessions';
+        if (kind === 'match') matchDetailId = id; else { selectedSessionId = id; detailSessionId = id; }
+        renderAdmin();
+        window.scrollTo(0, 0);
+      } else if (action === 'move') openPlanMoveDialog(item);
+      else if (action === 'edit') { if (kind === 'session') openSessionDialog(raw); else if (kind === 'match') openMatchDialog(raw); else openPlanItemDialog(kind, raw); }
+      else if (action === 'copy') { if (kind === 'session') openSessionDialog(null, { ...raw, session_date: shiftDays(item.date, 7) }); else openPlanItemDialog(kind, null, { ...raw, date: shiftDays(item.date, 7) }); }
+      else if (action === 'delete') { if (kind === 'session') openDeleteSessionDialog(raw); else removePlanRow(`plan_evt_${id}`, item.title); }
+    });
+  }
+
+  // ——— Glisser-déposer : souris (dès 5 px) et doigt (appui long, pour ne pas gêner le défilement) ———
+  let planDrag = null;
+  let planDragEnded = 0;
+  function planDropTarget(x, y) {
+    const cell = document.elementFromPoint(x, y)?.closest?.('[data-plan-cell]');
+    if (!cell) return null;
+    if (!cell.dataset.hours) return { cell, date: cell.dataset.planCell, time: null };
+    const box = cell.getBoundingClientRect();
+    const minutes = Number(cell.dataset.from) * 60 + ((y - box.top) / box.height) * Number(cell.dataset.hours) * 60;
+    return { cell, date: cell.dataset.planCell, time: Math.max(0, Math.min(1425, Math.round(minutes / 15) * 15)) };
+  }
+  function startPlanDrag() {
+    planDrag.active = true;
+    planDrag.ghost = document.createElement('div');
+    planDrag.ghost.className = 'pl-ghost';
+    planDrag.ghost.style.background = getComputedStyle(planDrag.source).getPropertyValue('--c');
+    document.body.append(planDrag.ghost);
+    planDrag.source.classList.add('is-dragging');
+    document.body.classList.add('pl-dragging');
+    if (planDrag.touch) navigator.vibrate?.(15);
+    movePlanGhost(planDrag.x, planDrag.y);
+  }
+  function movePlanGhost(x, y) {
+    const target = planDropTarget(x, y - (planDrag.offset || 0)) || planDropTarget(x, y);
+    planDrag.target = target;
+    many('.is-drop').forEach((cell) => cell.classList.remove('is-drop'));
+    target?.cell.classList.add('is-drop');
+    planDrag.ghost.textContent = `${planDrag.title}${target ? ` · ${planDay(target.date, { weekday: 'short', day: 'numeric' })}${target.time === null ? '' : ` ${minutesToTime(target.time)}`}` : ''}`;
+    planDrag.ghost.style.transform = `translate(${x + 10}px,${y + 10}px)`;
+    const scroller = one('.pl-scroll');
+    const box = scroller?.getBoundingClientRect();
+    if (box && x > box.left && target) scroller.scrollTop += y > box.bottom - 36 ? 12 : y < box.top + 90 && y > box.top ? -12 : 0;
+  }
+  function endPlanDrag(drop) {
+    if (!planDrag) return;
+    const drag = planDrag;
+    planDrag = null;
+    clearTimeout(drag.timer);
+    if (!drag.active) return;
+    planDragEnded = Date.now();
+    drag.ghost.remove();
+    drag.source.classList.remove('is-dragging');
+    document.body.classList.remove('pl-dragging');
+    many('.is-drop').forEach((cell) => cell.classList.remove('is-drop'));
+    if (!drop || !drag.target) return;
+    const { date, time } = drag.target;
+    if (drag.kind === 'template') { const template = planTemplates().find((item) => item.id === drag.id); if (template) createFromTemplate(template, date, time); return; }
+    const item = planEvents().find((entry) => entry.kind === drag.kind && entry.id === drag.id);
+    if (item) movePlanItem(item, date, time);
+  }
+  document.addEventListener('pointerdown', (event) => {
+    const source = event.target.closest?.('[data-plan-drag]');
+    if (!source || readOnly || event.button !== 0 || planDrag) return;
+    const touch = event.pointerType !== 'mouse';
+    planDrag = { source, kind: source.dataset.planDrag, id: source.dataset.id, title: source.innerText.split('\n')[0], x: event.clientX, y: event.clientY, pointer: event.pointerId, touch, offset: source.classList.contains('is-block') ? event.clientY - source.getBoundingClientRect().top : 0 };
+    if (touch) planDrag.timer = setTimeout(() => { if (planDrag) startPlanDrag(); }, 380);
+  });
+  document.addEventListener('pointermove', (event) => {
+    if (!planDrag || event.pointerId !== planDrag.pointer) return;
+    const far = Math.hypot(event.clientX - planDrag.x, event.clientY - planDrag.y);
+    if (!planDrag.active) {
+      if (planDrag.touch) { if (far > 9) endPlanDrag(false); return; }
+      if (far < 5) return;
+      startPlanDrag();
+    }
+    movePlanGhost(event.clientX, event.clientY);
+  });
+  document.addEventListener('pointerup', (event) => { if (planDrag && event.pointerId === planDrag.pointer) endPlanDrag(true); });
+  document.addEventListener('pointercancel', () => endPlanDrag(false));
+  document.addEventListener('touchmove', (event) => { if (planDrag?.active) event.preventDefault(); }, { passive: false });
+  document.addEventListener('contextmenu', (event) => { if (planDrag?.touch) event.preventDefault(); });
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && planDrag) endPlanDrag(false); });
+
+  document.addEventListener('click', (event) => {
+    const box = event.target.closest?.('.planif');
+    if (!box || Date.now() - planDragEnded < 80) return;
+    const button = event.target.closest('button');
+    const data = button?.dataset || {};
+    const redraw = () => { savePlanState(); renderAdmin(); };
+    if (data.planOpen) openPlanPopover(data.planOpen, data.id, button);
+    else if (data.planTemplate) {
+      const template = planTemplates().find((item) => item.id === data.planTemplate);
+      if (!template || readOnly) return;
+      if (planState.manage) openPlanTemplateDialog(template.kind, template);
+      else createFromTemplate(template, planState.date);
+    } else if (data.planTemplateNew) openPlanTemplateDialog(data.planTemplateNew);
+    else if (data.planToggle) { planState.closed[data.planToggle] = !planState.closed[data.planToggle]; redraw(); }
+    else if ('planManage' in data) { planState.manage = !planState.manage; redraw(); }
+    else if ('planSheet' in data) { planState.sheet = false; redraw(); }
+    else if ('planSide' in data) { if (planPhone()) planState.sheet = !planState.sheet; else planState.side = !planState.side; redraw(); }
+    else if ('planToday' in data) { planState.date = todayKey(); redraw(); }
+    else if (data.planStep) {
+      const step = Number(data.planStep);
+      const { view, date } = planState;
+      if (view === 'week' || view === 'day' || view === 'agenda') planState.date = shiftDays(date, step * { week: 7, day: 1, agenda: 28 }[view]);
+      else { const next = new Date(`${date.slice(0, 7)}-01T12:00:00`); next.setMonth(next.getMonth() + step * (view === 'season' ? 12 : 1)); planState.date = next.toLocaleDateString('sv-SE'); }
+      redraw();
+    } else if (data.planView) { planState.view = data.planView; planState.scroll = null; redraw(); }
+    else if (data.planDay) { planState.date = data.planDay; planState.view = 'day'; planState.scroll = null; redraw(); }
+    else if (data.planMonth) { planState.date = `${data.planMonth}-01`; planState.view = 'month'; planState.scroll = null; redraw(); }
+    else if ('planNew' in data) openPlanNewDialog(planState.date);
+    else if ('planUndo' in data) { const undo = planState.undo?.undo; planState.undo = null; if (undo) undo(); }
+    else if (!button && !readOnly) {
+      const target = event.target.closest('.pl-cell, .pl-col, .pl-allday') && planDropTarget(event.clientX, event.clientY);
+      if (target) openPlanNewDialog(target.date, target.time === null ? null : Math.floor(target.time / 30) * 30);
+    }
+  });
+  document.addEventListener('change', (event) => { if (event.target.matches?.('[data-plan-filter]')) { planState.filter = event.target.value; renderAdmin(); } });
+  document.addEventListener('input', (event) => {
+    if (!event.target.matches?.('[data-plan-search]')) return;
+    planState.q = event.target.value;
+    const position = event.target.selectionStart;
+    renderAdmin();
+    const field = one('[data-plan-search]');
+    field?.focus();
+    try { field?.setSelectionRange(position, position); } catch { /* champ sans sélection */ }
+  });
+
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    html body .secure-content.is-planning{max-width:none;padding:0}.is-planning .season-banner,.is-planning .offline-banner{margin:8px 12px}
+    .planif{--bg:#141816;--panel:#1b201e;--line:#2c3330;--soft:#9aa6a0;--ink:#f1f4f2;--accent:#a32338;position:relative;display:grid;grid-template-columns:290px minmax(0,1fr);height:max(540px,calc(100vh - var(--pl-top,120px)));background:var(--bg);color:var(--ink);overflow:hidden;font-family:'Inter','Segoe UI',system-ui,sans-serif}
+    html.theme-dark .planif,html.theme-dark .pl-ghost{filter:invert(1) hue-rotate(180deg)}
+    .planif button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer;letter-spacing:0;text-transform:none}.planif button:focus-visible,.planif input:focus-visible,.planif select:focus-visible{outline:2px solid #fff;outline-offset:1px}.planif .line-ico{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .pl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    .planif.side-closed{grid-template-columns:minmax(0,1fr)}.planif.side-closed .pl-side{display:none}
+    .pl-side{display:flex;flex-direction:column;min-height:0;background:var(--panel);border-right:1px solid var(--line)}.pl-side-top{display:flex;gap:8px;padding:12px}.pl-search{flex:1;display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--soft)}.planif .pl-search input{flex:1;min-width:0;height:36px;border:0;background:transparent;color:var(--ink);font:400 13px inherit;font-family:inherit;outline:0;box-shadow:none;padding:0}.planif .pl-search input::placeholder{color:var(--soft)}.planif .pl-icon.pl-sheet-close{display:none}
+    .pl-side-title{display:flex;align-items:center;justify-content:space-between;padding:4px 14px 10px;color:var(--soft);font-size:12px}.pl-side-title button{font-size:12px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:4px}
+    .pl-side-body{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}.pl-section{border-top:1px solid var(--line);padding:10px 14px 12px}.pl-section-head{display:flex;align-items:center;gap:8px}.planif .pl-section-head>button:first-child{flex:1;display:flex;align-items:baseline;gap:8px;padding:5px 0;font-size:14px;font-weight:650;text-align:left}.pl-section-head small{font-size:11px;font-weight:400;color:var(--soft)}.planif .pl-add{width:26px;height:26px;border-radius:50%;background:var(--ink);color:#141816;font-size:17px;line-height:1;font-weight:600}
+    .pl-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.planif .pl-chip{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:5px 11px 5px 9px;border-radius:999px;background:var(--c);color:#14201a;font-size:12px;font-weight:650;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.planif .pl-chip:hover{filter:brightness(1.08)}.planif .pl-chip:disabled{opacity:.55;cursor:default}.is-manage .pl-chip{cursor:pointer}.pl-side-foot{margin:0;padding:11px;border-top:1px solid var(--line);color:var(--soft);font-size:12px;text-align:center}.pl-empty{margin:0;color:var(--soft);font-size:13px}
+    .pl-main{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0}.pl-bar{display:flex;align-items:center;gap:8px;padding:12px;border-bottom:1px solid var(--line)}.pl-bar h2{margin:0 auto 0 6px;font-size:17px;font-weight:650;white-space:nowrap;color:var(--ink)}.pl-bar h2::first-letter{text-transform:uppercase}.planif .pl-pill{height:36px;padding:0 14px;border:1px solid var(--line);border-radius:999px;font-size:13px}.planif .pl-icon{display:grid;place-items:center;width:36px;height:36px;flex:none;border:1px solid var(--line);border-radius:9px;font-size:18px;line-height:1}.planif .pl-new{background:var(--accent);border-color:var(--accent);color:#fff;font-size:21px}
+    .planif .pl-bar select{height:36px;max-width:190px;padding:0 8px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);font-size:13px;font-family:inherit}.pl-views{display:flex;padding:3px;border:1px solid var(--line);border-radius:999px}.planif .pl-views button{height:30px;padding:0 12px;border-radius:999px;font-size:13px;color:var(--soft)}.planif .pl-views .is-active{background:var(--ink);color:#141816;font-weight:650}
+    .pl-scroll{flex:1;min-height:0;overflow:auto;position:relative;scrollbar-width:thin;scrollbar-color:var(--line) transparent}.pl-top{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--line)}.pl-row{display:grid;grid-template-columns:54px repeat(var(--days),minmax(0,1fr))}.pl-gutter{font-size:11px;color:var(--soft);padding:5px 6px;text-align:right}.planif .pl-head{padding:9px 4px;border-left:1px solid var(--line);font-size:13px;color:var(--soft)}.pl-head strong{font-size:16px;color:var(--ink)}.pl-head i{margin-left:6px;font-style:normal;font-size:12px;color:#f49a52}.pl-head.is-today strong{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff}
+    .pl-row .pl-cycles{grid-column:2/-1}.pl-cycles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px 0;padding:2px 0}[style*="--days:1"] .pl-cycles{grid-template-columns:minmax(0,1fr)}.planif .pl-cycle{min-height:22px;margin:0 2px;padding:2px 9px;border-radius:5px;background:var(--c);color:#14201a;font-size:12px;font-weight:650;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.pl-allday{min-height:26px;padding:2px;border-left:1px solid var(--line);display:grid;gap:2px;align-content:start}
+    .pl-hours{height:calc(var(--hours)*56px)}.pl-times{display:grid;grid-template-rows:repeat(var(--hours),1fr);padding:0 6px}.pl-times span{transform:translateY(-7px)}.pl-times span:first-child{transform:none}.pl-col{position:relative;border-left:1px solid var(--line);background-image:linear-gradient(var(--line) 1px,transparent 1px);background-size:100% 56px;cursor:cell}.pl-col.is-today{background-color:#ffffff08}.pl-now{position:absolute;left:0;right:0;border-top:2px solid #f07f7d;z-index:2;pointer-events:none}.is-drop{background-color:#ffffff1c!important}
+    .planif .pl-event{display:block;min-width:0;overflow:hidden;padding:4px 7px;border-radius:6px;background:var(--c);color:#14201a;text-align:left;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.planif .pl-event[data-plan-drag]{cursor:grab}.pl-event b{display:flex;align-items:center;gap:5px;min-width:0;font-size:12px;font-weight:650;line-height:1.35}.pl-event b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl-event small{display:block;margin-top:2px;font-size:11px;color:#14201acc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.planif .pl-event.is-block{position:absolute;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;border:1px solid var(--bg);z-index:1}.pl-event.is-short small,.pl-event.is-chip small{display:none}.planif .pl-event.is-chip{width:100%;padding:2px 6px}.planif .pl-event.is-line{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 12px}.pl-event.is-line b{font-size:14px}.pl-event.is-line small{margin:0;font-size:13px;flex:none}.planif .is-dragging{opacity:.4}
+    .pl-month{display:flex;flex-direction:column}.pl-month-head,.pl-week-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.pl-month-head{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line)}.pl-month-head span{padding:8px;font-size:12px;color:var(--soft)}.pl-week{flex:1 0 auto;display:flex;flex-direction:column;border-bottom:1px solid var(--line)}.pl-week-days{flex:1}.pl-cell{display:grid;gap:3px;align-content:start;min-width:0;min-height:104px;padding:4px;border-left:1px solid var(--line);cursor:cell}.pl-cell.is-out{opacity:.45}.planif .pl-num{justify-self:start;min-width:26px;height:26px;border-radius:50%;font-size:13px}.pl-cell.is-today .pl-num,.pl-agenda-date.is-today strong{background:var(--accent);color:#fff}.planif .pl-more{font-size:12px;color:var(--soft);text-align:left;padding:2px 6px}
+    .pl-agenda{padding:14px;display:grid;gap:12px;align-content:start}.pl-agenda-day{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;border-top:1px solid var(--line);padding-top:12px}.pl-agenda-day>div{display:grid;gap:6px}.planif .pl-agenda-date{display:grid;justify-items:center;align-content:start;font-size:12px;color:var(--soft)}.pl-agenda-date strong{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;font-size:20px;color:var(--ink)}
+    .pl-season{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px 26px;padding:18px;align-content:start}.planif .pl-mini-title{padding:0;font-size:15px;font-weight:650;text-transform:capitalize}.pl-mini p{margin:3px 0 8px;font-size:12px;color:var(--soft)}.pl-mini-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.planif .pl-mini-grid button{height:28px;padding:0;border-radius:5px;font-size:12px;color:var(--soft)}.planif .pl-mini-grid .has-event{background:var(--c);color:#14201a;font-weight:650}.planif .pl-mini-grid .is-today{outline:2px solid #fff}
+    .pl-strip{display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid var(--line);padding:6px}.planif .pl-strip button{display:grid;justify-items:center;gap:3px;padding:5px 0;border-radius:9px;font-size:12px;color:var(--soft)}.pl-strip strong{font-size:16px;color:var(--ink)}.planif .pl-strip .is-active{background:var(--ink)}.pl-strip .is-active,.pl-strip .is-active strong{color:#141816}.pl-strip i{display:flex;gap:3px;height:5px}.pl-strip u{width:5px;height:5px;border-radius:50%}
+    .pl-strip+.pl-scroll .pl-top>.pl-row:first-child{display:none}
+    .pl-undo{position:absolute;left:50%;bottom:16px;z-index:8;transform:translateX(-50%);display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100% - 24px);padding:10px 10px 10px 16px;border-radius:10px;background:var(--ink);color:#141816;font-size:13px}.planif .pl-undo button{padding:8px 12px;border-radius:7px;background:#141816;color:#fff;font-weight:650;font-size:13px}
+    .pl-ghost{position:fixed;left:0;top:0;z-index:9999;max-width:290px;padding:7px 12px;border-radius:8px;color:#14201a;font:650 13px 'Inter','Segoe UI',system-ui,sans-serif;pointer-events:none;box-shadow:0 8px 24px #0006}.pl-dragging,.pl-dragging *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+    .pl-colors{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;padding:0;border:0}.pl-colors legend{margin-bottom:6px;color:#58665d;font-size:11px}.pl-colors label{position:relative;cursor:pointer}.pl-colors input{position:absolute;opacity:0;width:32px;height:32px;margin:0}.pl-colors i{display:block;width:32px;height:32px;border-radius:50%}.pl-colors input:checked+i{box-shadow:0 0 0 2px #fff,0 0 0 4px #1d2c26}.pl-colors input:focus-visible+i{outline:2px solid #1760a8;outline-offset:4px}
+    .pl-new-list{display:grid;gap:8px;margin-top:12px}.pl-new-list button{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 14px;border:1px solid #e2e8e1;border-radius:10px;background:#fff;color:#1d2c26;text-align:left;cursor:pointer}.pl-new-list button:hover{background:#f3f5ef}.pl-new-list strong,.pl-new-list small{display:block}.pl-new-list strong{font-size:14px}.pl-new-list small{color:#6d7971;font-size:12px}.pl-new-list .line-ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}
+    html body dialog.pl-pop,html body dialog.pl-pop button{font-family:'Inter','Segoe UI',system-ui,sans-serif}html body dialog.pl-pop{width:min(350px,calc(100vw - 20px));padding:0;border:1px solid #3a423f;border-radius:12px;background:#1b201e;color:#f1f4f2;overflow:hidden}dialog.pl-pop::backdrop{background:#0003}.pl-pop header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 8px 10px 14px;background:var(--c);color:#14201a}.pl-pop header strong{display:flex;align-items:center;gap:8px;font-size:15px}.pl-pop header button{width:36px;height:36px;border:0;background:none;color:inherit;font-size:22px;cursor:pointer}.pl-pop .line-ico{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8}.pl-pop ul{display:grid;gap:11px;margin:0;padding:15px;list-style:none;max-height:45vh;overflow:auto}.pl-pop li{display:flex;gap:10px;font-size:13px;line-height:1.4}.pl-pop li span::first-letter{text-transform:uppercase}.pl-pop li .line-ico{color:#9aa6a0}.pl-pop footer{display:flex;flex-wrap:wrap;gap:7px;padding:12px 15px;border-top:1px solid #2c3330}.pl-pop footer button{min-height:36px;padding:0 12px;border:1px solid #3a423f;border-radius:8px;background:none;color:#f1f4f2;font-size:13px;cursor:pointer}.pl-pop footer .is-main{background:#f1f4f2;color:#141816;font-weight:650}
+    @media(max-width:1080px){.pl-bar{flex-wrap:wrap}.planif{grid-template-columns:250px minmax(0,1fr)}}
+    @media(max-width:760px){.planif,.planif.side-closed{display:block;height:max(460px,calc(100dvh - var(--pl-top,120px) - 62px - env(safe-area-inset-bottom)))}.pl-main{height:100%}.pl-side,.planif.side-closed .pl-side{display:none}.planif.sheet-open .pl-side{display:flex;position:absolute;inset:0;z-index:10;border:0}.planif .pl-icon.pl-sheet-close{display:grid;width:40px;height:40px}.planif .pl-chip{min-height:40px;font-size:14px;padding:8px 14px 8px 11px}.planif .pl-add{width:34px;height:34px}
+      .pl-bar{gap:6px;padding:8px}.pl-bar h2{order:1;flex:1 0 100%;margin:0 2px;font-size:16px;white-space:normal}.planif .pl-bar select{flex:1;min-width:0;font-size:14px}.planif .pl-pill{padding:0 10px}.pl-views{order:2;width:100%}.planif .pl-views button{flex:1;padding:0;font-size:12.5px}.pl-row{grid-template-columns:44px repeat(var(--days),minmax(0,1fr))}.planif .pl-head{padding:7px 0;font-size:11px}.pl-head strong{display:block}.pl-head i{display:none}.pl-gutter{font-size:10px;padding:4px 3px}.pl-cell{min-height:86px;padding:2px}.planif .pl-event.is-chip{padding:2px 3px}.pl-event.is-chip .line-ico{display:none}[style*="--days:7"] .pl-event{padding:3px}[style*="--days:7"] .pl-event b{font-size:10px}[style*="--days:7"] .pl-event b span{white-space:normal}[style*="--days:7"] .pl-event .line-ico,[style*="--days:7"] .pl-event small{display:none}.pl-month .pl-event b{font-size:10px}.pl-agenda-day{grid-template-columns:52px minmax(0,1fr)}.pl-season{grid-template-columns:1fr 1fr;gap:18px 14px;padding:12px}.planif .pl-mini-grid button{height:24px;font-size:10px}.pl-undo{width:calc(100% - 20px);justify-content:space-between}
+      html body dialog.pl-pop{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:16px 16px 0 0}.pl-pop footer{padding-bottom:calc(14px + env(safe-area-inset-bottom))}.pl-pop footer button{min-height:44px;flex:1 1 40%}}
+  </style>`);
 
   // Calendrier mensuel des séances et des matchs (feuilles de match), navigation mois par mois.
   // matchesOnly : version de l’onglet Matchs (matchs seuls, couleur par équipe, filtre d’équipe respecté).
@@ -5704,9 +6274,10 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       ? `<p class="plan-alert">${icon('alert')} ${risky.length} joueur${risky.length > 1 ? 's' : ''} risque${risky.length > 1 ? 'nt' : ''} de dépasser la zone conseillée :</p><ul class="plan-list">${risky.map((row) => `<li><strong>${html(row.player.display_name)}</strong> · ${fr(row.weeklyLoad, 0)} UA sur 7 j${row.ratio === null ? '' : ` · ratio ${fr(row.ratio, 2)}`}</li>`).join('')}</ul>`
       : `<p class="plan-ok">${icon('check')} Tous les joueurs restent dans la zone conseillée.</p>`}<p class="secure-muted">Estimation : charge réelle déjà saisie + cette séance. Zone conseillée : ratio aigu/chronique ≤ 1,3 et moins de 2300 UA sur 7 jours. Les joueurs blessés ne sont pas comptés.</p>`;
   }
-  function openSessionDialog(session) {
+  function openSessionDialog(session, preset = null) {
     const editing = !!session;
-    const dialog = openDialog(`<form id="session-form"><h2>${editing ? 'Modifier la séance' : 'Nouvel entraînement U14'}</h2><label class="secure-field">Nom de la séance<input name="title" required maxlength="80" value="${html(session?.title || '')}" placeholder="Ex. Entraînement collectif"></label><label class="secure-field">Date<input name="session_date" type="date" required value="${html(session?.session_date || new Date().toLocaleDateString('sv-SE'))}"></label><label class="secure-field">Durée commune à la séance (minutes)<input name="duration_minutes" type="number" min="1" max="300" step="1" value="${html(session?.duration_minutes ?? '')}" placeholder="Ex. 90"></label>${admin.portalSchemaReady ? `<div class="measure-fields"><label class="secure-field">Heure de début<input name="start_time" type="time" value="${html(timeText(session?.start_time))}"></label><label class="secure-field">Heure de fin<input name="end_time" type="time" value="${html(timeText(session?.end_time))}"></label></div><label class="secure-field">Lieu<input name="location" maxlength="120" value="${html(session?.location || '')}" placeholder="Ex. Stade de La Duchère, terrain synthétique"></label>` : ''}${admin.convocationSchemaReady ? `<label class="secure-field">Infos complémentaires <span class="secure-muted">(facultatif, visibles par les joueurs)</span><textarea name="details" maxlength="1000" rows="4" placeholder="Ex. Prévoir la tenue blanche, gourde obligatoire, séance vidéo après l’entraînement…">${html(session?.details || '')}</textarea></label>` : ''}<details class="plan-box" open><summary>Charge prévue</summary><label class="secure-field">Intensité prévue (RPE 1 à 10)<select name="planned_rpe">${[3, 4, 5, 6, 7, 8, 9].map((value) => `<option value="${value}" ${value === 6 ? 'selected' : ''}>${value} · ${html(window.SuiviCalc.RPE_LABELS[value]?.[0] || '')}</option>`).join('')}</select></label><div id="planned-load"></div></details><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">${editing ? 'Enregistrer' : 'Créer l’entraînement'}</button></div></form>`);
+    const source = session || preset;
+    const dialog = openDialog(`<form id="session-form"><h2>${editing ? 'Modifier la séance' : 'Nouvel entraînement U14'}</h2><label class="secure-field">Nom de la séance<input name="title" required maxlength="80" value="${html(source?.title || '')}" placeholder="Ex. Entraînement collectif"></label><label class="secure-field">Date<input name="session_date" type="date" required value="${html(source?.session_date || new Date().toLocaleDateString('sv-SE'))}"></label><label class="secure-field">Durée commune à la séance (minutes)<input name="duration_minutes" type="number" min="1" max="300" step="1" value="${html(source?.duration_minutes ?? '')}" placeholder="Ex. 90"></label>${admin.portalSchemaReady ? `<div class="measure-fields"><label class="secure-field">Heure de début<input name="start_time" type="time" value="${html(timeText(source?.start_time))}"></label><label class="secure-field">Heure de fin<input name="end_time" type="time" value="${html(timeText(source?.end_time))}"></label></div><label class="secure-field">Lieu<input name="location" maxlength="120" value="${html(source?.location || '')}" placeholder="Ex. Stade de La Duchère, terrain synthétique"></label>` : ''}${admin.convocationSchemaReady ? `<label class="secure-field">Infos complémentaires <span class="secure-muted">(facultatif, visibles par les joueurs)</span><textarea name="details" maxlength="1000" rows="4" placeholder="Ex. Prévoir la tenue blanche, gourde obligatoire, séance vidéo après l’entraînement…">${html(source?.details || '')}</textarea></label>` : ''}<details class="plan-box" open><summary>Charge prévue</summary><label class="secure-field">Intensité prévue (RPE 1 à 10)<select name="planned_rpe">${[3, 4, 5, 6, 7, 8, 9].map((value) => `<option value="${value}" ${value === (source?.rpe || 6) ? 'selected' : ''}>${value} · ${html(window.SuiviCalc.RPE_LABELS[value]?.[0] || '')}</option>`).join('')}</select></label><div id="planned-load"></div></details><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">${editing ? 'Enregistrer' : 'Créer l’entraînement'}</button></div></form>`);
     const planForm = one('#session-form', dialog);
     const refreshPlan = () => { one('#planned-load', planForm).innerHTML = plannedLoadPreview(planForm.elements.session_date.value, Number(planForm.elements.duration_minutes.value) || 0, Number(planForm.elements.planned_rpe.value), session?.id || ''); };
     planForm.addEventListener('input', refreshPlan);
@@ -5786,7 +6357,8 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       notifyPush('session', data.session?.id);
       dialog.close();
       await loadAdmin();
-      activeTab = 'home';
+      if (activeTab === 'planning') planState.date = String(formData.get('session_date'));
+      else activeTab = 'home';
       detailSessionId = '';
       profilePlayerId = '';
       renderAdmin();
