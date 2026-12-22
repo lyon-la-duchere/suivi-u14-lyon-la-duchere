@@ -28,7 +28,10 @@
     await wait(1800);
     return win.document;
   }
+  // ?partie=Staff ou ?partie=Joueur : ne lance qu’un des deux comptes (les deux moitiés peuvent tourner en même temps).
+  const partie = new URLSearchParams(window.location.search).get('partie');
   async function check(name, fn) {
+    if (partie && !name.startsWith(partie)) return;
     const before = errors.length;
     try {
       const detail = await fn();
@@ -617,6 +620,112 @@
     await wait(1200);
     must(win.__upserts.length === before + 1, 'présence non envoyée au retour du réseau');
     must(!win.localStorage.getItem('suivi-u14-presences-en-attente'), 'file d’attente non vidée');
+  });
+
+  if (partie !== 'Joueur') doc = await open('maquettes/staff.html?convoc&future');
+  await check('Staff : ateliers du club avec schémas, tests dans une séance', async () => {
+    const win = doc.defaultView;
+    await click(doc, '.secure-nav [data-tab="planning"]', 500);
+    await click(doc, '[data-prep="module"][data-id="exos"]');
+    const images = [...doc.querySelectorAll('.pp-exo img')];
+    must(images.length >= 60, `schémas : ${images.length}`);
+    const missing = (await Promise.all(images.map((image) => fetch(image.src, { method: 'HEAD' }).then((response) => (response.ok ? '' : image.src))))).filter(Boolean);
+    must(!missing.length, `schémas absents : ${missing.join(', ')}`);
+    const select = doc.querySelector('[data-exo-phase]');
+    select.value = 'tests'; select.dispatchEvent(new win.Event('change', { bubbles: true })); await wait(200);
+    must(doc.querySelectorAll('.pp-exo').length === 1 && /30-15 IFT/.test(text(doc, '.pp-exo')), 'filtre par moment de séance');
+    const all = doc.querySelector('[data-exo-phase]');
+    all.value = ''; all.dispatchEvent(new win.Event('change', { bubbles: true })); await wait(200);
+    // Modifier un atelier garde son schéma et son fractionné.
+    await click(doc, '[data-prep="exo-edit"][data-id="d13"]', 250);
+    await click(doc, 'dialog[open] [type="submit"]', 500);
+    const saved = win.__upserts.flat().filter((row) => row.key === 'plan_exo_d13').at(-1)?.value;
+    must(saved?.image === '5-26' && saved.phase === 'warm', 'schéma perdu à la modification');
+    await click(doc, '[data-prep="module"][data-id="cal"]');
+    await click(doc, '[data-plan-view="week"]');
+    [...doc.querySelectorAll('[data-plan-open="session"]')].at(-1).click(); await wait(300);
+    await click(doc, '[data-pop="build"]');
+    for (const id of ['d13', 'd43', 'd99']) await click(doc, `[data-prep="part-add"][data-id="${id}"]`, 150);
+    await click(doc, '[data-prep="part-tests"][data-id=""]', 250);
+    await click(doc, '#plan-part-tests [type="submit"]', 100);
+    must(doc.querySelector('dialog[open] #plan-part-tests'), 'tests vides acceptés');
+    doc.querySelector('#plan-part-tests [value="cmj_height"], #plan-part-tests [name="tests"]').checked = true;
+    await click(doc, '#plan-part-tests [type="submit"]', 250);
+    must(doc.querySelectorAll('.pp-part').length === 4 && doc.querySelectorAll('.pp-part .pp-tests').length === 2, 'tests non ajoutés à la séance');
+    await click(doc, '[data-prep="build-sheet"]', 300);
+    const sheet = doc.querySelector('dialog[open]');
+    must(sheet.querySelectorAll('.fs-tests').length === 2 && sheet.querySelectorAll('.pp-schema img').length === 2 && /G1/.test(sheet.innerText), 'fiche terrain : relevé, schémas ou groupes absents');
+    sheet.close();
+    await click(doc, '[data-prep="part-results"]', 700);
+    must(/dans la séance/.test(text(doc, '.planif')), 'journée de tests de la séance absente');
+    await click(doc, '[data-prep="testday-edit"]', 400);
+    must(doc.querySelectorAll('.pp-part').length === 4, 'retour à la séance');
+    await click(doc, '[data-prep="part-results"]', 700);
+    const input = doc.querySelector('[data-metric="vmi"]');
+    input.value = '19'; input.dispatchEvent(new win.Event('input', { bubbles: true }));
+    await click(doc, '[data-prep="testday-save"]', 600);
+    must(win.__upserts.at(-1)[0].test_key === 'vmi' && win.__upserts.at(-1)[0].value === 19, 'résultat non enregistré');
+    return `${images.length} schémas`;
+  });
+
+  if (partie !== 'Joueur') doc = await open('maquettes/staff.html?convoc&future');
+  await check('Staff : fiche de séance modifiable, reprise d’une séance, couleurs', async () => {
+    const win = doc.defaultView;
+    const type = (selector, value) => { const field = doc.querySelector(selector); must(field, `case absente : ${selector}`); field.value = value; field.dispatchEvent(new win.Event('input', { bubbles: true })); };
+    const saved = (prefix) => win.__upserts.flat().filter((row) => row.key?.startsWith(prefix)).at(-1);
+    await click(doc, '.secure-nav [data-tab="planning"]', 500);
+    await click(doc, '[data-plan-view="week"]');
+    // Couleur d’une séance, puis retour à la couleur d’origine.
+    const event = () => [...doc.querySelectorAll('[data-plan-open="session"]')].at(-1);
+    const before = event().getAttribute('style').match(/--c:([^;]+)/)[1];
+    event().click(); await wait(300);
+    await click(doc, 'dialog[open] [data-paint="violet"]', 300);
+    must(/#b09af8/.test(event().getAttribute('style')) && saved('plan_c_s')?.value.color === 'violet', 'couleur de la séance non changée');
+    await click(doc, 'dialog[open] [data-paint=""]', 300);
+    must(event().getAttribute('style').includes(before), 'couleur d’origine non rétablie');
+    await click(doc, '[data-pop="build"]');
+    // Reprendre une fiche Excel de la saison.
+    await click(doc, '[data-prep="source"][data-id="sessions"]', 200);
+    must(doc.querySelectorAll('.is-sessions details').length >= 41, 'séances de la saison absentes');
+    await click(doc, '[data-prep="src-all"][data-id="club|20"]', 300);
+    must(doc.querySelectorAll('.pp-part').length === 3, 'séance non reprise');
+    must(/largeur/.test(doc.querySelector('[data-sheet="principle"]').value), 'en-tête non repris');
+    must(/pt/.test(doc.querySelector('[data-part="2"][data-f="goal"]').value) && doc.querySelector('[data-part="2"][data-f="space"]').value === '45 × 35 m', 'cases non remplies');
+    await click(doc, '[data-prep="src-add"][data-id="club|3"][data-n="2"]', 300);
+    await click(doc, '.fx-add', 200);
+    must(doc.querySelectorAll('.pp-part').length === 5, 'exercice non ajouté');
+    // Toutes les cases s’écrivent et sont enregistrées.
+    const keys = ['title', 'objective', 'goal', 'notes', 'behaviors', 'variables', 'criteria', 'space', 'sequence', 'group'];
+    keys.forEach((key) => type(`[data-part="4"][data-f="${key}"]`, `Texte ${key}`));
+    type('[data-part="4"][data-f="minutes"]', '11');
+    ['number', 'phase', 'category', 'principle', 'physical', 'g_cones'].forEach((key) => type(`[data-sheet="${key}"]`, key === 'number' ? '45' : `Entête ${key}`));
+    await click(doc, '[data-prep="part-up"][data-id="4"]', 200);
+    await click(doc, '[data-prep="part-remove"][data-id="0"]', 200);
+    await click(doc, '[data-prep="part-schema"][data-id="2"]', 300);
+    await click(doc, 'dialog[open] [data-pick="5-26"]', 300);
+    await click(doc, '[data-prep="build-save"]', 300);
+    const plan = saved('plan_s_').value;
+    must(plan.parts.length === 4 && keys.every((key) => plan.parts[2][key] === `Texte ${key}`) && plan.parts[2].minutes === 11 && plan.parts[2].image === '5-26', 'cases perdues à l’enregistrement');
+    must(plan.sheet.number === '45' && plan.sheet.g_cones === 'Entête g_cones', 'en-tête perdu à l’enregistrement');
+    await click(doc, '[data-prep="part-save"][data-id="2"]', 300);
+    must(saved('plan_exo_')?.value.title === 'Texte title', 'exercice non gardé dans la base');
+    await click(doc, '[data-prep="build-sheet"]', 300);
+    const sheet = doc.querySelector('dialog[open]');
+    must(sheet.querySelectorAll('.fx-grid').length === 4 && !sheet.querySelector('input,textarea') && /Texte criteria/.test(sheet.innerText) && /Entête phase/.test(sheet.innerText), 'fiche terrain incomplète');
+    sheet.close();
+    // Couleur d’un bloc de la programmation annuelle.
+    await click(doc, '[data-prep="build-close"]', 300);
+    await click(doc, '[data-prep="module"][data-id="annual"]', 300);
+    await click(doc, '[data-prep="bloc-new"]', 250);
+    doc.querySelector('#plan-cycle [name="title"]').value = 'Bloc couleur';
+    await click(doc, '#plan-cycle [type="submit"]', 400);
+    await click(doc, '.pl-paint [data-paint="rose"]', 300);
+    const free = doc.querySelector('.pl-paint [data-paint-free]');
+    free.value = '#101080'; free.dispatchEvent(new win.Event('change', { bubbles: true })); await wait(300);
+    must(saved('plan_c_c')?.value.color === '#101080', 'couleur libre non enregistrée');
+    await click(doc, '[data-prep="back"]', 300);
+    must(!/#101080|#7fb2fa/.test(doc.querySelector('.an-bar').getAttribute('style')), 'couleur du bloc non appliquée');
+    return '';
   });
 
   // ——— Compte joueur ———

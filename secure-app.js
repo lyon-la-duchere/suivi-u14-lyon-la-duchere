@@ -816,7 +816,7 @@
       run('documents', () => client.from('team_documents').select('id,title,category,description,file_path,file_name,mime_type,size_bytes,audience,created_at').order('created_at', { ascending: false }).order('id')),
       run('injuries', () => client.from('player_injuries').select('id,player_id,injury_date,injury_type,body_area,context,expected_return,progressive_from,return_date,notes,created_at,severity,mechanism,reported_by').order('injury_date', { ascending: false }).order('id')),
       run('tests', () => client.from('player_tests').select('id,player_id,test_key,measured_on,value,source').order('measured_on').order('id')),
-      run('settings', () => client.from('app_settings').select('key,value').order('key')),
+      run('settings', () => client.from('app_settings').select('key,value').not('key', 'like', 'plan_img_%').order('key')),
       run('changeLog', () => client.from('player_change_log').select('id,player_id,changed_at,changed_by_name,role,kind,summary,ref_id').gte('changed_at', `${shiftDays(todayKey(), -120)}T00:00:00Z`).order('changed_at', { ascending: false }).order('id')),
       run('photos', () => client.from('player_photos').select('player_id').order('player_id')),
       run('accounts', () => client.from('user_profiles').select('user_id,full_name,role,email,requested_players,status,created_at').order('created_at', { ascending: false }).order('user_id')),
@@ -4829,7 +4829,14 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   const planState = { view: '', date: todayKey(), filter: '', q: '', side: true, sheet: false, manage: false, closed: {}, scroll: null, undo: null };
   try { const saved = JSON.parse(localStorage.getItem('suivi-planif')) || {}; ['view', 'side', 'closed'].forEach((key) => { if (saved[key] !== undefined) planState[key] = saved[key]; }); } catch { /* stockage indisponible */ }
   const savePlanState = () => { try { localStorage.setItem('suivi-planif', JSON.stringify({ view: planState.view, side: planState.side, closed: planState.closed })); } catch { /* stockage indisponible */ } };
-  const planColor = (name) => PLAN_COLORS[name] || PLAN_COLORS.vert;
+  // Couleur libre : éclaircie si besoin pour que le texte foncé reste lisible dessus.
+  const planColor = (name) => {
+    if (!/^#[0-9a-f]{6}$/i.test(name || '')) return PLAN_COLORS[name] || PLAN_COLORS.vert;
+    let rgb = [1, 3, 5].map((at) => parseInt(name.slice(at, at + 2), 16));
+    const light = () => rgb.map((value) => (value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4)).reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+    while (light() < 0.27) rgb = rgb.map((value) => Math.min(255, Math.round(value + (255 - value) * 0.1) + 1));
+    return `#${rgb.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+  };
   const planRows = (prefix) => (admin.planRows || []).filter((row) => row.key.startsWith(prefix)).map((row) => ({ ...row.value, id: row.key.slice(prefix.length) }));
   const planId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
   const planDay = (key, options) => new Intl.DateTimeFormat('fr-FR', options).format(new Date(`${key}T12:00:00`));
@@ -4856,19 +4863,20 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       const player = item.player_id ? admin.players.find((entry) => entry.id === item.player_id) : null;
       list.push({ kind: ['rdv', 'draft'].includes(item.kind) ? item.kind : 'meeting', id: item.id, title: `${item.title}${player ? ` · ${player.display_name}` : ''}`, date: item.date, start: timeToMinutes(item.start), duration: item.duration || 30, place: item.place || '', team: '', color: item.color, raw: item });
     });
+    list.forEach((item) => { item.color = paintOf(item.kind, item.id, item.color); });
     const q = searchKey(planState.q);
     return list.filter((item) => item.date
       && (!planState.filter || item.kind === planState.filter || (planState.filter === 'session' && item.kind === 'draft') || (planState.filter === 'staff' && ['meeting', 'rdv'].includes(item.kind)) || item.team === planState.filter)
       && (!q || searchKey(`${item.title} ${item.place}`).includes(q)))
       .sort((a, b) => a.date.localeCompare(b.date) || (a.start ?? -1) - (b.start ?? -1) || a.title.localeCompare(b.title));
   }
-  const planCycles = () => planRows('plan_cyc_').filter((item) => item.from && item.to).sort((a, b) => a.from.localeCompare(b.from));
+  const planCycles = () => planRows('plan_cyc_').filter((item) => item.from && item.to).map((item) => ({ ...item, painted: !!paintOf('cycle', item.id), color: paintOf('cycle', item.id, item.color) })).sort((a, b) => a.from.localeCompare(b.from));
 
   // ——— Affichage ———
   const planEventButton = (item, extra = '', style = '') => `<button type="button" class="pl-event ${extra} ${item.kind === 'draft' ? 'is-draft' : ''}" style="--c:${planColor(item.color)};${style}" data-plan-open="${item.kind}" data-id="${html(item.id)}" ${readOnly ? '' : `data-plan-drag="${item.kind}"`} title="${html(item.title)}"><b>${icon(isMatch(item.raw) ? 'ball' : planKind(item.kind).glyph)}<span>${html(item.title)}</span></b><small>${item.start === null ? 'Sans horaire' : `${minutesToTime(item.start)} · ${planDuration(item.duration)}`}</small></button>`;
   const planCycleBars = (days) => {
     const [first, last] = [days[0], days.at(-1)];
-    return [...planCycles(), ...planMarkers().map((item) => ({ ...item, marker: true, color: item.type === 'tests' ? 'ciel' : 'jaune' }))].filter((item) => item.from <= last && item.to >= first).map((item) => {
+    return [...planCycles(), ...planMarkers().map((item) => ({ ...item, marker: true }))].filter((item) => item.from <= last && item.to >= first).map((item) => {
       const start = days.indexOf(item.from < first ? first : item.from);
       const end = days.indexOf(item.to > last ? last : item.to);
       return `<button type="button" class="pl-cycle" style="--c:${planColor(item.color)};grid-column:${start + 1}/${end + 2}" ${item.marker ? 'data-prep="marker"' : 'data-plan-open="cycle"'} data-id="${html(item.id)}"><span>${html(item.title)}</span></button>`;
@@ -4995,6 +5003,26 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     scroller.addEventListener('scroll', () => { planState.scroll = { key, top: scroller.scrollTop }; }, { passive: true });
   }
 
+  // ——— Couleur choisie pour un élément du calendrier (séance, match, réunion, bloc, vacances, tests) ———
+  const paintKey = (kind, id) => `plan_c_${{ session: 's', match: 'm', cycle: 'c', marker: 'k' }[kind] || 'e'}${String(id).toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+  const paintOf = (kind, id, fallback) => (admin.planRows || []).find((row) => row.key === paintKey(kind, id))?.value?.color || fallback;
+  const paintTools = (kind, id, current) => (readOnly ? '' : `<div class="pl-paint" role="group" aria-label="Couleur" data-kind="${html(kind)}" data-id="${html(id)}">${Object.entries(PLAN_COLORS).map(([name, value]) => `<button type="button" data-paint="${name}" style="background:${value}" aria-label="${name}" title="${name}" aria-pressed="${name === current}"></button>`).join('')}<label title="Autre couleur"><input type="color" data-paint-free value="${/^#[0-9a-f]{6}$/i.test(current) ? current : planColor(current)}" aria-label="Autre couleur"></label><button type="button" class="is-text" data-paint="">D’origine</button></div>`);
+  async function paintItem(box, color) {
+    if (readOnly) { toast('Accès en lecture seule.'); return; }
+    const { kind, id } = box.dataset;
+    if (!(color ? await savePlanRow(paintKey(kind, id), { color }) : await deletePlanRow(paintKey(kind, id)))) { toast(PLAN_SAVE_ERROR); return; }
+    const review = one('#bloc-review')?.value;
+    renderAdmin();
+    if (review !== undefined && one('#bloc-review')) one('#bloc-review').value = review;
+    if (!box.isConnected) return;
+    many('[data-paint]', box).forEach((button) => button.setAttribute('aria-pressed', String(!!color && button.dataset.paint === color)));
+    const pop = box.closest('.pl-pop-box');
+    const item = pop && planEvents().find((entry) => entry.id === id);
+    if (item) pop.style.setProperty('--c', planColor(item.color));
+  }
+  document.addEventListener('click', (event) => { const button = event.target.closest?.('[data-paint]'); if (button) paintItem(button.closest('.pl-paint'), button.dataset.paint); });
+  document.addEventListener('change', (event) => { if (event.target.matches?.('[data-paint-free]')) paintItem(event.target.closest('.pl-paint'), event.target.value); });
+
   // ——— Enregistrement ———
   async function savePlanRow(key, value) {
     const { error } = await client.from('app_settings').upsert({ key, value, updated_at: new Date().toISOString() });
@@ -5105,7 +5133,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       event.preventDefault();
       const data = Object.fromEntries(new FormData(form));
       if (!data.title.trim()) { planError(dialog, 'Donne un nom.'); return; }
-      if (!await savePlanRow(`plan_tpl_${item?.id || planId()}`, { kind, title: data.title.trim(), color: data.color, duration: Number(data.duration), rpe: data.rpe ? Number(data.rpe) : null, quality: item?.quality || '', parts: item?.parts || [] })) { planError(dialog, PLAN_SAVE_ERROR); return; }
+      if (!await savePlanRow(`plan_tpl_${item?.id || planId()}`, { kind, title: data.title.trim(), color: data.color, duration: Number(data.duration), rpe: data.rpe ? Number(data.rpe) : null, quality: item?.quality || '', parts: item?.parts || [], sheet: item?.sheet })) { planError(dialog, PLAN_SAVE_ERROR); return; }
       dialog.close();
       renderAdmin();
       toast('Modèle enregistré.');
@@ -5124,7 +5152,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   function createFromTemplate(template, date, time = null) {
     planState.sheet = false;
     const start = time === null ? '' : minutesToTime(time);
-    if (template.kind === 'session') openSessionDialog(null, { title: template.title, session_date: date, duration_minutes: template.duration, start_time: start, end_time: start ? minutesToTime(Math.min(1439, time + template.duration)) : '', rpe: template.rpe, plan: { quality: template.quality || '', parts: template.parts || [] } });
+    if (template.kind === 'session') openSessionDialog(null, { title: template.title, session_date: date, duration_minutes: template.duration, start_time: start, end_time: start ? minutesToTime(Math.min(1439, time + template.duration)) : '', rpe: template.rpe, plan: { quality: template.quality || '', parts: template.parts || [], sheet: template.sheet } });
     else if (template.kind === 'match') openMatchDialog(null, { match_date: date, team: template.team });
     else if (template.kind === 'cycle') openBlocDialog(null, { title: template.title, duration: template.duration, date, ...(template.title === 'Récupération' ? { quality: 'recup', target: 900, progress: 0 } : {}) });
     else if (template.kind === 'draft') openDraftDialog(null, { date, start });
@@ -5181,7 +5209,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     } else if (raw.notes) lines.push(['info', raw.notes]);
     const own = ['session', 'match'].includes(kind);
     const canDuplicate = !readOnly && !(kind === 'session' && isMatch(raw)) && kind !== 'match';
-    const dialog = openDialog(`<div class="pl-pop-box" style="--c:${planColor(item.color)}"><header><strong>${icon(planKind(kind).glyph)}${html(item.title)}</strong><button type="button" data-action="close-dialog" aria-label="Fermer">×</button></header><ul>${lines.map(([glyph, text]) => `<li>${icon(glyph)}<span>${html(text)}</span></li>`).join('')}</ul><footer>${own ? `<button type="button" class="is-main" data-pop="open">${kind === 'match' ? 'Feuille de match' : 'Ouvrir la séance'}</button>` : ''}${kind === 'draft' && !readOnly ? '<button type="button" class="is-main" data-pop="publish">Publier</button>' : ''}${training ? `${readOnly ? '' : '<button type="button" data-pop="build">Contenu</button>'}<button type="button" data-pop="sheet">Fiche terrain</button>` : ''}${readOnly ? '' : `<button type="button" data-pop="edit">Modifier</button><button type="button" data-pop="move">Déplacer</button>${canDuplicate ? '<button type="button" data-pop="copy">Dupliquer</button>' : ''}${kind === 'match' ? '' : '<button type="button" data-pop="delete">Supprimer</button>'}`}</footer></div>`);
+    const dialog = openDialog(`<div class="pl-pop-box" style="--c:${planColor(item.color)}"><header><strong>${icon(planKind(kind).glyph)}${html(item.title)}</strong><button type="button" data-action="close-dialog" aria-label="Fermer">×</button></header><ul>${lines.map(([glyph, text]) => `<li>${icon(glyph)}<span>${html(text)}</span></li>`).join('')}</ul>${paintTools(kind, id, item.color)}<footer>${own ? `<button type="button" class="is-main" data-pop="open">${kind === 'match' ? 'Feuille de match' : 'Ouvrir la séance'}</button>` : ''}${kind === 'draft' && !readOnly ? '<button type="button" class="is-main" data-pop="publish">Publier</button>' : ''}${training ? `${readOnly ? '' : '<button type="button" data-pop="build">Contenu</button>'}<button type="button" data-pop="sheet">Fiche terrain</button>` : ''}${readOnly ? '' : `<button type="button" data-pop="edit">Modifier</button><button type="button" data-pop="move">Déplacer</button>${canDuplicate ? '<button type="button" data-pop="copy">Dupliquer</button>' : ''}${kind === 'match' ? '' : '<button type="button" data-pop="delete">Supprimer</button>'}`}</footer></div>`);
     dialog.classList.add('pl-pop');
     if (!planPhone() && anchor) {
       const box = anchor.getBoundingClientRect();
@@ -5371,15 +5399,158 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     recup: ['Récupération', 'menthe', []], technique: ['Technico-tactique', 'jaune', []],
   };
   const PLAN_QUALITY_TESTS = { aerobie: ['vmi'], vitesse: ['t10', 't30'], force: ['cmj_h', 'pompes'], appuis: ['a505'] };
-  const PLAN_PHASES = [['warm', 'Échauffement'], ['speed', 'Vitesse et appuis'], ['strength', 'Force et prévention'], ['aerobic', 'Aérobie'], ['game', 'Jeu et technique'], ['cool', 'Retour au calme']];
+  const PLAN_PHASES = [['warm', 'Échauffement'], ['speed', 'Vitesse et appuis'], ['strength', 'Force et prévention'], ['aerobic', 'Aérobie'], ['game', 'Jeu et technique'], ['cool', 'Retour au calme'], ['tests', 'Tests et mesures']];
   const PLAN_PHASE_OF = { aerobie: 'aerobic', vitesse: 'speed', appuis: 'speed', force: 'strength', mobilite: 'strength', coordination: 'warm', recup: 'cool', technique: 'game' };
   const PLAN_MODULES = [['cal', 'Calendrier'], ['annual', 'Programmation annuelle'], ['weeks', 'Semaines types'], ['exos', 'Exercices'], ['tests', 'Tests et mesures'], ['players', 'Joueurs']];
   const PLAN_MATCH_RPE = 8;
   const PLAN_DEFAULT_RPE = 6;
   const PLAN_LEVELS = { normal: ['Comme le groupe', 'Séance complète.'], light: ['Volume réduit', 'Environ 20 % de répétitions en moins, même qualité.'], adapted: ['Séance adaptée', 'Moins de sauts, de sprints et de freinages. Garder technique, mobilité et gainage.'], indiv: ['Programme individuel', 'Hors du groupe, selon les étapes de reprise.'] };
   const PLAN_RETURN_STAGES = [['Soins et mobilité', 'Marche et mobilité sans douleur, accord du médical.'], ['Course en ligne', 'Course continue puis accélérations progressives, sans douleur pendant ni le lendemain.'], ['Appuis et intensité', 'Changements de direction, freinages, sauts, sprints à pleine vitesse.'], ['Retour partiel au groupe', 'Échauffement et jeu sans opposition, puis avec opposition réduite.'], ['Retour complet', 'Au moins une semaine complète d’entraînement avant un match.']];
+  // Les consignes sont rangées dans les cases de la fiche : but(s), comportements attendus, variables, critères de réussite.
+  const CLUB_OBJECTIVES = { warm: 'Préparer le corps à l’effort', aerobie: 'Développer la puissance aérobie', vitesse: 'Vivacité et vitesse', appuis: 'Vivacité et vitesse, avec changements de direction', force: 'Puissance et explosivité (pliométrie)', technique: 'Travail technique', d3: 'Préparer le corps à l’effort, notion de cadrage', d4: 'Préparer le corps à l’effort, notion de cadrage et couverture', d5: 'Préparer le corps à l’effort, ressortir de la pression adverse', d19: 'Préparer le corps à l’effort, appui-remise et contrôle orienté', d47: 'Travail aérobie associé à la technique', d48: 'Travail aérobie associé : jeu réduit et haute intensité', d49: 'Travail aérobie associé : jeu réduit et haute intensité', d50: 'Puissance aérobie intégrée au jeu', d51: 'Répéter des sprints (RSA)', d74: 'Renforcement musculaire et gainage', d80: 'Travail de finition', d81: 'Travail de finition', d82: 'Travail de finition', d83: 'Travail de finition', d84: 'Travail de finition', d85: 'Conserver dans un espace réduit', d86: 'Jouer dans les intervalles et entre les lignes', d87: 'Jouer dans les intervalles et entre les lignes', d88: 'Empêcher l’adversaire de ressortir le ballon d’une zone', d89: 'Créer de la densité autour du porteur adverse sur le côté', d90: 'Enfermer l’équipe adverse sur le côté', d99: 'Mesurer la VMI' };
+  function ficheFields(item) {
+    const out = { notes: [], goal: item.id === 'd99' ? ['Atteindre la plus haute VMI possible.'] : [], behaviors: [], variables: [], criteria: [] };
+    const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+    item.notes.split('\n').forEach((line) => {
+      let key = 'notes';
+      line.split(/(?:^|\s)(Variantes?|Attendu(?: en défense)?|Réussite) : /).forEach((chunk, index) => {
+        if (index % 2) { key = chunk[0] === 'V' ? 'variables' : chunk[0] === 'A' ? 'behaviors' : 'criteria'; return; }
+        const text = chunk.trim();
+        if (!text) return;
+        if (key !== 'notes') { out[key].push(capital(text)); return; }
+        // « … = 1 pt » : c’est le but de l’exercice.
+        const kept = [];
+        text.split(/(?<=[.!?]) (?=[A-ZÀ-Ý0-9])/).forEach((sentence) => (/= [−\d]+ pts?\b/.test(sentence) ? out.goal : kept).push(sentence));
+        if (kept.length) out.notes.push(kept.join(' '));
+      });
+    });
+    const space = item.notes.match(/\d+ × \d+ m|3\/4 de terrain/);
+    return { ...item, objective: CLUB_OBJECTIVES[item.id] || CLUB_OBJECTIVES[item.phase] || CLUB_OBJECTIVES[item.quality] || '', space: space ? space[0] : '', group: 'Global', ...Object.fromEntries(Object.entries(out).map(([key, list]) => [key, list.join('\n')])) };
+  }
+  // Ateliers tirés des séances athlétiques U14R1 (août à décembre 2026), schémas dans assets/exos.
+  const CLUB_EXOS = [
+    ['d1', 'technique', 'warm', 'Gammes athlétiques + circuit de passe en losange', 12, 0, '', '', '', '4-8', 'Gammes : haut du corps, montées de genoux, talons-fesses, hanches, pas chassés, accélérations, freinages, changements de direction. Puis circuit de passe en losange avec un joueur au centre.'],
+    ['d2', 'technique', 'warm', 'Gammes athlétiques + passes à deux', 12, 0, '', '', 'Ballons, coupelles', '6-8', 'Gammes athlétiques, puis passes à deux : 2 touches, 3 touches, les deux pieds, 1 touche.'],
+    ['d3', 'technique', 'warm', 'Conduite et cadrage dans le carré', 12, 0, '', '', 'Ballons', '7-8', 'Carré de 50 × 50 m. La moitié des joueurs conduit un ballon, l’autre trottine en faisant ses gammes. Au top, les joueurs sans ballon cadrent le porteur le plus proche, recul-frein sur 2 à 3 m, puis on inverse les rôles.\nVariante : inversion toutes les 30 s, les défenseurs peuvent récupérer le ballon.\nAttendu : cadrer en orientant vers le côté.'],
+    ['d4', 'technique', 'warm', 'Rondo 4 contre 2, cadrage et couverture', 12, 0, '', '', 'Ballons, coupelles', '8-8', 'Carré de 12 × 12 m, 4 joueurs dehors et 2 dedans. Passe entre les deux défenseurs = 2 pts, joueur opposé trouvé = 1 pt, ballon récupéré = 1 pt.\nVariante : taille du carré.\nAttendu : cadrage par recul-frein et couverture. Réussite : ne pas prendre de point en 2 min.'],
+    ['d5', 'technique', 'warm', 'Jeu à 11 avec 2 appuis extérieurs', 12, 0, '', '', 'Ballons, chasubles', '10-8', '50 × 40 m, 2 équipes en 4-2-3-1 et 2 appuis. Trouver les 2 appuis = 1 pt, 3 touches maximum.\nAttendu : voir avant de recevoir, s’orienter, agrandir l’espace.'],
+    ['d6', 'coordination', 'warm', 'Conduite, passe et motricité en étoile', 12, 0, '', '', 'Ballons, échelle, cerceaux, haies, lattes', '11-8', 'Conduite, contournement du cône et passe au groupe suivant, puis atelier de motricité (échelle, lattes, cerceaux ou haies) avant de changer de poste.'],
+    ['d7', 'coordination', 'warm', 'Conduite et motricité en losange', 12, 0, '', '', 'Ballons, haies, cerceaux, lattes, cônes', '18-8', 'Conduite jusqu’au cône puis passe au joueur suivant. Ateliers de motricité au centre : haies, cerceaux, cônes, lattes.'],
+    ['d8', 'technique', 'warm', 'Circuit de passe et conduite, 2 schémas', 12, 2, '5 min', '', '', '12-8', 'Suivre le schéma de passe, changer de schéma entre les 2 séquences.\nAttendu : appel au moment de la prise d’information, orientation face au jeu, passe de l’intérieur du pied, cheville verrouillée.'],
+    ['d9', 'technique', 'warm', 'Passe longue et appui central', 12, 6, '2 min', '', 'Ballons', '14-8', 'Suivre le schéma, joueurs espacés de 50 m avec un relais au centre. Changer de schéma en cours de route.\nAttendu : appel avec intensité, prise de balle vers l’avant, passe devant le partenaire.'],
+    ['d10', 'technique', 'warm', 'Conduite puis 3 appuis-remises', 12, 0, '', '', 'Ballons, coupelles', '15-8', 'Conduite sur 10 m jusqu’à la coupelle, 3 appuis-remises à 8 m avec un partenaire en piétinement. Gammes athlétiques en changeant de poste.'],
+    ['d11', 'technique', 'warm', 'Circuit de passe en carré, 2 ballons', 10, 0, '', '', 'Ballons, coupelles', '16-8', 'Carré de 12 × 12 m avec 2 joueurs en appui à l’intérieur, 2 ballons en même temps. Gammes athlétiques entre les postes.\nVariantes : distance de passe, sens de rotation, schéma.'],
+    ['d12', 'technique', 'warm', 'Circuit de passe en carré + appuis dynamiques', 10, 0, '', '', 'Ballons, coupelles', '37-8', 'Comme le circuit en carré à 2 ballons, avec des appuis dynamiques sur les coupelles entre les changements de poste.\nVariantes : distance de passe, sens de rotation, schéma.'],
+    ['d13', 'coordination', 'warm', 'Ateliers de motricité + appui-remise', 14, 6, '2 min', '', 'Cerceaux, haies, échelle, lattes, ballons', '5-26', 'Faire l’atelier moteur, puis tout de suite un appui-remise, et passer à l’atelier suivant.\nAttendu : sur l’avant des pieds, bras actifs, centre de gravité bas, coordination haut et bas du corps. Réussite : précision, sans toucher le matériel.'],
+    ['d14', 'coordination', 'warm', 'Parcours de motricité + appui-remise', 12, 0, '', '', 'Cerceaux, haies, échelle, lattes, ballons', '20b-8', 'Deux parcours en parallèle : chaque atelier moteur est suivi d’un appui-remise, puis on passe au suivant.\nAttendu : sur l’avant des pieds, bras actifs. Réussite : sans toucher le matériel.'],
+    ['d15', 'coordination', 'warm', '6 ateliers de motricité + appui-remise', 10, 0, '', '', 'Haies, cerceaux, échelle, lattes, cônes, ballons', '21-8', 'Atelier de motricité, puis appui-remise. Prendre la place de celui qui attendait, qui part sur l’atelier suivant.\nRéussite : ne pas toucher les obstacles.'],
+    ['d16', 'coordination', 'warm', 'Motricité en étoile + technique', 10, 0, '', '', 'Cerceaux, haies, échelle, cônes, ballons', '28-8', 'Atelier de motricité vers l’extérieur, puis échange de passes avec le joueur placé au centre.\nAttendu : dynamique sur les appuis, bras actifs.'],
+    ['d17', 'technique', 'warm', 'Passes par couleurs, 3 équipes', 12, 0, '', '', 'Ballons, chasubles', '19-8', '50 × 40 m, 3 équipes de 7 à 8 joueurs, 1 ballon par équipe. 1) Passes dans son équipe : pied droit, pied gauche, 2 touches maximum, 3 touches minimum. 2) Les rouges passent aux verts, qui passent aux bleus, qui passent aux rouges.\nRéussite : le ballon ne sort pas du carré.'],
+    ['d18', 'coordination', 'warm', 'Échauffement ludique : coupelles et cercle', 10, 0, '', '', 'Coupelles, ballons', '20-8', '1) Prendre la place d’un joueur extérieur quand il change de coupelle ; changement obligatoire toutes les 30 s, interdiction de revenir. 2) Les joueurs en cercle se tiennent par la main et protègent un ballon ; un joueur dehors essaie de le récupérer.'],
+    ['d19', 'technique', 'warm', 'Appui-remise et contrôle orienté', 12, 6, '2 min', '', 'Ballons, coupelles', '22-8', 'Suivre le schéma de passe à trois.\nAttendu : épaules orientées dans la direction souhaitée, prise de balle vers l’avant, passe devant le partenaire.'],
+    ['d20', 'technique', 'warm', 'Rondos 4 contre 1 avec changement de carré', 12, 0, '', '', 'Ballons, coupelles', '23-8', '4 carrés de 12 × 12 m, 4 ou 5 contre 1. Au signal, le toro reste et les autres courent au carré suivant en faisant des gammes. 10 passes = 1 tour de plus pour le toro.\nVariantes : 2 touches, 1 touche, les deux pieds.'],
+    ['d21', 'technique', 'warm', 'Circuit de passe en losange, suivre son ballon', 10, 0, '', '', 'Ballons', '24-8', 'Suivre son ballon après la passe. Gammes athlétiques en changeant de poste.\nVariantes : sens de rotation, déplacement à l’inverse du ballon, nombre de touches.\nRéussite : passe au sol, dosée, dans les pieds.'],
+    ['d22', 'technique', 'warm', 'Trouver le joueur intérieur', 10, 0, '', '', 'Ballons, chasubles', '25-8', 'Les joueurs extérieurs sont inattaquables, jeu au sol. Trouver le joueur du milieu en appui-remise = 1 pt ; ballon récupéré = 1 pt.\nVariantes : un attaquant de plus au milieu, défenseurs libres de sortir du carré.\nRéussite : le trouver au moins 3 fois.'],
+    ['d23', 'coordination', 'warm', 'Passe et motricité en carré, 2 schémas', 10, 0, '', '', 'Ballons, cerceaux, cônes, haies', '36-8', 'Après sa passe, faire l’atelier de motricité ou les gammes, puis aller au poste suivant.\nVariantes : ballon dans un sens et joueurs dans l’autre, passage au 2e schéma en diagonale.'],
+    ['d24', 'technique', 'warm', 'Circuit de passe à 8 postes, 2 ballons', 10, 0, '', '', 'Ballons', '31-8', '20 × 20 m, 2 ballons. Gammes athlétiques en changeant de poste, intensité qui monte peu à peu.\nVariante : sens du ballon.'],
+    ['d25', 'technique', 'warm', 'Joueur intérieur et sortie au cadrage', 10, 0, '', '', 'Ballons, chasubles', '32-8', '30 × 30 m, joueurs fixes dans les zones. Un seul défenseur peut sortir du carré pour cadrer le porteur. Trouver le joueur intérieur = 1 pt ; récupérer = 1 pt.\nAttendu : fermer l’axe, puis cadrer quand le jeu est isolé sur un côté.'],
+    ['d26', 'technique', 'warm', 'Toros 5 contre 2 avec changement de carré', 10, 0, '', '', 'Ballons, chasubles', '33-8', 'Carrés de 10 × 10 m. Celui qui perd le ballon défend. Dès qu’un carré atteint 8 passes, les défenseurs changent de carré. Les 6 défenseurs de la fin ont perdu.'],
+    ['d27', 'technique', 'warm', 'Toros 4 contre 1', 10, 0, '', '', 'Ballons', '35-8', 'Carrés de 10 × 10 m, 5 min en 2 touches puis 5 min en 1 touche. À la perte, les 4 joueurs touchent le défenseur : le dernier prend sa place.'],
+    ['d28', 'technique', 'warm', 'Toros 5 contre 2 + gammes à côté', 10, 0, '', '', 'Ballons, jalons, coupelles, haies', '38-8', 'Carrés de 10 × 10 m, 2 touches. Toutes les minutes, gammes athlétiques à côté du toro.'],
+    ['d29', 'coordination', 'warm', 'Motricité et circuit technique en 2 groupes', 10, 0, '', '', 'Ballons, haies, cerceaux, échelle, cônes, lattes', '39-8', '2 min de passes à deux en mouvement avec gammes, puis 4 min de motricité et 4 min de circuit technique, en alternant les deux groupes.'],
+    ['d30', 'technique', 'warm', 'Appui dans les carrés et 3e joueur', 12, 0, '', '', 'Ballons, chasubles', '40-8', '2 min de passes à deux en mouvement, 4 min de passes par équipe, puis 6 min de jeu. Trouver un joueur dans un carré et remise en 1 touche à un 3e joueur = 1 pt.'],
+    ['d31', 'technique', 'warm', 'Toros 4 contre 1 + 1 en deux zones', 10, 0, '', '', 'Ballons, coupelles', '41-8', '16 × 8 m, 2 touches. 5 passes pour pouvoir jouer dans la 2e zone = 1 pt. Trois joueurs suivent, un reste. Celui qui perd le ballon passe au milieu.\nVariante : 1 touche.'],
+    ['d32', 'coordination', 'warm', 'Passe en étoile + motricité', 10, 0, '', '', 'Ballons, cônes, cerceaux, haies', '42-8', '2 min de passes à deux en mouvement, puis 8 min de circuit : après sa passe, atelier de motricité ou gammes, et poste suivant.\nVariante : ballon dans un sens, joueurs dans l’autre.'],
+    ['d33', 'technique', 'warm', 'Circuit de passe puis rivière 4 contre 2', 12, 0, '', '', 'Ballons, chasubles', '43-8', '5 min de circuit de passe, puis 7 min de rivière en 4 contre 2. 8 passes = 1 pt, rivière traversée par la passe = 1 pt.'],
+    ['d34', 'technique', 'warm', 'Toros 6 contre 4 + 2 jokers en deux zones', 12, 0, '', '', 'Ballons, chasubles', '44-8', '30 × 25 m. 2 min de passes à 2 ou 3, puis 10 min de jeu : jokers fixes, 2 par zone. Libre puis 2 touches. 5 passes et passe dans la 2e zone = 1 pt.\nVariante : 1 touche.'],
+    ['d40', 'aerobie', 'aerobic', '30/30 à 95 % de VMI, 2 × 8 min', 20, 2, '8 min', '3 min 30', 'Coupelles', '', 'Fractionné navette. Réussite : être dans les temps à chaque passage.', { prog: { exercise: 'n3030', percent: 95 } }],
+    ['d41', 'aerobie', 'aerobic', '30/30 à 100 % de VMI, 2 × 9 min', 21, 2, '9 min', '3 min', 'Coupelles', '', 'Fractionné navette. Réussite : être dans les temps à chaque passage.', { prog: { exercise: 'n3030', percent: 100 } }],
+    ['d42', 'aerobie', 'aerobic', '30/30 à 120 % de VMI, 2 × 5 min', 13, 2, '5 min', '3 min', 'Coupelles', '', 'Fractionné navette très intense : à garder pour un groupe déjà préparé. Réussite : être dans les temps à chaque passage.', { prog: { exercise: 'n3030', percent: 120 } }],
+    ['d43', 'aerobie', 'aerobic', '15/15 à 100 % de VMI, 2 × 6 min', 15, 2, '6 min', '3 min', 'Coupelles', '', 'Fractionné navette. Réussite : être dans les temps à chaque passage.', { prog: { exercise: 'n1515', percent: 100 } }],
+    ['d44', 'aerobie', 'aerobic', '15/15 à 110 % de VMI, 2 × 6 min', 14, 2, '6 min', '2 min', 'Coupelles', '', 'Fractionné navette. Réussite : être dans les temps à chaque passage.', { prog: { exercise: 'n1515', percent: 110 } }],
+    ['d45', 'aerobie', 'aerobic', 'Pyramide à 100 % de VMI, 2 × 5 min', 12, 2, '5 min', '2 min', 'Coupelles', '', '10/50, 20/40, 30/30, 40/20 puis 50/10. Réussite : être dans les temps à chaque passage.', { prog: { exercise: 'pyramide', percent: 100 } }],
+    ['d46', 'aerobie', 'aerobic', 'Fractionné 30/30, 15/15 et aléatoire', 30, 0, '', '', 'Coupelles', '', '30/30 : 10 min à 110 % de VMA, récupération passive.\n15/15 : 10 min à 110 % de VMA, récupération semi-active.\nAléatoire : 8 min à 100 % de VMA, récupération active.'],
+    ['d47', 'aerobie', 'aerobic', 'Aérobie avec passes à trois', 20, 9, '2 min', '', 'Ballons, coupelles', '4-26', 'Sur 40 m, le joueur du centre travaille 2 min, puis rotation. Enchaîner les 3 schémas : appui, course latérale, conduite.\nAttendu : intensité dans le déplacement qui suit la passe.'],
+    ['d48', 'aerobie', 'aerobic', 'Jeu à 11 + courses à haute intensité', 14, 2, '6 min', '', 'Ballons, chasubles, cônes', '18-26', 'Deux équipes en 4-2-3-1. Stop-ball = 1 pt, porte passée en conduite = 1 pt. Toutes les minutes environ, au signal, course à haute intensité jusqu’à un cône extérieur et retour, 10 s maximum. Varier les cônes et le repos.\nRéussite : ne pas prendre de point dans les 30 s qui suivent.'],
+    ['d49', 'aerobie', 'aerobic', '3 contre 3 stop-ball + courses', 12, 3, '4 min', '', 'Ballons, chasubles, cônes', '30-26', 'Stop-ball dans la porte = 3 pts, but dans la porte = 1 pt. Toutes les minutes environ, au signal, course à haute intensité jusqu’à un cône extérieur et retour, 10 s maximum.'],
+    ['d50', 'aerobie', 'aerobic', '5 contre 5 à portes, aérobie intégrée', 24, 4, '4 min', '1 min 30 à 2 min', 'Ballons, chasubles, buts, cônes', '39-26', '40 × 30 m, 5 contre 5 ou 6 contre 6. But ou porte passée = 1 pt ; ballon récupéré dans les 10 s = 3 pts. Porte puis but, ou 3 points d’écart : 2 allers-retours en 30 s.\nVariantes : marquage individuel, taille du terrain, 2 ou 3 touches.'],
+    ['d51', 'vitesse', 'aerobic', 'Sprints répétés (RSA) 5 s / 25 s', 12, 2, '6 × 30 m', '3 min', 'Coupelles', '36-26', '5 s à 90 % de la vitesse maximale sur 30 m, 25 s de retour marché.\nVariante : aller-retour court avant le sprint (schéma 2).\nRéussite : garder une bonne qualité de course.'],
+    ['d60', 'vitesse', 'speed', 'Duel en courbe vers le mini-but', 10, 3, '1 passage', '', 'Ballons, cônes, but', '5-44', 'Deux joueurs contournent leurs cônes. Tirer en premier dans le mini-but = 1 pt.\nAttendu : fréquence au départ puis amplitude, contacts au sol très courts.'],
+    ['d61', 'vitesse', 'speed', 'Parcours en duel : cônes, haies, cerceaux', 10, 3, '1 passage', '1 min 30', 'Cônes, haies, cerceaux', '14-26', 'Parcours le plus vite et le plus précisément possible. Premier arrivé = 1 pt, objet touché = −1 pt.\nAttendu : fréquence au départ puis amplitude, contacts au sol très courts.'],
+    ['d62', 'appuis', 'speed', 'Relais haies et changements de direction', 10, 3, '1 passage', '1 min 30', 'Haies, cônes, jalons, coupelles', '17-26', 'Relais par équipe : haies, contournement des cônes, déposer la coupelle sur le jalon et revenir taper dans la main du partenaire.\nRéussite : finir premier sans toucher d’objet.'],
+    ['d63', 'vitesse', 'speed', 'Relais slalom avec ballon', 10, 3, '1 passage', '1 min 30', 'Cônes, coupelles, ballons', '20-26', 'Relais par équipe : appuis entre les coupelles, tour des cônes, déposer le ballon entre les deux coupelles, puis revenir taper dans la main du partenaire.'],
+    ['d64', 'vitesse', 'speed', 'Duel haies, cônes et slalom croisé', 10, 0, '', '', 'Haies, cônes, coupelles', '26-26', 'Duel sur parcours symétrique : haies, contournement des cônes, slalom croisé. Premier dans la porte = 1 pt.\nVariante : modifier le parcours. Réussite : garder une bonne qualité de course.'],
+    ['d65', 'vitesse', 'speed', 'Conduite, coupelle à déplacer et but', 10, 0, '', '', 'Ballons, jalons, coupelles, but', '33-26', 'Départ en conduite puis passe en retrait, prendre la coupelle du premier jalon et la poser sur le deuxième, revenir marquer dans le mini-but.\nRéussite : marquer le premier.'],
+    ['d66', 'vitesse', 'speed', 'Course en duel entre cônes et jalons', 10, 3, '1 passage', '', 'Cônes, jalons, coupelles', '38-26', 'Tour des cônes, slalom entre les jalons, sortie par la porte. Le premier arrivé gagne.\nAttendu : fréquence au départ puis amplitude.'],
+    ['d67', 'vitesse', 'speed', 'Haies, jalons, conduite et tir', 10, 3, '1 passage', '', 'Haies, jalons, ballons, coupelles, but', '41-26', 'Haies, contournement des jalons, prise de balle, slalom en conduite et tir dans le mini-but. Le premier à marquer gagne.'],
+    ['d68', 'appuis', 'speed', 'Course en courbe et changements d’appuis', 10, 3, '1 passage', '', 'Cônes, coupelles, jalons', '44-26', 'Aller-retour court entre les cônes, course en courbe le long des coupelles, contournement puis sprint au jalon. Duel : le premier gagne.'],
+    ['d70', 'force', 'strength', 'Pliométrie, découverte en 5 ateliers', 12, 3, '1 passage par atelier', '30 s, puis 1 min 30 entre ateliers', 'Coupelles, haies, cônes, cerceaux', '15-26', 'Attendu : contact au sol très court, sur l’avant du pied, pied armé, ne pas s’affaisser.\nÀ réduire en pleine croissance ou en cas de douleur au genou ou au talon.'],
+    ['d71', 'force', 'strength', 'Pliométrie + freinage sur une jambe', 12, 3, '1 passage par atelier', '30 s, puis 1 min 30 entre ateliers', 'Coupelles, haies, cônes, cerceaux', '24-26', 'Après chaque atelier de sauts, accélération puis freinage sur une jambe, à droite puis à gauche (force excentrique).\nAttendu : contact au sol très court, genou dans l’axe au freinage.\nÀ réduire en pleine croissance.'],
+    ['d72', 'force', 'strength', 'Pliométrie en 4 ateliers', 12, 3, '1 passage par atelier', '30 s, puis 1 min 30 entre ateliers', 'Coupelles, haies, lattes', '34-26', 'Attendu : contact au sol le plus court possible, sur l’avant du pied, pied armé.\nÀ réduire en pleine croissance.'],
+    ['d73', 'force', 'strength', 'Pliométrie extensive et latérale', 12, 3, '1 passage par atelier', '30 s, puis 1 min 30 entre ateliers', 'Coupelles, haies', '42-26', 'Sauts vers l’avant et sur les côtés.\nAttendu : contact au sol le plus court possible, pied armé.\nÀ réduire en pleine croissance.'],
+    ['d74', 'force', 'strength', 'Renforcement général et gainage', 10, 0, '', '', 'Tapis', '', 'Planche ventrale et latérale (droite et gauche), squats, fentes latérales, superman.\nRéussite : tenir la position sur tout le temps de travail.'],
+    ['d80', 'technique', 'game', 'Finition : 3 frappes enchaînées', 12, 0, '', '', 'Ballons, but, cônes', '19-26', 'Trois ballons de nature différente, 2 touches maximum, tour du cône après chaque frappe. But = 1 pt, frappe non cadrée = −1 pt.\nVariantes : type de ballon, distances.\nAttendu : chercher une zone plutôt que la force. Réussite : 100 % cadré, 80 % de buts.'],
+    ['d81', 'technique', 'game', 'Finition après appui-remise', 12, 0, '', '', 'Ballons, but', '25-26', 'Appui-remise puis conduite et frappe, depuis 3 positions. But = 1 pt, frappe non cadrée = −1 pt.\nRéussite : 100 % cadré, 80 % de buts.'],
+    ['d82', 'technique', 'game', 'Finition : 3 schémas de passe', 12, 0, '', '', 'Ballons, but', '32-44', 'Combinaison à trois puis finition, en passant sur les 3 schémas. Changer de poste à chaque passage.\nRéussite : 100 % cadré, 80 % de buts.'],
+    ['d83', 'technique', 'game', 'Finition : appui et course croisée', 15, 0, '', '', 'Ballons, but, coupelles', '37-26', 'Suivre le schéma. Frappe non cadrée = −1 pt. Ramasseur de balles après 2 frappes non cadrées ou moins de 3 sur 5.'],
+    ['d84', 'technique', 'game', 'Finition en 2 combinaisons', 20, 0, '', '', 'Ballons, but, cônes', '40-26', 'Suivre le schéma. But = 1 pt, frappe à côté ou au-dessus = −1 pt.\nRéussite : 100 % cadré, 80 % de buts.'],
+    ['d85', 'technique', 'game', 'Conservation à 3 équipes avec rivière', 10, 2, '5 min', '', 'Ballons, chasubles', '20-44', '45 × 35 m, 3 équipes de 7. Traverser la rivière par la passe = 1 pt, 3 touches maximum. Défense : 4 au pressing, 3 dans la zone centrale. À la récupération, on change de rôle.\nVariante : un attaquant peut décrocher dans la rivière.'],
+    ['d86', 'technique', 'game', 'Jeu par zones, entre les lignes', 20, 0, '', '', 'Ballons, chasubles, buts', '24-44', 'Deux équipes de 10 en 4-2-3-1. On change de zone par la passe uniquement. But = 1 pt.\nAttendu : partenaires dans les intervalles, orientation de trois quarts, déplacements constants.'],
+    ['d87', 'technique', 'game', 'Jeu à 11 avec portes', 25, 0, '', '', 'Ballons, chasubles, buts, cônes', '24-62', 'But = 1 pt, porte passée en conduite ou par la passe = 1 pt.\nVariante : taille des portes. Attendu : jouer dans les intervalles et entre les lignes.'],
+    ['d88', 'technique', 'game', 'Conservation : 10 passes ou carré central', 15, 0, '', '', 'Ballons, chasubles, coupelles', '31-26', '30 × 30 m. 10 passes, ou entrer dans le carré par une porte et sortir par une autre = 1 pt.\nVariante : 3 touches. Attendu en défense : zone de pressing, cadrage et couverture.'],
+    ['d89', 'technique', 'game', 'Défendre : densité autour du porteur sur le côté', 30, 2, '15 min', '', 'Ballons, chasubles, buts, cônes', '31-62', '3/4 de terrain, 3-5-2 contre 4-2-3-1. L’équipe qui défend le but marque en passant par les deux portes.\nVariante : porte puis but = 3 pts. Attendu : signal de pressing, sortir sur le porteur, couvrir, revenir dans le bloc.'],
+    ['d90', 'technique', 'game', 'Défendre : enfermer l’adversaire sur le côté', 24, 2, '12 min', '', 'Ballons, chasubles, buts, cônes', '32-26', '3/4 de terrain, 4-2-3-1 contre 3-5-2. Carré central traversé d’un côté à l’autre = 1 pt, but = 1 pt.\nAttendu : fermer l’axe d’abord, puis cadrer et couvrir quand le jeu est sur le côté.'],
+    ['d99', 'aerobie', 'tests', 'Test VMI : 30-15 IFT', 25, 0, '', '', 'Coupelles, enceinte', '29-26', 'Navettes sur 40 m. Départ à 8 km/h, +0,5 km/h toutes les 45 s. VMI retenue : dernier palier entièrement validé.', { tests: ['vmi'] }],
+  ].map(([id, quality, phase, title, minutes, sets, reps, rest, equipment, image, notes, extra]) => ({ id, quality, phase, title, minutes, sets, reps, rest, equipment, image, notes, video: '', ...extra })).map(ficheFields);
+  // Fiches Excel de la saison 2026-2027 (n° 3 à 44) : [numéro, date, phase de jeu, principe, travail physique, exercices].
+  const CLUB_PHASES = ['On n’a pas le ballon : s’opposer à la progression', 'Conserver / Progresser', 'S’opposer pour récupérer', 'On a le ballon : conserver / progresser', 'Déséquilibrer'];
+  const CLUB_PRINCIPLES = ['Déplacements latéraux du bloc défensif - relation entre la ligne défensive et les joueurs du milieu (4231)', 'Améliorer la création et l’utilisation de la largeur (relation défense / milieu)', 'Améliorer la création et l’utilisation de la largeur', 'Jouer dans les intervalles et entre les lignes', 'Améliorer la création de densité autour du porteur adverse sur les côtés (relation milieu / attaquant)', 'Jouer dans les intervalles et entre les lignes sur les côtés', 'Jouer dans les intervalles et entre les lignes dans l’axe', 'Améliorer le jeu à l’opposé après avoir fixé collectivement'];
+  const CLUB_SESSIONS = [
+    [3, '2026-08-16', 0, 0, 'Puissance aérobie + renforcement musculaire', ['e1', 'd40', 'd74']],
+    [4, '2026-08-18', 0, 0, 'Travail aérobie + renforcement musculaire', ['d1', 'd47', 'd74']],
+    [5, '2026-08-19', 0, 0, 'Motricité/coordination + vitesse', ['e1', 'd13', 'd60']],
+    [6, '2026-08-21', 0, 0, 'Puissance aérobie + renforcement musculaire', ['d2', 'd41', 'd74']],
+    [7, '2026-08-24', 0, 0, 'Motricité + coordination', ['d13', 'd3']],
+    [8, '2026-08-25', 0, 0, 'Puissance aérobie', ['d4', 'd43']],
+    [10, '2026-09-01', 0, 0, '', ['d5']],
+    [11, '2026-09-04', 0, 0, 'Motricité/coordination', ['d6']],
+    [12, '2026-09-08', 0, 0, 'Puissance aérobie + renforcement musculaire', ['d8', 'd45', 'd74']],
+    [13, '2026-09-09', 0, 0, '', ['d4']],
+    [14, '2026-09-11', 0, 0, 'Vitesse / Vivacité', ['d9', 'd61']],
+    [15, '2026-09-15', 0, 0, 'Explosivité / pliométrie', ['d10', 'd70']],
+    [16, '2026-09-16', 0, 0, '', ['d11']],
+    [17, '2026-09-18', 0, 0, 'Vitesse / Vivacité', ['d13', 'd62']],
+    [18, '2026-09-22', 0, 0, 'Travail aérobie', ['d7', 'd48']],
+    [19, '2026-09-23', -1, -1, '', ['d17', 'd80']],
+    [20, '2026-09-25', 1, 1, 'Vitesse / Vivacité', ['d18', 'd63', 'd85']],
+    ['20 bis', '2026-09-25', -1, -1, 'Vitesse / Vivacité', ['d14', 'd63']],
+    [21, '2026-09-29', -1, -1, 'Puissance aérobie', ['d15', 'd46']],
+    [22, '2026-09-30', 1, 2, '', ['d80', 'd19']],
+    [23, '2026-10-02', 1, 2, 'Vitesse / Vivacité', ['d63', 'd20']],
+    [24, '2026-10-06', 1, 3, 'Force / Explosivité', ['d21', 'd71', 'd86', 'd87']],
+    [25, '2026-10-07', 1, 3, 'Force / Explosivité', ['d22', 'd81', 'd86', 'd87']],
+    [26, '2026-10-09', 1, 3, 'Vitesse / Vivacité', ['d22', 'd64']],
+    [28, '2026-10-27', -1, -1, 'Puissance aérobie', ['d16', 'd42']],
+    [29, '2026-10-28', -1, -1, 'Test VMI : 30-15 IFT', ['e1', 'd99']],
+    [30, '2026-10-29', -1, -1, 'Puissance aérobie', ['d23', 'd49']],
+    [31, '2026-11-03', 2, 4, 'Athlétique', ['d24', 'd88', 'd44', 'd89']],
+    [32, '2026-11-04', 2, 4, 'Tactique', ['d25', 'd90', 'd82']],
+    [33, '2026-11-06', 2, 4, 'Vitesse / Vivacité', ['d26', 'd65']],
+    [34, '2026-11-10', 3, 3, 'Explosivité / pliométrie', ['d13', 'd72']],
+    [35, '2026-11-13', 1, 5, 'Tactique', ['d27']],
+    [36, '2026-11-17', 1, 6, 'Répétition de sprints (RSA)', ['d23', 'd51']],
+    [37, '', 1, 5, '', ['d12', 'd83']],
+    [38, '2026-11-20', 1, 5, 'Tactique', ['d28', 'd66']],
+    [39, '2026-11-24', 1, 6, 'Puissance aérobie intégrée', ['d29', 'd50']],
+    [40, '2026-11-25', 1, 6, '', ['d30', 'd84']],
+    [41, '2026-11-27', 1, 5, 'Vitesse / Vivacité', ['d31', 'd67']],
+    [42, '2026-12-01', 4, 7, 'Puissance / Explosivité', ['d32', 'd73']],
+    [43, '2026-12-02', 4, 7, '', ['d33']],
+    [44, '', 1, 5, 'Vitesse / Vivacité', ['d68', 'd34']],
+  ];
+  const EXO_IMAGES = new URL('assets/exos/', document.currentScript?.src || window.location.href).href;
   const PLAN_DEFAULT_EXOS = [
-    ['e1', 'coordination', 'Gammes athlétiques', 8, 2, '20 m', '30 s', 'Plots', 'Talons-fesses, montées de genoux, pas chassés, griffés. Buste haut, contacts légers.'],
+    ['e1', 'coordination', 'Gammes athlétiques + passes en losange', 12, 0, '', '', 'Coupelles, ballons', 'Haut du corps, montées de genoux, talons-fesses, ouverture et fermeture de hanche, pas chassés, accélérations, freinages, changements de direction. Puis gammes techniques (voir schéma).'],
     ['e2', 'coordination', 'Échelle de rythme', 6, 3, '4 passages', 'Retour marché', 'Échelle', 'Un puis deux appuis par case, regard devant.'],
     ['e3', 'coordination', 'Corde à sauter', 5, 4, '30 s', '30 s', 'Cordes', 'Petits rebonds, chevilles toniques. À éviter en cas de douleur au genou ou au talon.'],
     ['e4', 'mobilite', 'Mobilité hanches et chevilles', 8, 2, '8 par côté', '', 'Aucun', 'Fentes avec rotation, squat profond tenu, genou au mur.'],
@@ -5391,7 +5562,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     ['e10', 'force', 'Fentes avant', 6, 3, '8 par jambe', '60 s', 'Aucun', 'Grand pas, buste droit, poussée du talon.'],
     ['e11', 'force', 'Pompes', 5, 3, '8 à 12', '60 s', 'Tapis', 'Sur les genoux si besoin, corps aligné.'],
     ['e12', 'force', 'Pont fessier', 5, 3, '12', '45 s', 'Tapis', 'Version sur une jambe pour progresser.'],
-    ['e13', 'force', 'Sauts avec réception contrôlée', 6, 3, '5', '90 s', 'Petites haies', 'Réception silencieuse, 2 s d’arrêt. À réduire en pleine croissance.'],
+    ['e13', 'force', 'Sauts avec réception contrôlée', 6, 3, '5', '90 s', 'Petites haies', 'Réception silencieuse, 2 s d’arrêt.\nÀ réduire en pleine croissance.'],
     ['e14', 'vitesse', 'Sprints 10 m départs variés', 10, 6, '10 m', '60 s', 'Plots', 'Debout, de dos, au sol. Récupération complète entre les courses.'],
     ['e15', 'vitesse', 'Sprints 20 à 30 m', 12, 5, '20 à 30 m', '2 min', 'Plots', 'Intensité maximale, jamais en état de fatigue.'],
     ['e16', 'vitesse', 'Duels de vitesse avec ballon', 12, 6, '15 m', '90 s', 'Ballons, but', 'Départ au signal, finir par une frappe.'],
@@ -5404,7 +5575,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     ['e23', 'technique', 'Match à thème', 20, 2, '10 min', '2 min', 'Ballons, chasubles, buts', 'Une consigne principale par période.'],
     ['e24', 'recup', 'Footing léger et étirements', 10, 1, '10 min', '', 'Aucun', 'Allure où l’on peut parler.'],
     ['e25', 'recup', 'Retour au calme et respiration', 6, 1, '6 min', '', 'Tapis', 'Respiration lente, bilan de la séance.'],
-  ].map(([id, quality, title, minutes, sets, reps, rest, equipment, notes]) => ({ id, quality, title, minutes, sets, reps, rest, equipment, notes, video: '' }));
+  ].map(([id, quality, title, minutes, sets, reps, rest, equipment, notes]) => ({ id, quality, title, minutes, sets, reps, rest, equipment, notes, video: '', ...(id === 'e1' ? { image: '3-8' } : {}) })).concat(CLUB_EXOS);
   const planRef = (title, ref, offset, duration, rpe, quality) => ({ title, ref, offset, duration, rpe, quality, start: '' });
   const PLAN_DEFAULT_WEEKS = [
     { id: 'w1', title: '1 match', sessions: [planRef('Reprise et technique', 'match', 2, 75, 5, 'technique'), planRef('Séance intensive', 'match', -3, 90, 7, 'main'), planRef('Veille de match', 'match', -1, 60, 4, 'vitesse')] },
@@ -5414,7 +5585,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     { id: 'w5', title: 'Récupération', sessions: [planRef('Mobilité et jeu', 'day', 0, 60, 3, 'mobilite'), planRef('Jeu léger', 'day', 2, 60, 4, 'technique')] },
   ];
   planState.module = 'cal';
-  Object.assign(planState, { bloc: '', build: null, week: 'w1', exoQ: '', exoQuality: '', groupBy: 'state' });
+  Object.assign(planState, { bloc: '', build: null, week: 'w1', exoQ: '', exoQuality: '', exoPhase: '', groupBy: 'state' });
 
   const planKey = (id) => String(id).toLowerCase().replace(/[^a-z0-9]/g, '');
   const planKind = (kind) => PLAN_KINDS[kind] || { label: 'Séances prévues', one: 'Séance prévue', glyph: 'pen', hint: 'Staff uniquement, à publier plus tard' };
@@ -5431,7 +5602,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   };
   const planExos = () => mergeDefaults(PLAN_DEFAULT_EXOS, 'plan_exo_').sort((a, b) => a.title.localeCompare(b.title, 'fr'));
   const planWeeks = () => mergeDefaults(PLAN_DEFAULT_WEEKS, 'plan_wk_');
-  const planMarkers = () => planRows('plan_mrk_').sort((a, b) => a.from.localeCompare(b.from));
+  const planMarkers = () => planRows('plan_mrk_').map((item) => ({ ...item, color: paintOf('marker', item.id, item.type === 'tests' ? 'ciel' : 'jaune') })).sort((a, b) => a.from.localeCompare(b.from));
   const planBlocs = () => planCycles().map((item) => ({ ...item, secondary: item.secondary || [], weeks: Math.max(1, Math.ceil((dayDiff(mondayOf(item.from), item.to) + 1) / 7)) }));
   const blocFactors = (bloc) => blockFactors(bloc.weeks, bloc.progress || 0, !!bloc.deload);
   const minutesOf = (parts) => (parts || []).reduce((sum, part) => sum + (Number(part.minutes) || 0), 0);
@@ -5443,9 +5614,9 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const templates = new Map(planTemplates().filter((item) => item.kind === 'session').map((item) => [nameKey(item.title), item]));
     const real = admin.sessions.filter((session) => !isMatch(session)).map((session) => {
       const meta = sessionMeta(session.id) || {};
-      return { kind: 'session', id: session.id, date: session.session_date, title: session.title, start: timeText(session.start_time), duration: session.duration_minutes || 90, rpe: Number(meta.rpe) || templates.get(nameKey(session.title))?.rpe || PLAN_DEFAULT_RPE, known: !!meta.rpe, quality: meta.quality || '', parts: meta.parts || [], raw: session };
+      return { kind: 'session', id: session.id, date: session.session_date, title: session.title, start: timeText(session.start_time), duration: session.duration_minutes || 90, rpe: Number(meta.rpe) || templates.get(nameKey(session.title))?.rpe || PLAN_DEFAULT_RPE, known: !!meta.rpe, quality: meta.quality || '', parts: meta.parts || [], sheet: meta.sheet, raw: session };
     });
-    const drafts = planRows('plan_evt_').filter((item) => item.kind === 'draft' && item.date).map((item) => ({ kind: 'draft', id: item.id, date: item.date, title: item.title, start: item.start || '', duration: item.duration, rpe: item.rpe, known: true, quality: item.quality || '', parts: item.parts || [], bloc: item.bloc || '', raw: item }));
+    const drafts = planRows('plan_evt_').filter((item) => item.kind === 'draft' && item.date).map((item) => ({ kind: 'draft', id: item.id, date: item.date, title: item.title, start: item.start || '', duration: item.duration, rpe: item.rpe, known: true, quality: item.quality || '', parts: item.parts || [], sheet: item.sheet, bloc: item.bloc || '', raw: item }));
     return [...real, ...drafts].sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
   }
   const planMatchDays = () => new Set([...(admin.matches || []).map((match) => match.match_date), ...admin.sessions.filter(isMatch).map((session) => session.session_date)]);
@@ -5490,7 +5661,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       const count = [...loads.matchDays].filter((date) => mondayOf(date) === monday).length;
       return count ? `<span class="an-match" style="grid-column:${index + 1}" title="${plural(count, 'jour')} de match">${count}</span>` : '';
     }).join('');
-    const qualities = Object.entries(PLAN_QUALITIES).map(([key, [label, color]]) => row(label, blocs.filter(visible).filter((bloc) => bloc.quality === key || bloc.secondary.includes(key)).map((bloc) => `<button type="button" class="an-bar ${bloc.quality === key ? '' : 'is-second'}" style="--c:${planColor(color)};${place(bloc.from, bloc.to)}" data-prep="bloc" data-id="${html(bloc.id)}" title="${html(`${bloc.title} · ${label}${bloc.quality === key ? '' : ' (secondaire)'}`)}">${html(bloc.title)}</button>`).join(''), `data-prep-track="${key}"`)).join('');
+    const qualities = Object.entries(PLAN_QUALITIES).map(([key, [label, color]]) => row(label, blocs.filter(visible).filter((bloc) => bloc.quality === key || bloc.secondary.includes(key)).map((bloc) => `<button type="button" class="an-bar ${bloc.quality === key ? '' : 'is-second'}" style="--c:${planColor(bloc.painted ? bloc.color : color)};${place(bloc.from, bloc.to)}" data-prep="bloc" data-id="${html(bloc.id)}" title="${html(`${bloc.title} · ${label}${bloc.quality === key ? '' : ' (secondaire)'}`)}">${html(bloc.title)}</button>`).join(''), `data-prep-track="${key}"`)).join('');
     // Barres = charge réelle, trait plein = prévue, tirets = visée. Une seule échelle (UA par joueur et par semaine).
     const W = 30;
     const H = 150;
@@ -5504,7 +5675,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const table = mondays.filter((monday) => [loads.planned, loads.real, loads.target].some((map) => map.get(monday))).map((monday) => `<tr><td>${html(weekLabel(monday))}</td>${[loads.target, loads.planned, loads.real].map((map) => `<td>${map.get(monday) ? fr(map.get(monday), 0) : '—'}</td>`).join('')}</tr>`).join('');
     const models = planRows('plan_bt_');
     return `<div class="pp-head"><div><h2>${html(`Saison ${start.slice(0, 4)}-${Number(start.slice(0, 4)) + 1}`)}</h2><p>Une ligne par qualité, une colonne par semaine. Touche une ligne pour y poser un bloc.</p></div><div class="pp-actions"><button type="button" class="pp-btn is-main" data-prep="bloc-new" data-w>+ Nouveau bloc</button><button type="button" class="pp-btn" data-prep="marker-new" data-w>+ Vacances</button><button type="button" class="pp-btn" data-prep="testday-new" data-w>+ Tests</button></div></div>
-<div class="an-scroll"><div class="an-grid-box" style="--n:53"><div class="an-row an-months"><div class="an-label"></div><div class="an-track">${months.map((item) => `<span style="grid-column:span ${item.count}">${html(planDay(`${item.month}-15`, { month: item.count > 2 ? 'long' : 'short' }))}</span>`).join('')}</div></div><div class="an-row an-weeks"><div class="an-label">Semaine du</div><div class="an-track">${mondays.map((monday) => `<button type="button" class="${monday === thisWeek ? 'is-now' : ''}" data-prep="goto-week" data-id="${monday}" title="${html(weekLabel(monday))}">${Number(monday.slice(8))}</button>`).join('')}</div></div>${row('Matchs', games)}${row('Vacances, tests', markers.filter(visible).map((item) => `<button type="button" class="an-bar an-marker" style="--c:${planColor(item.type === 'tests' ? 'ciel' : 'jaune')};${place(item.from, item.to)}" data-prep="marker" data-id="${html(item.id)}" title="${html(`${item.title} · ${shortDay(item.from)} – ${shortDay(item.to)}`)}">${html(item.title)}</button>`).join(''))}${qualities}<div class="an-row an-load"><div class="an-label"><strong>Charge</strong><small>UA / semaine</small>${scale}</div><div class="an-chart-box">${chart}</div></div></div></div>
+<div class="an-scroll"><div class="an-grid-box" style="--n:53"><div class="an-row an-months"><div class="an-label"></div><div class="an-track">${months.map((item) => `<span style="grid-column:span ${item.count}">${html(planDay(`${item.month}-15`, { month: item.count > 2 ? 'long' : 'short' }))}</span>`).join('')}</div></div><div class="an-row an-weeks"><div class="an-label">Semaine du</div><div class="an-track">${mondays.map((monday) => `<button type="button" class="${monday === thisWeek ? 'is-now' : ''}" data-prep="goto-week" data-id="${monday}" title="${html(weekLabel(monday))}">${Number(monday.slice(8))}</button>`).join('')}</div></div>${row('Matchs', games)}${row('Vacances, tests', [...markers, ...sessionTestDays()].filter(visible).map((item) => `<button type="button" class="an-bar an-marker" style="--c:${planColor(item.type === 'tests' ? 'ciel' : 'jaune')};${place(item.from, item.to)}" data-prep="marker" data-id="${html(item.id)}" title="${html(`${item.title} · ${shortDay(item.from)} – ${shortDay(item.to)}`)}">${html(item.title)}</button>`).join(''))}${qualities}<div class="an-row an-load"><div class="an-label"><strong>Charge</strong><small>UA / semaine</small>${scale}</div><div class="an-chart-box">${chart}</div></div></div></div>
 <div class="an-legend"><span><i class="k-real"></i>Réelle (moyenne par joueur)</span><span><i class="k-plan"></i>Prévue</span><span><i class="k-target"></i>Visée par le bloc</span><output id="an-tip">Survole ou touche une semaine pour voir ses chiffres.</output></div>
 <details class="pp-details"><summary>Voir les chiffres et la méthode</summary><p>Charge = durée × RPE. Une séance sans RPE enregistré compte ${PLAN_DEFAULT_RPE}/10, un jour de match 80 min à ${PLAN_MATCH_RPE}/10. Pour les semaines passées, la charge prévue n’apparaît que si un RPE avait été enregistré.</p>${table ? `<div class="pp-table"><table><thead><tr><th>Semaine</th><th>Visée</th><th>Prévue</th><th>Réelle</th></tr></thead><tbody>${table}</tbody></table></div>` : ''}</details>
 <section class="pp-section"><h3>À surveiller</h3>${alertList(loads.alerts)}</section>
@@ -5526,7 +5697,7 @@ ${models.length ? `<section class="pp-section"><h3>Modèles de bloc</h3><div cla
       const games = [...loads.matchDays].filter((date) => mondayOf(date) === monday).length;
       const holiday = planMarkers().filter((item) => item.from <= shiftDays(monday, 6) && item.to >= monday);
       const waiting = list.filter((item) => item.kind === 'draft').length;
-      return `<article class="pp-week"><header><strong>Semaine ${index + 1}${factor.light ? ' · allégée' : ''}</strong><span>${html(weekLabel(monday))}</span></header><p>${[games ? plural(games, 'jour') + ' de match' : 'Aucun match saisi', ...holiday.map((item) => item.title)].map(html).join(' · ')}</p><dl><div><dt>Visée</dt><dd>${value(loads.target, monday)}</dd></div><div><dt>Prévue</dt><dd>${value(loads.planned, monday)}</dd></div><div><dt>Réelle</dt><dd>${value(loads.real, monday)}</dd></div></dl><div class="pp-list">${list.map((item) => `<button type="button" class="pp-line ${item.kind === 'draft' ? 'is-draft' : ''}" style="--c:${planColor(qualityColor(item.quality))}" data-prep="session" data-kind="${item.kind}" data-id="${html(item.id)}"><strong>${html(shortDay(item.date))}</strong><span>${html(item.title)}</span><small>${item.duration} min · RPE ${item.rpe}${item.kind === 'draft' ? ' · à publier' : ''}${feltText(item)}</small></button>`).join('') || '<p class="pl-empty">Aucune séance.</p>'}</div>${waiting ? `<button type="button" class="pp-btn" data-prep="publish" data-from="${monday}" data-to="${shiftDays(monday, 6)}" data-w>Publier ${plural(waiting, 'séance')}</button>` : ''}</article>`;
+      return `<article class="pp-week"><header><strong>Semaine ${index + 1}${factor.light ? ' · allégée' : ''}</strong><span>${html(weekLabel(monday))}</span></header><p>${[games ? plural(games, 'jour') + ' de match' : 'Aucun match saisi', ...holiday.map((item) => item.title)].map(html).join(' · ')}</p><dl><div><dt>Visée</dt><dd>${value(loads.target, monday)}</dd></div><div><dt>Prévue</dt><dd>${value(loads.planned, monday)}</dd></div><div><dt>Réelle</dt><dd>${value(loads.real, monday)}</dd></div></dl><div class="pp-list">${list.map((item) => `<button type="button" class="pp-line ${item.kind === 'draft' ? 'is-draft' : ''}" style="--c:${planColor(paintOf(item.kind, item.id, qualityColor(item.quality)))}" data-prep="session" data-kind="${item.kind}" data-id="${html(item.id)}"><strong>${html(shortDay(item.date))}</strong><span>${html(item.title)}</span><small>${item.duration} min · RPE ${item.rpe}${item.kind === 'draft' ? ' · à publier' : ''}${feltText(item)}</small></button>`).join('') || '<p class="pl-empty">Aucune séance.</p>'}</div>${waiting ? `<button type="button" class="pp-btn" data-prep="publish" data-from="${monday}" data-to="${shiftDays(monday, 6)}" data-w>Publier ${plural(waiting, 'séance')}</button>` : ''}</article>`;
     }).join('');
     // Volume par qualité : prévu (séances du bloc) et fait (présences ou RPE saisis).
     const volume = Object.keys(PLAN_QUALITIES).map((key) => ({ key, list: inside.filter((item) => item.quality === key) })).filter((item) => item.list.length || item.key === bloc.quality);
@@ -5539,7 +5710,7 @@ ${models.length ? `<section class="pp-section"><h3>Modèles de bloc</h3><div cla
       const better = rows.filter((item) => item.result.better).length;
       return `<details class="pp-details"><summary><strong>${html(test.label)}</strong> : ${better} joueur${better > 1 ? 's' : ''} en progrès sur ${rows.length} · moyenne ${signed(rows.reduce((sum, item) => sum + item.result.delta, 0) / rows.length)} ${html(test.unit)}</summary><div class="pp-table"><table><thead><tr><th>Joueur</th><th>Avant</th><th>Après</th><th>Évolution</th></tr></thead><tbody>${rows.map(({ player, result }) => `<tr><td>${html(player.display_name)}</td><td>${tv(result.start.value)}</td><td>${tv(result.end.value)}</td><td>${signed(result.delta)}${result.better === null ? '' : result.better ? ' · mieux' : ' · moins bien'}</td></tr>`).join('')}</tbody></table></div></details>`;
     }).join('');
-    return `<button type="button" class="pp-back" data-prep="back">‹ Programmation annuelle</button><div class="pp-head"><div><h2>${html(bloc.title)}</h2><p>${html(shortDay(bloc.from))} – ${html(shortDay(bloc.to))} · ${plural(bloc.weeks, 'semaine')}</p><p class="pp-tags">${planTag(bloc.quality)}${bloc.secondary.map(planTag).join('')}</p>${bloc.notes ? `<p>${html(bloc.notes)}</p>` : ''}</div><div class="pp-actions"><button type="button" class="pp-btn is-main" data-prep="fill" data-w>Remplir avec des semaines types</button><button type="button" class="pp-btn" data-prep="testday-new" data-w>Programmer les tests</button><button type="button" class="pp-btn" data-prep="bloc-edit" data-w>Modifier</button><button type="button" class="pp-btn" data-prep="model-save" data-w>Enregistrer comme modèle</button></div></div>
+    return `<button type="button" class="pp-back" data-prep="back">‹ Programmation annuelle</button><div class="pp-head"><div><h2>${html(bloc.title)}</h2><p>${html(shortDay(bloc.from))} – ${html(shortDay(bloc.to))} · ${plural(bloc.weeks, 'semaine')}</p><p class="pp-tags">${planTag(bloc.quality)}${bloc.secondary.map(planTag).join('')}</p>${bloc.notes ? `<p>${html(bloc.notes)}</p>` : ''}${paintTools('cycle', bloc.id, bloc.color)}</div><div class="pp-actions"><button type="button" class="pp-btn is-main" data-prep="fill" data-w>Remplir avec des semaines types</button><button type="button" class="pp-btn" data-prep="testday-new" data-w>Programmer les tests</button><button type="button" class="pp-btn" data-prep="bloc-edit" data-w>Modifier</button><button type="button" class="pp-btn" data-prep="model-save" data-w>Enregistrer comme modèle</button></div></div>
 ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à publier : le staff les voit, pas les joueurs. Publie-les semaine par semaine.</p>` : ''}<div class="pp-weeks">${weeks}</div>
 <section class="pp-section"><h3>Bilan du bloc</h3><div class="pp-two"><div><h4>Volume par qualité</h4><div class="pp-table"><table><thead><tr><th>Qualité</th><th>Prévues</th><th>Faites</th><th>Temps fait</th></tr></thead><tbody>${volumeRows || '<tr><td colspan="4">Aucune séance classée.</td></tr>'}</tbody></table></div>${unknown ? `<p class="pl-empty">${plural(unknown, 'séance')} sans qualité : précise-la dans son contenu.</p>` : ''}</div><div><h4>Tests avant et après</h4>${testBlocks || `<p class="pl-empty">${cats.length ? `Pas encore de joueur testé avant et après ce bloc (${html(cats.join(', '))}). Il faut un test dans les 6 semaines avant ou la première semaine, puis un autre jusqu’à 2 semaines après la fin.` : 'Pas de test lié à cette qualité.'}</p>`}</div></div><label class="pp-field">Conclusion du staff<textarea rows="3" maxlength="2000" id="bloc-review" ${readOnly ? 'disabled' : ''}>${html(bloc.review || '')}</textarea></label><button type="button" class="pp-btn" data-prep="review-save" data-w>Enregistrer la conclusion</button></section>`;
   }
@@ -5579,7 +5750,7 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
   function openMarkerDialog(marker, date) {
     if (marker?.type === 'tests') { openTestDayDialog(marker); return; }
     const from = marker?.from || date || planState.date;
-    const dialog = openDialog(`<form id="plan-marker"><h2>${marker ? 'Modifier les vacances' : 'Vacances'}</h2><div class="measure-fields"><label class="secure-field">Type<select name="type"><option value="vacances">Vacances</option></select></label><label class="secure-field">Nom<input name="title" maxlength="40" value="${html(marker?.title || '')}" placeholder="Ex. Vacances d’hiver"></label><label class="secure-field">Du<input type="date" name="from" required value="${html(from)}"></label><label class="secure-field">Au<input type="date" name="to" required value="${html(marker?.to || from)}"></label></div><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${marker ? '<button class="btn button-secondary" type="button" data-plan-remove>Supprimer</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    const dialog = openDialog(`<form id="plan-marker"><h2>${marker ? 'Modifier les vacances' : 'Vacances'}</h2>${marker ? paintTools('marker', marker.id, marker.color) : ''}<div class="measure-fields"><label class="secure-field">Type<select name="type"><option value="vacances">Vacances</option></select></label><label class="secure-field">Nom<input name="title" maxlength="40" value="${html(marker?.title || '')}" placeholder="Ex. Vacances d’hiver"></label><label class="secure-field">Du<input type="date" name="from" required value="${html(from)}"></label><label class="secure-field">Au<input type="date" name="to" required value="${html(marker?.to || from)}"></label></div><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${marker ? '<button class="btn button-secondary" type="button" data-plan-remove>Supprimer</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
     const form = one('#plan-marker', dialog);
     form.onsubmit = async (event) => {
       event.preventDefault();
@@ -5668,7 +5839,7 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
           const date = dates[position];
           const holiday = holidays.find((entry) => entry.from <= date && entry.to >= date);
           const busy = trainings.find((entry) => entry.date === date) || games.includes(date);
-          return { week: index, title: item.title, date, start: item.start || usual.start || '', duration: Math.max(20, Math.min(180, Math.round((item.duration * factor.duration) / 5) * 5)), rpe: Math.max(2, item.rpe + factor.rpe), quality, parts: templates.find((entry) => nameKey(entry.title) === nameKey(item.title))?.parts || [], on: !holiday && !busy && date >= todayKey(), why: holiday ? holiday.title : busy ? 'jour déjà pris' : date < todayKey() ? 'date passée' : '' };
+          return { week: index, title: item.title, date, start: item.start || usual.start || '', duration: Math.max(20, Math.min(180, Math.round((item.duration * factor.duration) / 5) * 5)), rpe: Math.max(2, item.rpe + factor.rpe), quality, parts: templates.find((entry) => nameKey(entry.title) === nameKey(item.title))?.parts || [], sheet: templates.find((entry) => nameKey(entry.title) === nameKey(item.title))?.sheet, on: !holiday && !busy && date >= todayKey(), why: holiday ? holiday.title : busy ? 'jour déjà pris' : date < todayKey() ? 'date passée' : '' };
         });
       });
     };
@@ -5707,7 +5878,7 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
       event.preventDefault();
       const active = rows.filter((row) => row.on);
       if (active.some((row) => !row.date || !row.title.trim() || !(row.duration >= 10))) { planError(dialog, 'Chaque séance a besoin d’un nom, d’une date et d’une durée.'); return; }
-      const list = active.map((row) => ({ key: `plan_evt_${planId()}`, value: { kind: 'draft', title: row.title.trim(), date: row.date, start: row.start || null, duration: row.duration, rpe: row.rpe, quality: row.quality, parts: row.parts, bloc: bloc.id, color: qualityColor(row.quality) } }));
+      const list = active.map((row) => ({ key: `plan_evt_${planId()}`, value: { kind: 'draft', title: row.title.trim(), date: row.date, start: row.start || null, duration: row.duration, rpe: row.rpe, quality: row.quality, parts: row.parts, sheet: row.sheet, bloc: bloc.id, color: qualityColor(row.quality) } }));
       if (!await savePlanRows(list)) { planError(dialog, PLAN_SAVE_ERROR); return; }
       dialog.close();
       showPlanUndo(`${plural(list.length, 'séance')} ajoutée${list.length > 1 ? 's' : ''} au bloc.`, async () => { if (await deletePlanRows(list.map((row) => row.key))) renderAdmin(); else toast('Annulation impossible.'); });
@@ -5734,8 +5905,10 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
     const id = data?.session?.id;
     if (error || !id) return false;
     // Le contenu est copié sur la séance, puis la séance prévue est retirée pour ne pas être publiée deux fois.
-    const plan = [`plan_s_${planKey(id)}`, { rpe: item.rpe, quality: item.quality, parts: item.parts }];
+    const plan = [`plan_s_${planKey(id)}`, { rpe: item.rpe, quality: item.quality, parts: item.parts, sheet: item.sheet }];
     let complete = await savePlanRow(...plan) || await savePlanRow(...plan);
+    const color = paintOf('draft', item.id, '');
+    if (color && await savePlanRow(paintKey('session', id), { color })) await deletePlanRow(paintKey('draft', item.id));
     if (!await deletePlanRow(`plan_evt_${item.id}`)) complete = false;
     const start = timeToMinutes(item.start);
     if (start !== null && admin.portalSchemaReady && (await client.from('sessions').update({ start_time: minutesToTime(start), end_time: minutesToTime(Math.min(1439, start + item.duration)) }).eq('id', id)).error) complete = false;
@@ -5768,7 +5941,7 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
       event.preventDefault();
       const data = Object.fromEntries(new FormData(form));
       if (!data.title.trim()) { planError(dialog, 'Donne un nom.'); return; }
-      if (!await savePlanRow(`plan_evt_${item?.id || planId()}`, { kind: 'draft', title: data.title.trim(), date: data.date, start: data.start || null, duration: Number(data.duration), rpe: Number(data.rpe), quality: data.quality, color: qualityColor(data.quality), parts: source.parts || [], bloc: source.bloc || '' })) { planError(dialog, PLAN_SAVE_ERROR); return; }
+      if (!await savePlanRow(`plan_evt_${item?.id || planId()}`, { kind: 'draft', title: data.title.trim(), date: data.date, start: data.start || null, duration: Number(data.duration), rpe: Number(data.rpe), quality: data.quality, color: qualityColor(data.quality), parts: source.parts || [], sheet: source.sheet, bloc: source.bloc || '' })) { planError(dialog, PLAN_SAVE_ERROR); return; }
       dialog.close();
       renderAdmin();
       toast('Séance prévue enregistrée.');
@@ -5780,7 +5953,7 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
     if (!list.length) { toast('Ce bloc n’a encore aucune séance.'); return; }
     const first = mondayOf(bloc.from);
     planConfirm('Enregistrer comme modèle ?', `« ${bloc.title} » : ${plural(bloc.weeks, 'semaine')} et ${plural(list.length, 'séance')}, avec leur contenu.`, 'Enregistrer', async () => {
-      const value = { title: bloc.title, quality: bloc.quality || '', secondary: bloc.secondary, weeks: bloc.weeks, target: bloc.target || 0, progress: bloc.progress || 0, deload: !!bloc.deload, notes: bloc.notes || '', sessions: list.map((item) => ({ day: dayDiff(first, item.date), title: item.title, start: item.start || null, duration: item.duration, rpe: item.rpe, quality: item.quality, parts: item.parts })) };
+      const value = { title: bloc.title, quality: bloc.quality || '', secondary: bloc.secondary, weeks: bloc.weeks, target: bloc.target || 0, progress: bloc.progress || 0, deload: !!bloc.deload, notes: bloc.notes || '', sessions: list.map((item) => ({ day: dayDiff(first, item.date), title: item.title, start: item.start || null, duration: item.duration, rpe: item.rpe, quality: item.quality, parts: item.parts, sheet: item.sheet })) };
       toast(await savePlanRow(`plan_bt_${planId()}`, value) ? 'Modèle de bloc enregistré.' : PLAN_SAVE_ERROR);
       renderAdmin();
     });
@@ -5802,23 +5975,28 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
   }
 
   // ——— Exercices ———
-  const exoMatches = () => { const q = searchKey(planState.exoQ); return planExos().filter((item) => (!planState.exoQuality || item.quality === planState.exoQuality) && (!q || searchKey(`${item.title} ${item.equipment} ${item.notes}`).includes(q))); };
+  const exoPhase = (item) => item.phase || PLAN_PHASE_OF[item.quality] || 'game';
+  const schemaSrc = (image) => { const own = /^img:([a-z0-9]{1,30})$/.exec(image || ''); return own ? `data-img="${own[1]}" ${planImages.has(own[1]) ? `src="${planImages.get(own[1])}"` : ''}` : `src="${EXO_IMAGES}${html(image)}.jpg"`; };
+  const exoImage = (item, extra = '') => (/^(img:)?[a-z0-9-]{1,30}$/.test(item.image || '') ? `<button type="button" class="pp-schema ${extra}" data-prep="schema" data-title="${html(item.title)}" aria-label="Agrandir le schéma"><img ${schemaSrc(item.image)} alt="Schéma : ${html(item.title)}" ${extra === 'is-sheet' ? '' : 'loading="lazy"'}></button>` : '');
+  // Ce qu’une séance garde d’un exercice de la bibliothèque.
+  const exoPart = ({ title, sets, reps, rest, minutes, notes, equipment, video, quality, image, prog, tests, objective, goal, behaviors, variables, criteria, space, group }) => ({ objective, goal, behaviors, variables, criteria, space, group, sequence: undefined, title, sets, reps, rest, minutes, notes, equipment, video, quality, image, prog: prog ? { ...prog } : undefined, tests: tests ? [...tests] : undefined, load: undefined });
+  const exoMatches = () => { const q = searchKey(planState.exoQ); return planExos().filter((item) => (!planState.exoQuality || item.quality === planState.exoQuality) && (!planState.exoPhase || exoPhase(item) === planState.exoPhase) && (!q || searchKey(`${item.title} ${item.equipment} ${item.notes} ${item.objective || ''}`).includes(q))); };
   const exoDose = (item) => [item.sets && item.reps ? `${item.sets} × ${item.reps}` : item.reps || '', item.rest ? `récup. ${item.rest}` : '', item.minutes ? `${item.minutes} min` : ''].filter(Boolean).join(' · ');
-  const exoFilters = () => `<div class="pp-filters"><input type="search" data-exo-q placeholder="Rechercher un exercice" aria-label="Rechercher un exercice" value="${html(planState.exoQ)}"><select data-exo-quality aria-label="Qualité travaillée"><option value="">Toutes les qualités</option>${qualityOptions(planState.exoQuality)}</select></div>`;
+  const exoFilters = () => `<div class="pp-filters"><input type="search" data-exo-q placeholder="Rechercher un exercice" aria-label="Rechercher un exercice" value="${html(planState.exoQ)}"><select data-exo-quality aria-label="Qualité travaillée"><option value="">Toutes les qualités</option>${qualityOptions(planState.exoQuality)}</select><select data-exo-phase aria-label="Moment de la séance"><option value="">Toute la séance</option>${PLAN_PHASES.map(([key, label]) => `<option value="${key}" ${key === planState.exoPhase ? 'selected' : ''}>${label}</option>`).join('')}</select></div>`;
   const safeVideo = (url) => (/^https:\/\//i.test(url || '') ? url : '');
   function renderPlanExos() {
     const list = exoMatches();
-    return `<div class="pp-head"><div><h2>Exercices</h2><p>Ta bibliothèque : modifie les exercices fournis et ajoute les tiens.</p></div><div class="pp-actions"><button type="button" class="pp-btn is-main" data-prep="exo-new" data-w>+ Nouvel exercice</button></div></div>${exoFilters()}<div class="pp-exos">${list.map((item) => `<article class="pp-exo"><header><strong>${html(item.title)}</strong>${planTag(item.quality)}</header><p class="pp-dose">${html(exoDose(item))}</p>${item.notes ? `<p>${html(item.notes)}</p>` : ''}${item.equipment ? `<p class="pp-soft">Matériel : ${html(item.equipment)}</p>` : ''}<div class="pp-actions">${safeVideo(item.video) ? `<a class="pp-btn" href="${html(item.video)}" target="_blank" rel="noopener noreferrer">Voir la vidéo</a>` : ''}<button type="button" class="pp-btn" data-prep="exo-edit" data-id="${html(item.id)}" data-w>Modifier</button></div></article>`).join('') || '<p class="pl-empty">Aucun exercice trouvé.</p>'}</div>`;
+    return `<div class="pp-head"><div><h2>Exercices</h2><p>${plural(list.length, 'exercice')}. Tes ateliers de la saison y sont, avec leurs schémas. Modifie-les et ajoute les tiens.</p></div><div class="pp-actions"><button type="button" class="pp-btn is-main" data-prep="exo-new" data-w>+ Nouvel exercice</button></div></div>${exoFilters()}<div class="pp-exos">${list.map((item) => `<article class="pp-exo">${exoImage(item)}<header><strong>${html(item.title)}</strong>${planTag(item.quality)}</header><p class="pp-dose">${html(exoDose(item))}</p>${item.notes ? `<p class="pp-notes">${html(item.notes)}</p>` : ''}${[['goal', 'But'], ['behaviors', 'Attendu'], ['variables', 'Variables'], ['criteria', 'Réussite']].filter(([key]) => item[key]).map(([key, label]) => `<p class="pp-notes"><strong>${label} :</strong> ${html(item[key])}</p>`).join('')}${item.equipment ? `<p class="pp-soft">Matériel : ${html(item.equipment)}</p>` : ''}<div class="pp-actions">${safeVideo(item.video) ? `<a class="pp-btn" href="${html(item.video)}" target="_blank" rel="noopener noreferrer">Voir la vidéo</a>` : ''}<button type="button" class="pp-btn" data-prep="exo-edit" data-id="${html(item.id)}" data-w>Modifier</button><button type="button" class="pp-btn" data-prep="exo-schema" data-id="${html(item.id)}" data-w>Schéma</button></div></article>`).join('') || '<p class="pl-empty">Aucun exercice trouvé.</p>'}</div>`;
   }
   function openExoDialog(item) {
-    const dialog = openDialog(`<form id="plan-exo"><h2>${item ? 'Modifier l’exercice' : 'Nouvel exercice'}</h2><label class="secure-field">Nom<input name="title" required maxlength="80" value="${html(item?.title || '')}"></label><div class="measure-fields"><label class="secure-field">Qualité travaillée<select name="quality">${qualityOptions(item?.quality || planState.exoQuality || 'force')}</select></label><label class="secure-field">Durée totale (minutes)<input type="number" name="minutes" min="1" max="120" required value="${html(item?.minutes || 8)}"></label><label class="secure-field">Séries<input type="number" name="sets" min="1" max="30" value="${html(item?.sets || '')}"></label><label class="secure-field">Répétitions ou durée<input name="reps" maxlength="40" value="${html(item?.reps || '')}" placeholder="Ex. 8 par jambe"></label><label class="secure-field">Récupération<input name="rest" maxlength="40" value="${html(item?.rest || '')}" placeholder="Ex. 60 s"></label><label class="secure-field">Matériel<input name="equipment" maxlength="120" value="${html(item?.equipment || '')}"></label></div><label class="secure-field">Consignes<textarea name="notes" rows="3" maxlength="1000">${html(item?.notes || '')}</textarea></label><label class="secure-field">Lien vidéo (https)<input name="video" type="url" maxlength="400" value="${html(item?.video || '')}" placeholder="https://…"></label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${item ? '<button class="btn button-secondary" type="button" data-plan-remove>Supprimer</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    const dialog = openDialog(`<form id="plan-exo"><h2>${item ? 'Modifier l’exercice' : 'Nouvel exercice'}</h2><label class="secure-field">Nom<input name="title" required maxlength="80" value="${html(item?.title || '')}"></label><div class="measure-fields"><label class="secure-field">Qualité travaillée<select name="quality">${qualityOptions(item?.quality || planState.exoQuality || 'force')}</select></label><label class="secure-field">Moment de la séance<select name="phase">${PLAN_PHASES.map(([key, label]) => `<option value="${key}" ${key === (item ? exoPhase(item) : planState.exoPhase || 'strength') ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label class="secure-field">Durée totale (minutes)<input type="number" name="minutes" min="1" max="120" required value="${html(item?.minutes || 8)}"></label><label class="secure-field">Séries<input type="number" name="sets" min="1" max="30" value="${html(item?.sets || '')}"></label><label class="secure-field">Répétitions ou durée<input name="reps" maxlength="40" value="${html(item?.reps || '')}" placeholder="Ex. 8 par jambe"></label><label class="secure-field">Récupération<input name="rest" maxlength="40" value="${html(item?.rest || '')}" placeholder="Ex. 60 s"></label><label class="secure-field">Matériel<input name="equipment" maxlength="120" value="${html(item?.equipment || '')}"></label></div><label class="secure-field">Consignes<textarea name="notes" rows="3" maxlength="1000">${html(item?.notes || '')}</textarea></label><label class="secure-field">Lien vidéo (https)<input name="video" type="url" maxlength="400" value="${html(item?.video || '')}" placeholder="https://…"></label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${item ? '<button class="btn button-secondary" type="button" data-plan-remove>Supprimer</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
     const form = one('#plan-exo', dialog);
     form.onsubmit = async (event) => {
       event.preventDefault();
       const data = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, value.trim()]));
       if (!data.title) { planError(dialog, 'Donne un nom.'); return; }
       if (data.video && !safeVideo(data.video)) { planError(dialog, 'Le lien vidéo doit commencer par https://'); return; }
-      if (!await savePlanRow(`plan_exo_${item?.id || planId()}`, { ...data, minutes: Number(data.minutes), sets: Number(data.sets) || null })) { planError(dialog, PLAN_SAVE_ERROR); return; }
+      if (!await savePlanRow(`plan_exo_${item?.id || planId()}`, { ...(item?.image ? { image: item.image } : {}), ...(item?.prog ? { prog: item.prog } : {}), ...(item?.tests ? { tests: item.tests } : {}), ...data, minutes: Number(data.minutes), sets: Number(data.sets) || null })) { planError(dialog, PLAN_SAVE_ERROR); return; }
       dialog.close();
       renderAdmin();
       toast('Exercice enregistré.');
@@ -5836,25 +6014,141 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
   // ——— Constructeur de séance ———
   const findTraining = (kind, id) => planTrainings().find((item) => item.kind === kind && item.id === id);
   function openBuilder(item) {
-    planState.build = { kind: item.kind, id: item.id, title: item.title, date: item.date, start: item.start, duration: item.duration, rpe: item.rpe, quality: item.quality, parts: (item.parts || []).map((part) => ({ ...part })), dirty: false, back: planState.module };
+    // Numéro proposé : celui de la dernière fiche avant cette date, plus un.
+    const last = planTrainings().filter((entry) => entry.date < item.date && Number(entry.sheet?.number)).at(-1);
+    planState.build = { kind: item.kind, id: item.id, title: item.title, date: item.date, start: item.start, duration: item.duration, rpe: item.rpe, quality: item.quality, parts: orderedParts(item).map((part) => ({ ...part })), sheet: item.sheet ? { ...item.sheet } : last ? { number: String(Number(last.sheet.number) + 1) } : {}, dirty: false, back: planState.module };
     planState.scroll = null;
     renderAdmin();
   }
+  // ——— Fiche de séance (même présentation que la fiche Excel du club) ———
+  // Le même modèle sert à l’écran (toutes les cases modifiables) et à la fiche terrain (lecture, impression).
+  const FICHE_HEAD = [['number', 'N° de séance', 10], ['phase', 'Phase de jeu', 160], ['category', 'Catégorie', 30], ['principle', 'Principe de jeu', 240], ['date', 'Date'], ['physical', 'Travail physique', 160]];
+  const dots = (colors, draw) => colors.map((color, index) => draw(color, index)).join('');
+  const FICHE_GEAR = [
+    ['players', 'Joueurs', dots(['#0070c0', '#ff0000', '#ffff00', '#00b050'], (color, index) => `<circle cx="${9 + index * 14}" cy="12" r="5.5" fill="${color}" stroke="#222"/>`), 60],
+    ['keepers', 'Gardien', '<circle cx="12" cy="12" r="6" fill="#fff" stroke="#222"/>', 24],
+    ['balls', 'Ballon', '<circle cx="12" cy="12" r="6" fill="#fff" stroke="#222"/><path d="M12 9l3 2-1 3.4h-4L9 11z" fill="#222"/>', 24],
+    ['goals', 'Buts', '<path d="M6 19V5h36v14" fill="#fff" stroke="#222" stroke-width="1.6"/>', 48],
+    ['poles', 'Jalons', dots(['#ffc000', '#ff0000', '#222'], (color, index) => `<path d="M${10 + index * 16} 3v16" stroke="${color}" stroke-width="2.4"/><ellipse cx="${10 + index * 16}" cy="20" rx="5" ry="2" fill="${color}"/>`), 52],
+    ['cones', 'Cônes', dots(['#ed7d31', '#ff0000', '#222'], (color, index) => `<path d="M${10 + index * 16} 5l5 14h-10z" fill="${color}"/>`), 52],
+    ['hoops', 'Cerceaux', dots(['#ffc000', '#ff0000', '#222'], (color, index) => `<ellipse cx="${10 + index * 16}" cy="12" rx="6.5" ry="5.5" fill="none" stroke="${color}" stroke-width="2"/>`), 52],
+    ['cups', 'Coupelles', dots(['#ffc000', '#ff0000', '#222'], (color, index) => `<ellipse cx="${10 + index * 16}" cy="13" rx="5.5" ry="3.2" fill="${color}"/>`), 52],
+    ['other', 'Autres', '<path d="M4 18V8h16v10" fill="none" stroke="#ff0000" stroke-width="2"/><path d="M28 7h20v11H28zM33 7v11M38 7v11M43 7v11" fill="#fff" stroke="#222"/>', 52],
+  ];
+  const FICHE_ARROWS = [['Déplacement', '<path d="M3 12h38" stroke="#222" stroke-width="1.6" stroke-dasharray="4 3"/><path d="M41 8l7 4-7 4z" fill="#222"/>'], ['Conduite', '<path d="M3 12q5-9 10 0t10 0 10 0 8 0" fill="none" stroke="#222" stroke-width="1.6"/><path d="M41 8l7 4-7 4z" fill="#222"/>'], ['Passe / tir', '<path d="M3 12h38" stroke="#222" stroke-width="1.6"/><path d="M41 8l7 4-7 4z" fill="#222"/>']];
+  const ficheIcon = (content, width = 52) => `<svg viewBox="0 0 ${width} 24" width="${width}" height="24" aria-hidden="true">${content}</svg>`;
+  const phaseLabel = (key) => PLAN_PHASES.find(([value]) => value === key)?.[1] || '';
+  const ficheSequence = (part) => part.sequence ?? (part.sets && part.reps ? `${part.sets} × ${part.reps}` : phaseLabel(part.phase));
+  const ficheSheet = (item) => ({ category: 'U14R1', physical: item.quality ? qualityName(item.quality) : '', ...item.sheet });
+  // Avant la fiche, les exercices étaient rangés par moment de la séance : on garde cet ordre pour les anciennes séances.
+  const phaseOrder = (part) => PLAN_PHASES.findIndex(([key]) => key === part.phase);
+  const orderedParts = (item) => (item.sheet ? item.parts || [] : [...(item.parts || [])].sort((a, b) => phaseOrder(a) - phaseOrder(b)));
+  function ficheHead(item, edit) {
+    const sheet = ficheSheet(item);
+    const cells = FICHE_HEAD.map(([key, label, max]) => `<label class="fx-h is-${key}"><span>${label}</span>${key === 'date' ? (edit ? `<input type="date" data-sheet-date value="${html(item.date)}">` : `<b>${html(planDay(item.date, { day: '2-digit', month: '2-digit', year: 'numeric' }))}</b>`) : edit && key === 'principle' ? `<textarea data-sheet="principle" rows="1" maxlength="240">${html(sheet.principle ?? '')}</textarea>` : edit ? `<input data-sheet="${key}" maxlength="${max}" value="${html(sheet[key] ?? '')}">` : `<b>${html(sheet[key] ?? '')}</b>`}</label>`).join('');
+    const gear = FICHE_GEAR.map(([key, label, drawing, width]) => `<label>${ficheIcon(drawing, width)}<span>${label}</span>${edit ? `<input data-sheet="g_${key}" maxlength="40" value="${html(sheet[`g_${key}`] ?? '')}" placeholder="–">` : `<b>${html(sheet[`g_${key}`] ?? '')}</b>`}</label>`).join('');
+    return `<header class="fx-head"><img class="fx-logo" src="${new URL('../../icon-192.png', EXO_IMAGES).href}" alt="Lyon-La Duchère">${cells}</header><div class="fx-gear">${gear}${FICHE_ARROWS.map(([label, drawing]) => `<div>${ficheIcon(drawing)}<span>${label}</span></div>`).join('')}</div>`;
+  }
+  function ficheBlock(part, index, edit) {
+    const area = (key, label, rows, extra = '') => `<div class="fx-cell ${extra}"><h4>${label}</h4>${key === 'objective' ? (edit ? `<textarea class="fx-title" data-part="${index}" data-f="title" rows="1" maxlength="80" placeholder="Nom de l’exercice" aria-label="Nom de l’exercice">${html(part.title || '')}</textarea>` : `<strong class="fx-title">${html(part.title || '')}</strong>`) : ''}${edit ? `<textarea data-part="${index}" data-f="${key}" rows="${rows}" maxlength="1500" aria-label="${label}">${html(part[key] || '')}</textarea>` : `<div class="fx-text">${html(part[key] || '')}</div>`}</div>`;
+    const small = (key, label, value, extra = '') => `<label class="fx-small"><span>${label}</span>${edit ? `<input data-part="${index}" data-f="${key}" value="${html(value ?? '')}" ${extra || 'maxlength="60"'}>` : `<b>${html(value ?? '')}${key === 'minutes' && value ? '’' : ''}</b>`}</label>`;
+    return `<div class="fx-grid"><div class="fx-org" aria-hidden="true"><span>Organisation</span></div><div class="fx-col">${area('objective', 'Objectif', 2)}${area('goal', 'But(s)', 2)}${area('notes', 'Consignes', 5, 'is-grow')}</div><div class="fx-col">${area('behaviors', 'Comportements attendus', 4, 'is-grow')}${area('variables', 'Variables', 2)}${area('criteria', 'Critères de réussite', 2)}</div><div class="fx-col is-draw"><div class="fx-smalls">${small('space', 'Surface', part.space)}${small('minutes', 'Durée', part.minutes, 'type="number" min="0" max="180" inputmode="numeric" title="En minutes"')}${small('sequence', 'Séquence', ficheSequence(part))}${small('group', 'Effectif', part.group ?? 'Global')}</div><div class="fx-field">${exoImage(part, 'is-sheet')}${edit ? `<button type="button" class="pp-btn" data-prep="part-schema" data-id="${index}">${part.image ? 'Changer le schéma' : '+ Schéma'}</button>` : ''}</div></div></div>`;
+  }
+  // Séances où reprendre des exercices : celles de l’appli, les modèles, puis les fiches Excel de la saison.
+  function planSources() {
+    const { build } = planState;
+    const exos = new Map([...CLUB_EXOS, ...planExos()].map((item) => [item.id, item]));
+    return [
+      ...planTrainings().filter((item) => item.parts.length && !(item.kind === build?.kind && item.id === build?.id)).reverse().map((item) => ({ key: `${item.kind}|${item.id}`, title: item.title, detail: shortDay(item.date), parts: orderedParts(item), sheet: item.sheet })),
+      ...planTemplates().filter((item) => item.parts?.length).map((item) => ({ key: `tpl|${item.id}`, title: item.title, detail: 'Modèle', parts: orderedParts(item), sheet: item.sheet })),
+      ...CLUB_SESSIONS.map(([number, date, phase, principle, physical, ids]) => ({ key: `club|${number}`, title: `Séance ${number}`, detail: [date ? shortDay(date) : '', physical].filter(Boolean).join(' · '), parts: ids.map((id) => exos.get(id)).filter(Boolean).map((item) => ({ ...exoPart(item), phase: exoPhase(item) })), sheet: { phase: CLUB_PHASES[phase] || '', principle: CLUB_PRINCIPLES[principle] || '', physical } })).reverse(),
+    ];
+  }
+  const copyPart = (part) => JSON.parse(JSON.stringify(part));
+  function renderSources() {
+    const q = searchKey(planState.exoQ);
+    const list = planSources().filter((item) => !q || searchKey(`${item.title} ${item.detail} ${item.sheet?.principle || ''} ${item.parts.map((part) => part.title).join(' ')}`).includes(q));
+    return `<div class="pp-filters"><input type="search" data-exo-q placeholder="Rechercher une séance" aria-label="Rechercher une séance" value="${html(planState.exoQ)}"></div><div class="pp-pick is-sessions">${list.map((item) => `<details><summary><strong>${html(item.title)}</strong><small>${html([item.detail, plural(item.parts.length, 'exercice')].filter(Boolean).join(' · '))}</small></summary>${item.parts.map((part, index) => `<button type="button" data-prep="src-add" data-id="${html(item.key)}" data-n="${index}"><strong>${html(part.title || 'Sans nom')}</strong><small>${part.minutes ? `${part.minutes} min` : phaseLabel(part.phase)}</small></button>`).join('')}<button type="button" class="is-all" data-prep="src-all" data-id="${html(item.key)}">Reprendre toute la séance</button></details>`).join('') || '<p class="pl-empty">Aucune séance trouvée.</p>'}</div>`;
+  }
+  const openParts = new WeakSet();
+  document.addEventListener('toggle', (event) => {
+    const box = event.target;
+    if (!box.matches?.('.fx-more') || !planState.build) return;
+    const part = planState.build.parts[Number(box.dataset.index)];
+    if (part) openParts[box.open ? 'add' : 'delete'](part);
+  }, true);
+  // Les cases s’agrandissent avec le texte.
+  const fitCell = (cell) => { cell.style.height = 'auto'; cell.style.height = `${cell.scrollHeight + 2}px`; };
   function renderBuilder() {
     const { build } = planState;
+    const live = findTraining(build.kind, build.id);
+    if (live) Object.assign(build, { date: live.date, start: live.start, duration: live.duration });
     const total = minutesOf(build.parts);
     const field = (index, key, label, extra = '') => `<label>${label}<input data-part="${index}" data-f="${key}" value="${html(build.parts[index][key] ?? '')}" ${extra}></label>`;
-    const phases = PLAN_PHASES.map(([key, label]) => {
-      const list = build.parts.map((part, index) => ({ part, index })).filter(({ part }) => part.phase === key);
-      return `<section class="pp-phase"><h3>${label}<span>${minutesOf(list.map((item) => item.part))} min</span></h3>${list.map(({ part, index }, position) => `<div class="pp-part ${position && part.linked ? 'is-linked' : ''}"><div class="pp-part-head"><strong>${html(part.title)}</strong><span>${part.prog ? '' : `<button type="button" class="is-text" data-prep="part-replace" data-id="${index}">Remplacer</button>`}<button type="button" data-prep="part-up" data-id="${index}" aria-label="Monter">↑</button><button type="button" data-prep="part-down" data-id="${index}" aria-label="Descendre">↓</button><button type="button" data-prep="part-remove" data-id="${index}" aria-label="Retirer">×</button></span></div><div class="pp-part-fields">${field(index, 'minutes', 'Minutes', 'type="number" min="0" max="180"')}${field(index, 'sets', 'Séries', 'type="number" min="0" max="50"')}${part.prog ? `<label>% de la VMI<select data-part="${index}" data-f="percent">${[80, 85, 90, 95, 100, 105, 110, 115, 120].map((value) => `<option ${value === part.prog.percent ? 'selected' : ''}>${value}</option>`).join('')}</select></label>` : ''}${field(index, 'reps', 'Répétitions', 'maxlength="40"')}${field(index, 'rest', 'Récupération', 'maxlength="40"')}<label>Phase<select data-part="${index}" data-f="phase">${PLAN_PHASES.map(([value, name]) => `<option value="${value}" ${value === part.phase ? 'selected' : ''}>${name}</option>`).join('')}</select></label></div>${part.prog ? `<p class="pp-soft">Groupes : ${html(progSummary(part.prog))}</p>` : `<div class="pp-part-fields is-load"><label>Dose d’après un test<select data-part="${index}" data-f="loadKey"><option value="">Aucun</option>${loadTests().map((test) => `<option value="${html(test.key)}" ${part.load?.key === test.key ? 'selected' : ''}>${html(metricName(test))}</option>`).join('')}</select></label>${part.load ? `<label>% du résultat<input type="number" min="10" max="150" step="5" data-part="${index}" data-f="loadPercent" value="${part.load.percent}"></label>` : ''}</div>${part.load ? `<div class="pp-soft">${loadSheet(part)}</div>` : ''}`}${position ? `<label class="pp-link"><input type="checkbox" data-part="${index}" data-f="linked" ${part.linked ? 'checked' : ''}> Enchaîner avec l’exercice précédent</label>` : ''}<label class="pp-field">Consignes<textarea rows="2" maxlength="1000" data-part="${index}" data-f="notes">${html(part.notes || '')}</textarea></label></div>`).join('')}</section>`;
-    }).join('');
-    return `<button type="button" class="pp-back" data-prep="build-close">‹ Retour</button><div class="pp-head"><div><h2>${html(build.title)}</h2><p>${html(shortDay(build.date))}${build.start ? ` à ${html(build.start)}` : ''} · ${build.duration} min prévues</p></div><div class="pp-actions"><button type="button" class="pp-btn is-main" data-prep="build-save" data-w>Enregistrer</button><button type="button" class="pp-btn" data-prep="build-sheet">Fiche terrain</button><button type="button" class="pp-btn" data-prep="build-template" data-w>En faire un modèle</button></div></div><div class="pp-build-info"><label>Qualité<select data-build="quality"><option value="">À choisir</option>${qualityOptions(build.quality)}</select></label><label>RPE prévu<select data-build="rpe">${rpeOptions(build.rpe)}</select></label><p id="build-total" class="${total > build.duration ? 'is-over' : ''}">${total} min sur ${build.duration}${total > build.duration ? ' : trop long' : ''}</p></div><div class="pp-builder"><div class="pp-side"><h3>Ajouter</h3><div class="pp-actions">${Object.entries(PROG_EXERCISES).map(([key, item]) => `<button type="button" class="pp-btn" data-prep="part-prog" data-id="${key}">${html(item.short)}</button>`).join('')}</div>${exoFilters()}<div class="pp-pick">${exoMatches().map((item) => `<button type="button" data-prep="part-add" data-id="${html(item.id)}" style="--c:${planColor(qualityColor(item.quality))}"><strong>${html(item.title)}</strong><small>${html(exoDose(item))}</small></button>`).join('') || '<p class="pl-empty">Aucun exercice trouvé.</p>'}</div></div><div>${phases}</div></div>`;
+    const select = (index, key, label, options) => `<label>${label}<select data-part="${index}" data-f="${key}">${options}</select></label>`;
+    const blocks = build.parts.map((part, index) => `<article class="pp-part fx ${index && part.linked ? 'is-linked' : ''}"><div class="pp-part-head"><strong>Exercice ${index + 1}</strong><span>${part.prog || part.tests ? '' : `<button type="button" class="is-text" data-prep="part-replace" data-id="${index}">Remplacer</button>`}<button type="button" data-prep="part-up" data-id="${index}" aria-label="Monter" ${index ? '' : 'disabled'}>↑</button><button type="button" data-prep="part-down" data-id="${index}" aria-label="Descendre" ${index < build.parts.length - 1 ? '' : 'disabled'}>↓</button><button type="button" class="is-text" data-prep="part-remove" data-id="${index}">Retirer</button></span></div>${ficheBlock(part, index, true)}${part.tests ? `<div class="pp-tests"><p>${html(part.tests.map((key) => metricName(metricInfo(key))).join(', '))}</p><div class="pp-actions"><button type="button" class="pp-btn" data-prep="part-tests" data-id="${index}">Choisir les tests</button><button type="button" class="pp-btn is-main" data-prep="part-results" data-w>Saisir les résultats</button></div></div>` : ''}${part.prog ? `<p class="pp-soft">Groupes : ${html(progSummary(part.prog))}</p>` : ''}${part.load ? `<div class="pp-soft">${loadSheet(part)}</div>` : ''}<details class="fx-more" data-index="${index}" ${openParts.has(part) ? 'open' : ''}><summary>Réglages : séries, récupération, dose</summary><div class="pp-part-fields">${field(index, 'sets', 'Séries', 'type="number" min="0" max="50"')}${field(index, 'reps', 'Répétitions', 'maxlength="40"')}${field(index, 'rest', 'Récupération', 'maxlength="40"')}${field(index, 'equipment', 'Matériel', 'maxlength="160"')}${select(index, 'phase', 'Moment', PLAN_PHASES.map(([value, name]) => `<option value="${value}" ${value === part.phase ? 'selected' : ''}>${name}</option>`).join(''))}${part.prog ? select(index, 'percent', '% de la VMI', [80, 85, 90, 95, 100, 105, 110, 115, 120].map((value) => `<option ${value === part.prog.percent ? 'selected' : ''}>${value}</option>`).join('')) : part.tests ? '' : select(index, 'loadKey', 'Dose d’après un test', `<option value="">Aucun</option>${loadTests().map((test) => `<option value="${html(test.key)}" ${part.load?.key === test.key ? 'selected' : ''}>${html(metricName(test))}</option>`).join('')}`)}${part.load ? field(index, 'loadPercent', '% du résultat', 'type="number" min="10" max="150" step="5"').replace(/value="[^"]*"/, `value="${Number(part.load.percent) || 70}"`) : ''}</div>${index ? `<label class="pp-link"><input type="checkbox" data-part="${index}" data-f="linked" ${part.linked ? 'checked' : ''}> Enchaîner avec l’exercice précédent</label>` : ''}<button type="button" class="pp-btn" data-prep="part-save" data-id="${index}" data-w>Garder dans la base d’exercices</button></details></article>`).join('');
+    const sessions = planState.source === 'sessions';
+    const side = `<div class="pp-side"><h3>Ajouter un exercice</h3><div class="pp-switch" role="group" aria-label="Où chercher"><button type="button" data-prep="source" data-id="exos" aria-pressed="${!sessions}">Base d’exercices</button><button type="button" data-prep="source" data-id="sessions" aria-pressed="${sessions}">Séances</button></div>${sessions ? renderSources() : `<div class="pp-actions"><button type="button" class="pp-btn" data-prep="part-empty">+ Vide</button>${admin.testsReady ? '<button type="button" class="pp-btn" data-prep="part-tests" data-id="">+ Tests</button>' : ''}${Object.entries(PROG_EXERCISES).map(([key, item]) => `<button type="button" class="pp-btn" data-prep="part-prog" data-id="${key}">${html(item.short)}</button>`).join('')}</div>${exoFilters()}<div class="pp-pick">${exoMatches().map((item) => `<button type="button" data-prep="part-add" data-id="${html(item.id)}" style="--c:${planColor(qualityColor(item.quality))}"><strong>${html(item.title)}</strong><small>${html(exoDose(item))}</small></button>`).join('') || '<p class="pl-empty">Aucun exercice trouvé.</p>'}</div>`}</div>`;
+    return `<button type="button" class="pp-back" data-prep="build-close">‹ Retour</button><div class="pp-head"><div><h2>${html(build.title)}</h2><p>${html(shortDay(build.date))}${build.start ? ` à ${html(build.start)}` : ''} · ${build.duration} min prévues</p></div><div class="pp-actions"><button type="button" class="pp-btn is-main" data-prep="build-save" data-w>Enregistrer</button><button type="button" class="pp-btn" data-prep="build-sheet">Fiche terrain</button><button type="button" class="pp-btn" data-prep="build-template" data-w>En faire un modèle</button></div></div><div class="pp-build-info"><label>Qualité<select data-build="quality"><option value="">À choisir</option>${qualityOptions(build.quality)}</select></label><label>RPE prévu<select data-build="rpe">${rpeOptions(build.rpe)}</select></label><p id="build-total" class="${total > build.duration ? 'is-over' : ''}">${total} min sur ${build.duration}${total > build.duration ? ' : trop long' : ''}</p></div><div class="pp-builder">${side}<div class="fx-page"><div class="fx">${ficheHead(build, true)}</div>${blocks || '<p class="pl-empty">Aucun exercice pour l’instant : choisis-en un dans la liste, ou ajoute un bloc vide.</p>'}<button type="button" class="pp-btn fx-add" data-prep="part-empty">+ Ajouter un exercice vide</button></div></div>`;
+  }
+  // Un exercice ajouté se place après ceux du même moment de la séance (échauffement au début, retour au calme à la fin).
+  function insertPart(part) {
+    const { parts } = planState.build;
+    let index = parts.length;
+    while (index > 0 && phaseOrder(parts[index - 1]) > phaseOrder(part)) index -= 1;
+    parts.splice(index, 0, part);
+    return index;
+  }
+  // Schéma : un de ceux de la bibliothèque, ou une image importée (rangée à part pour ne pas ralentir l’appli).
+  const planImages = new Map();
+  async function loadSchemas(root = document) {
+    const waiting = many('img[data-img]:not([src])', root);
+    const ids = [...new Set(waiting.map((image) => image.dataset.img))].filter((id) => !planImages.has(id));
+    if (ids.length) {
+      const { data } = await client.from('app_settings').select('key,value').in('key', ids.map((id) => `plan_img_${id}`));
+      (data || []).filter((row) => row.key.startsWith('plan_img_') && /^data:image\/jpeg;base64,/.test(row.value?.data || '')).forEach((row) => planImages.set(row.key.slice(9), row.value.data));
+    }
+    waiting.forEach((image) => { const src = planImages.get(image.dataset.img); if (src) image.src = src; });
+  }
+  async function importSchema(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const image = await new Promise((resolve, reject) => { const item = new Image(); item.onload = () => resolve(item); item.onerror = reject; item.src = url; });
+      const scale = Math.min(1, 800 / image.naturalWidth, 800 / image.naturalHeight);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(image.naturalWidth * scale);
+      canvas.height = Math.round(image.naturalHeight * scale);
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', 0.78);
+    } finally { URL.revokeObjectURL(url); }
+  }
+  function openSchemaDialog(current, done) {
+    const used = [...new Map([...planExos(), ...planTrainings().flatMap((item) => item.parts)].filter((item) => item.image).map((item) => [item.image, item])).values()];
+    const dialog = openDialog(`<div class="secure-dialog-content"><h2>Schéma de l’exercice</h2><div class="pp-actions"><label class="btn">Importer une image<input type="file" accept="image/*" hidden></label>${current ? '<button class="btn button-secondary" type="button" data-pick="">Enlever le schéma</button>' : ''}</div><p>Photo, capture d’écran ou dessin. Évite les photos de joueurs. Tu peux aussi reprendre un schéma existant :</p><div class="fx-schemas">${used.map((item) => `<button type="button" data-pick="${html(item.image)}"><img ${schemaSrc(item.image)} alt="" loading="lazy"><small>${html(item.title)}</small></button>`).join('')}</div><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button></div></div>`);
+    dialog.classList.add('pp-wide');
+    loadSchemas(dialog);
+    many('[data-pick]', dialog).forEach((button) => { button.onclick = () => { dialog.close(); done(button.dataset.pick); }; });
+    one('input[type=file]', dialog).onchange = async (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      let data = '';
+      try { data = await importSchema(file); } catch { planError(dialog, 'Image illisible : essaie une image JPEG ou PNG.'); return; }
+      const id = planId();
+      const { error } = await client.from('app_settings').upsert({ key: `plan_img_${id}`, value: { data }, updated_at: new Date().toISOString() });
+      if (error) { planError(dialog, PLAN_SAVE_ERROR); return; }
+      planImages.set(id, data);
+      dialog.close();
+      done(`img:${id}`);
+    };
   }
   const progPlanFor = (prog) => programmingPlan({ exercise: PROG_EXERCISES[prog.exercise] ? prog.exercise : 'n3030', percent: prog.percent, excluded: new Set(admin.players.filter((player) => playerDecision(player).level === 'indiv').map((player) => player.id)) });
   const progSummary = (prog) => { const plan = progPlanFor(prog); return plan.groups.filter((group) => group.members.length).map((group) => `G${group.index + 1} (${group.members.length}) ${group.distances.map(metres).join(' / ')}`).join(' ; ') || 'aucune VMI enregistrée'; };
   async function saveBuilder() {
     const { build } = planState;
-    const plan = { rpe: Number(build.rpe), quality: build.quality, parts: build.parts };
+    const plan = { rpe: Number(build.rpe), quality: build.quality, parts: build.parts, sheet: ficheSheet(build) };
     const draft = build.kind === 'draft' ? planRow(`plan_evt_${build.id}`) : null;
     const ok = build.kind === 'draft' ? !!draft && await savePlanRow(`plan_evt_${build.id}`, { ...draft, ...plan, color: qualityColor(build.quality) }) : await savePlanRow(`plan_s_${planKey(build.id)}`, plan);
     if (!ok) { toast(PLAN_SAVE_ERROR); return; }
@@ -5863,27 +6157,25 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
   }
   // Fiche terrain : lisible sur téléphone et imprimable. Aucune raison médicale n’y figure.
   function sessionSheet(item) {
-    const equipment = [...new Set(item.parts.flatMap((part) => (part.equipment || '').split(',').map((text) => text.trim())).filter((text) => text && text !== 'Aucun'))];
-    const phases = PLAN_PHASES.map(([key, label]) => {
-      const parts = item.parts.filter((part) => part.phase === key);
-      if (!parts.length) return '';
-      return `<h3>${label} · ${minutesOf(parts)} min</h3>${parts.map((part, position) => {
-        const plan = part.prog ? progPlanFor(part.prog) : null;
-        const groups = plan ? `<table><thead><tr><th>Groupe</th><th>${plan.config.efforts.map((value) => `${value}"`).join(' / ')}</th><th>Joueurs</th></tr></thead><tbody>${plan.groups.filter((group) => group.members.length).map((group) => `<tr><td>G${group.index + 1}</td><td>${group.distances.map(metres).join(' / ')}</td><td>${group.members.map((member) => html(member.player.display_name)).join(', ')}</td></tr>`).join('')}</tbody></table>${plan.missing.length ? `<p>Sans VMI : ${plan.missing.map((player) => html(player.display_name)).join(', ')}</p>` : ''}` : '';
-        return `<div class="fs-part"><p>${position && part.linked ? 'Enchaîner avec : ' : ''}<strong>${html(part.title)}</strong> · ${html(exoDose(part))}${part.prog ? ` · ${part.prog.percent} % VMI` : ''}</p>${part.notes ? `<p>${html(part.notes)}</p>` : ''}${part.load ? loadSheet(part) : ''}${groups}</div>`;
-      }).join('')}`;
+    const equipment = [...new Set(item.parts.flatMap((part) => (part.equipment || '').split(',').map((text) => text.trim())).filter((text) => text && text !== 'Aucun').map((text) => text[0].toUpperCase() + text.slice(1)))];
+    const blocks = orderedParts(item).map((part, index) => {
+      const plan = part.prog ? progPlanFor(part.prog) : null;
+      const groups = plan ? `<table><thead><tr><th>Groupe</th><th>${plan.config.efforts.map((value) => `${value}"`).join(' / ')}</th><th>Joueurs</th></tr></thead><tbody>${plan.groups.filter((group) => group.members.length).map((group) => `<tr><td>G${group.index + 1}</td><td>${group.distances.map(metres).join(' / ')}</td><td>${group.members.map((member) => html(member.player.display_name)).join(', ')}</td></tr>`).join('')}</tbody></table>${plan.missing.length ? `<p>Sans VMI : ${plan.missing.map((player) => html(player.display_name)).join(', ')}</p>` : ''}` : '';
+      const dose = [part.sets && part.reps ? `${part.sets} × ${part.reps}` : '', part.rest ? `récup. ${part.rest}` : '', part.prog ? `${part.prog.percent} % VMI` : ''].filter(Boolean).join(' · ');
+      return `<div class="fs-part fx">${index && part.linked ? '<p>Enchaîner avec :</p>' : ''}${ficheBlock(part, index, false)}${dose ? `<p>${html(dose)}</p>` : ''}${part.load ? loadSheet(part) : ''}${groups}</div>${part.tests ? testSheet(part) : ''}`;
     }).join('');
     const adapted = admin.players.filter((player) => player.active).map((player) => ({ player, ...playerDecision(player) })).filter((row) => row.level !== 'normal');
-    return `<div class="field-sheet"><h2>${html(item.title)}</h2><p>${html(planDay(item.date, { weekday: 'long', day: 'numeric', month: 'long' }))}${item.start ? ` à ${html(item.start)}` : ''} · ${item.duration} min · RPE prévu ${item.rpe}/10${item.quality ? ` · ${html(qualityName(item.quality))}` : ''}</p>${equipment.length ? `<p><strong>Matériel :</strong> ${html(equipment.join(', '))}</p>` : ''}${phases || '<p>Aucun exercice : ajoute-les dans « Contenu ».</p>'}${adapted.length ? `<h3>Adaptations</h3><ul>${adapted.map((row) => `<li><strong>${html(row.player.display_name)}</strong> : ${PLAN_LEVELS[row.level][0].toLowerCase()}${row.decided ? '' : ' (proposé, à valider)'}${row.note ? ` · ${html(row.note)}` : ''}</li>`).join('')}</ul>` : ''}</div>`;
+    return `<div class="field-sheet"><h2>${html(item.title)}</h2><p>${html(planDay(item.date, { weekday: 'long', day: 'numeric', month: 'long' }))}${item.start ? ` à ${html(item.start)}` : ''} · ${item.duration} min · RPE prévu ${item.rpe}/10${item.quality ? ` · ${html(qualityName(item.quality))}` : ''}</p><div class="fx">${ficheHead(item, false)}</div>${equipment.length ? `<p><strong>Matériel :</strong> ${html(equipment.join(', '))}</p>` : ''}${blocks || '<p>Aucun exercice : ajoute-les dans « Contenu ».</p>'}${adapted.length ? `<h3>Adaptations</h3><ul>${adapted.map((row) => `<li><strong>${html(row.player.display_name)}</strong> : ${PLAN_LEVELS[row.level][0].toLowerCase()}${row.decided ? '' : ' (proposé, à valider)'}${row.note ? ` · ${html(row.note)}` : ''}</li>`).join('')}</ul>` : ''}</div>`;
   }
   function openSheet(item) {
     const markup = sessionSheet(item);
     const dialog = openDialog(`<div class="secure-dialog-content">${markup}<div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-print>Imprimer</button><button class="btn" type="button" data-action="close-dialog">Fermer</button></div></div>`);
-    dialog.classList.add('pp-wide');
+    dialog.classList.add('pp-wide', 'is-fiche');
+    loadSchemas(dialog);
     one('[data-print]', dialog).onclick = () => {
       dialog.close();
       one('#print-report')?.remove();
-      document.body.insertAdjacentHTML('beforeend', `<div id="print-report"><div class="full-sheet">${markup}</div></div>`);
+      document.body.insertAdjacentHTML('beforeend', `<div id="print-report"><div class="full-sheet">${sessionSheet(item)}</div></div>`);
       document.body.classList.add('printing-report');
       const done = () => { document.body.classList.remove('printing-report'); one('#print-report')?.remove(); window.removeEventListener('afterprint', done); };
       window.addEventListener('afterprint', done);
@@ -5942,7 +6234,9 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     : testHistory(playerId, key));
   const metricName = (info) => `${info.label}${info.unit ? ` (${info.unit})` : ''}`;
   const metricGroups = () => [['Mesures', PLAN_BODY.map(([key]) => key)], ...testCatalog(testSettings()).map(([cat, list]) => [cat, list.map(([key]) => key)])];
-  const testDays = () => planMarkers().filter((item) => item.type === 'tests');
+  // Une séance qui contient des tests compte comme une journée de tests.
+  const sessionTestDays = () => planTrainings().map((training) => ({ training, tests: [...new Set(training.parts.flatMap((part) => part.tests || []))] })).filter((item) => item.tests.length).map(({ training, tests }) => ({ id: `s-${training.kind}-${training.id}`, type: 'tests', title: training.title, from: training.date, to: training.date, tests, training }));
+  const testDays = () => [...planMarkers().filter((item) => item.type === 'tests'), ...sessionTestDays()].sort((a, b) => a.from.localeCompare(b.from));
   const planPlayers = () => admin.players.filter((player) => player.active).sort((a, b) => a.display_name.localeCompare(b.display_name, 'fr'));
   const signedValue = (number) => `${number > 0 ? '+' : ''}${tv(Math.round(number * 100) / 100)}`;
   const inputDirty = () => Object.keys(planState.testInput).length > 0;
@@ -5956,7 +6250,7 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     const cards = [...days.filter((item) => item.to >= today), ...days.filter((item) => item.to < today).reverse()].map((item) => {
       const keys = item.tests || [];
       const filled = keys.reduce((sum, key) => sum + players.filter((player) => metricHistory(player.id, key).some((row) => row.date >= item.from && row.date <= item.to)).length, 0);
-      return `<button type="button" class="pp-card ${item.id === day?.id ? 'is-open' : ''}" style="--c:${planColor('ciel')}" data-prep="testday" data-id="${html(item.id)}"><strong>${html(item.title)}</strong><span>${html(shortDay(item.from))}${item.to !== item.from ? ` – ${html(shortDay(item.to))}` : ''}</span><span>${keys.length ? `${html(keys.map((key) => metricInfo(key).label).join(', '))} · ${filled} résultat${filled > 1 ? 's' : ''} sur ${keys.length * players.length}` : 'Tests à choisir'}</span></button>`;
+      return `<button type="button" class="pp-card ${item.id === day?.id ? 'is-open' : ''}" style="--c:${planColor('ciel')}" data-prep="testday" data-id="${html(item.id)}"><strong>${html(item.title)}</strong><span>${html(shortDay(item.from))}${item.to !== item.from ? ` – ${html(shortDay(item.to))}` : ''}${item.training ? ' · dans la séance' : ''}</span><span>${keys.length ? `${html(keys.map((key) => metricInfo(key).label).join(', '))} · ${filled} résultat${filled > 1 ? 's' : ''} sur ${keys.length * players.length}` : 'Tests à choisir'}</span></button>`;
     }).join('');
     const grid = day ? renderTestGrid(day, players) : '';
     return `<div class="pp-head"><div><h2>Tests et mesures</h2><p>Programme une journée, saisis tout le groupe d’un coup, puis suis l’évolution. Tout est partagé avec l’onglet Tests et les fiches joueurs.</p></div><div class="pp-actions"><button type="button" class="pp-btn is-main" data-prep="testday-new" data-w>+ Programmer une journée</button></div></div>${cards ? `<div class="pp-cards">${cards}</div>` : '<p class="pl-empty">Aucune journée de tests programmée.</p>'}${grid}${renderTestTrend(players)}`;
@@ -5972,7 +6266,7 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
       const value = typed ?? (current ? String(current.value).replace('.', ',') : '');
       return `<td><input type="text" inputmode="decimal" autocomplete="off" data-metric="${html(key)}" data-player="${html(player.id)}" value="${html(value)}" aria-label="${html(`${info.label}, ${player.display_name}`)}" ${readOnly ? 'disabled' : ''}><small>${before ? `avant : ${tv(before.value)}${current ? ` · ${signedValue(current.value - before.value)}` : ''}` : 'premier test'}</small></td>`;
     };
-    return `<section class="pp-section"><div class="pp-head"><div><h3>${html(day.title)} · ${html(shortDay(day.from))}</h3><p>Une case vide n’enregistre rien. Date enregistrée : ${html(dateText(day.from))}.</p></div><div class="pp-actions"><button type="button" class="pp-btn" data-prep="testday-edit" data-w>Modifier la journée</button></div></div>${keys.length ? `<div class="pp-table pp-testgrid"><table><thead><tr><th>Joueur</th>${keys.map((key) => `<th>${html(metricName(metricInfo(key)))}</th>`).join('')}</tr></thead><tbody>${players.map((player) => `<tr><th scope="row">${html(player.display_name)}</th>${keys.map((key) => cell(player, key)).join('')}</tr>`).join('')}</tbody></table></div><button type="button" class="pp-btn is-main" data-prep="testday-save" data-w>Enregistrer les résultats</button>` : '<p class="pl-empty">Choisis les tests avec « Modifier la journée ».</p>'}</section>`;
+    return `<section class="pp-section"><div class="pp-head"><div><h3>${html(day.title)} · ${html(shortDay(day.from))}</h3><p>Une case vide n’enregistre rien. Date enregistrée : ${html(dateText(day.from))}.</p></div><div class="pp-actions"><button type="button" class="pp-btn" data-prep="testday-edit" data-w>${day.training ? 'Ouvrir la séance' : 'Modifier la journée'}</button></div></div>${keys.length ? `<div class="pp-table pp-testgrid"><table><thead><tr><th>Joueur</th>${keys.map((key) => `<th>${html(metricName(metricInfo(key)))}</th>`).join('')}</tr></thead><tbody>${players.map((player) => `<tr><th scope="row">${html(player.display_name)}</th>${keys.map((key) => cell(player, key)).join('')}</tr>`).join('')}</tbody></table></div><button type="button" class="pp-btn is-main" data-prep="testday-save" data-w>Enregistrer les résultats</button>` : '<p class="pl-empty">Choisis les tests avec « Modifier la journée ».</p>'}</section>`;
   }
   function renderTestTrend(players) {
     const info = metricInfo(planState.testKey);
@@ -6004,13 +6298,15 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     }).join('');
     return `<section class="pp-section"><div class="pp-head"><h3>Évolution</h3><label class="pp-field">Test ou mesure<select data-trend-key>${metricGroups().map(([cat, keys]) => `<optgroup label="${html(cat)}">${keys.map((key) => `<option value="${html(key)}" ${key === planState.testKey ? 'selected' : ''}>${html(metricName(metricInfo(key)))}</option>`).join('')}</optgroup>`).join('')}</select></label></div>${chart}${table ? `<div class="pp-table"><table><thead><tr><th>Joueur</th><th>Premier</th><th>Avant-dernier</th><th>Dernier</th><th>Évolution</th></tr></thead><tbody>${table}</tbody></table></div>` : '<p class="pl-empty">Aucun résultat pour ce test.</p>'}</section>`;
   }
+  const testChoices = (chosen) => `<div class="pp-sets">${PLAN_TEST_SETS.map(([label], index) => `<button type="button" class="btn button-secondary" data-set="${index}">${label}</button>`).join('')}</div>${metricGroups().map(([cat, keys]) => `<fieldset class="pp-checks"><legend>${html(cat)}</legend>${keys.map((key) => `<label><input type="checkbox" name="tests" value="${html(key)}" ${chosen.has(key) ? 'checked' : ''}> ${html(metricName(metricInfo(key)))}</label>`).join('')}</fieldset>`).join('')}`;
+  const bindTestSets = (form) => many('[data-set]', form).forEach((button) => { button.onclick = () => { const keys = PLAN_TEST_SETS[Number(button.dataset.set)][1]; many('[name="tests"]', form).forEach((box) => { box.checked = keys.includes(box.value); }); }; });
   function openTestDayDialog(day, preset = {}) {
     const source = day || preset;
     const chosen = new Set(source.tests || []);
-    const dialog = openDialog(`<form id="plan-testday"><h2>${day ? 'Modifier la journée' : 'Programmer des tests'}</h2><p>Visible par le staff uniquement. Pense à créer aussi la séance si les joueurs doivent la voir.</p><div class="measure-fields"><label class="secure-field">Nom<input name="title" maxlength="40" value="${html(source.title || '')}" placeholder="Tests"></label><label class="secure-field">Date<input type="date" name="from" required value="${html(source.from || todayKey())}"></label>${day ? '' : `<label class="secure-field">Refaire les mêmes tests le (facultatif)<input type="date" name="again" value="${html(source.again || '')}"></label>`}</div><div class="pp-sets">${PLAN_TEST_SETS.map(([label], index) => `<button type="button" class="btn button-secondary" data-set="${index}">${label}</button>`).join('')}</div>${metricGroups().map(([cat, keys]) => `<fieldset class="pp-checks"><legend>${html(cat)}</legend>${keys.map((key) => `<label><input type="checkbox" name="tests" value="${html(key)}" ${chosen.has(key) ? 'checked' : ''}> ${html(metricName(metricInfo(key)))}</label>`).join('')}</fieldset>`).join('')}<p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${day ? '<button class="btn button-secondary" type="button" data-plan-remove>Supprimer</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    const dialog = openDialog(`<form id="plan-testday"><h2>${day ? 'Modifier la journée' : 'Programmer des tests'}</h2>${day ? paintTools('marker', day.id, day.color) : ''}<p>Visible par le staff uniquement. Pense à créer aussi la séance si les joueurs doivent la voir.</p><div class="measure-fields"><label class="secure-field">Nom<input name="title" maxlength="40" value="${html(source.title || '')}" placeholder="Tests"></label><label class="secure-field">Date<input type="date" name="from" required value="${html(source.from || todayKey())}"></label>${day ? '' : `<label class="secure-field">Refaire les mêmes tests le (facultatif)<input type="date" name="again" value="${html(source.again || '')}"></label>`}</div>${testChoices(chosen)}<p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${day ? '<button class="btn button-secondary" type="button" data-plan-remove>Supprimer</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
     dialog.classList.add('pp-wide');
     const form = one('#plan-testday', dialog);
-    many('[data-set]', form).forEach((button) => { button.onclick = () => { const keys = PLAN_TEST_SETS[Number(button.dataset.set)][1]; many('[name="tests"]', form).forEach((box) => { box.checked = keys.includes(box.value); }); }; });
+    bindTestSets(form);
     form.onsubmit = async (event) => {
       event.preventDefault();
       const data = new FormData(form);
@@ -6085,13 +6381,33 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     return planPlayers().filter((player) => playerDecision(player).level !== 'indiv').map((player) => ({ player, value: lastTest(player.id, part.load.key)?.value ?? null })).map((row) => ({ ...row, target: row.value === null ? null : round((row.value * part.load.percent) / 100), unit: info.unit }));
   }
   const loadSheet = (part) => { const rows = partLoads(part); const known = rows.filter((row) => row.target !== null); const missing = rows.filter((row) => row.target === null); return `<p><strong>${part.load.percent} % de ${html(metricInfo(part.load.key).label)} :</strong> ${known.map((row) => `${html(row.player.display_name)} ${tv(row.target)} ${html(row.unit)}`).join(' ; ') || 'aucun test enregistré'}</p>${missing.length ? `<p>Sans test : ${missing.map((row) => html(row.player.display_name)).join(', ')}</p>` : ''}`; };
+  // Feuille de relevé à remplir sur le terrain, avec le dernier résultat de chaque joueur.
+  const testSheet = (part) => `<table class="fs-tests"><thead><tr><th>Joueur</th>${part.tests.map((key) => `<th>${html(metricName(metricInfo(key)))}</th>`).join('')}</tr></thead><tbody>${planPlayers().map((player) => `<tr><td>${html(player.display_name)}</td>${part.tests.map((key) => { const last = metricHistory(player.id, key).at(-1); return `<td><small>${last ? `dernier : ${tv(last.value)}` : ''}</small></td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+  function openPartTestsDialog(index) {
+    const { build } = planState;
+    const part = index === null ? null : build.parts[index];
+    const chosen = new Set(part?.tests || []);
+    const dialog = openDialog(`<form id="plan-part-tests"><h2>Tests de la séance</h2><p>Les résultats se saisissent ensuite pour tout le groupe, à la date de la séance.</p>${testChoices(chosen)}<p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">${part ? 'Valider' : 'Ajouter à la séance'}</button></div></form>`);
+    dialog.classList.add('pp-wide');
+    const form = one('#plan-part-tests', dialog);
+    bindTestSets(form);
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      const tests = new FormData(form).getAll('tests');
+      if (!tests.length) { planError(dialog, 'Choisis au moins un test ou une mesure.'); return; }
+      if (part) part.tests = tests;
+      else insertPart({ phase: 'tests', objective: 'Mesurer les progrès', title: tests.every((key) => key.startsWith('m:')) ? 'Mesures' : 'Tests physiques', sets: null, reps: '', rest: '', minutes: 20, notes: '', equipment: '', tests });
+      build.dirty = true;
+      dialog.close();
+      renderAdmin();
+    };
+  }
   function openReplaceDialog(index) {
     const part = planState.build.parts[index];
-    const list = planExos().filter((item) => item.title !== part.title && (part.quality ? item.quality === part.quality : PLAN_PHASE_OF[item.quality] === part.phase));
-    const dialog = openDialog(`<div class="secure-dialog-content"><h2>Remplacer « ${html(part.title)} »</h2><p>Exercices de la même famille.</p><div class="pp-replace">${list.map((item) => `<button type="button" data-id="${html(item.id)}"><strong>${html(item.title)}</strong><small>${html([exoDose(item), item.equipment].filter(Boolean).join(' · '))}</small></button>`).join('') || '<p>Aucun autre exercice de cette famille.</p>'}</div><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button></div></div>`);
+    const list = planExos().filter((item) => item.title !== part.title && exoPhase(item) === part.phase && (!part.quality || item.quality === part.quality));
+    const dialog = openDialog(`<div class="secure-dialog-content"><h2>Remplacer « ${html(part.title)} »</h2><p>Même qualité, même moment de la séance.</p><div class="pp-replace">${list.map((item) => `<button type="button" data-id="${html(item.id)}"><strong>${html(item.title)}</strong><small>${html([exoDose(item), item.equipment].filter(Boolean).join(' · '))}</small></button>`).join('') || '<p>Aucun autre exercice de cette famille.</p>'}</div><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button></div></div>`);
     many('.pp-replace button', dialog).forEach((button) => { button.onclick = () => {
-      const { title, sets, reps, rest, minutes, notes, equipment, video, quality } = planExos().find((item) => item.id === button.dataset.id);
-      Object.assign(part, { title, sets, reps, rest, minutes, notes, equipment, video, quality, prog: undefined, load: undefined });
+      Object.assign(part, exoPart(planExos().find((item) => item.id === button.dataset.id)));
       planState.build.dirty = true;
       dialog.close();
       renderAdmin();
@@ -6123,6 +6439,8 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     if (one('.planif:not(.is-page)')) { setupPlanning(); return; }
     const box = one('.planif.is-page');
     if (!box) return;
+    many('.fx textarea', box).forEach(fitCell);
+    loadSchemas(box);
     box.style.setProperty('--pl-top', `${Math.round(box.getBoundingClientRect().top + window.scrollY)}px`);
     const scroller = one('.pl-page', box);
     const key = planState.build ? 'build' : `${planState.module}${planState.bloc}`;
@@ -6165,14 +6483,44 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     else if (prep === 'bloc-edit') openBlocDialog(bloc);
     else if (prep === 'marker-new') openMarkerDialog(null);
     else if (prep === 'marker') {
-      const marker = planMarkers().find((item) => item.id === id);
+      const marker = [...planMarkers(), ...sessionTestDays()].find((item) => item.id === id);
       if (marker.type === 'tests') { Object.assign(planState, { module: 'tests', testDay: id, testInput: {} }); show(); }
       else if (!readOnly) openMarkerDialog(marker);
     } else if (prep === 'testday') {
       const go = () => { Object.assign(planState, { testDay: planState.testDay === id ? '' : id, testInput: {} }); renderAdmin(); };
       if (inputDirty()) planConfirm('Quitter sans enregistrer ?', 'Les résultats saisis et non enregistrés seront perdus.', 'Quitter', go); else go();
     } else if (prep === 'testday-new') openTestDayDialog(null, bloc ? { title: `Tests ${bloc.title}`.slice(0, 40), from: bloc.from, again: bloc.to, tests: [bloc.quality, ...bloc.secondary].flatMap((key) => PLAN_QUALITY_TESTS[key] || []) } : {});
-    else if (prep === 'testday-edit') openTestDayDialog(testDays().find((item) => item.id === planState.testDay));
+    else if (prep === 'testday-edit') {
+      const day = testDays().find((item) => item.id === planState.testDay);
+      if (day?.training) leaveBuilder(() => openBuilder(day.training)); else openTestDayDialog(day);
+    } else if (prep === 'schema') { const dialog = openDialog(`<div class="secure-dialog-content"><h2>${html(button.dataset.title)}</h2><img class="pp-zoom" src="${html(one('img', button).src)}" alt="Schéma : ${html(button.dataset.title)}"><div class="secure-dialog-actions"><button class="btn" type="button" data-action="close-dialog">Fermer</button></div></div>`); dialog.classList.add('pp-wide'); }
+    else if (prep === 'source') { Object.assign(planState, { source: id, exoQ: '' }); renderAdmin(); }
+    else if (prep === 'part-empty') keepPart('n' in button.dataset || !build.parts.length ? insertPart({ phase: 'game', title: '' }) : build.parts.push({ phase: build.parts.at(-1).phase, title: '' }) - 1);
+    else if (prep === 'part-schema') openSchemaDialog(build.parts[Number(id)].image, (image) => { build.parts[Number(id)].image = image; build.dirty = true; renderAdmin(); });
+    else if (prep === 'exo-schema') {
+      const exo = planExos().find((item) => item.id === id);
+      openSchemaDialog(exo.image, async (image) => { const { id: _, ...value } = exo; toast(await savePlanRow(`plan_exo_${id}`, { ...value, image }) ? 'Schéma enregistré.' : PLAN_SAVE_ERROR); renderAdmin(); });
+    } else if (prep === 'part-save') {
+      const part = build.parts[Number(id)];
+      if (!part.title?.trim()) { toast('Donne d’abord un nom à l’exercice.'); return; }
+      const { linked, load, sequence, ...value } = part;
+      toast(await savePlanRow(`plan_exo_${planId()}`, copyPart({ ...value, title: part.title.trim(), minutes: part.minutes || 10, quality: part.quality || build.quality || 'technique', notes: part.notes || '', equipment: part.equipment || '' })) ? 'Exercice ajouté à la base.' : PLAN_SAVE_ERROR);
+      renderAdmin();
+    } else if (prep === 'src-add') keepPart(insertPart(copyPart(planSources().find((item) => item.key === id).parts[Number(button.dataset.n)])));
+    else if (prep === 'src-all') {
+      const source = planSources().find((item) => item.key === id);
+      const first = build.parts.push(...source.parts.map(copyPart)) - source.parts.length;
+      Object.entries(source.sheet || {}).forEach(([key, value]) => { if (key !== 'number' && value && !build.sheet[key]) build.sheet[key] = value; });
+      keepPart(first);
+    }
+    else if (prep === 'part-tests') openPartTestsDialog(id === '' ? null : Number(id));
+    else if (prep === 'part-results') {
+      if (build.dirty) await saveBuilder();
+      if (build.dirty) return;
+      planState.build = null;
+      Object.assign(planState, { module: 'tests', bloc: '', testDay: `s-${build.kind}-${build.id}`, testInput: {} });
+      show();
+    }
     else if (prep === 'testday-save') saveTestDay();
     else if (prep === 'part-replace') openReplaceDialog(Number(id));
     else if (prep === 'fill') openFillDialog(bloc);
@@ -6195,28 +6543,26 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     } else if (prep === 'build-close') leaveBuilder(show);
     else if (prep === 'build-save') saveBuilder();
     else if (prep === 'build-sheet') openSheet(build);
-    else if (prep === 'build-template') toast(await savePlanRow(`plan_tpl_${planId()}`, { kind: 'session', title: build.title, color: qualityColor(build.quality), duration: build.duration, rpe: Number(build.rpe), quality: build.quality, parts: build.parts }) ? 'Modèle ajouté au calendrier, avec son contenu.' : PLAN_SAVE_ERROR);
+    else if (prep === 'build-template') toast(await savePlanRow(`plan_tpl_${planId()}`, { kind: 'session', title: build.title, color: qualityColor(build.quality), duration: build.duration, rpe: Number(build.rpe), quality: build.quality, parts: build.parts, sheet: { ...build.sheet, number: '' } }) ? 'Modèle ajouté au calendrier, avec son contenu.' : PLAN_SAVE_ERROR);
     else if (prep === 'part-add') {
-      const { title, sets, reps, rest, minutes, notes, equipment, video, quality } = planExos().find((item) => item.id === id);
-      build.parts.push({ quality, phase: PLAN_PHASE_OF[quality] || 'game', title, sets, reps, rest, minutes, notes, equipment, video });
-      keepPart(build.parts.length - 1);
+      const item = planExos().find((entry) => entry.id === id);
+      keepPart(insertPart({ ...exoPart(item), phase: exoPhase(item) }));
     } else if (prep === 'part-prog') {
-      build.parts.push({ phase: 'aerobic', title: PROG_EXERCISES[id].label, sets: 2, reps: id === 'pyramide' ? '1 pyramide' : '6 min', rest: '3 min', minutes: 15, notes: '', equipment: 'Plots', prog: { exercise: id, percent: 100 } });
-      keepPart(build.parts.length - 1);
+      keepPart(insertPart({ phase: 'aerobic', objective: 'Développer la puissance aérobie', title: PROG_EXERCISES[id].label, sets: 2, reps: id === 'pyramide' ? '1 pyramide' : '6 min', rest: '3 min', minutes: 15, notes: '', equipment: 'Plots', prog: { exercise: id, percent: 100 } }));
     } else if (prep === 'part-remove') { build.parts.splice(Number(id), 1); keepPart(); }
     else if (prep === 'part-up' || prep === 'part-down') {
-      // On échange avec l’exercice voisin de la même phase.
       const from = Number(id);
-      const same = build.parts.map((part, index) => index).filter((index) => build.parts[index].phase === build.parts[from].phase);
-      const to = same[same.indexOf(from) + (prep === 'part-up' ? -1 : 1)];
-      if (to !== undefined) { [build.parts[from], build.parts[to]] = [build.parts[to], build.parts[from]]; keepPart(to); }
+      const to = from + (prep === 'part-up' ? -1 : 1);
+      if (build.parts[to]) { [build.parts[from], build.parts[to]] = [build.parts[to], build.parts[from]]; keepPart(to); }
     }
   });
   document.addEventListener('input', (event) => {
     const { target } = event;
     if (!target.closest?.('.pl-space')) return;
     const { build } = planState;
-    if (target.matches('[data-exo-q]')) {
+    if (target.matches('.fx textarea')) fitCell(target);
+    if (build && target.dataset.sheet) { build.sheet[target.dataset.sheet] = target.value; build.dirty = true; }
+    else if (target.matches('[data-exo-q]')) {
       planState.exoQ = target.value;
       const position = target.selectionStart;
       renderAdmin();
@@ -6228,6 +6574,8 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
       const value = ['minutes', 'sets'].includes(target.dataset.f) ? Number(target.value) || null : target.value;
       build.parts[Number(target.dataset.part)][target.dataset.f] = value;
       build.dirty = true;
+      const part = build.parts[Number(target.dataset.part)];
+      if (['sets', 'reps'].includes(target.dataset.f) && part.sequence === undefined) one(`[data-part="${target.dataset.part}"][data-f="sequence"]`).value = ficheSequence(part);
       const total = minutesOf(build.parts);
       const box = one('#build-total');
       box.textContent = `${total} min sur ${build.duration}${total > build.duration ? ' : trop long' : ''}`;
@@ -6238,7 +6586,19 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     const { target } = event;
     if (!target.closest?.('.pl-space')) return;
     const { build } = planState;
-    if (target.matches('[data-exo-quality]')) { planState.exoQuality = target.value; renderAdmin(); }
+    if (build && target.matches('[data-sheet-date]')) {
+      // Changer la date déplace la séance (avec les mêmes confirmations que dans le calendrier).
+      const date = target.value;
+      target.value = build.date;
+      if (!date || date === build.date) return;
+      const { filter, q } = planState;
+      Object.assign(planState, { filter: '', q: '' });
+      const item = planEvents().find((entry) => entry.kind === build.kind && entry.id === build.id);
+      Object.assign(planState, { filter, q });
+      if (item) movePlanItem(item, date, null);
+    }
+    else if (target.matches('[data-exo-quality]')) { planState.exoQuality = target.value; renderAdmin(); }
+    else if (target.matches('[data-exo-phase]')) { planState.exoPhase = target.value; renderAdmin(); }
     else if (target.matches('[data-trend-key]')) { planState.testKey = target.value; renderAdmin(); }
     else if (target.matches('[data-group-by]')) { planState.groupBy = target.value; renderAdmin(); }
     else if (build && target.dataset.build) { build[target.dataset.build] = target.value; build.dirty = true; }
@@ -6269,6 +6629,20 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     .pp-alerts{display:grid;gap:8px;margin:8px 0;padding:0;list-style:none}.pp-alerts li,.pp-ok{display:flex;gap:9px;align-items:flex-start;font-size:14px}.pp-alerts .line-ico,.pp-ok .line-ico{width:18px;height:18px;flex:none;margin-top:1px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.pp-alerts .line-ico{color:var(--warm)}
     .pp-cards,.pp-exos{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.planif .pp-card{display:grid;gap:4px;align-content:start;padding:14px;border:1px solid var(--line);border-top:5px solid var(--c);border-radius:10px;background:var(--panel);text-align:left;font-size:13px;color:var(--soft)}.pp-card strong{font-size:15px;color:var(--ink)}.planif button.pp-card:hover{border-color:var(--c)}.pp-tags{display:flex;flex-wrap:wrap;gap:6px}.pp-tag{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--c);color:#14201a;font-size:12px;font-weight:600;white-space:nowrap}
     .pp-weeks{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}.pp-week{display:flex;flex-direction:column;gap:9px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.pp-week>.pp-btn{align-self:flex-start}.pp-week header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px}.pp-week header span,.pp-week>p{margin:0;font-size:13px;color:var(--soft)}.pp-week dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}.pp-week dt{font-size:12px;color:var(--soft)}.pp-week dd{margin:0;font-weight:650;font-variant-numeric:tabular-nums}.pp-list{display:grid;gap:6px}.planif .pp-line{display:grid;grid-template-columns:auto 1fr;gap:1px 9px;width:100%;padding:8px 10px;border-radius:8px;background:var(--c);color:#14201a;text-align:left;font-size:13px}.pp-line small{grid-column:1/-1;font-size:12px}.planif .pp-line.is-draft{background:color-mix(in srgb,var(--c) 26%,var(--bg));color:var(--ink);border:1px dashed var(--c)}
+    html.theme-dark .planif img,html.theme-dark dialog .pp-zoom,html.theme-dark dialog .field-sheet img{filter:none}.planif .pp-schema{display:block;width:100%;padding:0;margin:0 0 6px;border-radius:7px;overflow:hidden;background:#c4d79b}.pp-schema img,.pp-zoom{display:block;width:100%;height:auto}.pp-exo .pp-schema{height:170px}.pp-exo .pp-schema img{height:100%;object-fit:contain}.planif .pp-schema.is-small{width:200px;max-width:100%;margin:8px 0}.pp-notes,.secure-dialog .field-sheet .pp-notes{white-space:pre-line}.pp-tests{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:6px 0 10px}.pp-tests p{margin:0;color:var(--ink);font-weight:600}.field-sheet .pp-schema{display:block;width:min(380px,100%);margin:6px 0;padding:0;border:0;background:none;cursor:default}.fs-tests td{height:30px}.fs-tests small{color:#58665d;font-size:11px}
+    .pl-paint{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}.pl-pop-box .pl-paint{margin:0;padding:4px 14px 12px}html body .pl-paint button[data-paint]:not(.is-text){width:28px;height:28px;min-height:0;padding:0;border:1px solid #0003;border-radius:50%;cursor:pointer}html body .pl-paint button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:2px}.pl-paint input[type=color]{width:34px;height:30px;padding:1px;border:1px solid #8a938d;border-radius:7px;background:none;cursor:pointer}html body .pl-paint .is-text{width:auto;min-height:28px;padding:0 6px;border:0;background:none;color:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+    .fx{--fx:#8a938d;--fh:var(--drop,#f2f2f2);--fb:var(--bg,#fff);--fi:var(--ink,#1d2c26)}.field-sheet .fx{--fh:#f2f2f2;--fb:#fff;--fi:#1d2c26}.planif .fx{--fh:color-mix(in srgb,var(--ink) 8%,var(--bg))}.fx-page{min-width:0;container-type:inline-size}
+    .fx-head{display:grid;grid-template-columns:92px minmax(0,1fr) minmax(0,1.9fr);border:1px solid var(--fx);background:var(--fb);color:var(--fi)}.fx-logo{grid-row:1/4;width:70px;height:70px;margin:auto;object-fit:contain}.fx-h{display:grid;grid-template-columns:112px minmax(0,1fr);border-left:1px solid var(--fx)}.fx-h:nth-of-type(n+3){border-top:1px solid var(--fx)}.fx-h span,.fx-cell h4,.fx-small span{display:flex;align-items:center;justify-content:center;margin:0;padding:5px 6px;background:var(--fh);color:var(--fi);font:italic 700 12.5px/1.25 'Inter','Segoe UI',system-ui,sans-serif;text-align:center}.fx-h b,.fx-small b,.fx-gear b{display:block;padding:5px 7px;font-weight:600;text-align:center;font-size:13px;overflow-wrap:anywhere}.fx-small b,.fx-gear b{font-weight:400;font-size:12px}.fx-small b{padding:5px 2px}
+    .fx-gear{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));margin:12px 0;border:1px solid var(--fx);background:#fff;color:#1d2c26}.fx-gear>*{display:grid;justify-items:center;align-content:start;gap:2px;padding:5px 2px;font-size:11.5px;color:#1d2c26;text-align:center}.fx-gear>*+*{border-left:1px solid #c9cfca}.fx-gear svg{max-width:100%}
+    .fx-grid{display:grid;grid-template-columns:32px minmax(0,28fr) minmax(0,28fr) minmax(0,41fr);border:1px solid var(--fx);background:var(--fb);color:var(--fi)}.fx-org{display:grid;place-items:center;background:color-mix(in srgb,var(--fi) 16%,var(--fb))}.fx-org span{writing-mode:vertical-rl;transform:rotate(180deg);font:700 13px 'Inter','Segoe UI',system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase}.fx-col{display:flex;flex-direction:column;min-width:0;border-left:1px solid var(--fx)}.fx-cell{display:flex;flex-direction:column}.fx-cell+.fx-cell h4{border-top:1px solid var(--fx)}.fx-cell h4{border-bottom:1px solid var(--fx);text-transform:uppercase}.fx-cell.is-grow{flex:1}.fx-text{min-height:30px;padding:6px 8px;font-size:13px;line-height:1.4;white-space:pre-line;overflow-wrap:anywhere}strong.fx-title{display:block;padding:6px 8px 0;font-size:14px}
+    .fx-smalls{display:grid;grid-template-columns:1fr .8fr 1.35fr 1fr}.fx-small{display:block;min-width:0;border-bottom:1px solid var(--fx)}.fx-small+.fx-small{border-left:1px solid var(--fx)}.fx-small span{padding:5px 2px;border-bottom:1px solid var(--fx);font-size:11.5px;text-transform:uppercase}.fx-field{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:170px;padding:8px;background:#c4d79b}.fx-field .pp-schema,.planif .fx-field .pp-schema,.field-sheet .fx-field .pp-schema{width:100%;margin:0;background:none}.fx-field .pp-schema img{max-height:380px;object-fit:contain}
+    .planif .fx input,.planif .fx textarea{display:block;width:100%;min-width:0;min-height:32px;margin:0;padding:6px 8px;border:0;border-radius:0;background:transparent;color:var(--fi);font:400 13.5px/1.4 'Inter','Segoe UI',system-ui,sans-serif}.planif .fx-h input,.planif .fx-h textarea,.planif .fx-small input,.planif .fx-gear input{text-align:center}.planif .fx-gear input{min-height:26px;padding:2px;color:#1d2c26;font-size:12.5px;border-top:1px solid #c9cfca}.planif .fx textarea{flex:1;resize:none;overflow:hidden}.planif .fx textarea.fx-title{flex:none;padding-bottom:0;font-weight:700;font-size:14px}.planif .fx-grid input:hover,.planif .fx-grid textarea:hover,.planif .fx-head input:hover{background:var(--hover)}.planif .fx input:focus,.planif .fx textarea:focus{outline:2px solid #3987e5;outline-offset:-2px}.planif .fx input::placeholder,.planif .fx textarea::placeholder{color:var(--soft)}.planif .fx-gear input::placeholder{color:#58665d}
+    .pp-part.fx{margin-bottom:16px}.planif .pp-part-head button:disabled{opacity:.3}.planif .fx .pp-part-fields input,.planif .fx .pp-part-fields select{border:1px solid var(--line);border-radius:8px;background:var(--bg)}.fx-more{margin-top:8px;font-size:13px}.fx-more summary{padding:6px 0;color:var(--soft);cursor:pointer}.fx-more .pp-btn{margin-top:10px}.planif .fx .pp-link input{width:18px;min-height:18px;height:18px}.fx .pp-soft{margin:8px 0 0}
+    .pp-switch{display:flex;gap:3px;margin-bottom:10px;padding:3px;border-radius:9px;background:var(--panel);border:1px solid var(--line)}.planif .pp-switch button{flex:1;min-height:34px;padding:4px 6px;border-radius:7px;font-size:13px;color:var(--soft)}.planif .pp-switch button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}.pp-pick.is-sessions{max-height:62vh}.pp-pick details{border:1px solid var(--line);border-radius:8px;background:var(--panel)}.pp-pick summary{padding:9px 12px;font-size:13px;cursor:pointer}.pp-pick details[open]{padding-bottom:8px}.planif .pp-pick details button{display:block;width:calc(100% - 16px);margin:6px 8px 0;border-left-width:1px;background:var(--bg)}.planif .pp-pick .is-all{font-weight:600;text-align:center}
+    .fx-schemas{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;max-height:52vh;overflow:auto}.fx-schemas button{padding:6px;border:1px solid #d9dfda;border-radius:8px;background:#fff;color:#1d2c26;font:inherit;text-align:left;cursor:pointer}.fx-schemas img{display:block;width:100%;height:86px;object-fit:contain;background:#c4d79b}.fx-schemas small{display:block;margin-top:4px;font-size:12px}html.theme-dark dialog .fx-schemas img{filter:none}html body dialog.is-fiche{width:min(1100px,calc(100vw - 20px))}
+    @container(max-width:720px){.fx-grid{grid-template-columns:minmax(0,1fr)}.fx-org{display:none}.fx-col{border-left:0}.fx-col+.fx-col{border-top:1px solid var(--fx)}.fx-head{grid-template-columns:minmax(0,1fr)}.fx-logo{display:none}.fx-h{border-left:0}.fx-h:nth-of-type(n+2){border-top:1px solid var(--fx)}.fx-gear{grid-template-columns:repeat(4,minmax(0,1fr))}.fx-gear>*{border-bottom:1px solid #c9cfca}}
+    @media(max-width:760px){.planif .fx input,.planif .fx textarea,.planif .fx select{font-size:16px!important}dialog .fx-grid,dialog .fx-head{grid-template-columns:minmax(0,1fr)}dialog .fx-org,dialog .fx-logo{display:none}dialog .fx-col,dialog .fx-h{border-left:0}dialog .fx-col+.fx-col,dialog .fx-h:nth-of-type(n+2){border-top:1px solid var(--fx)}dialog .fx-gear{grid-template-columns:repeat(4,minmax(0,1fr))}html body .pl-paint button[data-paint]:not(.is-text){width:34px;height:34px}}
+    @media print{.full-sheet .fx-small b{font-size:11px}.full-sheet .fx-gear>*{font-size:10px}.full-sheet .field-sheet>p,.full-sheet .fs-part>p{margin:4px 0;font-size:12px}.full-sheet strong.fx-title{font-size:12.5px}.full-sheet .fx-gear{margin:6px 0}.full-sheet .fx,.full-sheet .fx *{print-color-adjust:exact;-webkit-print-color-adjust:exact}.full-sheet .fx-field{min-height:120px}.full-sheet .fx-field .pp-schema{display:block!important}.full-sheet .fx-field .pp-schema img{max-height:230px}.full-sheet .fx-text{font-size:11px}.full-sheet .field-sheet h2{font-size:16px}}
     .planif .pp-card.is-open{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}.pp-testgrid{max-height:70vh;overflow:auto;margin-bottom:12px}.pp-testgrid thead th{position:sticky;top:0;z-index:2;background:var(--bg)}.pp-table th[scope=row]{color:var(--ink);font-weight:500;white-space:nowrap}.pp-testgrid th:first-child{position:sticky;left:0;z-index:1;background:var(--bg)}.pp-testgrid thead th:first-child{z-index:3}.pp-testgrid input{width:88px;min-height:38px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);font:500 15px 'Inter','Segoe UI',system-ui,sans-serif}.pp-table small{color:var(--soft);font-size:12px}.pp-testgrid small{display:block;white-space:nowrap}.pp-trend{max-width:720px;margin:0 0 14px}.pp-trend figcaption{font-size:13px;color:var(--soft)}.pp-trend svg{display:block;width:100%}.pp-trend text{font-size:13px;font-weight:600;fill:var(--ink);text-anchor:middle}.pp-trend .is-soft{fill:var(--soft);font-weight:400}.tr-line{fill:none;stroke:var(--real);stroke-width:2}.tr-dot{fill:var(--real);stroke:var(--bg);stroke-width:2}.planif .pp-part-head .is-text{width:auto;padding:0 8px;font-size:13px}.pp-part.is-linked{margin-top:-10px;border-top-style:dashed;border-top-left-radius:0;border-top-right-radius:0}.pp-link{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px}.is-load{margin-top:8px}.pp-replace{display:grid;gap:7px;max-height:50vh;overflow:auto}.pp-replace button{padding:10px 12px;border:1px solid #d9dfda;border-radius:8px;background:#fff;color:#1d2c26;font:inherit;text-align:left;cursor:pointer}.pp-replace small{display:block;color:#58665d}.pp-sets{display:flex;flex-wrap:wrap;gap:8px}
     .pp-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}.pp-field{display:grid;gap:5px;margin:12px 0;font-size:13px;color:var(--soft)}.planif .pp-field textarea,.planif .pp-field select,.pp-filters input,.pp-filters select,.pp-build-info select,.pp-part-fields input,.pp-part-fields select{width:100%;min-height:38px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:400 14px 'Inter','Segoe UI',system-ui,sans-serif}.pp-filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.pp-filters>*{flex:1 1 180px;max-width:360px}
     .pp-exo{display:flex;flex-direction:column;gap:5px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.pp-exo header{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between}.pp-exo p{margin:0;font-size:13px}.pp-exo .pp-dose{color:var(--ink);font-weight:600}.pp-exo .pp-actions{margin-top:auto;padding-top:6px}
@@ -7268,7 +7642,7 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
           if (scheduleError) toast('Séance créée, mais les horaires n’ont pas pu être enregistrés : modifie-la pour les ajouter.');
         }
       }
-      if (data.session?.id && !await savePlanRow(`plan_s_${planKey(data.session.id)}`, { quality: preset?.plan?.quality || '', parts: preset?.plan?.parts || [], rpe: Number(formData.get('planned_rpe')) })) toast('Séance créée, mais sa charge prévue n’a pas été enregistrée.');
+      if (data.session?.id && !await savePlanRow(`plan_s_${planKey(data.session.id)}`, { quality: preset?.plan?.quality || '', parts: preset?.plan?.parts || [], sheet: preset?.plan?.sheet, rpe: Number(formData.get('planned_rpe')) })) toast('Séance créée, mais sa charge prévue n’a pas été enregistrée.');
       await markInjuredInSession(data.session?.id);
       notifyPush('session', data.session?.id);
       dialog.close();
