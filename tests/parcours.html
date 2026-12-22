@@ -814,6 +814,39 @@
     await click(doc, '[data-prep="build-save"]', 300);
     await click(doc, '[data-prep="build-close"]', 300);
   });
+  await check('Staff : nouvel exercice rempli depuis un exercice existant', async () => {
+    const win = doc.defaultView;
+    const input = (field, value) => { if (field.matches('input')) field.value = value; else field.textContent = value; field.dispatchEvent(new win.Event('input', { bubbles: true })); };
+    await click(doc, '.secure-nav [data-tab="planning"]', 700);
+    if (doc.querySelector('[data-prep="build-close"]')) await click(doc, '[data-prep="build-close"]', 300);
+    await click(doc, '[data-prep="module"][data-id="cal"]', 300);
+    await click(doc, '[data-plan-view="week"]');
+    [...doc.querySelectorAll('[data-plan-open="session"]')].at(-1).click(); await wait(300);
+    await click(doc, '[data-pop="build"]', 400);
+    await click(doc, '.fx-add', 300);
+    const index = doc.querySelectorAll('.pp-part').length - 1;
+    const cell = (key) => { const field = doc.querySelector(`[data-part="${index}"][data-f="${key}"]`); return field.value ?? field.textContent; };
+    input(doc.querySelector(`[data-choose="${index}"] [data-choose-q]`), 'motricite haies');
+    const choice = [...doc.querySelectorAll(`[data-choose="${index}"] [data-choice]`)].find((item) => /6 ateliers de motricité/.test(item.innerText));
+    must(choice, 'exercice non trouvé');
+    choice.click(); await wait(300);
+    must(/6 ateliers/.test(cell('title')) && cell('notes') && cell('criteria') && Number(cell('minutes')) === 10 && !doc.querySelector(`[data-choose="${index}"]`), 'fiche non remplie');
+    must(doc.querySelectorAll('.pp-part')[index].querySelector('img'), 'schéma non repris');
+    // Modifier un exercice dans la base garde les cases absentes du formulaire.
+    await click(doc, '[data-prep="build-close"]', 300);
+    const confirm = doc.querySelector('dialog[open] [type="submit"], dialog[open] .btn:not(.button-secondary)');
+    if (confirm) { confirm.click(); await wait(300); }
+    await click(doc, '[data-prep="module"][data-id="exos"]', 300);
+    await click(doc, '[data-prep="exo-new"]', 200);
+    const pick = doc.querySelector('dialog[open] [data-exo-base]');
+    pick.value = [...pick.options].find((item) => /^6 ateliers de motricité/.test(item.text)).value;
+    pick.dispatchEvent(new win.Event('change', { bubbles: true }));
+    await wait(200);
+    doc.querySelector('dialog[open] [name="title"]').value = 'Ma variante';
+    await click(doc, 'dialog[open] [type="submit"]', 300);
+    const made = win.__upserts.flat().filter((item) => item.key?.startsWith('plan_exo_')).at(-1);
+    must(made.value.title === 'Ma variante' && made.value.criteria && made.value.image && made.key !== `plan_exo_${pick.value}`, 'nouvel exercice incomplet dans la base');
+  });
   await check('Staff : onglet Composition (onze, système, image)', async () => {
     const win = doc.defaultView;
     await click(doc, '.secure-nav [data-tab="compo"]', 900);
@@ -836,10 +869,22 @@
     must(row?.value.slots.length === 11 && row.value.formation === '3-5-2' && doc.querySelector('[data-xi-open][aria-pressed="true"]'), 'composition non enregistrée');
     const blob = await win.SuiviTactique.compoImage(row.value, '');
     must(blob?.type === 'image/png' && blob.size > 20000, 'image non créée');
+    // Deux joueurs au même poste, écrits dans la liste, puis export du terrain en PDF.
+    const field = doc.querySelector('[data-xi-name="9"]');
+    field.value = 'Premier / Second';
+    field.dispatchEvent(new win.Event('input', { bubbles: true }));
+    await wait(200);
+    must(/Premier \/ Second/.test(doc.querySelector('#xi-board [data-slot="9"]').getAttribute('aria-label')) && doc.querySelectorAll('[data-xi-name]').length === 11, 'deuxième joueur absent');
+    await win.eval("new Promise((done) => { const tag = document.createElement('script'); tag.src = '../../fiche.js'; tag.onload = done; document.head.append(tag); })");
+    const pdf = win.SuiviFiche.imagePdf(await win.SuiviTactique.compoImage(row.value, '', 'image/jpeg'), 'Test');
+    const text = new TextDecoder('latin1').decode(pdf.arrayBuffer ? await pdf.arrayBuffer() : pdf);
+    must(text.startsWith('%PDF') && text.includes('/MediaBox [0 0 842 595]') && text.length > 20000, 'PDF du terrain incorrect');
+    await click(doc, '[data-xi-do="save"]', 300);
+    must(win.__upserts.flat().filter((item) => item.key?.startsWith('plan_xi_')).at(-1).value.slots[9].name2 === 'Second', 'deuxième joueur non enregistré');
     await click(doc, '[data-xi-do="new"]', 300);
     must(named() === 0, 'nouvelle composition non vide');
     await click(doc, '[data-xi-open]', 300);
-    must(named() === 2, 'composition non rouverte');
+    must(named() === 3 && doc.querySelector('[data-xi-name="9"]').value === 'Premier / Second', 'composition non rouverte');
   });
 
   // ——— Compte joueur ———

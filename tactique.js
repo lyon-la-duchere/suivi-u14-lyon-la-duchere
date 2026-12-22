@@ -348,58 +348,75 @@
   }
 
   // ——— Composition d'équipe ———
-  const XI_W = 800;
-  const XI_TOP = 104;
-  const XI_PITCH = 860;
-  const SHIRT = 'M-14-29L-34-19-27-1-19-5V28H19V-5L27-1 34-19 14-29Q0-19-14-29Z';
-  const PATTERNS = [['plain', 'Uni'], ['stripes', 'Rayures'], ['hoops', 'Cerceaux'], ['half', 'Moitié'], ['sash', 'Bande']];
+  // Terrain couché, attaque vers la droite. Les postes gardent leurs coordonnées (x : largeur, y : 89 = gardien).
+  const XI_W = 1082;
+  const XI_H = 772;
+  const SHIRT = 'M-14-34L-36-23-29-3-21-7V38H21V-7L29-3 36-23 14-34Q0-23-14-34Z';
+  const PATTERNS = [['bands', 'Bandes en biais'], ['plain', 'Uni'], ['stripes', 'Rayures'], ['hoops', 'Cerceaux'], ['half', 'Moitié'], ['sash', 'Écharpe']];
+  const measure = document.createElement('canvas').getContext('2d');
+  const textWide = (text, size) => { measure.font = `${size}px ${FONT}`; return measure.measureText(text).width; };
   function shirtSvg(kit, number, id) {
     const c1 = hex(kit.c1);
     const c2 = hex(kit.c2, '#ffffff');
-    const art = { stripes: [-26, -10, 6, 22].map((x) => `<rect x="${x}" y="-30" width="8" height="60" fill="${c2}"/>`).join(''), hoops: [-20, -4, 12].map((y) => `<rect x="-36" y="${y}" width="72" height="8" fill="${c2}"/>`).join(''), half: `<rect x="0" y="-30" width="36" height="60" fill="${c2}"/>`, sash: `<path d="M-36-26L20 34 36 34-20-26Z" fill="${c2}"/>` }[kit.p] || '';
-    return `<defs><clipPath id="${id}"><path d="${SHIRT}"/></clipPath></defs><path d="${SHIRT}" fill="${c1}"/><g clip-path="url(#${id})">${art}</g><path d="${SHIRT}" fill="none" stroke="${art ? '#222' : c2}" stroke-width="2.5" stroke-linejoin="round"/><path d="M-14-29Q0-19 14-29" fill="none" stroke="${c2}" stroke-width="4"/>${number !== '' && number != null ? `<text y="15" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="28" fill="${art ? ink(c1) : c2}" ${art ? `stroke="${isLight(c1) ? '#fff' : '#111'}" stroke-width="4" paint-order="stroke"` : ''}>${esc(number)}</text>` : ''}`;
+    const line = (path, width) => `<path d="${path}" stroke="${c2}" stroke-width="${width}"/>`;
+    const art = { bands: line('M-31-30L-12-2', 5) + line('M-22-34L-3-6', 5) + line('M2 14L24 46', 8), stripes: [-26, -10, 6, 22].map((x) => `<rect x="${x}" y="-36" width="8" height="76" fill="${c2}"/>`).join(''), hoops: [-24, -8, 8, 24].map((y) => `<rect x="-38" y="${y}" width="76" height="8" fill="${c2}"/>`).join(''), half: `<rect x="0" y="-36" width="38" height="76" fill="${c2}"/>`, sash: `<path d="M-38-30L22 42 40 42-20-30Z" fill="${c2}"/>` }[kit.p] || '';
+    return `<defs><clipPath id="${id}"><path d="${SHIRT}"/></clipPath></defs><path d="${SHIRT}" fill="${c1}"/><g clip-path="url(#${id})">${art}</g><path d="${SHIRT}" fill="none" stroke="#0004" stroke-width="1.5" stroke-linejoin="round"/><path d="M-14-34Q0-23 14-34" fill="none" stroke="${c2}" stroke-width="5"/>${number ? `<text y="17" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="28" fill="${ink(c1)}" stroke="${isLight(c1) ? '#fff' : '#111'}" stroke-width="4" paint-order="stroke">${esc(number)}</text>` : ''}`;
   }
   const cut = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
-  function wrapList(list, max) {
-    const lines = [];
-    list.forEach((word, index) => { const text = word + (index < list.length - 1 ? ',' : ''); if (lines.length && `${lines.at(-1)} ${text}`.length <= max) lines[lines.length - 1] += ` ${text}`; else lines.push(text); });
-    return lines;
+  const compoSpot = (slot) => [145 + (89 - Math.max(0, Math.min(97, slot.y))) * 9.8, Math.max(7, Math.min(91, slot.x)) * 7.52 - 5.4];
+  const compoPlace = (slot) => { const [x, y] = compoSpot(slot); return `translate(${num(x)} ${num(y)})`; };
+  // Remplaçants en bas du terrain, à la suite ; une nouvelle ligne si besoin.
+  function benchRows(compo) {
+    const rows = [[]];
+    let x = 42;
+    [...(compo.subs || []).filter((item) => item.name).map((item) => item.name), ...(compo.coach ? [`Entraîneur : ${compo.coach}`] : [])].forEach((text) => {
+      const width = textWide(text, 23) + 12;
+      if (x + width > XI_W - 20 && rows.at(-1).length) { rows.push([]); x = 42; }
+      rows.at(-1).push({ text, x, width });
+      x += width + 14;
+    });
+    return rows;
   }
-  const compoPlace = (slot) => `translate(${num(40 + (slot.x / 100) * 720)} ${num(XI_TOP + 30 + (slot.y / 100) * 800)})`;
-  function compoSvg(compo, { logo = '', edit = false } = {}) {
-    const simple = compo.pitch === 'simple';
-    const subs = (compo.subs || []).filter((item) => item.name).map((item) => `${item.number ? `${item.number} ` : ''}${item.name}`);
-    const bench = [...(subs.length ? wrapList(subs, 58).map((line, index) => [index ? '' : 'Remplaçants', line]) : []), ...(compo.coach ? [['Entraîneur', compo.coach]] : [])];
-    const height = XI_TOP + XI_PITCH + (bench.length ? 26 + bench.length * 32 : 0);
-    const stripes = Array.from({ length: 10 }, (_, index) => `<rect y="${XI_TOP + index * 86}" width="${XI_W}" height="86" fill="${simple ? '#24503a' : index % 2 ? '#4a9150' : '#549c5a'}"/>`).join('');
-    const s = 11.1;
-    const x0 = XI_W / 2 - 34 * s;
-    // Terrain de 68 × 74 m : raccourci au milieu pour tenir dans l'image.
-    const pitch = `<g fill="none" stroke="#fff" stroke-opacity="${simple ? 0.45 : 0.85}" stroke-width="3"><rect x="${x0}" y="${XI_TOP + 18}" width="${68 * s}" height="${XI_PITCH - 36}"/><path d="M${x0} ${XI_TOP + XI_PITCH / 2}H${x0 + 68 * s}"/><circle cx="400" cy="${XI_TOP + XI_PITCH / 2}" r="${9.15 * s}"/>${[[XI_TOP + 18, 1], [XI_TOP + XI_PITCH - 18, -1]].map(([y, way]) => `<path d="M${400 - 20.16 * s} ${y}v${way * 15 * s}h${40.32 * s}v${-way * 15 * s}M${400 - 9.16 * s} ${y}v${way * 5.5 * s}h${18.32 * s}v${-way * 5.5 * s}"/>`).join('')}</g>`;
+  const compoHeight = (compo) => XI_H + (benchRows(compo).length - 1) * 42;
+  function compoField(compo) {
+    const height = compoHeight(compo);
+    const grass = compo.pitch === 'simple' ? `<rect width="${XI_W}" height="${height}" fill="#4f8f4a"/>` : `<defs><pattern id="xi-grass" width="84" height="84" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="84" height="84" fill="#649e54"/><rect width="42" height="84" fill="#2f6b2a" fill-opacity=".2"/><rect width="84" height="42" fill="#2f6b2a" fill-opacity=".14"/></pattern></defs><rect width="${XI_W}" height="${height}" fill="url(#xi-grass)"/>`;
+    const half = '<path d="M28 190H189V596H28M28 295H87V481H28M28 351H9V431H28M189 312A90 90 0 0 1 189 466M48 52A20 20 0 0 1 28 72M28 706A20 20 0 0 1 48 726"/><circle cx="143" cy="389" r="3.5" fill="#fff"/>';
+    return `${grass}<g fill="none" stroke="#fff" stroke-width="3"><rect x="28" y="52" width="1032" height="674"/><path d="M544 52V726"/><circle cx="544" cy="389" r="90"/><circle cx="544" cy="389" r="3.5" fill="#fff"/>${half}<g transform="matrix(-1 0 0 1 1088 0)">${half}</g></g>`;
+  }
+  function compoPlayers(compo, { logo = '', edit = false } = {}) {
     const players = compo.slots.map((slot, index) => {
-      const name = cut(slot.name || (edit ? slot.code : ''), 15);
-      const width = Math.max(44, name.length * 11.4 + 18);
-      return `<g ${edit ? `data-slot="${index}" tabindex="0" role="button" aria-label="${esc(`${slot.code} : ${slot.name || 'à choisir'}`)}" style="cursor:grab"` : ''} transform="${compoPlace(slot)}" ${edit && !slot.name ? 'opacity=".75"' : ''}>${edit ? '<rect x="-52" y="-46" width="104" height="108" fill="#0000"/>' : ''}<g transform="translate(0 -8) scale(1.15)">${shirtSvg(index ? compo.kit : compo.gk, slot.number, `xi-${edit ? 'e' : 'i'}${index}`)}</g>${name ? `<rect x="${num(-width / 2)}" y="30" width="${num(width)}" height="28" rx="6" fill="#fff"/><text y="50" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="19" fill="#1d2c26">${esc(name)}</text>` : ''}${compo.captain === index ? `<g transform="translate(36 -34)"><circle r="14" fill="#f2c230" stroke="#111" stroke-width="2"/><text y="6" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="17" fill="#111">C</text></g>` : ''}</g>`;
+      const name = cut(slot.name || (edit ? slot.code : ''), 16);
+      const second = slot.name ? cut(slot.name2 || '', 18) : '';
+      const width = Math.max(48, textWide(name, 23) + 14, textWide(second, 18) + 14);
+      const label = `${slot.code} : ${slot.name ? [slot.name, slot.name2].filter(Boolean).join(' / ') : 'à choisir'}`;
+      return `<g ${edit ? `data-slot="${index}" tabindex="0" role="button" aria-label="${esc(label)}" style="cursor:grab"` : ''} transform="${compoPlace(slot)}" ${edit && !slot.name ? 'opacity=".7"' : ''}>${edit ? '<rect x="-52" y="-34" width="104" height="106" fill="#0000"/>' : ''}<g transform="scale(.82)">${shirtSvg(index ? compo.kit : compo.gk, compo.mark === 'number' ? slot.number : '', `xi-${index}`)}${logo && compo.mark === 'logo' ? `<image href="${esc(logo)}" x="-14" y="-15" width="28" height="28"/>` : ''}</g>${name ? `<rect x="${num(-width / 2)}" y="33" width="${num(width)}" height="${second ? 68 : 36}" rx="9" fill="#22326e"/><text y="59" text-anchor="middle" font-family="${FONT}" font-size="23" fill="#fff">${esc(name)}</text>${second ? `<text y="85" text-anchor="middle" font-family="${FONT}" font-size="18" fill="#ffd21e">${esc(second)}</text>` : ''}` : ''}${compo.captain === index ? `<g transform="translate(30 -26)"><circle r="12" fill="#ffd21e" stroke="#111" stroke-width="1.5"/><text y="5.5" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="15" fill="#111">C</text></g>` : ''}</g>`;
     }).join('');
-    const title = cut(compo.title || 'Composition', 34);
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${XI_W} ${height}" width="${XI_W}" height="${height}"><rect width="${XI_W}" height="${height}" fill="#1d2c26"/><rect width="${XI_W}" height="${XI_TOP}" fill="#8e1b2c"/>${logo ? `<image href="${esc(logo)}" x="22" y="12" width="80" height="80"/>` : ''}<text x="120" y="50" font-family="${FONT}" font-weight="700" font-size="34" fill="#fff">${esc(title)}</text><text x="120" y="82" font-family="${FONT}" font-size="21" fill="#fff">${esc(cut([compo.subtitle, compo.showSystem === false ? '' : compo.formation].filter(Boolean).join(' · '), 58))}</text>${stripes}${pitch}${players}${bench.map(([label, text], index) => `<text x="24" y="${XI_TOP + XI_PITCH + 40 + index * 32}" font-family="${FONT}" font-size="20" fill="#fff"><tspan font-weight="700">${esc(label)}</tspan></text><text x="170" y="${XI_TOP + XI_PITCH + 40 + index * 32}" font-family="${FONT}" font-size="20" fill="#fff">${esc(text)}</text>`).join('')}</svg>`;
+    const bench = benchRows(compo).map((row, line) => row.map((item) => `<rect x="${num(item.x)}" y="${731 + line * 42}" width="${num(item.width)}" height="36" rx="9" fill="#22326e" fill-opacity=".62"/><text x="${num(item.x + item.width / 2)}" y="${757 + line * 42}" text-anchor="middle" font-family="${FONT}" font-size="23" fill="#e8eef0">${esc(item.text)}</text>`).join('')).join('');
+    return players + bench;
   }
-  async function compoImage(compo, logo) {
-    const svg = compoSvg(compo);
-    const height = Number(/height="(\d+)"/.exec(svg)[1]);
+  const compoWrap = (compo, content) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${XI_W} ${compoHeight(compo)}" width="${XI_W}" height="${compoHeight(compo)}">${content}</svg>`;
+  const compoSvg = (compo, { logo = '', edit = false } = {}) => compoWrap(compo, `${compoField(compo)}${logo ? `<image href="${esc(logo)}" x="474" y="319" width="140" height="140" opacity=".2"/>` : ''}${compoPlayers(compo, { logo, edit })}`);
+  // Image du terrain seul. Le logo est dessiné à part : certains téléphones ignorent une image placée dans un SVG.
+  async function compoImage(compo, logo, type = 'image/png') {
+    const [height, scale] = [compoHeight(compo), 2];
     const canvas = document.createElement('canvas');
-    canvas.width = XI_W * 1.5;
-    canvas.height = height * 1.5;
+    canvas.width = XI_W * scale;
+    canvas.height = height * scale;
     const context = canvas.getContext('2d');
-    context.scale(1.5, 1.5);
-    context.drawImage(await loadImage(svgUrl(svg)), 0, 0, XI_W, height);
-    if (logo) try { context.drawImage(await loadImage(logo), 22, 12, 80, 80); } catch { /* logo absent : image sans logo */ }
-    return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    context.scale(scale, scale);
+    const badge = logo ? await loadImage(logo).catch(() => null) : null;
+    context.drawImage(await loadImage(svgUrl(compoWrap(compo, compoField(compo)))), 0, 0, XI_W, height);
+    if (badge) { context.globalAlpha = 0.2; context.drawImage(badge, 474, 319, 140, 140); context.globalAlpha = 1; }
+    context.drawImage(await loadImage(svgUrl(compoWrap(compo, compoPlayers(compo)))), 0, 0, XI_W, height);
+    if (badge && compo.mark === 'logo') compo.slots.forEach((slot) => { const [x, y] = compoSpot(slot); context.drawImage(badge, x - 11.5, y - 12.3, 23, 23); });
+    if (type === 'image/jpeg') return { data: canvas.toDataURL(type, 0.93), width: canvas.width, height: canvas.height };
+    return new Promise((resolve) => canvas.toBlob(resolve, type));
   }
-  // Position d'un point de l'écran sur le terrain, en pourcentages.
+  // Position d'un point de l'écran sur le terrain, en coordonnées de poste.
   function compoPoint(svg, event) {
     const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
-    return [Math.max(4, Math.min(96, ((point.x - 40) / 720) * 100)), Math.max(3, Math.min(95, ((point.y - XI_TOP - 30) / 800) * 100))].map((value) => num(value));
+    return [Math.max(7, Math.min(91, (point.y + 5.4) / 7.52)), Math.max(0, Math.min(97, 89 - (point.x - 145) / 9.8))].map((value) => num(value));
   }
 
   window.SuiviTactique = { openBoard, boardSvg, boardImage, compoSvg, compoImage, compoPoint, compoPlace, PATTERNS };

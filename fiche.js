@@ -56,7 +56,7 @@
 
   // ——— PDF ———
   const bytesOf = (data) => { const text = atob(data.split(',')[1]); return Uint8Array.from(text, (char) => char.charCodeAt(0)); };
-  function pdfFile(pages, images, title) {
+  function pdfFile(pages, images, title, size = [595, 842]) {
     const encoder = new TextEncoder();
     const objects = [];
     const add = (head, stream) => { objects.push([head, stream]); return objects.length; };
@@ -67,28 +67,35 @@
     const kids = pages.map((content) => {
       const bytes = encoder.encode(content);
       const stream = add(`<< /Length ${bytes.length} >>`, bytes);
-      return add(`<< /Type /Page /Parent ${tree} 0 R /MediaBox [0 0 595 842] /Contents ${stream} 0 R /Resources << /Font << ${fonts.map((id, index) => `/F${index} ${id} 0 R`).join(' ')} >> /XObject << ${pictures.map((id, index) => `/I${index} ${id} 0 R`).join(' ')} >> >> >>`);
+      return add(`<< /Type /Page /Parent ${tree} 0 R /MediaBox [0 0 ${size.join(' ')}] /Contents ${stream} 0 R /Resources << /Font << ${fonts.map((id, index) => `/F${index} ${id} 0 R`).join(' ')} >> /XObject << ${pictures.map((id, index) => `/I${index} ${id} 0 R`).join(' ')} >> >> >>`);
     });
     objects[catalog - 1][0] = `<< /Type /Catalog /Pages ${tree} 0 R /Lang (fr-FR) >>`;
     objects[tree - 1][0] = `<< /Type /Pages /Count ${kids.length} /Kids [${kids.map((id) => `${id} 0 R`).join(' ')}] >>`;
     const info = add(`<< /Title <FEFF${[...title].map((char) => char.charCodeAt(0).toString(16).padStart(4, '0')).join('')}> /Producer (Suivi U14) >>`);
     const chunks = [];
-    let size = 0;
-    const write = (data) => { const bytes = typeof data === 'string' ? encoder.encode(data) : data; chunks.push(bytes); size += bytes.length; };
+    let length = 0;
+    const write = (data) => { const bytes = typeof data === 'string' ? encoder.encode(data) : data; chunks.push(bytes); length += bytes.length; };
     write('%PDF-1.4\n');
     const offsets = objects.map(([head, stream], index) => {
-      const at = size;
+      const at = length;
       write(`${index + 1} 0 obj\n${head}\n`);
       if (stream) { write('stream\n'); write(stream); write('\nendstream\n'); }
       write('endobj\n');
       return at;
     });
-    const start = size;
+    const start = length;
     write(`xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((at) => `${String(at).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${objects.length + 1} /Root ${catalog} 0 R /Info ${info} 0 R >>\nstartxref\n${start}\n%%EOF`);
-    const out = new Uint8Array(size);
+    const out = new Uint8Array(length);
     let at = 0;
     chunks.forEach((chunk) => { out.set(chunk, at); at += chunk.length; });
     return out;
+  }
+
+  // Une image seule sur une page A4 couchée.
+  function imagePdf(image, title) {
+    const scale = Math.min(842 / image.width, 595 / image.height);
+    const [w, h] = [image.width * scale, image.height * scale].map((value) => Math.round(value * 100) / 100);
+    return pdfFile([`q ${w} 0 0 ${h} ${((842 - w) / 2).toFixed(2)} ${((595 - h) / 2).toFixed(2)} cm /I0 Do Q`], [{ ...image, bytes: bytesOf(image.data) }], title, [842, 595]);
   }
 
   function buildPdf(fiche) {
@@ -372,5 +379,5 @@
     ]);
   }
 
-  window.SuiviFiche = { buildPdf, buildExcel, layout, pieces };
+  window.SuiviFiche = { buildPdf, imagePdf, buildExcel, layout, pieces };
 })();

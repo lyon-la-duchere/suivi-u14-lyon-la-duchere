@@ -5989,15 +5989,21 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
     const list = exoMatches();
     return `<div class="pp-head"><div><h2>Exercices</h2><p>${plural(list.length, 'exercice')}. Tes ateliers de la saison y sont, avec leurs schémas. Modifie-les et ajoute les tiens.</p></div><div class="pp-actions"><button type="button" class="pp-btn is-main" data-prep="exo-new" data-w>+ Nouvel exercice</button></div></div>${exoFilters()}<div class="pp-exos">${list.map((item) => `<article class="pp-exo">${exoImage(item)}<header><strong>${html(item.title)}</strong>${planTag(item.quality)}</header><p class="pp-dose">${html(exoDose(item))}</p>${item.notes ? `<p class="pp-notes">${html(item.notes)}</p>` : ''}${[['goal', 'But'], ['behaviors', 'Attendu'], ['variables', 'Variables'], ['criteria', 'Réussite']].filter(([key]) => item[key]).map(([key, label]) => `<p class="pp-notes"><strong>${label} :</strong> ${html(item[key])}</p>`).join('')}${item.equipment ? `<p class="pp-soft">Matériel : ${html(item.equipment)}</p>` : ''}<div class="pp-actions">${safeVideo(item.video) ? `<a class="pp-btn" href="${html(item.video)}" target="_blank" rel="noopener noreferrer">Voir la vidéo</a>` : ''}<button type="button" class="pp-btn" data-prep="exo-edit" data-id="${html(item.id)}" data-w>Modifier</button><button type="button" class="pp-btn" data-prep="exo-schema" data-id="${html(item.id)}" data-w>Schéma</button></div></article>`).join('') || '<p class="pl-empty">Aucun exercice trouvé.</p>'}</div>`;
   }
-  function openExoDialog(item) {
-    const dialog = openDialog(`<form id="plan-exo"><h2>${item ? 'Modifier l’exercice' : 'Nouvel exercice'}</h2><label class="secure-field">Nom<input name="title" required maxlength="80" value="${html(item?.title || '')}"></label><div class="measure-fields"><label class="secure-field">Qualité travaillée<select name="quality">${qualityOptions(item?.quality || planState.exoQuality || 'force')}</select></label><label class="secure-field">Moment de la séance<select name="phase">${PLAN_PHASES.map(([key, label]) => `<option value="${key}" ${key === (item ? exoPhase(item) : planState.exoPhase || 'strength') ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label class="secure-field">Durée totale (minutes)<input type="number" name="minutes" min="1" max="120" required value="${html(item?.minutes || 8)}"></label><label class="secure-field">Séries<input type="number" name="sets" min="1" max="30" value="${html(item?.sets || '')}"></label><label class="secure-field">Répétitions ou durée<input name="reps" maxlength="40" value="${html(item?.reps || '')}" placeholder="Ex. 8 par jambe"></label><label class="secure-field">Récupération<input name="rest" maxlength="40" value="${html(item?.rest || '')}" placeholder="Ex. 60 s"></label><label class="secure-field">Matériel<input name="equipment" maxlength="120" value="${html(item?.equipment || '')}"></label></div><label class="secure-field">Consignes<textarea name="notes" rows="3" maxlength="1000">${html(item?.notes || '')}</textarea></label><label class="secure-field">Lien vidéo (https)<input name="video" type="url" maxlength="400" value="${html(item?.video || '')}" placeholder="https://…"></label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${item ? '<button class="btn button-secondary" type="button" data-plan-remove>Supprimer</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+  // base : exercice existant dont on part pour en créer un nouveau.
+  function openExoDialog(original, base) {
+    const item = original || base;
+    const dialog = openDialog(`<form id="plan-exo"><h2>${original ? 'Modifier l’exercice' : 'Nouvel exercice'}</h2>${original ? '' : `<label class="secure-field">Partir d’un exercice existant<select data-exo-base><option value="">Non, exercice vide</option>${planExos().map((exo) => `<option value="${html(exo.id)}" ${exo.id === base?.id ? 'selected' : ''}>${html(exo.title)}</option>`).join('')}</select></label>`}<label class="secure-field">Nom<input name="title" required maxlength="80" value="${html(item?.title || '')}"></label><div class="measure-fields"><label class="secure-field">Qualité travaillée<select name="quality">${qualityOptions(item?.quality || planState.exoQuality || 'force')}</select></label><label class="secure-field">Moment de la séance<select name="phase">${PLAN_PHASES.map(([key, label]) => `<option value="${key}" ${key === (item ? exoPhase(item) : planState.exoPhase || 'strength') ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label class="secure-field">Durée totale (minutes)<input type="number" name="minutes" min="1" max="120" required value="${html(item?.minutes || 8)}"></label><label class="secure-field">Séries<input type="number" name="sets" min="1" max="30" value="${html(item?.sets || '')}"></label><label class="secure-field">Répétitions ou durée<input name="reps" maxlength="40" value="${html(item?.reps || '')}" placeholder="Ex. 8 par jambe"></label><label class="secure-field">Récupération<input name="rest" maxlength="40" value="${html(item?.rest || '')}" placeholder="Ex. 60 s"></label><label class="secure-field">Matériel<input name="equipment" maxlength="120" value="${html(item?.equipment || '')}"></label></div><label class="secure-field">Consignes<textarea name="notes" rows="3" maxlength="1000">${html(item?.notes || '')}</textarea></label><label class="secure-field">Lien vidéo (https)<input name="video" type="url" maxlength="400" value="${html(item?.video || '')}" placeholder="https://…"></label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${original ? '<button class="btn button-secondary" type="button" data-plan-remove>Supprimer</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
     const form = one('#plan-exo', dialog);
+    const pick = one('[data-exo-base]', dialog);
+    if (pick) pick.onchange = () => openExoDialog(null, planExos().find((exo) => exo.id === pick.value));
     form.onsubmit = async (event) => {
       event.preventDefault();
       const data = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, value.trim()]));
       if (!data.title) { planError(dialog, 'Donne un nom.'); return; }
       if (data.video && !safeVideo(data.video)) { planError(dialog, 'Le lien vidéo doit commencer par https://'); return; }
-      if (!await savePlanRow(`plan_exo_${item?.id || planId()}`, { ...(item?.image ? { image: item.image } : {}), ...(item?.prog ? { prog: item.prog } : {}), ...(item?.tests ? { tests: item.tests } : {}), ...(item?.fmt ? { fmt: Object.fromEntries(Object.entries(item.fmt).filter(([key]) => !(key in data) || data[key] === item[key])) } : {}), ...data, minutes: Number(data.minutes), sets: Number(data.sets) || null })) { planError(dialog, PLAN_SAVE_ERROR); return; }
+      // Objectif, buts, critères, schéma… ne sont pas dans ce formulaire : ils sont gardés.
+      const { id: _, fmt, ...kept } = item || {};
+      if (!await savePlanRow(`plan_exo_${original?.id || planId()}`, { ...kept, ...(item?.fmt ? { fmt: Object.fromEntries(Object.entries(item.fmt).filter(([key]) => !(key in data) || data[key] === item[key])) } : {}), ...data, minutes: Number(data.minutes), sets: Number(data.sets) || null })) { planError(dialog, PLAN_SAVE_ERROR); return; }
       dialog.close();
       renderAdmin();
       toast('Exercice enregistré.');
@@ -6299,10 +6305,10 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
     const total = minutesOf(build.parts);
     const field = (index, key, label, extra = '') => `<label>${label}<input data-part="${index}" data-f="${key}" value="${html(build.parts[index][key] ?? '')}" ${extra}></label>`;
     const select = (index, key, label, options) => `<label>${label}<select data-part="${index}" data-f="${key}">${options}</select></label>`;
-    const blocks = build.parts.map((part, index) => `<article class="pp-part fx ${index && part.linked ? 'is-linked' : ''}"><div class="pp-part-head"><strong>Exercice ${index + 1}</strong><span>${part.prog || part.tests ? '' : `<button type="button" class="is-text" data-prep="part-replace" data-id="${index}">Remplacer</button>`}<button type="button" data-prep="part-up" data-id="${index}" aria-label="Monter" ${index ? '' : 'disabled'}>↑</button><button type="button" data-prep="part-down" data-id="${index}" aria-label="Descendre" ${index < build.parts.length - 1 ? '' : 'disabled'}>↓</button><button type="button" class="is-text" data-prep="part-remove" data-id="${index}">Retirer</button></span></div>${ficheBlock(part, index, true)}${part.tests ? `<div class="pp-tests"><p>${html(part.tests.map((key) => metricName(metricInfo(key))).join(', '))}</p><div class="pp-actions"><button type="button" class="pp-btn" data-prep="part-tests" data-id="${index}">Choisir les tests</button><button type="button" class="pp-btn is-main" data-prep="part-results" data-w>Saisir les résultats</button></div></div>` : ''}${part.prog ? `<p class="pp-soft">Groupes : ${html(progSummary(part.prog))}</p>` : ''}${part.load ? `<div class="pp-soft">${loadSheet(part)}</div>` : ''}<details class="fx-more" data-index="${index}" ${openParts.has(part) ? 'open' : ''}><summary>Réglages : séries, récupération, dose</summary><div class="pp-part-fields">${field(index, 'sets', 'Séries', 'type="number" min="0" max="50"')}${field(index, 'reps', 'Répétitions', 'maxlength="40"')}${field(index, 'rest', 'Récupération', 'maxlength="40"')}${field(index, 'equipment', 'Matériel', 'maxlength="160"')}${select(index, 'phase', 'Moment', PLAN_PHASES.map(([value, name]) => `<option value="${value}" ${value === part.phase ? 'selected' : ''}>${name}</option>`).join(''))}${part.prog ? select(index, 'percent', '% de la VMI', [80, 85, 90, 95, 100, 105, 110, 115, 120].map((value) => `<option ${value === part.prog.percent ? 'selected' : ''}>${value}</option>`).join('')) : part.tests ? '' : select(index, 'loadKey', 'Dose d’après un test', `<option value="">Aucun</option>${loadTests().map((test) => `<option value="${html(test.key)}" ${part.load?.key === test.key ? 'selected' : ''}>${html(metricName(test))}</option>`).join('')}`)}${part.load ? field(index, 'loadPercent', '% du résultat', 'type="number" min="10" max="150" step="5"').replace(/value="[^"]*"/, `value="${Number(part.load.percent) || 70}"`) : ''}</div>${index ? `<label class="pp-link"><input type="checkbox" data-part="${index}" data-f="linked" ${part.linked ? 'checked' : ''}> Enchaîner avec l’exercice précédent</label>` : ''}<button type="button" class="pp-btn" data-prep="part-save" data-id="${index}" data-w>Garder dans la base d’exercices</button></details></article>`).join('');
+    const blocks = build.parts.map((part, index) => `<article class="pp-part fx ${index && part.linked ? 'is-linked' : ''}"><div class="pp-part-head"><strong>Exercice ${index + 1}</strong><span>${part.prog || part.tests ? '' : `<button type="button" class="is-text" data-prep="part-replace" data-id="${index}">Remplacer</button>`}<button type="button" data-prep="part-up" data-id="${index}" aria-label="Monter" ${index ? '' : 'disabled'}>↑</button><button type="button" data-prep="part-down" data-id="${index}" aria-label="Descendre" ${index < build.parts.length - 1 ? '' : 'disabled'}>↓</button><button type="button" class="is-text" data-prep="part-remove" data-id="${index}">Retirer</button></span></div>${partIsEmpty(part) ? chooser(index) : ''}${ficheBlock(part, index, true)}${part.tests ? `<div class="pp-tests"><p>${html(part.tests.map((key) => metricName(metricInfo(key))).join(', '))}</p><div class="pp-actions"><button type="button" class="pp-btn" data-prep="part-tests" data-id="${index}">Choisir les tests</button><button type="button" class="pp-btn is-main" data-prep="part-results" data-w>Saisir les résultats</button></div></div>` : ''}${part.prog ? `<p class="pp-soft">Groupes : ${html(progSummary(part.prog))}</p>` : ''}${part.load ? `<div class="pp-soft">${loadSheet(part)}</div>` : ''}<details class="fx-more" data-index="${index}" ${openParts.has(part) ? 'open' : ''}><summary>Réglages : séries, récupération, dose</summary><div class="pp-part-fields">${field(index, 'sets', 'Séries', 'type="number" min="0" max="50"')}${field(index, 'reps', 'Répétitions', 'maxlength="40"')}${field(index, 'rest', 'Récupération', 'maxlength="40"')}${field(index, 'equipment', 'Matériel', 'maxlength="160"')}${select(index, 'phase', 'Moment', PLAN_PHASES.map(([value, name]) => `<option value="${value}" ${value === part.phase ? 'selected' : ''}>${name}</option>`).join(''))}${part.prog ? select(index, 'percent', '% de la VMI', [80, 85, 90, 95, 100, 105, 110, 115, 120].map((value) => `<option ${value === part.prog.percent ? 'selected' : ''}>${value}</option>`).join('')) : part.tests ? '' : select(index, 'loadKey', 'Dose d’après un test', `<option value="">Aucun</option>${loadTests().map((test) => `<option value="${html(test.key)}" ${part.load?.key === test.key ? 'selected' : ''}>${html(metricName(test))}</option>`).join('')}`)}${part.load ? field(index, 'loadPercent', '% du résultat', 'type="number" min="10" max="150" step="5"').replace(/value="[^"]*"/, `value="${Number(part.load.percent) || 70}"`) : ''}</div>${index ? `<label class="pp-link"><input type="checkbox" data-part="${index}" data-f="linked" ${part.linked ? 'checked' : ''}> Enchaîner avec l’exercice précédent</label>` : ''}<button type="button" class="pp-btn" data-prep="part-save" data-id="${index}" data-w>Garder dans la base d’exercices</button></details></article>`).join('');
     const sessions = planState.source === 'sessions';
     const side = `<div class="pp-side"><h3>Ajouter un exercice</h3><div class="pp-switch" role="group" aria-label="Où chercher"><button type="button" data-prep="source" data-id="exos" aria-pressed="${!sessions}">Base d’exercices</button><button type="button" data-prep="source" data-id="sessions" aria-pressed="${sessions}">Séances</button></div>${sessions ? renderSources() : `<div class="pp-actions"><button type="button" class="pp-btn" data-prep="part-empty">+ Vide</button>${admin.testsReady ? '<button type="button" class="pp-btn" data-prep="part-tests" data-id="">+ Tests</button>' : ''}${Object.entries(PROG_EXERCISES).map(([key, item]) => `<button type="button" class="pp-btn" data-prep="part-prog" data-id="${key}">${html(item.short)}</button>`).join('')}</div>${exoFilters()}<div class="pp-pick">${exoMatches().map((item) => `<button type="button" data-prep="part-add" data-id="${html(item.id)}" style="--c:${planColor(qualityColor(item.quality))}"><strong>${html(item.title)}</strong><small>${html(exoDose(item))}</small></button>`).join('') || '<p class="pl-empty">Aucun exercice trouvé.</p>'}</div>`}</div>`;
-    return `<button type="button" class="pp-back" data-prep="build-close">‹ Retour</button><div class="pp-head"><div><h2>${html(build.title)}</h2><p>${html(shortDay(build.date))}${build.start ? ` à ${html(build.start)}` : ''} · ${build.duration} min prévues</p></div><div class="pp-actions"><button type="button" class="pp-btn is-main" data-prep="build-save" data-w>Enregistrer</button><button type="button" class="pp-btn" data-prep="build-sheet">Fiche terrain</button><button type="button" class="pp-btn" data-prep="build-pdf">PDF</button><button type="button" class="pp-btn" data-prep="build-xlsx">Excel</button><button type="button" class="pp-btn" data-prep="build-template" data-w>En faire un modèle</button></div></div><div class="pp-build-info"><label>Qualité<select data-build="quality"><option value="">À choisir</option>${qualityOptions(build.quality)}</select></label><label>RPE prévu<select data-build="rpe">${rpeOptions(build.rpe)}</select></label><p id="build-total" class="${total > build.duration ? 'is-over' : ''}">${total} min sur ${build.duration}${total > build.duration ? ' : trop long' : ''}</p></div><div class="pp-builder">${side}<div class="fx-page">${formatBar()}<div class="fx">${ficheHead(build, true)}</div>${blocks || '<p class="pl-empty">Aucun exercice pour l’instant : choisis-en un dans la liste, ou ajoute un bloc vide.</p>'}<button type="button" class="pp-btn fx-add" data-prep="part-empty">+ Ajouter un exercice vide</button></div></div>`;
+    return `<button type="button" class="pp-back" data-prep="build-close">‹ Retour</button><div class="pp-head"><div><h2>${html(build.title)}</h2><p>${html(shortDay(build.date))}${build.start ? ` à ${html(build.start)}` : ''} · ${build.duration} min prévues</p></div><div class="pp-actions"><button type="button" class="pp-btn is-main" data-prep="build-save" data-w>Enregistrer</button><button type="button" class="pp-btn" data-prep="build-sheet">Fiche terrain</button><button type="button" class="pp-btn" data-prep="build-pdf">PDF</button><button type="button" class="pp-btn" data-prep="build-xlsx">Excel</button><button type="button" class="pp-btn" data-prep="build-template" data-w>En faire un modèle</button></div></div><div class="pp-build-info"><label>Qualité<select data-build="quality"><option value="">À choisir</option>${qualityOptions(build.quality)}</select></label><label>RPE prévu<select data-build="rpe">${rpeOptions(build.rpe)}</select></label><p id="build-total" class="${total > build.duration ? 'is-over' : ''}">${total} min sur ${build.duration}${total > build.duration ? ' : trop long' : ''}</p></div><div class="pp-builder">${side}<div class="fx-page">${formatBar()}<div class="fx">${ficheHead(build, true)}</div>${blocks || '<p class="pl-empty">Aucun exercice pour l’instant : choisis-en un dans la liste, ou ajoute un bloc vide.</p>'}<button type="button" class="pp-btn fx-add" data-prep="part-empty">+ Ajouter un exercice</button></div></div>`;
   }
   // Un exercice ajouté se place après ceux du même moment de la séance (échauffement au début, retour au calme à la fin).
   function insertPart(part) {
@@ -6539,39 +6545,59 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
     '3-1-4-2': [['DC', 'DC', 'DC'], ['MDC'], ['MG', 'MC', 'MC', 'MD'], ['BU', 'BU']],
     '5-4-1': [['DG', 'DC', 'DC', 'DC', 'DD'], ['MG', 'MC', 'MC', 'MD'], ['BU']],
   };
-  const xiSlots = (name) => formationSlots(name, XI_FORMATIONS);
-  const XI_KIT = { kit: { p: 'plain', c1: '#c8102e', c2: '#ffffff' }, gk: { p: 'plain', c1: '#f2c230', c2: '#111111' } };
+  // Avec un meneur de jeu, les ailiers sont un peu plus haut que lui.
+  const xiSlots = (name) => { const slots = formationSlots(name, XI_FORMATIONS); return slots.some((slot) => slot.code === 'MOC') ? slots.map((slot) => (/^A[GD]$/.test(slot.code) ? { ...slot, y: slot.y - 9 } : slot)) : slots; };
+  const XI_KIT = { kit: { p: 'bands', c1: '#ffffff', c2: '#c8102e' }, gk: { p: 'bands', c1: '#ffffff', c2: '#c8102e' } };
+  // Un poste peut avoir deux joueurs : « Nael / Anouar ».
+  const XI_WHO = ['name', 'number', 'player_id', 'name2', 'player2_id'];
+  const xiNobody = () => Object.fromEntries(XI_WHO.map((key) => [key, '']));
+  const xiWho = (item) => Object.fromEntries(XI_WHO.map((key) => [key, item[key] || '']));
+  const xiFull = (slot) => [slot.name, slot.name2].filter(Boolean).join(' / ');
   const xiState = { compo: null, id: '', dirty: false, selected: -1, q: '', drag: null };
-  const newCompo = () => ({ title: 'Lyon-La Duchère U14', subtitle: '', formation: DEFAULT_FORMATION, slots: xiSlots(DEFAULT_FORMATION).map((slot) => ({ ...slot, name: '', number: '' })), subs: [], coach: '', captain: -1, pitch: 'gazon', showSystem: true, kit: { ...XI_KIT.kit }, gk: { ...XI_KIT.gk } });
+  const newCompo = () => ({ title: 'Lyon-La Duchère U14', subtitle: '', formation: DEFAULT_FORMATION, slots: xiSlots(DEFAULT_FORMATION).map((slot) => ({ ...slot, ...xiNobody() })), subs: [], coach: '', captain: -1, pitch: 'gazon', mark: 'logo', kit: { ...XI_KIT.kit }, gk: { ...XI_KIT.gk } });
   const xiCompo = () => (xiState.compo ||= newCompo());
   const xiPerson = (player) => ({ name: shortName(player.display_name), number: player.shirt_number ? String(player.shirt_number) : '', player_id: player.id });
-  const xiUsed = () => new Set([...xiCompo().slots, ...xiCompo().subs].map((item) => item.player_id).filter(Boolean));
+  const xiUsed = () => new Set([...xiCompo().slots, ...xiCompo().subs].flatMap((item) => [item.player_id, item.player2_id]).filter(Boolean));
+  const xiFree = () => { const used = xiUsed(); const q = searchKey(xiState.q); return admin.players.filter((player) => player.active && !used.has(player.id) && (!q || searchKey(player.display_name).includes(q))).sort((a, b) => a.display_name.localeCompare(b.display_name, 'fr')); };
+  const xiChips = () => xiFree().map((player) => `<button type="button" data-xi-player="${html(player.id)}"><strong>${html(shortName(player.display_name))}</strong><small>${html(player.position || '')}</small></button>`).join('') || '<p class="secure-muted">Tous les joueurs trouvés sont placés.</p>';
+  // Nom écrit à la main : relié au joueur de l’effectif s’il est reconnu.
+  function xiFind(text, current) {
+    const key = searchKey(text).trim();
+    if (!key) return null;
+    const list = admin.players.filter((player) => player.active && [player.display_name, shortName(player.display_name)].some((name) => searchKey(name).trim() === key));
+    const used = xiUsed();
+    return list.find((player) => player.id === current) || list.find((player) => !used.has(player.id)) || null;
+  }
   const xiLogo = () => new URL('../../icon-192.png', EXO_IMAGES).href;
   const xiField = (key, label, value, extra = '') => `<label class="secure-field">${label}<input data-xi="${key}" value="${html(value || '')}" ${extra}></label>`;
   function renderCompo() {
+    xiState.left = one('#xi-board')?.scrollLeft || 0;
     const compo = xiCompo();
     const saved = planRows('plan_xi_').sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
-    const used = xiUsed();
-    const q = searchKey(xiState.q);
-    const free = admin.players.filter((player) => player.active && !used.has(player.id) && (!q || searchKey(player.display_name).includes(q))).sort((a, b) => a.display_name.localeCompare(b.display_name, 'fr'));
     const matches = [...admin.matches].filter((match) => admin.matchPlayers.some((row) => row.match_id === match.id && row.status === 'Titulaire')).sort((a, b) => String(b.match_date).localeCompare(String(a.match_date)));
-    const patterns = (key) => `<label class="secure-field">Motif<select data-xi-kit="${key}.p">${[['plain', 'Uni'], ['stripes', 'Rayures'], ['hoops', 'Cerceaux'], ['half', 'Moitié'], ['sash', 'Bande']].map(([value, label]) => `<option value="${value}" ${value === compo[key].p ? 'selected' : ''}>${label}</option>`).join('')}</select></label>`;
+    const patterns = (key) => `<label class="secure-field">Motif<select data-xi-kit="${key}.p">${[['bands', 'Bandes en biais'], ['plain', 'Uni'], ['stripes', 'Rayures'], ['hoops', 'Cerceaux'], ['half', 'Moitié'], ['sash', 'Écharpe']].map(([value, label]) => `<option value="${value}" ${value === compo[key].p ? 'selected' : ''}>${label}</option>`).join('')}</select></label>`;
     const kit = (key, label) => `<fieldset class="xi-kit"><legend>${label}</legend><label class="secure-field">Couleur<input type="color" data-xi-kit="${key}.c1" value="${html(compo[key].c1)}"></label><label class="secure-field">2e couleur<input type="color" data-xi-kit="${key}.c2" value="${html(compo[key].c2)}"></label>${patterns(key)}</fieldset>`;
-    return `<div class="secure-title"><div><p class="eyebrow">ONZE DE DÉPART</p><h1>Composition</h1><p>${readOnly ? 'Consultation des compositions du staff.' : 'Glisse les joueurs sur le terrain, ou touche un maillot pour choisir.'}</p></div><div class="secure-actions">${readOnly ? '' : '<button class="btn" type="button" data-xi-do="save">Enregistrer</button>'}<button class="btn button-secondary" type="button" data-xi-do="image">Télécharger l’image</button>${navigator.canShare ? '<button class="btn button-secondary" type="button" data-xi-do="share">Partager</button>' : ''}${readOnly ? '' : '<button class="btn button-secondary" type="button" data-xi-do="new">Nouvelle</button>'}</div></div>
+    return `<div class="secure-title"><div><p class="eyebrow">ONZE DE DÉPART</p><h1>Composition</h1><p>${readOnly ? 'Consultation des compositions du staff.' : 'Écris les noms dans la liste, ou touche un maillot. « Nael / Anouar » met deux joueurs au même poste.'}</p></div><div class="secure-actions">${readOnly ? '' : '<button class="btn" type="button" data-xi-do="save">Enregistrer</button>'}<button class="btn button-secondary" type="button" data-xi-do="image">Image</button><button class="btn button-secondary" type="button" data-xi-do="pdf">PDF</button>${navigator.canShare ? '<button class="btn button-secondary" type="button" data-xi-do="share">Partager</button>' : ''}${readOnly ? '' : '<button class="btn button-secondary" type="button" data-xi-do="new">Nouvelle</button>'}</div></div>
       ${saved.length ? `<div class="xi-saved" role="group" aria-label="Compositions enregistrées">${saved.map((item) => `<button type="button" data-xi-open="${html(item.id)}" aria-pressed="${item.id === xiState.id}"><strong>${html(item.title || 'Composition')}</strong><small>${html([item.subtitle, item.formation].filter(Boolean).join(' · '))}</small></button>`).join('')}</div>` : ''}
-      <div class="xi-page"><div class="xi-board" id="xi-board"><p class="secure-muted">Chargement du terrain…</p></div><div class="xi-side">
-      <section class="secure-panel"><h2>Joueurs</h2>${readOnly ? '' : `<input type="search" data-xi-q placeholder="Rechercher un joueur" aria-label="Rechercher un joueur" value="${html(xiState.q)}"><div class="xi-chips">${free.map((player) => `<button type="button" data-xi-player="${html(player.id)}"><strong>${html(shortName(player.display_name))}</strong><small>${html(player.position || '')}</small></button>`).join('') || '<p class="secure-muted">Tous les joueurs trouvés sont placés.</p>'}</div>`}<h3>Remplaçants</h3><div class="xi-chips is-bench" data-xi-bench>${compo.subs.map((item, index) => `<button type="button" data-xi-sub="${index}"><strong>${html(`${item.number ? `${item.number} ` : ''}${item.name}`)}</strong></button>`).join('')}${readOnly ? '' : '<button type="button" class="xi-add" data-xi-do="sub">+ Ajouter</button>'}</div></section>
-      ${readOnly ? '' : `<section class="secure-panel"><h2>Réglages</h2><div class="xi-fields">${xiField('title', 'Titre', compo.title, 'maxlength="34"')}${xiField('subtitle', 'Match, date ou lieu', compo.subtitle, 'maxlength="50"')}<label class="secure-field">Système<select data-xi-formation>${Object.keys(XI_FORMATIONS).map((name) => `<option ${name === compo.formation ? 'selected' : ''}>${name}</option>`).join('')}</select></label>${xiField('coach', 'Entraîneur', compo.coach, 'maxlength="40"')}<label class="secure-field">Terrain<select data-xi="pitch"><option value="gazon">Gazon</option><option value="simple" ${compo.pitch === 'simple' ? 'selected' : ''}>Simplifié</option></select></label>${matches.length ? `<label class="secure-field">Reprendre un match<select data-xi-match><option value="">Choisir</option>${matches.slice(0, 40).map((match) => `<option value="${html(match.id)}">${html(`${shortDay(match.match_date)} · ${matchTitle(match)}`)}</option>`).join('')}</select></label>` : ''}</div><label class="xi-check"><input type="checkbox" data-xi-system ${compo.showSystem === false ? '' : 'checked'}> Afficher le système sur l’image</label><div class="xi-kits">${kit('kit', 'Maillot des joueurs')}${kit('gk', 'Maillot du gardien')}</div><div class="secure-actions"><button class="btn button-secondary" type="button" data-xi-do="reset">Remettre les postes en place</button><button class="btn button-secondary" type="button" data-xi-do="copy">Dupliquer</button>${xiState.id ? '<button class="btn button-secondary" type="button" data-xi-do="delete">Supprimer</button>' : ''}</div></section>`}</div></div>`;
+      <div class="xi-page"><div class="xi-board" id="xi-board"><p class="secure-muted">Chargement du terrain…</p></div><section class="xi-names"><h2>Joueurs</h2>${compo.slots.map((slot, index) => `<label><span>${html(slot.code)}</span><input data-xi-name="${index}" list="xi-roster" maxlength="40" autocomplete="off" aria-label="Joueur au poste ${html(slot.code)}" placeholder="Joueur" value="${html(xiFull(slot))}" ${readOnly ? 'disabled' : ''}></label>`).join('')}<datalist id="xi-roster">${xiFree().map((player) => `<option value="${html(shortName(player.display_name))}">`).join('')}</datalist></section></div><div class="xi-side">
+      <section class="secure-panel"><h2>Effectif</h2>${readOnly ? '' : `<input type="search" data-xi-q placeholder="Rechercher un joueur" aria-label="Rechercher un joueur" value="${html(xiState.q)}"><div class="xi-chips" data-xi-free>${xiChips()}</div>`}<h3>Remplaçants</h3><div class="xi-chips is-bench" data-xi-bench>${compo.subs.map((item, index) => `<button type="button" data-xi-sub="${index}"><strong>${html(`${item.number ? `${item.number} ` : ''}${item.name}`)}</strong></button>`).join('')}${readOnly ? '' : '<button type="button" class="xi-add" data-xi-do="sub">+ Ajouter</button>'}</div></section>
+      ${readOnly ? '' : `<section class="secure-panel"><h2>Réglages</h2><div class="xi-fields">${xiField('title', 'Nom de la composition', compo.title, 'maxlength="34"')}${xiField('subtitle', 'Match, date ou lieu', compo.subtitle, 'maxlength="50"')}<label class="secure-field">Système<select data-xi-formation>${Object.keys(XI_FORMATIONS).map((name) => `<option ${name === compo.formation ? 'selected' : ''}>${name}</option>`).join('')}</select></label>${xiField('coach', 'Entraîneur', compo.coach, 'maxlength="40"')}<label class="secure-field">Terrain<select data-xi="pitch"><option value="gazon">Gazon</option><option value="simple" ${compo.pitch === 'simple' ? 'selected' : ''}>Simplifié</option></select></label>${matches.length ? `<label class="secure-field">Reprendre un match<select data-xi-match><option value="">Choisir</option>${matches.slice(0, 40).map((match) => `<option value="${html(match.id)}">${html(`${shortDay(match.match_date)} · ${matchTitle(match)}`)}</option>`).join('')}</select></label>` : ''}</div><label class="secure-field xi-mark">Sur le maillot<select data-xi="mark">${[['logo', 'Logo du club'], ['number', 'Numéro'], ['none', 'Rien']].map(([value, label]) => `<option value="${value}" ${value === compo.mark ? 'selected' : ''}>${label}</option>`).join('')}</select></label><div class="xi-kits">${kit('kit', 'Maillot des joueurs')}${kit('gk', 'Maillot du gardien')}</div><div class="secure-actions"><button class="btn button-secondary" type="button" data-xi-do="reset">Remettre les postes en place</button><button class="btn button-secondary" type="button" data-xi-do="copy">Dupliquer</button>${xiState.id ? '<button class="btn button-secondary" type="button" data-xi-do="delete">Supprimer</button>' : ''}</div></section>`}</div>`;
   }
   async function drawCompo() {
     const box = one('#xi-board');
     if (!box) return;
     try { await loadTool('tactique'); } catch { box.innerHTML = '<p class="secure-muted">Terrain indisponible. Vérifie ta connexion et réessaie.</p>'; return; }
-    if (box.isConnected) box.innerHTML = window.SuiviTactique.compoSvg(xiCompo(), { logo: xiLogo(), edit: !readOnly });
+    if (!box.isConnected) return;
+    // Sur téléphone, le terrain défile : il garde sa position après chaque changement.
+    const left = one('svg', box) ? box.scrollLeft : xiState.left || 0;
+    box.innerHTML = window.SuiviTactique.compoSvg(xiCompo(), { logo: xiLogo(), edit: !readOnly });
+    box.scrollLeft = left;
   }
   const xiChanged = () => { xiState.dirty = true; renderAdmin(); };
   // Lignes où placer un joueur dont on connaît seulement le secteur (Gardien, Défenseur, Milieu, Attaquant).
   const XI_LINES = [[/^(GB|gard)/i, /^GB$/], [/^d[ée]f/i, /^D/], [/^mil/i, /^M/], [/^(att|avant)/i, /^(AG|AD|BU)$/]];
+  // Les deux joueurs d’un même poste deviennent deux remplaçants.
+  const xiSplit = (slot) => [{ name: slot.name, number: slot.number, player_id: slot.player_id }, { name: slot.name2, number: '', player_id: slot.player2_id }].filter((item) => item.name);
   // Premier poste libre du joueur, sinon première place libre, sinon le banc.
   function xiAdd(player, index) {
     const compo = xiCompo();
@@ -6582,8 +6608,8 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
     if (at < 0) compo.subs.push(xiPerson(player));
     else {
       const old = compo.slots[at];
-      if (old.name) compo.subs.push({ name: old.name, number: old.number, player_id: old.player_id });
-      Object.assign(old, { player_id: '' }, xiPerson(player));
+      if (old.name) compo.subs.push(...xiSplit(old));
+      Object.assign(old, xiNobody(), xiPerson(player));
     }
     xiChanged();
   }
@@ -6593,15 +6619,16 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
     const index = sub ? (target === 'sub' ? -1 : Number(target.slice(4))) : target;
     const current = sub ? compo.subs[index] : compo.slots[index];
     const used = xiUsed();
-    const list = admin.players.filter((player) => player.active && (!used.has(player.id) || player.id === current?.player_id)).sort((a, b) => a.display_name.localeCompare(b.display_name, 'fr'));
-    const dialog = openDialog(`<form id="xi-player"><h2>${sub ? 'Remplaçant' : `Poste ${html(current.code)}`}</h2><label class="secure-field">Joueur de l’effectif<select name="player"><option value="">Nom libre</option>${list.map((player) => `<option value="${html(player.id)}" ${player.id === current?.player_id ? 'selected' : ''}>${html(player.display_name)}</option>`).join('')}</select></label><div class="measure-fields"><label class="secure-field">Nom affiché<input name="name" maxlength="20" value="${html(current?.name || '')}"></label><label class="secure-field">Numéro<input name="number" maxlength="3" inputmode="numeric" value="${html(current?.number || '')}"></label></div>${sub ? '' : `<label class="xi-check"><input type="checkbox" name="captain" ${compo.captain === index ? 'checked' : ''}> Capitaine</label>`}<div class="secure-dialog-actions">${current?.name ? `<button class="btn button-secondary" type="button" data-xi-remove>Retirer</button>${sub ? '' : '<button class="btn button-secondary" type="button" data-xi-bench-it>Mettre sur le banc</button>'}` : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Valider</button></div></form>`);
+    const list = admin.players.filter((player) => player.active && (!used.has(player.id) || [current?.player_id, current?.player2_id].includes(player.id))).sort((a, b) => a.display_name.localeCompare(b.display_name, 'fr'));
+    const dialog = openDialog(`<form id="xi-player"><h2>${sub ? 'Remplaçant' : `Poste ${html(current.code)}`}</h2><label class="secure-field">Joueur de l’effectif<select name="player"><option value="">Nom libre</option>${list.map((player) => `<option value="${html(player.id)}" ${player.id === current?.player_id ? 'selected' : ''}>${html(player.display_name)}</option>`).join('')}</select></label><div class="measure-fields"><label class="secure-field">Nom affiché<input name="name" maxlength="20" value="${html(current?.name || '')}"></label><label class="secure-field">Numéro<input name="number" maxlength="3" inputmode="numeric" value="${html(current?.number || '')}"></label></div>${sub ? '' : `<label class="secure-field">Deuxième joueur au même poste<input name="name2" maxlength="20" list="xi-roster" autocomplete="off" placeholder="Facultatif, affiché en jaune" value="${html(current?.name2 || '')}"></label><label class="xi-check"><input type="checkbox" name="captain" ${compo.captain === index ? 'checked' : ''}> Capitaine</label>`}<div class="secure-dialog-actions">${current?.name ? `<button class="btn button-secondary" type="button" data-xi-remove>Retirer</button>${sub ? '' : '<button class="btn button-secondary" type="button" data-xi-bench-it>Mettre sur le banc</button>'}` : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Valider</button></div></form>`);
     const form = one('#xi-player', dialog);
     form.player.onchange = () => { const player = admin.players.find((item) => item.id === form.player.value); if (player) { const person = xiPerson(player); form.elements.name.value = person.name; form.number.value = person.number; } };
     const finish = () => { dialog.close(); xiChanged(); };
-    const clear = () => { if (sub) compo.subs.splice(index, 1); else { Object.assign(current, { name: '', number: '', player_id: '' }); if (compo.captain === index) compo.captain = -1; } };
+    const clear = () => { if (sub) compo.subs.splice(index, 1); else { Object.assign(current, xiNobody()); if (compo.captain === index) compo.captain = -1; } };
     form.onsubmit = (event) => {
       event.preventDefault();
       const person = { name: form.elements.name.value.trim(), number: form.number.value.trim(), player_id: form.player.value };
+      if (!sub) { person.name2 = form.elements.name2.value.trim(); person.player2_id = xiFind(person.name2, current.player2_id)?.id || ''; if (!person.name && person.name2) Object.assign(person, { name: person.name2, player_id: person.player2_id, name2: '', player2_id: '' }); }
       if (!person.name) { if (current?.name) clear(); finish(); return; }
       if (index < 0) compo.subs.push(person);
       else Object.assign(current, person);
@@ -6611,22 +6638,30 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
     const remove = one('[data-xi-remove]', dialog);
     if (remove) remove.onclick = () => { clear(); finish(); };
     const bench = one('[data-xi-bench-it]', dialog);
-    if (bench) bench.onclick = () => { compo.subs.push({ name: current.name, number: current.number, player_id: current.player_id }); clear(); finish(); };
+    if (bench) bench.onclick = () => { compo.subs.push(...xiSplit(current)); clear(); finish(); };
   }
   // Une composition en cours et pas enregistrée n'est jamais remplacée sans demander.
   const xiReplace = (compo, id = '') => {
     const go = () => { Object.assign(xiState, { compo: JSON.parse(JSON.stringify(compo)), id, dirty: false, q: '' }); renderAdmin(); };
     if (xiState.dirty) planConfirm('Quitter sans enregistrer ?', 'La composition en cours sera perdue.', 'Continuer', go); else go();
   };
-  async function xiPicture(share, button) {
+  async function xiPicture(kind, button) {
+    const share = kind === 'share';
     button.disabled = true;
     try {
       await loadTool('tactique');
+      if (kind === 'pdf') {
+        await loadTool('fiche');
+        const image = await window.SuiviTactique.compoImage(xiCompo(), xiLogo(), 'image/jpeg');
+        downloadFile(window.SuiviFiche.imagePdf(image, xiCompo().title || 'Composition'), 'composition.pdf', 'application/pdf');
+        toast('PDF téléchargé.');
+        return;
+      }
       const blob = await window.SuiviTactique.compoImage(xiCompo(), xiLogo());
       const file = new File([blob], 'composition.png', { type: 'image/png' });
       if (share && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
       else { downloadFile(blob, 'composition.png'); toast('Image téléchargée.'); }
-    } catch (error) { if (error?.name !== 'AbortError') toast('Image impossible à créer. Réessaie.'); } finally { button.disabled = false; }
+    } catch (error) { if (error?.name !== 'AbortError') toast('Fichier impossible à créer. Réessaie.'); } finally { button.disabled = false; }
   }
   document.addEventListener('click', async (event) => {
     const button = event.target.closest?.('#secure-content [data-xi-do],#secure-content [data-xi-open],#secure-content [data-xi-player],#secure-content [data-xi-sub]');
@@ -6634,7 +6669,7 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
     const compo = xiCompo();
     const { xiDo, xiOpen, xiPlayer, xiSub } = button.dataset;
     if (xiOpen) { const { id, at, ...value } = planRows('plan_xi_').find((item) => item.id === xiOpen); xiReplace({ ...newCompo(), ...value }, id); }
-    else if (xiDo === 'image' || xiDo === 'share') xiPicture(xiDo === 'share', button);
+    else if (['image', 'pdf', 'share'].includes(xiDo)) xiPicture(xiDo, button);
     else if (readOnly) toast('Accès en lecture seule.');
     else if (xiPlayer) xiAdd(admin.players.find((player) => player.id === xiPlayer));
     else if (xiSub) openXiDialog(`sub:${xiSub}`);
@@ -6661,6 +6696,21 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
     if (!target.closest?.('#secure-content')) return;
     const compo = xiState.compo;
     if (target.matches('[data-xi-q]')) { xiState.q = target.value; const at = target.selectionStart; renderAdmin(); const field = one('[data-xi-q]'); field.focus(); try { field.setSelectionRange(at, at); } catch { /* champ sans sélection */ } }
+    else if (compo && target.dataset.xiName) {
+      // « Nael / Anouar » : le deuxième nom s’affiche en jaune sous le premier.
+      const slot = compo.slots[Number(target.dataset.xiName)];
+      const [first, ...rest] = target.value.split('/').map((text) => text.trim());
+      const old = xiWho(slot);
+      Object.assign(slot, xiNobody());
+      const one1 = xiFind(first, old.player_id);
+      Object.assign(slot, { name: first, player_id: one1?.id || '', number: one1?.shirt_number ? String(one1.shirt_number) : old.name === first ? old.number : '' });
+      const second = rest.join(' ').trim();
+      Object.assign(slot, { name2: second, player2_id: xiFind(second, old.player2_id)?.id || '' });
+      if (!slot.name && compo.captain === Number(target.dataset.xiName)) compo.captain = -1;
+      xiState.dirty = true;
+      one('[data-xi-free]').innerHTML = xiChips();
+      drawCompo();
+    }
     else if (compo && target.dataset.xi) { compo[target.dataset.xi] = target.value; xiState.dirty = true; drawCompo(); }
     else if (compo && target.dataset.xiKit) { const [key, name] = target.dataset.xiKit.split('.'); compo[key][name] = target.value; xiState.dirty = true; drawCompo(); }
   });
@@ -6668,12 +6718,11 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
     const { target } = event;
     if (!target.closest?.('#secure-content')) return;
     const compo = xiState.compo;
-    if (target.matches('[data-xi-system]')) { compo.showSystem = target.checked; xiState.dirty = true; drawCompo(); }
-    else if (target.matches('[data-xi-formation]')) {
+    if (target.matches('[data-xi-formation]')) {
       // Changer de système garde les joueurs : même poste d'abord, puis les places restantes.
-      const next = xiSlots(target.value).map((slot) => ({ ...slot, name: '', number: '', player_id: '' }));
+      const next = xiSlots(target.value).map((slot) => ({ ...slot, ...xiNobody() }));
       const left = compo.slots.map((slot, index) => ({ ...slot, captain: compo.captain === index }));
-      const put = (test) => next.forEach((slot) => { if (slot.from) return; const at = left.findIndex((item) => test(item, slot)); if (at < 0) return; const [item] = left.splice(at, 1); Object.assign(slot, { from: true, name: item.name, number: item.number, player_id: item.player_id, captain: item.captain }); });
+      const put = (test) => next.forEach((slot) => { if (slot.from) return; const at = left.findIndex((item) => test(item, slot)); if (at < 0) return; const [item] = left.splice(at, 1); Object.assign(slot, { from: true, ...xiWho(item), captain: item.captain }); });
       put((item, slot) => item.code === slot.code);
       put(() => true);
       compo.captain = next.findIndex((slot) => slot.captain);
@@ -6684,7 +6733,7 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
       const match = admin.matches.find((item) => item.id === target.value);
       if (!match) return;
       const { slots, assigned, extra } = lineupFor(match);
-      const person = (entry) => (entry ? xiPerson(entry.player) : { name: '', number: '', player_id: '' });
+      const person = (entry) => ({ ...xiNobody(), ...(entry ? xiPerson(entry.player) : {}) });
       const bench = sheetPlayers(match).filter((player) => matchRowFor(match.id, player.id).status === 'Remplaçant').map((player) => ({ player }));
       const next = { ...compo, title: matchTitle(match).slice(0, 34), subtitle: planDay(match.match_date, { day: 'numeric', month: 'long', year: 'numeric' }), formation: formationOf(match), slots: slots.map((slot, index) => ({ ...slot, ...person(assigned[index]) })), subs: [...extra, ...bench].map(person), captain: -1 };
       target.value = '';
@@ -6736,13 +6785,13 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
     const box = board.getBoundingClientRect();
     const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
     const [x, y] = window.SuiviTactique.compoPoint(board, event);
-    const near = compo.slots.map((slot, index) => ({ index, distance: Math.hypot((slot.x - x) * 7.2, (slot.y - y) * 8) })).filter((item) => item.index !== drag.index).sort((a, b) => a.distance - b.distance)[0];
+    const near = compo.slots.map((slot, index) => ({ index, distance: Math.hypot((slot.x - x) * 7.52, (slot.y - y) * 9.8) })).filter((item) => item.index !== drag.index).sort((a, b) => a.distance - b.distance)[0];
     if (drag.index >= 0) {
       if (near.distance < 45) {
         const slot = compo.slots[drag.index];
         const other = compo.slots[near.index];
         Object.assign(slot, { x: drag.start.x, y: drag.start.y });
-        ['name', 'number', 'player_id'].forEach((key) => { [slot[key], other[key]] = [other[key] || '', slot[key] || '']; });
+        XI_WHO.forEach((key) => { [slot[key], other[key]] = [other[key] || '', slot[key] || '']; });
         if (compo.captain === drag.index) compo.captain = near.index; else if (compo.captain === near.index) compo.captain = drag.index;
       }
       xiChanged();
@@ -6751,8 +6800,8 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
       const at = Number(drag.chip.dataset.xiSub);
       const [entering] = compo.subs.splice(at, 1);
       const slot = compo.slots[near.index];
-      if (slot.name) compo.subs.splice(at, 0, { name: slot.name, number: slot.number, player_id: slot.player_id });
-      Object.assign(slot, { player_id: '' }, entering);
+      if (slot.name) compo.subs.splice(at, 0, ...xiSplit(slot));
+      Object.assign(slot, xiNobody(), entering);
       xiChanged();
     }
   };
@@ -6979,16 +7028,49 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
       renderAdmin();
     };
   }
+  // ——— Remplir un exercice avec un exercice existant (base ou séances déjà créées) ———
+  const CHOICE_FIELDS = ['title', 'objective', 'goal', 'notes', 'behaviors', 'variables', 'criteria', 'space', 'image'];
+  const partIsEmpty = (part) => !part.prog && !part.tests && !part.load && CHOICE_FIELDS.every((key) => !String(part[key] || '').trim());
+  function exoChoices(query, near) {
+    const words = searchKey(query).split(/\s+/).filter(Boolean);
+    const seen = new Set();
+    const list = [
+      ...planExos().map((item) => ({ item, from: exoDose(item), make: () => ({ ...exoPart(item), phase: exoPhase(item) }) })),
+      ...planSources().flatMap((source) => source.parts.map((item) => ({ item, from: `${source.title}${source.detail ? ` · ${source.detail}` : ''}`, make: () => { const { linked, ...copy } = copyPart(item); return { fmt: undefined, ...copy }; } }))),
+    ].filter(({ item }) => {
+      const key = searchKey(item.title).trim();
+      if (!key || seen.has(key)) return false;
+      const text = searchKey(`${item.title} ${item.equipment || ''} ${item.objective || ''} ${item.goal || ''} ${item.notes || ''}`);
+      if (!words.every((word) => text.includes(word))) return false;
+      seen.add(key);
+      return true;
+    });
+    // D'abord les noms qui correspondent, puis (pour un remplacement) les exercices de la même famille.
+    const rank = ({ item }) => (words.length && !words.every((word) => searchKey(item.title).includes(word)) ? 2 : 0) + (near && !(item.quality === near.quality && exoPhase(item) === near.phase) ? 1 : 0);
+    return list.map((entry) => [rank(entry), entry]).sort((a, b) => a[0] - b[0]).map(([, entry]) => entry);
+  }
+  function showChoices(box, query, index, close) {
+    const part = planState.build.parts[index];
+    const list = exoChoices(query, partIsEmpty(part) ? null : part);
+    box.innerHTML = list.slice(0, 60).map(({ item, from }, at) => `<button type="button" data-choice="${at}">${/^(img:)?[a-z0-9-]{1,30}$/.test(item.image || '') ? `<img ${schemaSrc(item.image)} alt="" loading="lazy">` : ''}<span><strong>${html(item.title)}</strong><small>${html(from)}</small></span></button>`).join('') || '<p>Aucun exercice trouvé.</p>';
+    loadSchemas(box);
+    many('[data-choice]', box).forEach((button) => { button.onclick = () => {
+      const { linked } = part;
+      Object.keys(part).forEach((key) => delete part[key]);
+      Object.assign(part, list[Number(button.dataset.choice)].make(), linked ? { linked } : {});
+      planState.build.dirty = true;
+      close?.();
+      renderAdmin();
+      one(`[data-part="${index}"]`)?.closest('.pp-part')?.scrollIntoView({ block: 'nearest' });
+    }; });
+  }
+  const chooser = (index) => `<div class="fx-choose" data-choose="${index}"><label>Choisir un exercice existant<input type="search" data-choose-q placeholder="Nom, matériel, objectif…"></label><div class="fx-found"></div><p>La fiche se remplit toute seule et reste modifiable. Pour un exercice nouveau, écris directement dans les cases.</p></div>`;
   function openReplaceDialog(index) {
     const part = planState.build.parts[index];
-    const list = planExos().filter((item) => item.title !== part.title && exoPhase(item) === part.phase && (!part.quality || item.quality === part.quality));
-    const dialog = openDialog(`<div class="secure-dialog-content"><h2>Remplacer « ${html(part.title)} »</h2><p>Même qualité, même moment de la séance.</p><div class="pp-replace">${list.map((item) => `<button type="button" data-id="${html(item.id)}"><strong>${html(item.title)}</strong><small>${html([exoDose(item), item.equipment].filter(Boolean).join(' · '))}</small></button>`).join('') || '<p>Aucun autre exercice de cette famille.</p>'}</div><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button></div></div>`);
-    many('.pp-replace button', dialog).forEach((button) => { button.onclick = () => {
-      Object.assign(part, exoPart(planExos().find((item) => item.id === button.dataset.id)));
-      planState.build.dirty = true;
-      dialog.close();
-      renderAdmin();
-    }; });
+    const dialog = openDialog(`<div class="secure-dialog-content"><h2>Remplacer « ${html(part.title || 'cet exercice')} »</h2><p>Toutes les cases de cet exercice seront remplacées.</p><label class="secure-field">Chercher un exercice<input type="search" data-replace-q placeholder="Nom, matériel, objectif…"></label><div class="fx-found is-dialog"></div><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button></div></div>`);
+    const show = () => showChoices(one('.fx-found', dialog), one('[data-replace-q]', dialog).value, index, () => dialog.close());
+    one('[data-replace-q]', dialog).oninput = show;
+    show();
   }
   const feltText = (item) => { const felt = item.kind === 'session' ? feltRpe(item) : null; return felt ? ` · ressenti ${fr(felt.mean)}${felt.text ? ` (${felt.text})` : ''}` : ''; };
   // Ressenti des joueurs après la séance, comparé à l’intensité prévue.
@@ -7016,6 +7098,7 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     if (one('.planif:not(.is-page)')) { setupPlanning(); return; }
     const box = one('.planif.is-page');
     if (!box) return;
+    many('[data-choose]', box).forEach((item) => showChoices(one('.fx-found', item), '', Number(item.dataset.choose)));
     loadSchemas(box);
     box.style.setProperty('--pl-top', `${Math.round(box.getBoundingClientRect().top + window.scrollY)}px`);
     const scroller = one('.pl-page', box);
@@ -7137,7 +7220,13 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     const { target } = event;
     if (!target.closest?.('.pl-space')) return;
     const { build } = planState;
-    if (build && target.matches('.fx-edit')) storeCell(target, readCell(target));
+    if (build && target.matches('[data-choose-q]')) { const item = target.closest('[data-choose]'); showChoices(one('.fx-found', item), target.value, Number(item.dataset.choose)); return; }
+    if (build && target.matches('.fx-edit')) {
+      storeCell(target, readCell(target));
+      // Le nom écrit dans la case propose aussi les exercices qui correspondent.
+      const item = target.dataset.f === 'title' ? one('[data-choose]', target.closest('.pp-part')) : null;
+      if (item) { one('[data-choose-q]', item).value = target.textContent; showChoices(one('.fx-found', item), target.textContent, Number(item.dataset.choose)); }
+    }
     else if (build && target.dataset.sheet) { build.sheet[target.dataset.sheet] = target.value; build.dirty = true; }
     else if (target.matches('[data-exo-q]')) {
       planState.exoQ = target.value;
@@ -7217,9 +7306,10 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     .pp-part.fx{margin-bottom:16px}.planif .pp-part-head button:disabled{opacity:.3}.planif .fx .pp-part-fields input,.planif .fx .pp-part-fields select{border:1px solid var(--line);border-radius:8px;background:var(--bg)}.fx-more{margin-top:8px;font-size:13px}.fx-more summary{padding:6px 0;color:var(--soft);cursor:pointer}.fx-more .pp-btn{margin-top:10px}.planif .fx .pp-link input{width:18px;min-height:18px;height:18px}.fx .pp-soft{margin:8px 0 0}
     .pp-switch{display:flex;gap:3px;margin-bottom:10px;padding:3px;border-radius:9px;background:var(--panel);border:1px solid var(--line)}.planif .pp-switch button{flex:1;min-height:34px;padding:4px 6px;border-radius:7px;font-size:13px;color:var(--soft)}.planif .pp-switch button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}.pp-pick.is-sessions{max-height:62vh}.pp-pick details{border:1px solid var(--line);border-radius:8px;background:var(--panel)}.pp-pick summary{padding:9px 12px;font-size:13px;cursor:pointer}.pp-pick details[open]{padding-bottom:8px}.planif .pp-pick details button{display:block;width:calc(100% - 16px);margin:6px 8px 0;border-left-width:1px;background:var(--bg)}.planif .pp-pick .is-all{font-weight:600;text-align:center}
     .fx-schemas{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;max-height:52vh;overflow:auto}.fx-schemas button{padding:6px;border:1px solid #d9dfda;border-radius:8px;background:#fff;color:#1d2c26;font:inherit;text-align:left;cursor:pointer}.fx-schemas img{display:block;width:100%;height:86px;object-fit:contain;background:#c4d79b}.fx-schemas small{display:block;margin-top:4px;font-size:12px}html.theme-dark dialog .fx-schemas img{filter:none}html body dialog.is-fiche{width:min(1100px,calc(100vw - 20px))}
+    .fx-choose{margin-bottom:12px;padding:12px;border:2px dashed var(--line);border-radius:9px;background:var(--bg)}.planif .fx-choose label{display:grid;gap:6px;font-size:14px;font-weight:600}.planif .fx .fx-choose input{min-height:42px;padding:0 12px;border:1px solid var(--soft);border-radius:8px}.fx-choose p{margin:8px 0 0;color:var(--soft);font-size:12.5px}.fx-found{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;max-height:236px;margin-top:10px;overflow:auto}.fx-found.is-dialog{max-height:50vh}.fx-found button,.planif .fx-found button{display:flex;align-items:center;gap:10px;min-height:54px;padding:5px 10px;border:1px solid var(--line,#d9dfda);border-radius:8px;background:var(--panel,#fff);color:var(--ink,#1d2c26);font:inherit;font-size:13px;text-align:left;cursor:pointer}.fx-found button:hover{border-color:#c8102e}.fx-found img{flex:none;width:62px;height:44px;border-radius:5px;background:#c4d79b;object-fit:contain}.fx-found small{display:block;color:var(--soft,#58665d);font-size:12px}html.theme-dark dialog .fx-found img{filter:none}
     .fx-bar{position:sticky;top:-20px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-size:13px}.planif .fx-bar button,.planif .fx-bar select{min-width:36px;min-height:36px;padding:0 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font-size:14px;cursor:pointer}.planif .fx-bar button:hover{border-color:var(--soft)}.planif .fx-bar button[aria-pressed=true]{outline:2px solid #3987e5;outline-offset:-1px}.fx-swatches{display:flex;gap:5px;align-items:center}.planif .fx-swatches button{width:28px;min-width:28px;min-height:28px;padding:0;border-radius:50%;font-weight:700}.planif .fx-swatches button[style]{background:var(--c);border-color:#0004}.planif .fx-swatches input{width:34px;height:30px;padding:1px;border:1px solid var(--line);border-radius:7px;background:none}.fx-bar small{color:var(--soft);font-size:12px}
     .planif .fx .fx-ink{color:var(--c1)}html.theme-dark .planif .fx .fx-ink{color:var(--c2)}html.theme-dark .planif .fx-gear .fx-ink{color:var(--c1)}.fx-ink{color:var(--c1)}.planif .fx .fx-edit{white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}.planif .fx .fx-edit.fx-title:empty::before{content:'Nom de l’exercice';color:var(--soft);font-weight:400}.planif .fx .is-target{background:var(--hover)}
-    .xi-page{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:20px;align-items:start}.xi-board svg{display:block;width:100%;height:auto;border-radius:12px;touch-action:pan-y;user-select:none;-webkit-user-select:none}.xi-board [data-slot]{touch-action:none}.xi-board [data-slot]:focus-visible{outline:3px solid #fff}html.theme-dark .xi-board svg,html.theme-dark .xi-kit input[type=color]{filter:invert(1) hue-rotate(180deg)}html.theme-dark .xi-board svg image{filter:none}.xi-side{display:grid;gap:14px;min-width:0}.xi-side h3{margin:16px 0 8px;font-size:15px}.xi-side input[type=search]{box-sizing:border-box;width:100%;min-height:40px;margin-bottom:10px;padding:0 12px;border:1px solid #d9dfda;border-radius:8px;font:inherit}.xi-chips{display:flex;flex-wrap:wrap;gap:6px;max-height:250px;overflow:auto}.xi-chips button{display:flex;align-items:center;gap:6px;min-height:38px;padding:6px 11px;border:1px solid #d9dfda;border-radius:8px;background:#fff;color:#1d2c26;font:inherit;font-size:13.5px;cursor:pointer}.xi-chips button:hover,.xi-saved button:hover{border-color:#8e1b2c}.xi-chips small,.xi-saved small{color:#58665d;font-size:12px}.xi-chips .xi-add{border-style:dashed}.xi-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 12px}.xi-kits{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:12px 0}.xi-kit{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:8px;min-width:0;margin:0;padding:8px 12px 12px;border:1px solid #d9dfda;border-radius:9px}.xi-kit input[type=color]{width:100%;height:42px;padding:3px}.xi-check{display:flex;align-items:center;gap:9px;margin:10px 0;font-size:14px}.xi-check input{width:18px;height:18px}.xi-saved{display:flex;gap:8px;margin-bottom:16px;padding-bottom:4px;overflow-x:auto}.xi-saved button{display:grid;flex:none;gap:2px;padding:9px 13px;border:1px solid #d9dfda;border-radius:9px;background:#fff;color:#1d2c26;font:inherit;font-size:13.5px;text-align:left;cursor:pointer}.xi-saved button[aria-pressed=true]{border-color:#8e1b2c;background:#fbeff0}.xi-ghost{position:fixed;left:0;top:0;z-index:90;padding:7px 12px;border-radius:8px;background:#8e1b2c;color:#fff;font:600 13px Inter,system-ui,sans-serif;pointer-events:none}@media(max-width:980px){.xi-page{grid-template-columns:minmax(0,1fr)}.xi-board{max-width:560px;margin:0 auto;width:100%}}@media(max-width:760px){.fx-bar{top:-14px;flex-wrap:nowrap;overflow-x:auto;padding:6px 8px;scrollbar-width:none}.fx-bar>*{flex:none}.planif .fx-bar select{font-size:16px}.fx-bar small{display:none}.planif .fx-swatches button{width:32px;min-width:32px;min-height:32px}}
+    .xi-page{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:20px;align-items:start;margin-bottom:20px}.xi-names{padding-bottom:12px;border-radius:12px;background:#fff;overflow:hidden}.xi-names h2{margin:0 0 6px;padding:12px 18px;background:#c8102e;color:#fff;font-size:18px}.xi-names label{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;padding:0 18px}.xi-names span{color:#58665d;font-size:12px;font-weight:600}.xi-names input{box-sizing:border-box;width:100%;min-height:40px;padding:4px 2px;border:0;border-bottom:1px solid #d9dfda;border-radius:0;background:none;color:#1d2c26;font:inherit;font-size:15px}.xi-names input:focus{outline:0;border-bottom:2px solid #c8102e}.xi-mark{max-width:240px}.xi-board svg{display:block;width:100%;height:auto;border-radius:12px;touch-action:pan-y;user-select:none;-webkit-user-select:none}.xi-board [data-slot]{touch-action:none}.xi-board [data-slot]:focus-visible{outline:3px solid #fff}html.theme-dark .xi-board svg,html.theme-dark .xi-kit input[type=color]{filter:invert(1) hue-rotate(180deg)}html.theme-dark .xi-board svg image{filter:none}.xi-side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:20px;align-items:start}.xi-side>section{margin:0;min-width:0}.xi-side h3{margin:16px 0 8px;font-size:15px}.xi-side input[type=search]{box-sizing:border-box;width:100%;min-height:40px;margin-bottom:10px;padding:0 12px;border:1px solid #d9dfda;border-radius:8px;font:inherit}.xi-chips{display:flex;flex-wrap:wrap;gap:6px;max-height:250px;overflow:auto}.xi-chips button{display:flex;align-items:center;gap:6px;min-height:38px;padding:6px 11px;border:1px solid #d9dfda;border-radius:8px;background:#fff;color:#1d2c26;font:inherit;font-size:13.5px;cursor:pointer}.xi-chips button:hover,.xi-saved button:hover{border-color:#8e1b2c}.xi-chips small,.xi-saved small{color:#58665d;font-size:12px}.xi-chips .xi-add{border-style:dashed}.xi-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 12px}.xi-kits{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:12px 0}.xi-kit{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:8px;min-width:0;margin:0;padding:8px 12px 12px;border:1px solid #d9dfda;border-radius:9px}.xi-kit input[type=color]{width:100%;height:42px;padding:3px}.xi-check{display:flex;align-items:center;gap:9px;margin:10px 0;font-size:14px}.xi-check input{width:18px;height:18px}.xi-saved{display:flex;gap:8px;margin-bottom:16px;padding-bottom:4px;overflow-x:auto}.xi-saved button{display:grid;flex:none;gap:2px;padding:9px 13px;border:1px solid #d9dfda;border-radius:9px;background:#fff;color:#1d2c26;font:inherit;font-size:13.5px;text-align:left;cursor:pointer}.xi-saved button[aria-pressed=true]{border-color:#8e1b2c;background:#fbeff0}.xi-ghost{position:fixed;left:0;top:0;z-index:90;padding:7px 12px;border-radius:8px;background:#8e1b2c;color:#fff;font:600 13px Inter,system-ui,sans-serif;pointer-events:none}@media(max-width:980px){.xi-page,.xi-side{grid-template-columns:minmax(0,1fr)}}@media(max-width:760px){.xi-board{overflow-x:auto;border-radius:12px}.xi-board svg{width:680px;touch-action:pan-x pan-y}.xi-names input{font-size:16px}}@media(max-width:760px){.fx-bar{top:-14px;flex-wrap:nowrap;overflow-x:auto;padding:6px 8px;scrollbar-width:none}.fx-bar>*{flex:none}.planif .fx-bar select{font-size:16px}.fx-bar small{display:none}.planif .fx-swatches button{width:32px;min-width:32px;min-height:32px}}
     @container(max-width:720px){.fx-grid{grid-template-columns:minmax(0,1fr)}.fx-org{display:none}.fx-col{border-left:0}.fx-col+.fx-col{border-top:1px solid var(--fx)}.fx-head{grid-template-columns:minmax(0,1fr)}.fx-logo{display:none}.fx-h{border-left:0}.fx-h:nth-of-type(n+2){border-top:1px solid var(--fx)}.fx-gear{grid-template-columns:repeat(4,minmax(0,1fr))}.fx-gear>*{border-bottom:1px solid #c9cfca}}
     @media(max-width:760px){.planif .fx input,.planif .fx .fx-edit,.planif .fx select{font-size:16px!important}dialog .fx-grid,dialog .fx-head{grid-template-columns:minmax(0,1fr)}dialog .fx-org,dialog .fx-logo{display:none}dialog .fx-col,dialog .fx-h{border-left:0}dialog .fx-col+.fx-col,dialog .fx-h:nth-of-type(n+2){border-top:1px solid var(--fx)}dialog .fx-gear{grid-template-columns:repeat(4,minmax(0,1fr))}html body .pl-paint button[data-paint]:not(.is-text){width:34px;height:34px}}
     @media print{.full-sheet .fx-small b{font-size:11px}.full-sheet .fx-gear>*{font-size:10px}.full-sheet .field-sheet>p,.full-sheet .fs-part>p{margin:4px 0;font-size:12px}.full-sheet strong.fx-title{font-size:12.5px}.full-sheet .fx-gear{margin:6px 0}.full-sheet .fx,.full-sheet .fx *{print-color-adjust:exact;-webkit-print-color-adjust:exact}.full-sheet .fx-field{min-height:120px}.full-sheet .fx-field .pp-schema{display:block!important}.full-sheet .fx-field .pp-schema img{max-height:230px}.full-sheet .fx-text{font-size:11px}.full-sheet .field-sheet h2{font-size:16px}}
