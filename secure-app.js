@@ -359,7 +359,7 @@
     .card-ico{display:inline-block;width:.6em;height:.82em;margin:0 1px;border-radius:2px;vertical-align:middle}html body strong .card-count,html body .card-count{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:inherit;font-weight:inherit;color:inherit;line-height:1;letter-spacing:inherit;text-transform:none}html body .card-count+.card-count{margin-left:16px}html body .card-count .card-ico{width:.55em;height:.78em;margin:0}.card-ico.is-yellow{background:#f2c200}.card-ico.is-red{background:#d22f2f}
     .notif-icon .line-ico,.doc-group h2 .line-ico{width:1.2em;height:1.2em}
     .secure-nav .line-ico{display:none}
-    #secure-admin .bottom-nav .line-ico,.more-grid .line-ico{width:24px;height:24px}
+    #secure-admin .bottom-nav .line-ico{width:24px;height:24px}
     .secure-search-btn .line-ico{width:20px;height:20px}
     .plan-box{margin:12px 0;padding:10px 12px;border:1px solid #e2e8e1;border-radius:12px;background:#f7f9f6}.plan-box summary{cursor:pointer;font-weight:700}
     .plan-box p{margin:8px 0;font-size:14px}.plan-alert{color:#b4232f;font-weight:700}.plan-ok{color:#2f7d4a;font-weight:700}
@@ -377,23 +377,36 @@
     .player-search .search-results button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;border:1px solid #e2e8e1;border-radius:12px;background:#fff;text-align:left;font:inherit;cursor:pointer}
     .player-search .search-results button:hover,.player-search .search-results button:focus{border-color:#8e1b2c;background:#fbf4f5}
     .player-search .search-results strong{font-size:16px}.player-search .search-results span{color:#6b7a72;font-size:13px}
-    .more-sheet{padding:20px}.more-sheet h2{margin:0 0 14px}
-    .more-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-    .more-grid button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border:1px solid #e2e8e1;border-radius:14px;background:#fff;font:600 13px 'Inter',system-ui,sans-serif;color:#1d2c26;cursor:pointer;position:relative}
-    .more-grid button.active{border-color:#8e1b2c;background:#fbf4f5;color:#8e1b2c}
-    .more-grid .nav-count{position:absolute;top:6px;right:8px}
     @media(max-width:700px){
       #secure-admin .secure-nav{display:none}
       #secure-admin .secure-content{padding-bottom:96px}
-      #secure-admin .bottom-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid #e2e8e1;box-shadow:0 -6px 20px #102f2814;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+      #secure-admin .bottom-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid #e2e8e1;box-shadow:0 -6px 20px #102f2814;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
       #secure-admin .bottom-nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px 6px;border:0;border-radius:12px;background:none;color:#5d6b63;font:600 11.5px 'Inter',system-ui,sans-serif;cursor:pointer;position:relative}
       
       #secure-admin .bottom-nav button.active{color:#8e1b2c;background:#fbf4f5}
       #secure-admin .bottom-nav .nav-count{position:absolute;top:2px;right:18%;font-style:normal}
       body:has(#secure-admin) .secure-toast{bottom:92px}
     }
+    .secure-header .secure-search-btn{position:relative}.secure-header .secure-search-btn.active{border-color:#8e1b2c;color:#8e1b2c}.secure-header .secure-search-btn .nav-count{position:absolute;top:-5px;right:-5px}
+    .sub-nav{box-sizing:border-box;width:100%;max-width:1380px;margin:0 auto;display:flex;gap:8px;padding:14px 20px 0;overflow-x:auto;scrollbar-width:none}.sub-nav::-webkit-scrollbar{display:none}
+    .sub-nav button{flex:none;min-height:40px;padding:0 16px;border:1px solid #d9dfda;border-radius:999px;background:#fff;color:#33443c;font:600 14px 'Inter',system-ui,sans-serif;white-space:nowrap;cursor:pointer}.sub-nav button:hover{border-color:#8e1b2c}.sub-nav button.active{border-color:#1d2c26;background:#1d2c26;color:#fff}
+    @media(max-width:700px){
+      .sub-nav{padding:12px 12px 0}.sub-nav button{min-height:44px}
+      html body #secure-admin .secure-header .secure-search-btn,html body #secure-admin .secure-account{width:44px;height:44px}
+      /* Doigt : au moins 44 px pour les boutons et les listes, 40 px pour les noms dans les tableaux. */
+      html body #secure-admin #secure-content .btn,html body #secure-admin #secure-content select,html body #secure-admin #secure-content input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]){min-height:44px}
+      html body #secure-admin #secure-content .secure-small{font-size:13.5px}
+      html body #secure-admin #secure-content .secure-player-link{display:inline-flex;align-items:center;min-height:40px}
+      html body #secure-admin #secure-content summary{padding-top:12px;padding-bottom:12px}
+      html body #secure-admin #secure-content .week-chip{min-height:44px}
+      html body #secure-admin #secure-content .cal-event{min-height:26px;font-size:11px}
+      html body #secure-admin #secure-content .planif .pl-modules button{min-height:44px}
+      /* Lecture : plus de texte sous 12 px. */
+      html body #secure-admin #secure-content :is(.eyebrow,.secure-muted,.secure-tag,.team-badge,.result-badge,.scale-dot,.prog-tag,.access-tag,.tone-badge,.load-warning,.cal-weekday,.nav-count,th,small,.secure-stat span,.chart-average span,.match-row td,.pl-head){font-size:12px}
+      html body #secure-admin .secure-brand strong{font-size:13px;letter-spacing:.02em;white-space:nowrap}html body #secure-admin .secure-header .secure-search-btn{margin-right:2px}
+    }
     /* Téléphone : lisibilité (préfixe html body pour passer devant les règles plus anciennes). */
-    html body .secure-small{min-height:34px;padding:0 12px;font-size:12px}
+    html body .secure-small{min-height:36px;padding:0 13px;font-size:13px}
     html body .equity-summary strong small{display:block;margin-top:3px;font-size:13px;font-weight:600;line-height:1.3;color:#5d6b63}
     html body .team-stats-tables>div{min-width:0}
     @media(max-width:700px){
@@ -483,7 +496,7 @@
     .secure-table th{padding:10px;background:#f7f9f6;color:#6b7a72;font:600 11px 'Inter',system-ui,sans-serif;letter-spacing:.05em}
     .secure-table td{padding:12px 10px;font-size:14px;font-variant-numeric:tabular-nums;border-bottom-color:#edf1ec}
     .secure-table tbody tr:nth-child(even){background:transparent}.secure-row-click:hover,.secure-table tbody tr:hover{background:#f7f9f6}
-    #secure-admin .btn{border-radius:9px;font:600 14px 'Inter',system-ui,sans-serif;min-height:40px;cursor:pointer}#secure-admin .secure-small{min-height:32px;padding:0 11px;font-size:12px;border-radius:8px}
+    #secure-admin .btn{border-radius:9px;font:600 14px 'Inter',system-ui,sans-serif;min-height:40px;cursor:pointer}#secure-admin .secure-small{min-height:36px;padding:0 13px;font-size:13px;border-radius:8px}
     .secure-tag,.wb,.load-state,.tone-badge,.reminder-chip{border-radius:999px}.secure-tag{padding:4px 9px;font-size:11px;font-weight:600}
     .wb,.load-state{padding:4px 10px;font-size:12px}.tone-badge{padding:4px 10px;font:700 13px 'Inter',system-ui,sans-serif;font-variant-numeric:tabular-nums}
     .tone-legend .tone-badge{font-size:11px;font-weight:600}
@@ -575,7 +588,7 @@
     .season-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:12px 16px;border-radius:14px;background:#fff6e0;border:1px solid #f0d58a;font-weight:600}.season-banner.is-current{background:#f7f9f6;border-color:#e2e8e1;font-weight:700;color:#183c32}.season-picker{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}.season-picker select{min-height:32px;border-radius:8px;border:1px solid #cfd8ce;padding:0 8px;font:inherit;font-weight:700;background:#fff}.season-players{margin:10px 0;padding:10px 12px;border:1px solid #e2e8e1;border-radius:12px;max-height:280px;overflow:auto}.season-players legend{font-weight:700;padding:0 4px}.season-player{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px}.offline-banner{margin:0 0 14px;padding:12px 16px;border-radius:14px;background:#eef4ff;border:1px solid #c8d8f5;font-weight:600}
     #portal-app :is([data-action="new-measurement"],[data-action="new-test-value"],[data-action="delete-test-value"],[data-action="new-fms"],[data-action="delete-fms"],[data-action="new-skinfold"],[data-action="delete-skinfold"],[data-action="new-injury"],[data-action="edit-injury"],[data-action="delete-injury"],[data-action="edit-player-profile"]),#portal-app .test-others{display:none!important}
     .chart-average{display:flex;flex-direction:column;align-items:flex-end;padding:8px 14px;border-radius:12px;background:#f3f5f2;border:1px dashed #17231e}.chart-average em{font-style:normal;font-size:11px;color:#5d6b63}.chart-average span{font-size:11px;color:#58665d;text-transform:uppercase;letter-spacing:.04em}.chart-average strong{font-size:22px;font-weight:800;color:#17231e}
-    .secure-nav{overflow-x:auto;scrollbar-width:none}.secure-nav::-webkit-scrollbar{display:none}@media(max-width:1360px){.secure-nav{padding:0 10px}.secure-nav button{padding:14px 8px;font-size:13.5px}}.secure-nav button{white-space:nowrap}.nav-more{display:flex}.nav-more-toggle{display:flex;align-items:center;gap:4px}.nav-more-menu{position:fixed;z-index:60;min-width:220px;padding:6px;background:#fff;border:1px solid #e2e8e1;border-radius:12px;box-shadow:0 10px 30px rgba(29,44,38,.16);display:flex;flex-direction:column}.nav-more-menu[hidden]{display:none}.nav-more-menu button{text-align:left;border-radius:8px;border-bottom:0!important;padding:11px 12px!important}.nav-more-menu button.active,.nav-more-menu button:hover{background:#f6f1f2}
+    .secure-nav{overflow-x:auto;scrollbar-width:none}.secure-nav::-webkit-scrollbar{display:none}@media(max-width:1360px){.secure-nav{padding:0 10px}.secure-nav button{padding:14px 8px;font-size:13.5px}}.secure-nav button{white-space:nowrap}
     .eyebrow.page-label{display:none}.secure-panel .eyebrow{color:#9aa59f;font-weight:600}
     .help-tip{margin:6px 0 0;font-size:12.5px;color:#58665d}.help-tip>summary{display:inline-block;cursor:pointer;color:#7d8981;font-size:12px;list-style:none;user-select:none}.help-tip>summary::-webkit-details-marker{display:none}.help-tip>summary:hover{color:#1d2c26}.help-tip[open]>summary{margin-bottom:6px}.help-tip>p,.help-tip>div{margin:0;padding:10px 12px;background:#f6f8f5;border-radius:10px;font-size:12.5px;line-height:1.5;color:#45524b}
     .season-banner.is-current{background:transparent;border:0;box-shadow:none;padding:0 2px;margin:0 0 8px;justify-content:flex-end;gap:10px;font-size:12px;color:#7d8981}.season-banner.is-current>span{display:none}.season-banner.is-current select{font-size:12px;padding:5px 8px}
@@ -917,7 +930,7 @@
     one('.shell').hidden = true;
     let root = one('#secure-admin');
     if (!root) {
-      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-search-btn" id="secure-search" type="button" title="Chercher un joueur" aria-label="Chercher un joueur">${icon('search')}</button><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Administration"><button data-tab="home">Accueil</button><button data-tab="players">Effectif</button><button data-tab="planning">Planification</button><button data-tab="sessions">Séances</button><button data-tab="matches">Matchs</button><button data-tab="compo">Composition</button><button data-tab="playtime">Temps de jeu</button><button data-tab="attendance">Présences</button><button data-tab="workload">Charge</button><button data-tab="wellness">Wellness</button><button data-tab="programming">Programmation</button><button data-tab="messages">Messagerie</button><div class="nav-more"><button type="button" class="nav-more-toggle" aria-expanded="false" aria-haspopup="true">Plus <span class="nav-count nav-more-count" hidden></span> ▾</button><div class="nav-more-menu" hidden><button data-tab="weekly">Bilan de la semaine</button><button data-tab="accounts">Espace joueurs</button><button data-tab="questions">Questionnaires</button></div></div></nav><nav class="bottom-nav" aria-label="Menu principal"><button data-tab="home">${icon('home')}Accueil</button><button data-tab="players">${icon('team')}Effectif</button><button data-tab="sessions">${icon('calendar')}Séances</button><button data-tab="matches">${icon('ball')}Matchs</button><button type="button" class="bottom-more">${icon('menu')}Plus<i class="nav-count bottom-more-count" hidden></i></button></nav><main class="secure-content" id="secure-content"></main></div>`);
+      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-search-btn" id="secure-search" type="button" title="Chercher un joueur" aria-label="Chercher un joueur">${icon('search')}</button><button class="secure-search-btn" type="button" data-tab="messages" title="Messagerie" aria-label="Messagerie" hidden>${icon('message')}</button><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Menu principal">${NAV_GROUPS.map(([key, , label]) => `<button type="button" data-group="${key}">${label}</button>`).join('')}</nav><nav class="sub-nav" aria-label="Pages de la rubrique" hidden></nav><nav class="bottom-nav" aria-label="Menu principal">${NAV_GROUPS.map(([key, glyph, label, , short]) => `<button type="button" data-group="${key}"${short ? ` aria-label="${label}"` : ''}>${icon(glyph)}<span>${short || label}</span></button>`).join('')}</nav><main class="secure-content" id="secure-content"></main></div>`);
       root = one('#secure-admin');
       root.addEventListener('click', handleAction);
       root.addEventListener('change', (event) => {
@@ -972,13 +985,11 @@
         sessionFilters[filter.dataset.sessionFilter] = filter.value;
         applySessionFilters();
       });
-      const moreMenu = one('.nav-more-menu', root);
-      const moreToggle = one('.nav-more-toggle', root);
-      const closeMore = () => { moreMenu.hidden = true; moreToggle.setAttribute('aria-expanded', 'false'); };
-      moreToggle.addEventListener('click', (event) => { event.stopPropagation(); const box = moreToggle.getBoundingClientRect(); moreMenu.style.top = `${Math.round(box.bottom)}px`; moreMenu.style.left = `${Math.round(Math.max(8, Math.min(box.left, window.innerWidth - 228)))}px`; moreMenu.hidden = !moreMenu.hidden; moreToggle.setAttribute('aria-expanded', String(!moreMenu.hidden)); });
-      document.addEventListener('click', (event) => { if (!event.target.closest('.nav-more')) closeMore(); });
-      many('.secure-nav button[data-tab], .bottom-nav button[data-tab]', root).forEach((button) => button.addEventListener('click', () => { closeMore(); goTab(button.dataset.tab); }));
-      one('.bottom-more', root).addEventListener('click', openMoreSheet);
+      // Rubrique : ouvre sa première page. Sous-menu, messagerie et liens entre pages : ouvrent la page indiquée.
+      root.addEventListener('click', (event) => {
+        const button = event.target.closest('.secure-nav [data-group], .bottom-nav [data-group], .sub-nav [data-tab], .secure-header [data-tab], .pl-goto[data-tab]');
+        if (button) goTab(button.dataset.tab || navPages(button.dataset.group)[0][0]);
+      });
       one('#secure-search', root).addEventListener('click', openPlayerSearch);
       one('#secure-account').onclick = () => {
         activeTab = 'account';
@@ -992,7 +1003,38 @@
     renderAdmin();
   }
 
-  // Changement d’onglet (menu du haut, menu du bas, panneau « Plus »).
+  // Menu du staff : 6 rubriques, avec leurs pages. [clé, icône, nom, pages, nom court pour le téléphone].
+  const NAV_GROUPS = [
+    ['home', 'home', 'Accueil', [['home', 'Tableau de bord'], ['weekly', 'Bilan de la semaine']]],
+    ['planning', 'report', 'Planification', [['planning', 'Planification'], ['programming', 'Groupes de course']], 'Planning'],
+    ['sessions', 'calendar', 'Séances', [['sessions', 'Séances'], ['attendance', 'Présences']]],
+    ['matches', 'ball', 'Matchs', [['matches', 'Matchs'], ['compo', 'Composition'], ['playtime', 'Temps de jeu']]],
+    ['players', 'team', 'Joueurs', [['players', 'Effectif'], ['accounts', 'Comptes des familles']]],
+    ['follow', 'chart', 'Suivi', [['workload', 'Charge'], ['wellness', 'Wellness'], ['questions', 'Questionnaires']]],
+  ];
+  // Pages visibles d’une rubrique : les comptes ne concernent que les administrateurs.
+  const navPages = (key) => (NAV_GROUPS.find(([group]) => group === key)?.[3] || []).filter(([tab]) => tab !== 'accounts' || (admin.portalSchemaReady && !baseReadOnly));
+  const navGroup = (tab) => NAV_GROUPS.find(([, , , pages]) => pages.some(([page]) => page === tab))?.[0] || '';
+  // Rubrique active, sous-menu et demandes de compte en attente (pastille).
+  function updateNav() {
+    const group = navGroup(activeTab);
+    const pending = navPages('players').length > 1 ? pendingAccounts().length : 0;
+    const count = pending ? ` <span class="nav-count" aria-label="${pending} demande${pending > 1 ? 's' : ''} en attente">${pending}</span>` : '';
+    many('.secure-nav [data-group], .bottom-nav [data-group]').forEach((button) => {
+      const active = button.dataset.group === group;
+      button.classList.toggle('active', active);
+      if (active) button.setAttribute('aria-current', 'true'); else button.removeAttribute('aria-current');
+      if (button.dataset.group === 'players') { one('.nav-count', button)?.remove(); button.insertAdjacentHTML('beforeend', count); }
+    });
+    one('.secure-header [data-tab="messages"]')?.classList.toggle('active', activeTab === 'messages');
+    const bar = one('.sub-nav');
+    const pages = navPages(group);
+    // La Planification a déjà son propre menu : « Groupes de course » y est ajouté.
+    // L’accueil a un bouton « Bilan de la semaine » : pas besoin de le répéter.
+    bar.hidden = pages.length < 2 || activeTab === 'home' || (activeTab === 'planning' && !!planif);
+    bar.innerHTML = pages.map(([tab, label]) => `<button type="button" data-tab="${tab}"${tab === activeTab ? ' class="active" aria-current="page"' : ''}>${label}${tab === 'accounts' ? count : ''}</button>`).join('');
+  }
+  // Changement de page (menu, sous-menu, liens entre pages).
   function goTab(tab) {
     activeTab = tab;
     if (activeTab === 'sessions') calendarMonth = todayKey().slice(0, 7);
@@ -1001,19 +1043,6 @@
     matchDetailId = '';
     renderAdmin();
     window.scrollTo(0, 0);
-  }
-  // Téléphone : « Plus » ouvre la liste des autres pages.
-  const MORE_TABS = [['planning', 'calendar', 'Planification'], ['compo', 'team', 'Composition'], ['weekly', 'report', 'Bilan de la semaine'], ['playtime', 'clock', 'Temps de jeu'], ['attendance', 'check', 'Présences'], ['workload', 'chart', 'Charge'], ['wellness', 'heart', 'Wellness'], ['programming', 'run', 'Programmation'], ['messages', 'message', 'Messagerie'], ['accounts', 'family', 'Espace joueurs'], ['questions', 'list', 'Questionnaires']];
-  function openMoreSheet() {
-    const pending = admin.portalSchemaReady && !baseReadOnly ? pendingAccounts().length : 0;
-    const tabs = MORE_TABS.filter(([tab]) => tab !== 'accounts' || (admin.portalSchemaReady && !baseReadOnly));
-    const dialog = openDialog(`<div class="more-sheet"><h2>Autres pages</h2><div class="more-grid">${tabs.map(([tab, glyph, label]) => `<button type="button" class="${tab === activeTab ? 'active' : ''}" data-goto-tab="${tab}">${icon(glyph)}${label}${tab === 'accounts' && pending ? ` <i class="nav-count">${pending}</i>` : ''}</button>`).join('')}</div><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Fermer</button></div></div>`);
-    dialog.addEventListener('click', (event) => {
-      const button = event.target.closest('[data-goto-tab]');
-      if (!button) return;
-      dialog.close();
-      goTab(button.dataset.gotoTab);
-    });
   }
   // Recherche rapide : quelques lettres du nom ou du prénom (accents ignorés) ouvrent la fiche.
   const searchKey = (text) => String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -1074,20 +1103,7 @@
   }
   function renderAdmin() {
     updateAccountBadge();
-    many('.secure-nav button[data-tab]').forEach((button) => button.classList.toggle('active', button.dataset.tab === activeTab));
-    one('.nav-more-toggle')?.classList.toggle('active', Boolean(one(`.nav-more-menu [data-tab="${activeTab}"]`)));
-    many('.bottom-nav button[data-tab]').forEach((button) => button.classList.toggle('active', button.dataset.tab === activeTab));
-    one('.bottom-more')?.classList.toggle('active', MORE_TABS.some(([tab]) => tab === activeTab));
-    const accountsTab = one('.secure-nav [data-tab="accounts"]');
-    if (accountsTab) {
-      const pending = pendingAccounts().length;
-      accountsTab.hidden = !admin.portalSchemaReady || baseReadOnly;
-      const moreCount = one('.nav-more-count');
-      if (moreCount) { moreCount.hidden = !pending || accountsTab.hidden; moreCount.textContent = pending; }
-      const bottomCount = one('.bottom-more-count');
-      if (bottomCount) { bottomCount.hidden = !pending || accountsTab.hidden; bottomCount.textContent = pending; }
-      accountsTab.innerHTML = `Espace joueurs${pending ? ` <span class="nav-count" aria-label="${pending} demande${pending > 1 ? 's' : ''} en attente">${pending}</span>` : ''}`;
-    }
+    updateNav();
     const content = one('#secure-content');
     const profile = profilePlayerId ? renderPlayerProfile(profilePlayerId) : '';
     if (profile) content.innerHTML = profile;
@@ -2247,7 +2263,7 @@
       return `<tr class="${item.included ? '' : 'prog-off'}"><td><label class="prog-check"><input type="checkbox" data-prog-include="${html(item.player.id)}" ${item.included ? 'checked' : ''}> ${html(item.player.display_name)}</label></td><td>${fr(item.vmi, 1)}</td><td>${fr(item.vmi / 3.6, 2)}</td>${item.distances.map((value) => `<td>${metres(value)}</td>`).join('')}<td>${group ? `<span class="prog-tag prog-g${group.index + 1}">G${group.index + 1}</span>` : '<span class="secure-muted">absent</span>'}</td><td class="secure-muted">${dateText(item.date)}</td></tr>`;
     }).join('');
     const missing = plan.missing.length ? `<p class="prog-missing"><strong>VMI manquante (${plan.missing.length}) :</strong> ${plan.missing.map((player) => playerLink(player)).join(', ')}. Ajoute-la dans la fiche joueur (onglet Morpho, « + Ajouter une mesure »).</p>` : '';
-    return `<div class="secure-title"><div><p class="eyebrow page-label">TRAVAIL ATHLÉTIQUE · PUISSANCE AÉROBIE</p><h1>Programmation</h1><p>Groupes et distances calculés à partir de la dernière VMI (test 30-15 IFT) de chaque joueur.</p></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-prog-print>Imprimer</button></div></div>
+    return `<div class="secure-title"><div><p class="eyebrow page-label">TRAVAIL ATHLÉTIQUE · PUISSANCE AÉROBIE</p><h1>Groupes de course</h1><p>Groupes et distances calculés à partir de la dernière VMI (test 30-15 IFT) de chaque joueur.</p></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-prog-print>Imprimer</button></div></div>
 <section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">EXERCICE</p><h2>${html(config.label)}</h2></div></div><div class="prog-chips">${chips}</div><div class="prog-settings"><label class="secure-field">Pourcentage de travail (% de la VMI)<select data-prog-percent>${percents}</select></label></div>${settings}</section>
 <section class="secure-panel prog-print"><div class="secure-title"><div><p class="eyebrow">GROUPES DE TRAVAIL · ${progState.percent} % VMI</p><h2>${html(config.label)}</h2><p>${plan.ranked.length} joueur${plan.ranked.length > 1 ? 's' : ''} · distance d’une longueur de navette, à placer entre les plots.</p></div></div><div class="prog-groups">${plan.groups.map(groupCard).join('')}</div>${missing}</section>
 <section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">DÉTAIL PAR JOUEUR</p><h2>Distances individuelles</h2><p>Décoche un joueur absent ou blessé : les groupes se recalculent.</p></div></div><div class="tablewrap"><table class="secure-table prog-table"><thead><tr><th>JOUEUR</th><th>VMI (KM/H)</th><th>M/S</th>${effortHead.map((label) => `<th>${label}</th>`).join('')}<th>GROUPE</th><th>TEST DU</th></tr></thead><tbody>${rows || `<tr><td colspan="${5 + config.efforts.length}" class="secure-muted">Aucune VMI enregistrée.</td></tr>`}</tbody></table></div><p class="secure-muted prog-help">Calcul : VMI ÷ 3,6 × durée de l’effort × % de travail, moins 10 % pour les demi-tours, divisé par 2 (aller-retour)${progState.exercise === 'pyramide' ? ', ou par 3 pour les efforts de 30" et plus' : ''}. Chaque groupe court la distance de son meilleur joueur. Distances arrondies au demi-mètre.</p></section>`;
@@ -2260,7 +2276,7 @@
     const done = () => { document.body.classList.remove('printing-report'); one('#print-report')?.remove(); window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);
     const previousTitle = document.title;
-    document.title = `Programmation · ${PROG_EXERCISES[progState.exercise].short} · ${progState.percent} %`;
+    document.title = `Groupes de course · ${PROG_EXERCISES[progState.exercise].short} · ${progState.percent} %`;
     setTimeout(() => { window.print(); document.title = previousTitle; }, 150);
   }
   document.addEventListener('click', (event) => {
@@ -6530,7 +6546,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const unread = msgUnread();
     many('[data-tab="messages"], [data-portal-tab="messages"]').forEach((button) => {
       button.hidden = msg.ready === false;
-      button.innerHTML = `${button.dataset.portalTab ? icon('message') : ''}Messagerie${unread ? ` <span class="nav-count" title="Messages non lus">${unread}</span>` : ''}`;
+      button.innerHTML = `${button.dataset.portalTab ? `${icon('message')}Messagerie` : icon('message')}${unread ? ` <span class="nav-count" title="Messages non lus">${unread}</span>` : ''}`;
     });
   }
 

@@ -42,6 +42,18 @@
     }
   }
   const must = (condition, message) => { if (!condition) throw new Error(message); };
+  // Menu du staff : page → rubrique. « go » passe par la rubrique, puis par le sous-menu, comme un utilisateur.
+  const PAGES = { home: 'home', weekly: 'home', planning: 'planning', programming: 'planning', sessions: 'sessions', attendance: 'sessions', matches: 'matches', compo: 'matches', playtime: 'matches', players: 'players', accounts: 'players', workload: 'follow', wellness: 'follow', questions: 'follow', messages: '' };
+  const go = async (doc, tab, delay = 350) => {
+    if (tab === 'messages') { await click(doc, '.secure-header [data-tab="messages"]', delay); return; }
+    const phone = getComputedStyle(doc.querySelector('.secure-nav')).display === 'none';
+    await click(doc, `${phone ? '.bottom-nav' : '.secure-nav'} [data-group="${PAGES[tab]}"]`, 60);
+    const link = [...doc.querySelectorAll(`.sub-nav [data-tab="${tab}"], .pl-goto[data-tab="${tab}"]`)].find((button) => button.offsetParent);
+    if (link) link.click();
+    else if (tab === 'weekly') await click(doc, '[data-action="open-weekly"]', 0);
+    else must(['home', 'planning'].includes(tab), `page ${tab} introuvable dans le menu`);
+    await wait(delay);
+  };
   const click = async (doc, selector, delay = 350) => {
     const element = doc.querySelector(selector);
     must(element, `élément introuvable : ${selector}`);
@@ -61,17 +73,16 @@
     must(doc.querySelector('.convoc-hero'), 'convocation envoyée absente');
     return `${doc.querySelectorAll('.watch-row').length} joueur(s) à surveiller`;
   });
-  const tabs = [...doc.querySelectorAll('.secure-nav [data-tab]')].map((button) => button.dataset.tab);
-  for (const tab of tabs) {
-    await check(`Staff : onglet « ${doc.querySelector(`.secure-nav [data-tab="${tab}"]`)?.innerText.split('\n')[0]} »`, async () => {
-      await click(doc, `.secure-nav [data-tab="${tab}"]`, 600);
+  for (const tab of Object.keys(PAGES)) {
+    await check(`Staff : page « ${tab} »`, async () => {
+      await go(doc, tab, 600);
       const content = text(doc, '#secure-content');
       must(content.trim().length > 20, 'page vide');
       must(!/Chargement des données impossible/.test(content), 'erreur de chargement affichée');
     });
   }
   await check('Staff : séances du mois en cours, recherche sur tous les mois', async () => {
-    await click(doc, '.secure-nav [data-tab="sessions"]');
+    await go(doc, 'sessions');
     const visibleMonths = () => [...new Set([...doc.querySelectorAll('.session-row')].filter((row) => !row.hidden).map((row) => row.dataset.month))];
     must(visibleMonths().length <= 1, `plusieurs mois affichés : ${visibleMonths().join(', ')}`);
     const search = doc.querySelector('[data-session-filter="q"]');
@@ -85,7 +96,7 @@
     return `${months} mois trouvés par la recherche`;
   });
   await check('Staff : fiche joueur (blessures, bilan mensuel)', async () => {
-    await click(doc, '.secure-nav [data-tab="players"]');
+    await go(doc, 'players');
     await click(doc, '[data-action="view-player"]', 500);
     must(/Blessures/.test(text(doc, '#secure-content')), 'section Blessures absente');
     await click(doc, '[data-report-player]');
@@ -107,7 +118,7 @@
     doc.body.classList.remove('printing-report');
   });
   await check('Staff : création de séance (fenêtre et champs)', async () => {
-    await click(doc, '.secure-nav [data-tab="home"]');
+    await go(doc, 'home');
     await click(doc, '[data-action="new-session"]');
     const form = doc.querySelector('#session-form');
     must(form, 'fenêtre absente');
@@ -116,7 +127,7 @@
     doc.querySelector('dialog[open]')?.close();
   });
   await check('Staff : convocation de match', async () => {
-    await click(doc, '.secure-nav [data-tab="matches"]');
+    await go(doc, 'matches');
     await click(doc, '[data-action="view-match"]', 500);
     await click(doc, '[data-action="edit-convocation"]');
     const form = doc.querySelector('#convocation-form');
@@ -128,7 +139,7 @@
     doc.querySelector('dialog[open]')?.close();
   });
   await check('Staff : aide à la convocation (temps de jeu et derniers matchs)', async () => {
-    await click(doc, '.secure-nav [data-tab="matches"]');
+    await go(doc, 'matches');
     await click(doc, '[data-action="view-match"]', 500);
     await click(doc, '[data-action="edit-convocation"]');
     const helps = [...doc.querySelectorAll('#convocation-form .convoc-help')];
@@ -141,16 +152,14 @@
   await check('Staff : menu du bas (téléphone) et page « Plus »', async () => {
     const bar = doc.querySelector('.bottom-nav');
     must(bar && getComputedStyle(bar).display !== 'none', 'menu du bas non affiché sur téléphone');
-    must(bar.querySelectorAll('button').length === 5, 'le menu du bas doit avoir 5 boutons');
-    must(bar.querySelectorAll('svg.line-ico').length === 5, 'icônes au trait manquantes');
-    await click(doc, '.bottom-nav [data-tab="players"]', 500);
-    must(doc.querySelector('.bottom-nav [data-tab="players"]').classList.contains('active'), 'bouton Effectif non actif');
-    await click(doc, '.bottom-more', 400);
-    const items = doc.querySelectorAll('.more-grid [data-goto-tab]');
-    must(items.length >= 9, `page « Plus » incomplète (${items.length})`);
-    await click(doc, '.more-grid [data-goto-tab="workload"]', 600);
-    must(!doc.querySelector('dialog[open]'), 'la page « Plus » ne se ferme pas');
-    must(doc.querySelector('.bottom-more').classList.contains('active'), 'bouton « Plus » non actif sur une page secondaire');
+    must(bar.querySelectorAll('button').length === 6 && bar.querySelectorAll('svg.line-ico').length === 6, 'le menu du bas doit avoir 6 rubriques avec icône');
+    must(/Planning/.test(bar.innerText), 'Planification absente du menu du bas');
+    await go(doc, 'players', 500);
+    must(doc.querySelector('.bottom-nav [data-group="players"]').classList.contains('active'), 'rubrique Joueurs non active');
+    await go(doc, 'wellness', 500);
+    must(doc.querySelector('.bottom-nav [data-group="follow"]').classList.contains('active') && doc.querySelector('.sub-nav .active').dataset.tab === 'wellness', 'page active mal indiquée');
+    await go(doc, 'programming', 500);
+    must(/Groupes de course/.test(text(doc, '#secure-content h1')), 'Groupes de course non ouverts depuis la Planification');
   });
   await check('Staff : recherche rapide d’un joueur', async () => {
     await click(doc, '#secure-search', 400);
@@ -166,7 +175,7 @@
     must(/Lucas/.test(text(doc, '#secure-content')), 'fiche non ouverte');
   });
   await check('Staff : bilan de la semaine', async () => {
-    await click(doc, '.bottom-nav [data-tab="home"]', 500);
+    await go(doc, 'home', 500);
     await click(doc, '[data-action="open-weekly"]', 600);
     const page = doc.querySelector('.weekly-report');
     must(page, 'page bilan absente');
@@ -186,7 +195,7 @@
   });
   await check('Staff : planification (vues, modèles, glisser-déposer, annulation)', async () => {
     const win = frame.contentWindow;
-    await click(doc, '.secure-nav [data-tab="planning"]', 500);
+    await go(doc, 'planning', 500);
     for (const view of ['month', 'day', 'agenda', 'season', 'week']) {
       await click(doc, `[data-plan-view="${view}"]`, 200);
       must(doc.querySelector(`[data-plan-view="${view}"].is-active`), `vue ${view} non affichée`);
@@ -236,7 +245,7 @@
     const win = frame.contentWindow;
     const open = (id) => click(doc, `[data-prep="module"][data-id="${id}"]`, 300);
     const submit = async (id) => { doc.querySelector(`${id} button[type="submit"]`).click(); await wait(350); must(!doc.querySelector(`dialog[open] ${id}`), `${id} non enregistré : ${doc.querySelector('#dialog-error')?.innerText}`); };
-    await click(doc, '.secure-nav [data-tab="planning"]', 400);
+    await go(doc, 'planning', 400);
     // La colonne du calendrier garde la couleur du texte du thème, même avec le style général « aside » de l’appli.
     const general = doc.createElement("style");
     general.textContent = "aside{background:#8e1b2c;color:white}";
@@ -324,15 +333,16 @@
     frame.style.width = '375px';
     await wait(300);
     const bad = [];
-    const all = [...doc.querySelectorAll('.secure-nav [data-tab]')].map((button) => button.dataset.tab);
+    const all = Object.keys(PAGES);
     for (const tab of all) {
-      doc.querySelector(`.secure-nav [data-tab="${tab}"]`).click();
-      await wait(450);
+      await go(doc, tab, 450);
+      const low = [...doc.querySelectorAll('#secure-content .btn, .sub-nav button, .bottom-nav button')].filter((button) => button.offsetParent && button.getBoundingClientRect().height < 40);
+      if (low.length) bad.push(`${tab} : ${low.length} bouton(s) trop petit(s)`);
       const extra = doc.documentElement.scrollWidth - doc.documentElement.clientWidth;
       if (extra > 1) bad.push(`${tab} (+${extra} px)`);
     }
     frame.style.width = '';
-    must(!bad.length, `débordement : ${bad.join(', ')}`);
+    must(!bad.length, `à corriger : ${bad.join(', ')}`);
     return `${all.length} pages vérifiées`;
   });
   await check('Staff : plus aucun émoji coloré dans l’appli', async () => {
@@ -340,9 +350,9 @@
     must(!found.length, `émojis restants : ${[...new Set(found)].join(' ')}`);
   });
   await check('Staff : pas de carte « Nouveautés des familles », historique sur la fiche', async () => {
-    await click(doc, '.bottom-nav [data-tab="home"]', 500);
+    await go(doc, 'home', 500);
     must(!doc.querySelector('.family-news'), 'la carte « Nouveautés des familles » est encore sur le tableau de bord');
-    await click(doc, '.bottom-nav [data-tab="players"]', 600);
+    await go(doc, 'players', 600);
     const adam = [...doc.querySelectorAll('[data-action="view-player"]')].find((el) => el.dataset.id === 'p0');
     must(adam, 'Adam Benali introuvable dans l\'effectif');
     adam.click();
@@ -355,7 +365,7 @@
     must(doc.querySelectorAll('.family-history li').length >= 2, 'historique des modifications absent');
   });
   await check('Staff : « Prochaine séance » si la séance n’a pas encore eu lieu', async () => {
-    await click(doc, '.bottom-nav [data-tab="home"]', 500);
+    await go(doc, 'home', 500);
     const head = text(doc, '.last-session .last-match-head');
     must(/(Prochaine|Dernière) séance/i.test(head), `titre : ${head}`);
     return head.split('\n')[0];
@@ -374,14 +384,14 @@
     must(/zone conseillée/.test(box), 'alerte ou confirmation absente');
   });
   await check('Staff : messagerie', async () => {
-    await click(doc, '.secure-nav [data-tab="messages"]', 900);
+    await go(doc, 'messages', 900);
     must(doc.querySelector('.msg-item'), 'aucune discussion affichée');
     await click(doc, '[data-msg-action="open"]', 600);
     must(doc.querySelectorAll('.msg-bubble').length > 0, 'messages non affichés');
   });
 
   await check('Staff : page Temps de jeu', async () => {
-    await click(doc, '.secure-nav [data-tab="playtime"]', 500);
+    await go(doc, 'playtime', 500);
     must(!doc.querySelector('.equity-panel'), 'la section Équité doit être retirée');
     must(doc.querySelectorAll('.workload-chart').length === 1, 'il doit y avoir un seul graphique de temps de jeu');
     must(!doc.querySelector('.playtime-chart .chart-average'), 'encadré de moyenne encore affiché');
@@ -397,7 +407,7 @@
     return text(doc, '.playtime-chart h2');
   });
   await check('Staff : disponibilités sur la feuille de match', async () => {
-    await click(doc, '.secure-nav [data-tab="matches"]');
+    await go(doc, 'matches');
     const link = [...doc.querySelectorAll('[data-action="view-match"]')].find((item) => item.dataset.id === 'mt3');
     must(link, 'match à venir introuvable');
     link.click();
@@ -409,7 +419,7 @@
   });
   await check('Staff : Documents et Tests retirés du menu', async () => {
     must(!doc.querySelector('[data-tab="documents"], [data-tab="tests"]'), 'Documents ou Tests encore dans le menu');
-    must(doc.querySelector('.secure-nav [data-tab="programming"]'), 'onglet Programmation absent');
+    must(doc.querySelectorAll('.secure-nav [data-group]').length === 6, 'le menu doit avoir 6 rubriques');
   });
   await check('Staff : sauvegarde complète (fichier Excel)', async () => {
     let downloaded = null;
@@ -424,7 +434,7 @@
   });
 
   await check('Staff : statistiques d’équipe', async () => {
-    await click(doc, '.secure-nav [data-tab="matches"]', 500);
+    await go(doc, 'matches', 500);
     const panel = doc.querySelector('.team-stats');
     must(panel, 'panneau « Bilan de l’équipe » absent');
     must(panel.querySelectorAll('.form-chip').length >= 1, 'forme (5 derniers matchs) absente');
@@ -432,7 +442,7 @@
     return panel.querySelector('.secure-title p')?.innerText || '';
   });
   await check('Staff : croissance et maturation', async () => {
-    await click(doc, '.secure-nav [data-tab="players"]', 500);
+    await go(doc, 'players', 500);
     must(/Pic de croissance/.test(text(doc, '#secure-content')), 'panneau croissance absent de l’effectif');
     must(doc.querySelector('.growth-chip.growth-red'), 'joueur en pleine poussée non signalé');
     must(/Avant le pic/.test(text(doc, '.phv-table .phv-group.phv-before')) && doc.querySelector('.phv-table .phv-row.phv-before .phv-track') && doc.querySelectorAll('.phv-counts .phv-count').length === 3, 'tableau avant / après le pic absent');
@@ -450,12 +460,12 @@
     await click(doc, '[data-action="new-measurement"]');
     must(doc.querySelector('#measurement-form [name="sitting_height_cm"]'), 'champ taille assise absent');
     doc.querySelector('dialog[open]')?.close();
-    await click(doc, '.secure-nav [data-tab="home"]', 400);
+    await go(doc, 'home', 400);
     must(/pleine poussée|pic de croissance/i.test(text(doc, '.watch-panel')), 'signal croissance absent de « Joueurs à surveiller »');
   });
   await check('Staff : programmation du travail athlétique', async () => {
-    await click(doc, '.secure-nav [data-tab="programming"]', 500);
-    must(/Programmation/.test(text(doc, '#secure-content h1')), 'page Programmation absente');
+    await go(doc, 'programming', 500);
+    must(/Groupes de course/.test(text(doc, '#secure-content h1')), 'page Groupes de course absente');
     await click(doc, '[data-prog-exercise="n3030"]', 300);
     must(doc.querySelectorAll('.prog-group').length >= 1 && [...doc.querySelectorAll('.prog-group')].every((group) => { const vmi = [...group.querySelectorAll('li span')].map((span) => parseFloat(span.textContent.replace(',', '.'))); return Math.max(...vmi) - Math.min(...vmi) <= 2; }), 'groupes : écart de VMI supérieur à 2 km/h');
     const detail = text(doc, '.prog-table');
@@ -475,7 +485,7 @@
     return text(doc, '.prog-group').replace(/\s+/g, ' ').slice(0, 60);
   });
   await check('Staff : fiche joueur (tests, FMS, toile d’araignée, vidéo)', async () => {
-    await click(doc, '.secure-nav [data-tab="players"]', 500);
+    await go(doc, 'players', 500);
     must(/Suivi traumatologique/.test(text(doc, '#secure-content')), 'suivi traumatologique absent');
     [...doc.querySelectorAll('[data-action="view-player"]')].find((item) => item.dataset.id === 'p1').click();
     await wait(500);
@@ -528,7 +538,7 @@
   });
   await check('Staff : créer et modifier un match', async () => {
     const win = frame.contentWindow;
-    await click(doc, '.secure-nav [data-tab="matches"]', 500);
+    await go(doc, 'matches', 500);
     win.__inserts = [];
     await click(doc, '[data-action="new-match"]', 300);
     const form = doc.querySelector('#match-form');
@@ -539,7 +549,7 @@
     const inserted = (win.__inserts || []).find(([table]) => table === 'matches');
     must(inserted && inserted[1].opponent === 'FC Test' && !('severity' in inserted[1]), 'match non créé');
     doc.querySelectorAll('dialog[open]').forEach((item) => item.close());
-    await click(doc, '.secure-nav [data-tab="matches"]', 500);
+    await go(doc, 'matches', 500);
     [...doc.querySelectorAll('[data-action="view-match"]')].find((item) => item.dataset.id === 'mt1').click();
     await wait(500);
     await click(doc, '[data-action="edit-match"]', 300);
@@ -551,7 +561,7 @@
   });
   await check('Staff : feuille de match (titulaire passé remplaçant, minutes saisies à la main)', async () => {
     const win = frame.contentWindow;
-    await click(doc, '.secure-nav [data-tab="matches"]', 500);
+    await go(doc, 'matches', 500);
     [...doc.querySelectorAll('[data-action="view-match"]')].find((item) => item.dataset.id === 'mt1').click();
     await wait(600);
     const status = doc.querySelector('.ms-input[data-player="p1"][data-field="status"]');
@@ -602,7 +612,7 @@
   await check('Staff : présences pointées sans réseau', async () => {
     const win = frame.contentWindow;
     win.localStorage.removeItem('suivi-u14-presences-en-attente');
-    await click(doc, '.secure-nav [data-tab="sessions"]', 400);
+    await go(doc, 'sessions', 400);
     await click(doc, '[data-action="view-session"]', 600);
     const select = doc.querySelector('select[data-attendance]');
     must(select, 'liste des présences absente');
@@ -625,7 +635,7 @@
   if (partie !== 'Joueur') doc = await open('maquettes/staff.html?convoc&future');
   await check('Staff : ateliers du club avec schémas, tests dans une séance', async () => {
     const win = doc.defaultView;
-    await click(doc, '.secure-nav [data-tab="planning"]', 500);
+    await go(doc, 'planning', 500);
     await click(doc, '[data-prep="module"][data-id="exos"]');
     const images = [...doc.querySelectorAll('.pp-exo img')];
     must(images.length >= 60, `schémas : ${images.length}`);
@@ -673,7 +683,7 @@
     const win = doc.defaultView;
     const type = (selector, value) => { const field = doc.querySelector(selector); must(field, `case absente : ${selector}`); if (field.matches('input')) field.value = value; else field.textContent = value; field.dispatchEvent(new win.Event('input', { bubbles: true })); };
     const saved = (prefix) => win.__upserts.flat().filter((row) => row.key?.startsWith(prefix)).at(-1);
-    await click(doc, '.secure-nav [data-tab="planning"]', 500);
+    await go(doc, 'planning', 500);
     await click(doc, '[data-plan-view="week"]');
     // Couleur d’une séance, puis retour à la couleur d’origine.
     const event = () => [...doc.querySelectorAll('[data-plan-open="session"]')].at(-1);
@@ -730,7 +740,7 @@
   await check('Staff : fiche de séance, mise en forme du texte et exports PDF / Excel', async () => {
     const win = doc.defaultView;
     const saved = (prefix) => win.__upserts.flat().filter((row) => row.key?.startsWith(prefix)).at(-1);
-    await click(doc, '.secure-nav [data-tab="planning"]', 500);
+    await go(doc, 'planning', 500);
     await click(doc, '[data-prep="module"][data-id="cal"]', 300);
     await click(doc, '[data-plan-view="week"]');
     [...doc.querySelectorAll('[data-plan-open="session"]')].at(-1).click(); await wait(300);
@@ -817,7 +827,7 @@
   await check('Staff : nouvel exercice rempli depuis un exercice existant', async () => {
     const win = doc.defaultView;
     const input = (field, value) => { if (field.matches('input')) field.value = value; else field.textContent = value; field.dispatchEvent(new win.Event('input', { bubbles: true })); };
-    await click(doc, '.secure-nav [data-tab="planning"]', 700);
+    await go(doc, 'planning', 700);
     if (doc.querySelector('[data-prep="build-close"]')) await click(doc, '[data-prep="build-close"]', 300);
     await click(doc, '[data-prep="module"][data-id="cal"]', 300);
     await click(doc, '[data-plan-view="week"]');
@@ -849,7 +859,7 @@
   });
   await check('Staff : onglet Composition (onze, système, image)', async () => {
     const win = doc.defaultView;
-    await click(doc, '.secure-nav [data-tab="compo"]', 900);
+    await go(doc, 'compo', 900);
     const named = () => [...doc.querySelectorAll('#xi-board [data-slot]')].filter((slot) => !/à choisir/.test(slot.getAttribute('aria-label'))).length;
     must(doc.querySelectorAll('#xi-board [data-slot]').length === 11, 'terrain incomplet');
     await click(doc, '[data-xi-player]', 200);
@@ -917,7 +927,7 @@
   await check('Staff : programme montré aux joueurs et charges de musculation', async () => {
     const win = doc.defaultView;
     const change = (field, value, type = 'input') => { field.value = value; field.dispatchEvent(new win.Event(type, { bubbles: true })); };
-    await click(doc, '.secure-nav [data-tab="sessions"]', 300);
+    await go(doc, 'sessions', 300);
     const leave = doc.querySelector('dialog[open] .btn:not(.button-secondary)');
     if (leave) { leave.click(); await wait(300); }
     await click(doc, '[data-action="view-session"]', 400);
@@ -936,7 +946,7 @@
     const row = win.__upserts.flat().filter((item) => item.key?.startsWith('pub_')).at(-1)?.value;
     must(row?.theme === 'Vitesse' && row.gear === '' && row.draft.gear === 'Baskets' && row.work[0].title === exo && row.work[0].players.length === 1, 'programme mal enregistré');
     must(/fait par 0 sur 1/.test(doc.querySelector('#secure-content').innerText), 'programme non affiché au staff');
-    await click(doc, '.secure-nav [data-tab="players"]', 300);
+    await go(doc, 'players', 300);
     await click(doc, '#secure-content [data-action="view-player"]', 400);
     await click(doc, '[data-tab-key="tests"]', 300);
     await click(doc, '#strength-panel [data-work="new"]', 200);

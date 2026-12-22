@@ -2363,7 +2363,7 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
   // ——— Cadre et actions ———
   function renderPlanSpace() {
     if (planState.build && planState.module === 'cal' && !findTraining(planState.build.kind, planState.build.id) && !planState.build.dirty) planState.build = null;
-    const tabs = `<nav class="pl-modules" aria-label="Rubriques de la planification">${PLAN_MODULES.map(([key, label]) => `<button type="button" class="${key === planState.module ? 'is-active' : ''}" data-prep="module" data-id="${key}">${label}</button>`).join('')}</nav>`;
+    const tabs = `<nav class="pl-modules" aria-label="Rubriques de la planification">${PLAN_MODULES.map(([key, label]) => `<button type="button" class="${key === planState.module ? 'is-active' : ''}" data-prep="module" data-id="${key}">${label}</button>`).join('')}<button type="button" class="pl-goto" data-tab="programming">Groupes de course</button></nav>`;
     const bloc = planState.module === 'annual' && planState.bloc ? planBlocs().find((item) => item.id === planState.bloc) : null;
     if (!planState.build && planState.module === 'cal') return `<div class="pl-space">${tabs}${renderPlanning()}</div>`;
     const page = planState.build ? renderBuilder() : bloc ? renderPlanBloc(bloc) : { annual: renderPlanAnnual, weeks: renderPlanWeeks, exos: renderPlanExos, tests: renderPlanTests, players: renderPlanPlayers }[planState.module]();
