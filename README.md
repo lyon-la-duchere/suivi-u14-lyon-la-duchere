@@ -12,6 +12,7 @@ Frontend statique de suivi wellness. Les donnees et les secrets restent dans Sup
 | `calculs.js` | Règles de calcul sans affichage : seuils de couleur, score wellness, charge aiguë/chronique, monotonie, blessures, numéros de téléphone, réponses des questionnaires. |
 | `secure-app.js` | Écrans du staff et de l'espace joueurs/parents (utilise `calculs.js`). |
 | `planif.js` | Planification et Composition. Téléchargé seulement par le staff (`loadPlanif`) ; `app` lui donne l'état commun. |
+| `qr.js` | Générateur de QR codes (questionnaire de séance, affiche du vestiaire). Téléchargé à la première ouverture d'un QR code. |
 | `tactique.js` | Planche tactique (schémas) et dessin des compositions. Chargé à la demande par `secure-app.js` (`loadTool`). |
 | `fiche.js` | Export de la fiche de séance en PDF et en Excel, sans bibliothèque externe. Chargé à la demande. |
 | `sw.js` | Fonctionnement hors ligne et notifications sur le téléphone. |
@@ -26,7 +27,7 @@ Les deux séries doivent être entièrement vertes avant la mise en ligne :
 
 - **Calculs** (`tests/calculs.html`) : seuils, score wellness, ratio aigu/chronique, monotonie, blessures,
   identifiants par téléphone, phrases des questionnaires…
-- **Parcours** (`tests/parcours.html`) : ouvre l'appli sur des données fictives (`tests/maquettes/`, sans
+- **Parcours** (`tests/parcours.html`) : (`?partie=Staff1`, `Staff2`, `Joueur` ou `Lien` : une partie seulement, à lancer en parallèle) ouvre l'appli sur des données fictives (`tests/maquettes/`, sans
   connexion à Supabase) et vérifie les écrans principaux du staff et d'un joueur.
 
 Une règle de calcul se modifie dans `calculs.js` ; si elle change volontairement, mettre à jour le test correspondant.
@@ -61,6 +62,8 @@ Date de naissance (fiche joueur, visible du staff uniquement) + taille, taille a
 
 - **Logo** : `logo.svg` (logo du club) est stocké dans l'appli et gardé hors ligne.
 - **Chargement** : à l'ouverture, l'appli lit d'abord la liste des saisons, puis charge toutes les données en même temps, limitées à la saison affichée (séances, réponses, présences, matchs, convocations, disponibilités). Une saison passée n'est chargée que lorsqu'on la choisit dans « Voir la saison ».
+- **Questionnaire sans compte** : lien ou QR code d'une séance (`?token=s-…&h=1830-2000`) ; prénom, une question à la fois, wellness avant et RPE à partir des 10 dernières minutes. `?token=v-…` : affiche permanente du vestiaire, après `supabase/2026-12-22_qr_vestiaire.sql` (sans ce script, l'option est masquée).
+- **Séances du mois** (Séances, ou Planification > Semaines types) : crée les entraînements d'un mois à partir des semaines types ; les familles ne sont relancées que pour les 7 prochains jours.
 - **Rappels automatiques** (fonction `push`, tâche planifiée toutes les 10 min) : 1 h avant la séance, rappel présence / wellness à ceux qui n'ont pas répondu ; 30 min après la fin, rappel RPE à ceux qui étaient présents et n'ont pas rempli la charge (fenêtre de 6 h, une seule fois). Script `supabase/2026-12-13_optimisation_rappels_rpe.sql` (fonction `due_workload_reminders`, index et règles d'accès optimisés).
 - **Alerte staff « wellness rouge »** (même tâche planifiée, fonction SQL `due_wellness_alerts`) : quand un joueur répond au wellness avec un score sous 48 % (zone rouge) pour une séance du jour ou à venir, le staff reçoit une notification (une seule fois par réponse, dans les 10 min).
 - **Ouverture instantanée** (`sw.js`) : l'appli s'affiche depuis la version installée sur le téléphone (cache d'abord). Une nouvelle version (changement de `CACHE`) se télécharge en arrière-plan, puis le bandeau « Nouvelle version disponible » propose de la charger ; sinon elle s'applique à la prochaine ouverture complète. En local (localhost), pas de cache.

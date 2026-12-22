@@ -66,6 +66,7 @@
     family: 'M8 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM16 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM3.5 19a4.5 4.5 0 0 1 9 0M11.5 19a4.5 4.5 0 0 1 9 0',
     list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
     report: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3',
+    qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2M14 18h2v2M18 18h2v2',
     pin: 'M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
     megaphone: 'M4 10v4h3l8 4.5v-13L7 10zM18 9.5a3 3 0 0 1 0 5',
     bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0',
@@ -99,163 +100,169 @@
   const scaleChoiceInner = (option) => `<span class="scale-dot" style="--dot:${option.color}">${option.value}</span><span class="scale-text"><strong>${html(option.label || `Note ${option.value}`)}</strong>${option.detail ? `<small>${html(option.detail)}</small>` : ''}</span>`;
   const SCALE_CSS = `.scale-list{display:grid;gap:7px}.scale-choice{box-sizing:border-box;position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:50px;margin:0;padding:8px 12px;border:1.5px solid #e2e8e1;border-radius:14px;background:#fff;color:#1d2c26;text-align:left;font:inherit;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}.scale-choice:hover{border-color:#c9d3c8;background:#f9fbf8}.scale-choice input{position:absolute;opacity:0;pointer-events:none}.scale-dot{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--dot);color:#fff;font-weight:800;font-size:14px;text-shadow:0 1px 1px #0004;box-shadow:inset 0 -2px 0 #0002}.scale-text{flex:1;display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}.scale-text strong{font-size:14px;font-weight:700;line-height:1.25}.scale-text small{color:#6b7a72;font-size:12px;line-height:1.3}.scale-choice[aria-pressed=true],.scale-choice:has(input:checked){border-color:#8e1b2c;background:#fbeff0;box-shadow:0 0 0 2px #8e1b2c22}.scale-choice[aria-pressed=true]::after,.scale-choice:has(input:checked)::after{content:'✓';margin-left:auto;color:#8e1b2c;font-weight:800}.scale-choice:has(input:focus-visible),.scale-choice:focus-visible{outline:3px solid #8e1b2c55;outline-offset:2px}.scale-choice:disabled{opacity:.55;cursor:not-allowed}`;
 
+  // ——— Questionnaire sans compte (lien d’une séance, QR code du vestiaire, ancien lien personnel) ———
+  // Un écran = un geste : prénom, une question à la fois, vérification, envoi. Le bon questionnaire s’ouvre selon l’heure.
   if (token || sharedToken) {
-    const form = one('#player-questionnaire');
-    const message = one('#player-message');
-    const submit = one('.player-submit');
+    const card = one('.player-card');
     const playerCss = document.createElement('style');
-    playerCss.textContent = `.shared-player-select{display:grid;gap:7px;margin:16px 0;color:#58665d;font-size:12px}.shared-player-select select,.player-answer-number,.player-answer-choice,.player-answer-text{box-sizing:border-box;width:100%;min-height:42px;border:1px solid #e2e8e1;background:#fff;padding:9px 11px;color:#1d2c26}.player-questionnaire-section{margin-top:22px;padding-top:18px;border-top:1px solid #e2e8e1}.player-questionnaire-section h2{margin:4px 0 6px;font-size:19px}.player-questionnaire-section>p{margin:0 0 14px;color:#748177;font-size:12px}.player-questionnaire-section .formbox{margin-top:10px}.remembered-player{margin:-8px 0 14px;color:#748177;font-size:12px}.player-question legend{font-size:15px}.player-question>p{margin:-6px 0 10px;color:#748177;font-size:12px}.player-ratings.scale-list{display:grid}.player-rating.scale-choice{width:100%;height:auto;font:inherit}.player-rating.scale-choice[aria-pressed=true]{color:#1d2c26;background:#fbeff0}${SCALE_CSS}`;
+    playerCss.textContent = `${SCALE_CSS}.player-card h1{overflow-wrap:anywhere}.pq-names{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:9px;margin-top:16px}.pq-names button{min-height:54px;padding:6px 10px;border:1.5px solid #d9dfda;border-radius:14px;background:#fff;color:#1d2c26;font:700 16px 'Inter',system-ui,sans-serif;overflow-wrap:anywhere;cursor:pointer}.pq-names button:hover,.pq-names button:focus-visible{border-color:#8e1b2c}.pq-names small{display:block;margin-top:2px;color:#2a7a41;font-size:12px;font-weight:600}.pq-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.pq-top strong{font-size:16px}.pq-link{min-height:44px;padding:0 4px;border:0;background:none;color:#8e1b2c;font:600 14px 'Inter',system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.pq-bar{height:6px;margin:4px 0 14px;border-radius:3px;background:#e2e8e1;overflow:hidden}.pq-bar i{display:block;height:100%;border-radius:3px;background:#8e1b2c}.player-card h2{margin:0 0 6px;font-size:21px;line-height:1.25;outline:0}.player-card .pq-help{margin:0 0 12px;color:#58665d;font-size:14px}.pq-field{box-sizing:border-box;width:100%;min-height:48px;margin-top:6px;padding:10px 12px;border:1px solid #ccd5ce;border-radius:10px;background:#fff;color:#1d2c26;font:16px 'Inter',system-ui,sans-serif}.pq-label{display:block;margin-top:14px;color:#33443c;font-size:14px;font-weight:600}.pq-recap{margin:12px 0 0;padding:0;list-style:none}.pq-recap button{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 0;border:0;border-top:1px solid #e3e8e2;background:none;color:#1d2c26;font:14px 'Inter',system-ui,sans-serif;text-align:left;cursor:pointer}.pq-recap span:nth-child(2){flex:1}.pq-recap small{color:#58665d;font-size:13px}.pq-main{box-sizing:border-box;width:100%;min-height:54px;margin-top:16px;border:0;border-radius:14px;background:#8e1b2c;color:#fff;font:700 17px 'Inter',system-ui,sans-serif;cursor:pointer}.pq-main:disabled{opacity:.6}.pq-main.is-second{border:1px solid #d9dfda;background:#fff;color:#8e1b2c}.pq-error{margin:12px 0 0;color:#a32a1c!important;font-size:14px!important;font-weight:600}.pq-ok{display:grid;place-items:center;width:64px;height:64px;margin:6px auto 12px;border-radius:50%;background:#2e9e4f;color:#fff;font-size:34px}.pq-done{text-align:center}`;
     document.head.append(playerCss);
-    form.onsubmit = null;
-    submit.disabled = true;
-    message.textContent = 'Chargement du questionnaire…';
-
-    client.functions.invoke('get-questionnaire', { body: sharedToken ? { sharedToken } : { token } }).then(({ data, error }) => {
-      if (error || !Array.isArray(data?.questions) || !data.questions.length) {
-        one('#player-questions').replaceChildren();
-        message.textContent = 'Ce lien est invalide, expiré ou déjà utilisé. Préviens le staff.';
+    const waiting = one('#player-message');
+    one('.player-submit').disabled = true;
+    waiting.textContent = 'Chargement du questionnaire…';
+    // Bandeau d’erreur : raison donnée par le serveur si elle existe, sinon problème de réseau.
+    const reason = async (result, fallback) => {
+      if (result?.data?.error) return result.data.error;
+      try { return (await result.error.context.clone().json()).error || fallback; } catch { return fallback; }
+    };
+    const stop = (title, text, retry = false) => {
+      card.innerHTML = `<h1>${html(title)}</h1><p>${html(text)}</p>${retry ? '<button type="button" class="pq-main" data-reload>Réessayer</button>' : ''}`;
+      const button = one('[data-reload]', card);
+      if (button) button.onclick = () => window.location.reload();
+    };
+    (async () => {
+      let shared = sharedToken;
+      let hours = /^(\d{4})-(\d{4})$/.exec(new URLSearchParams(window.location.search).get('h') || '')?.slice(1).map((text) => Number(text.slice(0, 2)) * 60 + Number(text.slice(2))) || null;
+      const minutes = (text) => (text ? Number(text.slice(0, 2)) * 60 + Number(text.slice(3, 5)) : null);
+      // Affiche permanente du vestiaire : le serveur donne la séance du jour.
+      if (token?.startsWith('v-')) {
+        const found = await client.rpc('vestiaire_session', { p_code: token.slice(2) });
+        if (found.error) { stop('Pas de connexion', 'Vérifie ta connexion internet, puis réessaie.', true); return; }
+        if (found.data?.invalid) { stop('QR code périmé', 'Cette affiche n’est plus valable. Préviens le staff.'); return; }
+        if (!found.data?.token) { stop('Pas de séance aujourd’hui', 'Rescanne ce QR code le jour de la prochaine séance.'); return; }
+        shared = found.data.token;
+        if (found.data.start && found.data.end) hours = [minutes(found.data.start), minutes(found.data.end)];
+      }
+      const loaded = await client.functions.invoke('get-questionnaire', { body: shared ? { sharedToken: shared } : { token } });
+      const { data } = loaded;
+      if (loaded.error || !Array.isArray(data?.questions) || !data.questions.length) {
+        const text = await reason(loaded, '');
+        stop(/tous les joueurs/i.test(text) ? 'Tout est rempli' : 'Questionnaire indisponible', text || 'Ce lien ne marche plus, ou la connexion a échoué. Réessaie, puis préviens le staff.', !text);
         return;
       }
-
-      const wellnessQuestions = data.questions;
-      const workloadQuestions = sharedToken && Array.isArray(data.workloadQuestions)
-        ? data.workloadQuestions.filter((question) => question.metricKey !== 'duration_minutes')
-        : [];
-      one('.player-card .eyebrow').textContent = `SÉANCE · ${dateText(data.sessionDate)}`;
-      one('.player-card h1').textContent = data.title;
-      one('.player-card > p:not(.eyebrow)').textContent = sharedToken
-        ? 'Choisis ton prénom et complète séparément le questionnaire wellness et le questionnaire de charge.'
-        : 'Réponds selon ton ressenti. Tes réponses sont transmises au staff et ne sont pas visibles par les autres joueurs.';
-      if (sharedToken) {
-        const playerOptions = data.players.map((player) => `<option value="${html(player.id)}">${html(player.display_name)}</option>`).join('');
-        one('.player-card > p:not(.eyebrow)').insertAdjacentHTML('afterend', `<label class="shared-player-select" for="shared-player">Ton prénom<select id="shared-player" required><option value="">Choisir ton prénom</option>${playerOptions}</select></label>`);
-        form.insertAdjacentHTML('afterend', `<section class="player-questionnaire-section" id="workload-section"><p class="eyebrow">QUESTIONNAIRE 2 · APRÈS LA SÉANCE</p><h2>Charge de travail</h2><p>Évalue l'effort global ressenti pendant la séance.</p><form class="formbox" id="workload-questionnaire"><div id="workload-questions"></div><p class="player-message" id="workload-message" role="status"></p><button class="btn player-submit" id="workload-submit" type="submit">Envoyer ma charge →</button></form></section>`);
-      }
-      function markupFor(questions, kind) {
-        return questions.map((question, index) => {
-          let control = '';
-          if (question.type === 'scale') {
-            control = `<div class="player-ratings scale-list" data-kind="${kind}" data-question="${html(question.id)}" role="radiogroup" aria-label="${html(question.prompt)}">${scaleOptions(question).map((option) => `<button class="player-rating scale-choice" type="button" data-value="${option.value}" aria-pressed="false">${scaleChoiceInner(option)}</button>`).join('')}</div>`;
-          } else if (question.type === 'number') {
-            const duration = question.metricKey === 'duration_minutes';
-            control = `<input class="player-answer-number" data-kind="${kind}" data-question="${html(question.id)}" type="number" min="${duration ? 1 : 0}" max="${duration ? 300 : 1000}" step="1" inputmode="numeric" aria-label="${html(question.prompt)}">`;
-          } else if (question.type === 'short_text') {
-            control = `<textarea class="player-answer-text" data-kind="${kind}" data-question="${html(question.id)}" maxlength="500" rows="2" aria-label="${html(question.prompt)}"></textarea>`;
-          } else if (question.type === 'single_choice') {
-            control = `<select class="player-answer-choice" data-kind="${kind}" data-question="${html(question.id)}" aria-label="${html(question.prompt)}"><option value="">Choisir une réponse</option>${question.options.map((option) => `<option value="${html(option)}">${html(option)}</option>`).join('')}</select>`;
-          }
-          return `<fieldset class="player-question"><legend>0${index + 1} · ${html(question.prompt)}</legend>${question.helpText ? `<p>${html(question.helpText)}</p>` : ''}${control}</fieldset>`;
-        }).join('');
-      }
-
-      one('#player-questions').innerHTML = markupFor(wellnessQuestions, 'wellness');
-      one('#player-note', form)?.remove();
-      if (sharedToken) one('#workload-questions').innerHTML = markupFor(workloadQuestions, 'workload');
-
-      const answers = { wellness: {}, workload: {} };
-      const forms = {
-        wellness: { form, questions: wellnessQuestions, button: submit, message },
-        workload: sharedToken ? {
-          form: one('#workload-questionnaire'),
-          questions: workloadQuestions,
-          button: one('#workload-submit'),
-          message: one('#workload-message'),
-        } : null,
-      };
-
-      function syncPlayerState() {
-        const player = data.players?.find((item) => item.id === one('#shared-player')?.value);
-        for (const [kind, setup] of Object.entries(forms)) {
-          if (!setup) continue;
-          const done = kind === 'wellness' ? player?.wellnessDone : player?.workloadDone;
-          setup.form.querySelectorAll('input,select,textarea,button.player-rating').forEach((control) => {
-            control.disabled = !player || !!done;
-          });
-          setup.button.disabled = !player || !!done;
-          setup.message.textContent = done ? 'Déjà rempli, merci.' : '';
-        }
-        if (player && player.wellnessDone && player.workloadDone) message.textContent = 'Les deux questionnaires sont remplis. Merci !';
-        else message.textContent = '';
-      }
-
-      if (sharedToken) {
-        one('#shared-player').addEventListener('change', () => {
-          answers.wellness = {};
-          answers.workload = {};
-          form.querySelectorAll('.player-rating').forEach((button) => button.setAttribute('aria-pressed', 'false'));
-          one('#workload-questionnaire').querySelectorAll('.player-rating').forEach((button) => button.setAttribute('aria-pressed', 'false'));
-          form.querySelectorAll('textarea,input,select').forEach((field) => { if (field.id !== 'shared-player') field.value = ''; });
-          one('#workload-questionnaire').querySelectorAll('textarea,input,select').forEach((field) => { field.value = ''; });
-          try {
-            if (one('#shared-player').value) localStorage.setItem(PLAYER_STORAGE_KEY, one('#shared-player').value);
-          } catch { /* stockage indisponible (navigation privée) : on continue sans mémoriser */ }
-          one('#remembered-player')?.remove();
-          syncPlayerState();
-        });
-        // Le téléphone retient le dernier prénom choisi pour éviter de le chercher à chaque séance.
-        let rememberedId = '';
-        try { rememberedId = localStorage.getItem(PLAYER_STORAGE_KEY) || ''; } catch { rememberedId = ''; }
-        if (rememberedId && data.players.some((player) => player.id === rememberedId)) {
-          one('#shared-player').value = rememberedId;
-          one('.shared-player-select').insertAdjacentHTML('afterend', '<p class="remembered-player" id="remembered-player">Prénom retenu sur ce téléphone. Si ce n’est pas toi, choisis ton prénom dans la liste.</p>');
-        }
-        syncPlayerState();
-      } else {
-        submit.disabled = false;
-      }
-
-      many('.player-ratings').forEach((group) => group.addEventListener('click', (event) => {
-        const button = event.target.closest('.player-rating');
-        if (!button) return;
-        answers[group.dataset.kind][group.dataset.question] = Number(button.dataset.value);
-        many('.player-rating', group).forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
-      }));
-      many('.player-answer-text,.player-answer-number').forEach((field) => field.addEventListener('input', () => {
-        answers[field.dataset.kind][field.dataset.question] = field.value;
-      }));
-      many('.player-answer-choice').forEach((field) => field.addEventListener('change', () => {
-        answers[field.dataset.kind][field.dataset.question] = field.value;
-      }));
-
-      for (const [kind, setup] of Object.entries(forms)) {
-        if (!setup) continue;
-        setup.form.onsubmit = async (event) => {
-          event.preventDefault();
-          const missing = setup.questions.some((question) => question.required
-            && (answers[kind][question.id] === undefined || answers[kind][question.id] === null || answers[kind][question.id] === ''));
-          if (missing) {
-            setup.message.textContent = 'Réponds à toutes les questions avant l’envoi.';
-            return;
-          }
-          const selectedPlayer = sharedToken ? one('#shared-player').value : null;
-          if (sharedToken && !selectedPlayer) {
-            setup.message.textContent = 'Choisis ton prénom avant l’envoi.';
-            return;
-          }
-          const buttonLabel = setup.button.textContent;
-          setup.button.disabled = true;
-          setup.message.textContent = 'Envoi en cours…';
-          const body = sharedToken
-            ? { sharedToken, playerId: selectedPlayer, questionnaire: kind, answers: answers[kind] }
-            : { token, questionnaire: kind, answers: answers[kind] };
-          const result = await client.functions.invoke('submit-wellness', { body });
-          if (result.error) {
-            setup.button.disabled = false;
-            setup.message.textContent = result.data?.error || 'Envoi impossible. Préviens le staff.';
-            return;
-          }
-          setup.button.textContent = 'Envoyé';
-          setup.message.textContent = 'Réponses enregistrées.';
-          const player = data.players?.find((item) => item.id === selectedPlayer);
-          if (player) {
-            if (kind === 'wellness') player.wellnessDone = true;
-            else player.workloadDone = true;
-            syncPlayerState();
-          }
-        };
-      }
       window.WellnessPlayerReady = true;
-    });
+      const questions = { wellness: data.questions, workload: (shared && data.workloadQuestions || []).filter((question) => question.metricKey !== 'duration_minutes') };
+      const hasLoad = questions.workload.length > 0;
+      // Prénoms seulement ; l’initiale du nom est ajoutée si deux joueurs ont le même.
+      const split = (name) => { const words = String(name).trim().split(/\s+/); const first = words.find((word) => word !== word.toUpperCase()) || words[0]; return [first, words.find((word) => word !== first) || '']; };
+      const list = (data.players || []).map((player) => ({ ...player, parts: split(player.display_name) }));
+      list.forEach((player) => { const [first, last] = player.parts; player.name = last && list.some((other) => other !== player && other.parts[0] === first) ? `${first} ${last[0]}.` : first; });
+      list.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+      const store = (action) => { try { return action(localStorage); } catch { return null; } };
+      let player = null;
+      let kind = 'wellness';
+      let answers = {};
+      let step = 0;
+      let passing = false; // téléphone ou tablette passé de main en main : aucun prénom n’est retenu
+      const now = () => { const date = new Date(); return date.getHours() * 60 + date.getMinutes(); };
+      const isDone = (key) => (key === 'wellness' ? player?.wellnessDone : player?.workloadDone);
+      // Avant la fin de la séance : wellness. À partir des 10 dernières minutes : charge.
+      const after = () => !!hours && now() >= hours[1] - 10;
+      const steps = () => questions[kind].filter((question) => question.required);
+      const extras = () => questions[kind].filter((question) => !question.required);
+      const show = (markup) => { card.innerHTML = markup; window.scrollTo(0, 0); one('h2', card)?.focus({ preventScroll: true }); };
+      const top = () => `<div class="pq-top">${player ? `<strong>${html(player.name)}</strong><button type="button" class="pq-link" data-pq="names">Ce n’est pas toi ?</button>` : `<strong>${html(data.title)}</strong>`}</div>`;
+      function names() {
+        player = null;
+        show(`<p class="eyebrow">${html(dateText(data.sessionDate))}</p><h1>${html(data.title)}</h1><p>Touche ton prénom. Tes réponses vont au staff, pas aux autres joueurs.</p><div class="pq-names">${list.map((item) => `<button type="button" data-pq="name" data-id="${html(item.id)}">${html(item.name)}${item.wellnessDone && item.workloadDone ? '<small>Tout est fait ✓</small>' : item.wellnessDone ? '<small>Wellness fait ✓</small>' : ''}</button>`).join('')}</div><p>Ton prénom n’est pas là ? Tu as peut-être déjà tout rempli. Sinon, préviens le staff.</p>`);
+      }
+      function begin(wanted) {
+        answers = {};
+        step = 0;
+        kind = wanted || (hasLoad && !isDone('workload') && (isDone('wellness') || after()) ? 'workload' : 'wellness');
+        if (isDone(kind)) { finished(''); return; }
+        // Wellness déjà fait et séance pas finie : la charge se remplit après.
+        if (!wanted && kind === 'workload' && hours && !after()) { finished('early'); return; }
+        question();
+      }
+      function field(item) {
+        const label = `aria-label="${html(item.prompt)}" data-field="${html(item.id)}"`;
+        const value = answers[item.id] ?? '';
+        if (item.type === 'number') return `<input class="pq-field" ${label} type="number" min="0" max="1000" inputmode="numeric" value="${html(value)}">`;
+        if (item.type === 'single_choice') return `<select class="pq-field" ${label}><option value="">Choisir une réponse</option>${item.options.map((option) => `<option value="${html(option)}" ${option === value ? 'selected' : ''}>${html(option)}</option>`).join('')}</select>`;
+        if (item.type === 'scale') return `<select class="pq-field" ${label}><option value="">Pas de réponse</option>${scaleOptions(item).map((option) => `<option value="${option.value}" ${option.value === value ? 'selected' : ''}>${option.value} · ${html(option.label || `Note ${option.value}`)}</option>`).join('')}</select>`;
+        return `<textarea class="pq-field" ${label} maxlength="500" rows="2">${html(value)}</textarea>`;
+      }
+      function question() {
+        const list = steps();
+        if (step >= list.length) { review(); return; }
+        const item = list[step];
+        const other = kind === 'wellness' ? 'workload' : 'wellness';
+        const swap = step === 0 && hasLoad && player && !isDone(other) ? `<button type="button" class="pq-link" data-pq="swap">${other === 'workload' ? 'La séance est finie ? Note ton effort' : 'Avant la séance ? Remplis ton wellness'}</button>` : '';
+        const control = item.type === 'scale'
+          ? `<div class="scale-list" role="radiogroup" aria-label="${html(item.prompt)}">${scaleOptions(item).map((option) => `<button class="scale-choice" type="button" role="radio" data-pq="rate" data-value="${option.value}" aria-checked="${answers[item.id] === option.value}" aria-pressed="${answers[item.id] === option.value}">${scaleChoiceInner(option)}</button>`).join('')}</div>`
+          : `${field(item)}<p class="pq-error" role="alert"></p><button type="button" class="pq-main" data-pq="next">Suivant</button>`;
+        show(`${top()}<div class="pq-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${list.length}" aria-valuenow="${step}" aria-label="Avancement"><i style="width:${Math.round(((step + 1) / (list.length + 1)) * 100)}%"></i></div><p class="eyebrow">${kind === 'wellness' ? 'AVANT LA SÉANCE' : 'APRÈS LA SÉANCE'} · ${step + 1} SUR ${list.length}</p><h2 tabindex="-1">${html(item.prompt)}</h2>${item.helpText ? `<p class="pq-help">${html(item.helpText)}</p>` : ''}${control}<div class="pq-top">${step ? '<button type="button" class="pq-link" data-pq="back">‹ Question précédente</button>' : swap}</div>`);
+      }
+      function review() {
+        const line = (item, index) => { const option = item.type === 'scale' ? scaleOptions(item).find((entry) => entry.value === answers[item.id]) : null; return `<li><button type="button" data-pq="edit" data-step="${index}">${option ? `<span class="scale-dot" style="--dot:${option.color}">${option.value}</span>` : '<span></span>'}<span>${html(item.prompt)}</span><small>${html(option ? option.label || '' : answers[item.id])} · Modifier</small></button></li>`; };
+        show(`${top()}<h2 tabindex="-1">C’est bon pour toi ?</h2><ul class="pq-recap">${steps().map(line).join('')}</ul>${extras().map((item) => `<label class="pq-label">${html(item.prompt)} (facultatif)${field(item)}</label>`).join('')}<p class="pq-error" role="alert"></p><button type="button" class="pq-main" data-pq="send">Envoyer</button>`);
+      }
+      // sent : questionnaire qui vient d’être envoyé, « early » (revenu trop tôt) ou vide (déjà rempli).
+      function finished(sent) {
+        const name = player ? ` ${html(player.name)}` : '';
+        const loadLeft = hasLoad && player && !isDone('workload');
+        const text = sent === 'early' ? 'Ton wellness est bien reçu. Reviens après la séance pour noter ton effort.' : loadLeft ? 'Bonne séance ! Reviens juste après pour noter ton effort.' : sent ? 'Tes réponses sont envoyées au staff.' : 'Tu as déjà répondu, rien d’autre à faire.';
+        show(`<div class="pq-done"><div class="pq-ok" aria-hidden="true">✓</div><h2 tabindex="-1">Merci${name} !</h2><p>${text}</p>${loadLeft ? '<button type="button" class="pq-main is-second" data-pq="load">La séance est finie : noter mon effort</button>' : ''}${player ? '<button type="button" class="pq-main" data-pq="pass">Au joueur suivant</button>' : ''}</div>`);
+      }
+      async function send(button) {
+        const error = one('.pq-error', card);
+        button.disabled = true;
+        button.textContent = 'Envoi…';
+        error.textContent = '';
+        const filled = Object.fromEntries(Object.entries(answers).filter(([, value]) => value !== ''));
+        let result;
+        try { result = await client.functions.invoke('submit-wellness', { body: shared ? { sharedToken: shared, playerId: player.id, questionnaire: kind, answers: filled } : { token, questionnaire: kind, answers: filled } }); } catch { result = { error: {} }; }
+        if (result.error) {
+          const text = await reason(result, '');
+          button.disabled = false;
+          button.textContent = 'Réessayer';
+          error.textContent = text || 'Pas de connexion : rien n’est envoyé. Tes réponses restent à l’écran, réessaie.';
+          return;
+        }
+        if (player) player[kind === 'wellness' ? 'wellnessDone' : 'workloadDone'] = true;
+        finished(kind);
+      }
+      card.addEventListener('input', (event) => {
+        const { field: id } = event.target.dataset;
+        if (!id) return;
+        const item = questions[kind].find((entry) => String(entry.id) === id);
+        answers[id] = item?.type === 'scale' && event.target.value !== '' ? Number(event.target.value) : event.target.value;
+      });
+      let moving = false;
+      card.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-pq]');
+        if (!button || moving) return;
+        const { pq } = button.dataset;
+        if (pq === 'name') {
+          player = list.find((item) => item.id === button.dataset.id);
+          if (!passing) store((box) => box.setItem(PLAYER_STORAGE_KEY, player.id));
+          begin();
+        } else if (pq === 'names') { store((box) => box.removeItem(PLAYER_STORAGE_KEY)); names(); }
+        else if (pq === 'pass') { passing = true; store((box) => box.removeItem(PLAYER_STORAGE_KEY)); names(); }
+        else if (pq === 'swap') begin(kind === 'wellness' ? 'workload' : 'wellness');
+        else if (pq === 'load') begin('workload');
+        else if (pq === 'back') { step -= 1; question(); }
+        else if (pq === 'edit') { step = Number(button.dataset.step); question(); }
+        else if (pq === 'next') {
+          const value = answers[steps()[step].id];
+          if (value === undefined || String(value).trim() === '') { one('.pq-error', card).textContent = 'Réponds avant de continuer.'; return; }
+          step += 1;
+          question();
+        } else if (pq === 'rate') {
+          answers[steps()[step].id] = Number(button.dataset.value);
+          many('[data-pq="rate"]', card).forEach((item) => { item.setAttribute('aria-pressed', String(item === button)); item.setAttribute('aria-checked', String(item === button)); });
+          // Le choix reste visible un instant, puis la question suivante arrive. Après une correction : retour à la vérification.
+          const complete = steps().every((item) => answers[item.id] !== undefined);
+          moving = true;
+          setTimeout(() => { moving = false; step = complete ? steps().length : step + 1; question(); }, 220);
+        } else if (pq === 'send') send(button);
+      });
+      if (!shared) { begin('wellness'); return; }
+      const known = store((box) => box.getItem(PLAYER_STORAGE_KEY));
+      player = list.find((item) => item.id === known) || null;
+      if (player) begin(); else names();
+    })().catch(() => stop('Questionnaire indisponible', 'Vérifie ta connexion internet, puis réessaie.', true));
     return;
   }
 
@@ -297,7 +304,7 @@
   let offlineMode = false; // appli ouverte sans réseau, à partir des données gardées sur le téléphone
   const STAFF_ROLES = new Set(['entraineur', 'preparateur_physique', 'adjoint']);
   // Actions qui modifient des données (masquées et bloquées en lecture seule).
-  const WRITE_ACTIONS = ['edit-player-profile', 'delete-photo', 'new-session', 'new-season', 'edit-session', 'delete-session', 'close-session', 'reopen-session', 'new-player', 'edit-player', 'archive-player', 'restore-player',
+  const WRITE_ACTIONS = ['edit-player-profile', 'delete-photo', 'new-session', 'month-sessions', 'new-season', 'edit-session', 'delete-session', 'close-session', 'reopen-session', 'new-player', 'edit-player', 'archive-player', 'restore-player',
     'new-question', 'edit-question', 'archive-question', 'restore-question', 'move-question', 'new-workload-question', 'edit-workload-question', 'archive-workload-question',
     'restore-workload-question', 'new-measurement', 'edit-measurement', 'delete-measurement', 'new-match', 'edit-match', 'delete-match', 'pick-slot', 'remove-sub',
     'enter-wellness', 'enter-workload', 'quick-attendance', 'quick-rpe', 'copy-reminder', 'open-whatsapp', 'show-link', 'account-approve', 'account-reject', 'account-delete', 'open-accounts', 'apply-questions', 'edit-convocation', 'new-injury', 'edit-injury', 'delete-injury', 'account-password', 'upload-document', 'delete-document',
@@ -388,6 +395,13 @@
       body:has(#secure-admin) .secure-toast{bottom:92px}
     }
     .secure-header .secure-search-btn{position:relative}.secure-header .secure-search-btn.active{border-color:#8e1b2c;color:#8e1b2c}.secure-header .secure-search-btn .nav-count{position:absolute;top:-5px;right:-5px}
+    .secure-account{position:relative}.secure-account .nav-count{position:absolute;top:-10px;right:0;box-shadow:0 0 0 2px #fff}
+    .day-card{border-left:6px solid #9aa59f}.day-card.is-today{border-left-color:#8e1b2c}.day-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.day-head h2{margin:2px 0 10px;font-size:22px;font-weight:800;overflow-wrap:anywhere}.day-head .btn{flex:none}
+    .day-meters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:4px 0 14px}.day-meter{display:grid;grid-template-columns:1fr auto;gap:5px 8px;font-size:14px;color:#4b5a53}.day-meter strong{color:#1d2c26}.day-meter i{grid-column:1/-1;height:7px;border-radius:4px;background:#e6ebe5;overflow:hidden}.day-meter b{display:block;height:100%;border-radius:4px;background:#2e9e4f}
+    .day-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.day-action{display:flex;align-items:center;justify-content:center;gap:9px;min-height:56px;padding:8px 10px;border:1px solid #d9dfda;border-radius:12px;background:#fff;color:#8e1b2c;font:700 15px 'Inter',system-ui,sans-serif;cursor:pointer}.day-action:hover{border-color:#8e1b2c;background:#fbf4f5}.day-action .line-ico{flex:none;width:22px;height:22px}.day-card.is-today .day-action:first-child{border-color:#8e1b2c;background:#8e1b2c;color:#fff}
+    @media(max-width:700px){.day-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    .qr-dialog{text-align:center}.qr-dialog .invite-row{text-align:left}.qr-tabs{display:flex;justify-content:center;gap:8px;margin:0 0 12px}.qr-box{margin:12px auto;width:min(340px,72vw,52vh)}.qr-box .qr,.qr-poster .qr{display:block;width:100%;height:auto}.qr-steps{font-size:15px}
+    .qr-poster{max-width:640px;margin:0 auto;padding:24px;text-align:center;color:#1d2c26;font-family:'Inter',system-ui,sans-serif}.qr-poster img{height:80px}.qr-poster h1{margin:12px 0 4px;font-size:34px}.qr-poster p{margin:0 0 10px;font-size:19px}.qr-poster .qr{width:430px;max-width:100%;margin:0 auto}.qr-poster ol{display:inline-block;margin:6px 0 10px;padding-left:22px;text-align:left;font-size:21px;line-height:1.6}.qr-poster small{display:block;font-size:15px;color:#4b5a53}
     .sub-nav{box-sizing:border-box;width:100%;max-width:1380px;margin:0 auto;display:flex;gap:8px;padding:14px 20px 0;overflow-x:auto;scrollbar-width:none}.sub-nav::-webkit-scrollbar{display:none}
     .sub-nav button{flex:none;min-height:40px;padding:0 16px;border:1px solid #d9dfda;border-radius:999px;background:#fff;color:#33443c;font:600 14px 'Inter',system-ui,sans-serif;white-space:nowrap;cursor:pointer}.sub-nav button:hover{border-color:#8e1b2c}.sub-nav button.active{border-color:#1d2c26;background:#1d2c26;color:#fff}
     @media(max-width:700px){
@@ -897,6 +911,7 @@
     admin.measurements.forEach((row) => { row.sitting_height_cm = row.sitting_height_cm ?? null; });
     admin.matchPlayers.forEach((row) => { row.video_stats = row.video_stats || null; });
     const savedTests = (r.settings.data || []).find((row) => row.key === 'tests')?.value;
+    admin.lockerCode = (r.settings.data || []).find((row) => row.key === 'qr_vestiaire')?.value?.code || '';
     admin.planRows = (r.settings.data || []).filter((row) => /^(plan|pub)_/.test(row.key) && row.value);
     if (savedTests) admin.testSettings = { hidden: savedTests.hidden || [], custom: savedTests.custom || [] };
     if (!baseReadOnly) {
@@ -921,7 +936,7 @@
     applySeasonFilter();
     saveOfflineSnapshot();
     if (!selectedSessionId || !admin.sessions.some((session) => session.id === selectedSessionId)) {
-      selectedSessionId = admin.sessions[0]?.id || '';
+      selectedSessionId = latestSession()?.id || '';
     }
   }
 
@@ -1009,22 +1024,23 @@
     ['planning', 'report', 'Planification', [['planning', 'Planification'], ['programming', 'Groupes de course']], 'Planning'],
     ['sessions', 'calendar', 'Séances', [['sessions', 'Séances'], ['attendance', 'Présences']]],
     ['matches', 'ball', 'Matchs', [['matches', 'Matchs'], ['compo', 'Composition'], ['playtime', 'Temps de jeu']]],
-    ['players', 'team', 'Joueurs', [['players', 'Effectif'], ['accounts', 'Comptes des familles']]],
+    ['players', 'team', 'Joueurs', [['players', 'Effectif']]],
     ['follow', 'chart', 'Suivi', [['workload', 'Charge'], ['wellness', 'Wellness'], ['questions', 'Questionnaires']]],
   ];
+  // Mon profil (rond en haut à droite) : réglages, avec les comptes des familles.
+  const ACCOUNT_PAGES = [['account', 'Mon profil'], ['accounts', 'Comptes des familles']];
   // Pages visibles d’une rubrique : les comptes ne concernent que les administrateurs.
-  const navPages = (key) => (NAV_GROUPS.find(([group]) => group === key)?.[3] || []).filter(([tab]) => tab !== 'accounts' || (admin.portalSchemaReady && !baseReadOnly));
-  const navGroup = (tab) => NAV_GROUPS.find(([, , , pages]) => pages.some(([page]) => page === tab))?.[0] || '';
+  const navPages = (key) => (key === 'account' ? ACCOUNT_PAGES : NAV_GROUPS.find(([group]) => group === key)?.[3] || []).filter(([tab]) => tab !== 'accounts' || (admin.portalSchemaReady && !baseReadOnly));
+  const navGroup = (tab) => (ACCOUNT_PAGES.some(([page]) => page === tab) ? 'account' : '') || NAV_GROUPS.find(([, , , pages]) => pages.some(([page]) => page === tab))?.[0] || '';
   // Rubrique active, sous-menu et demandes de compte en attente (pastille).
   function updateNav() {
     const group = navGroup(activeTab);
-    const pending = navPages('players').length > 1 ? pendingAccounts().length : 0;
+    const pending = navPages('account').length > 1 ? pendingAccounts().length : 0;
     const count = pending ? ` <span class="nav-count" aria-label="${pending} demande${pending > 1 ? 's' : ''} en attente">${pending}</span>` : '';
     many('.secure-nav [data-group], .bottom-nav [data-group]').forEach((button) => {
       const active = button.dataset.group === group;
       button.classList.toggle('active', active);
       if (active) button.setAttribute('aria-current', 'true'); else button.removeAttribute('aria-current');
-      if (button.dataset.group === 'players') { one('.nav-count', button)?.remove(); button.insertAdjacentHTML('beforeend', count); }
     });
     one('.secure-header [data-tab="messages"]')?.classList.toggle('active', activeTab === 'messages');
     const bar = one('.sub-nav');
@@ -1086,7 +1102,9 @@
     const email = admin.account?.email || '';
     badge.textContent = name ? initials(name) : (email.slice(0, 2).toUpperCase() || '?');
     badge.title = `Mon profil${name ? ` · ${name}` : email ? ` · ${contactText(email)}` : ''}`;
-    badge.classList.toggle('active', activeTab === 'account');
+    badge.classList.toggle('active', activeTab === 'account' || activeTab === 'accounts');
+    const pending = navPages('account').length > 1 ? pendingAccounts().length : 0;
+    if (pending) badge.insertAdjacentHTML('beforeend', `<span class="nav-count" aria-label="${pending} demande${pending > 1 ? 's' : ''} de compte en attente">${pending}</span>`);
   }
 
   // Explications (méthode de calcul, mode d’emploi, légendes) repliées derrière « ⓘ Explications » :
@@ -1488,11 +1506,47 @@
   }
 
   // Page d’accueil : récapitulatif de la dernière séance créée (même contenu que son détail).
+  // Séance mise en avant : aujourd’hui (celle qui n’est pas finie d’abord), sinon la prochaine, sinon la dernière.
+  // Les séances du mois sont créées à l’avance : la première de la liste n’est donc pas forcément la bonne.
+  // Dernière séance commencée (affichée par défaut dans les pages de suivi), sinon la plus proche à venir.
+  const latestSession = () => admin.sessions.find((session) => session.session_date <= todayKey()) || admin.sessions.at(-1);
+  function focusSession() {
+    const today = todayKey();
+    const order = [...admin.sessions].sort((a, b) => `${a.session_date}|${a.start_time || ''}`.localeCompare(`${b.session_date}|${b.start_time || ''}`));
+    const clock = new Date().toTimeString().slice(0, 5);
+    const todays = order.filter((session) => session.session_date === today);
+    // Une heure de marge après la fin : c’est le moment du RPE.
+    const current = todays.find((session) => !session.end_time || shiftTime(timeText(session.end_time), 60) >= clock) || todays.at(-1);
+    return current || order.find((session) => session.session_date > today) || order.at(-1) || null;
+  }
+  const shiftTime = (time, minutes) => { const total = Math.min(1439, Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)) + minutes); return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`; };
+  function dayCard(session) {
+    if (!session) return '<section class="secure-panel day-card"><p class="eyebrow">SÉANCE DU JOUR</p><h2>Aucune séance enregistrée</h2><p class="secure-muted">Crée ta première séance avec « + Nouvelle séance ».</p></section>';
+    const today = session.session_date === todayKey();
+    const upcoming = session.session_date > todayKey();
+    const records = admin.attendance.filter((item) => item.session_id === session.id);
+    const count = (test) => records.filter(test).length;
+    const chips = [
+      ['present', isMatch(session) ? 'convoqués' : 'présents', count((item) => item.status === 'present')],
+      ['absent', 'absents', count((item) => item.status === 'absent' && item.source !== 'initial')],
+      ['injured', 'blessés', count((item) => item.status === 'injured')],
+      ['pending', 'sans réponse', count((item) => item.source === 'initial' && item.status !== 'not_called')],
+    ].filter(([, , value], index) => value > 0 || index === 0);
+    const expected = expectedPlayers(session);
+    const wellness = admin.responses.filter((item) => item.session_id === session.id).length;
+    const load = admin.workloadResponses.filter((item) => item.session_id === session.id).length;
+    const meter = (label, value) => `<div class="day-meter"><span>${label}</span><strong>${value} / ${expected}</strong><i><b style="width:${expected ? Math.min(100, Math.round((value / expected) * 100)) : 0}%"></b></i></div>`;
+    const id = html(session.id);
+    const action = (name, glyph, label) => `<button type="button" class="day-action" data-action="${name}" data-id="${id}">${icon(glyph)}<span>${label}</span></button>`;
+    const when = parisFormat(`${session.session_date}T12:00:00`, { weekday: 'long', day: 'numeric', month: 'long' });
+    return `<section class="secure-panel day-card ${today ? 'is-today' : ''}"><div class="day-head"><div><p class="eyebrow">${today ? 'AUJOURD’HUI' : upcoming ? 'PAS DE SÉANCE AUJOURD’HUI · PROCHAINE' : 'DERNIÈRE SÉANCE'}</p><h2>${html(session.title)}</h2></div><button type="button" class="btn button-secondary secure-small" data-action="view-session" data-id="${id}">Tout voir</button></div><ul class="last-session-facts"><li>${icon('calendar')}${html(when)}</li>${scheduleText(session) ? `<li>${icon('clock')}${html(scheduleText(session))}</li>` : ''}${session.location ? `<li>${icon('pin')}${html(session.location)}</li>` : ''}</ul><div class="last-session-attendance">${chips.map(([tone, label, value]) => `<span class="att-chip att-${tone}"><strong>${value}</strong> ${value > 1 || tone === 'pending' ? label : label.replace(/s$/, '')}</span>`).join('')}</div>${upcoming ? '' : `<div class="day-meters">${meter('Wellness', wellness)}${meter('RPE', load)}</div>`}<div class="day-actions">${action('quick-attendance', 'check', isMatch(session) ? 'Convocations' : 'Présences')}${upcoming ? '' : action('quick-rpe', 'chart', 'RPE')}${isMatch(session) || !planif ? '' : action('session-sheet', 'report', 'Fiche de séance')}${session.shared_token && session.status === 'open' ? action('show-link', 'qr', 'QR code') : ''}</div></section>`;
+  }
   function renderHome() {
-    const latest = admin.sessions[0];
-    // Tableau de bord : convocation envoyée, dernière séance (résumé cliquable) et dernier résultat.
-    const highlights = [staffConvocationCard(), lastSessionCard(latest), lastMatchCard(lastPlayedMatch(), 'view-match')].filter(Boolean);
-    return `<div class="secure-title"><div><p class="eyebrow page-label">TABLEAU DE BORD</p><h1>Tableau de bord</h1>${latest ? '' : '<p>Aucune séance enregistrée.</p>'}</div><div class="secure-actions"><button class="btn" data-action="new-session">+ Nouvelle séance</button><button class="btn button-secondary" type="button" data-action="open-weekly">${icon('report')} Bilan de la semaine</button></div></div>${notifBanner()}${renderWatchlist()}${renderInfirmary()}${highlights.length ? `<div class="home-highlights">${highlights.join('')}</div>` : ''}`;
+    const focus = focusSession();
+    const last = [...admin.sessions].filter((session) => session.session_date <= todayKey()).sort((a, b) => `${b.session_date}|${b.start_time || ''}`.localeCompare(`${a.session_date}|${a.start_time || ''}`))[0];
+    // Séance du jour, puis alertes, puis convocation envoyée, dernière séance et dernier résultat.
+    const highlights = [staffConvocationCard(), last && last !== focus ? lastSessionCard(last) : '', lastMatchCard(lastPlayedMatch(), 'view-match')].filter(Boolean);
+    return `<div class="secure-title"><div><p class="eyebrow page-label">TABLEAU DE BORD</p><h1>Tableau de bord</h1></div><div class="secure-actions"><button class="btn button-secondary" data-action="new-session">+ Nouvelle séance</button><button class="btn button-secondary" type="button" data-action="open-weekly">${icon('report')} Bilan de la semaine</button></div></div>${notifBanner()}${dayCard(focus)}${renderWatchlist()}${renderInfirmary()}${highlights.length ? `<div class="home-highlights">${highlights.join('')}</div>` : ''}`;
   }
 
   // « Joueurs à surveiller » : signaux des 7 derniers jours croisés pour chaque joueur actif.
@@ -1630,7 +1684,7 @@
     const summary = attendanceChoices(session).map(([status, label]) => `${counts[status] || 0} ${label.toLowerCase()}`).join(' · ');
     const scores = responses.map((item) => wellnessScore(session, item)).filter((value) => value !== null);
     const average = scores.length ? `${fr(scores.reduce((sum, value) => sum + value, 0) / scores.length)} %` : '—';
-    const link = session.shared_token ? `<button class="btn secure-small" data-action="show-link" data-id="${html(session.id)}">Lien joueurs</button>` : '';
+    const link = session.shared_token ? `<button class="btn secure-small" data-action="show-link" data-id="${html(session.id)}">QR code et lien</button>` : '';
     const backOrNew = home
       ? '<button class="btn" data-action="new-session">+ Nouvelle séance</button>'
       : '<button class="btn button-secondary" data-action="back-sessions">Retour aux séances</button>';
@@ -4863,7 +4917,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
         set matchDetailId(value) { matchDetailId = value; },
       });
       // Planche et exports : gardés sur l’appareil du staff pour servir aussi sans réseau.
-      if (navigator.serviceWorker?.controller) setTimeout(() => ['tactique', 'fiche'].forEach((name) => fetch(toolUrl(name)).catch(() => {})), 4000);
+      if (navigator.serviceWorker?.controller) setTimeout(() => ['tactique', 'fiche', 'qr'].forEach((name) => fetch(toolUrl(name)).catch(() => {})), 4000);
     } catch (error) { console.error(error); }
   }
   const PLANIF_MISSING = '<section class="secure-panel"><h2>Page indisponible</h2><p>Vérifie ta connexion, puis réessaie.</p><button class="btn" type="button" data-planif-retry>Réessayer</button></section>';
@@ -4926,7 +4980,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     }).join('');
     const option = (value, label, current) => `<option value="${html(value)}" ${current === value ? 'selected' : ''}>${html(label)}</option>`;
     const filters = `<div class="session-filters"><input type="search" data-session-filter="q" placeholder="Rechercher une séance (tous les mois)" value="${html(sessionFilters.q)}" aria-label="Rechercher une séance dans tous les mois"><select data-session-filter="type" aria-label="Type">${option('', 'Tous les types', sessionFilters.type)}${option('training', 'Entraînements', sessionFilters.type)}${option('match', 'Matchs', sessionFilters.type)}</select><select data-session-filter="status" aria-label="Statut">${option('', 'Tous les statuts', sessionFilters.status)}${option('open', 'Ouvertes', sessionFilters.status)}${option('closed', 'Clôturées', sessionFilters.status)}</select></div>`;
-    return `<div class="secure-title"><div><h1>Séances</h1><p><span id="session-visible-count">${sessions.length}</span> séance${sessions.length === 1 ? '' : 's'}</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="export-period">Exporter</button><button class="btn" data-action="new-session">+ Nouvelle séance</button></div></div>${renderCalendar()}<section class="secure-panel"><div class="session-month-nav"><button class="btn button-secondary secure-small" type="button" data-action="cal-move" data-step="-1">‹ Mois précédent</button><div><strong>${html(monthLabel(calendarMonth))}</strong><span class="secure-muted" id="session-month-hint">${sessionFilters.q.trim() ? 'Recherche dans tous les mois' : 'Séances du mois'}</span></div><button class="btn button-secondary secure-small" type="button" data-action="cal-move" data-step="1">Mois suivant ›</button></div>${filters}<div class="tablewrap"><table class="secure-table sessions-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>TYPE</th><th>WELLNESS</th><th>CHARGE</th><th>STATUT</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="secure-muted">Aucune séance enregistrée.</td></tr>'}<tr class="session-empty" hidden><td colspan="7" class="secure-muted">Aucune séance ce mois-ci. Utilise les flèches pour voir les autres mois, ou la recherche.</td></tr></tbody></table></div></section>`;
+    return `<div class="secure-title"><div><h1>Séances</h1><p><span id="session-visible-count">${sessions.length}</span> séance${sessions.length === 1 ? '' : 's'}</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="export-period">Exporter</button><button class="btn button-secondary" data-action="month-sessions">Séances du mois</button><button class="btn" data-action="new-session">+ Nouvelle séance</button></div></div>${renderCalendar()}<section class="secure-panel"><div class="session-month-nav"><button class="btn button-secondary secure-small" type="button" data-action="cal-move" data-step="-1">‹ Mois précédent</button><div><strong>${html(monthLabel(calendarMonth))}</strong><span class="secure-muted" id="session-month-hint">${sessionFilters.q.trim() ? 'Recherche dans tous les mois' : 'Séances du mois'}</span></div><button class="btn button-secondary secure-small" type="button" data-action="cal-move" data-step="1">Mois suivant ›</button></div>${filters}<div class="tablewrap"><table class="secure-table sessions-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>TYPE</th><th>WELLNESS</th><th>CHARGE</th><th>STATUT</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="secure-muted">Aucune séance enregistrée.</td></tr>'}<tr class="session-empty" hidden><td colspan="7" class="secure-muted">Aucune séance ce mois-ci. Utilise les flèches pour voir les autres mois, ou la recherche.</td></tr></tbody></table></div></section>`;
   }
 
   // Filtre les lignes déjà affichées, sans re-rendre la page (le champ de recherche garde le focus).
@@ -5607,7 +5661,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
         injuries: [], availability: [], documents: [], seasons: [], account: snapshot.account || {}, offlineSavedAt: snapshot.savedAt,
       };
       readQueue().forEach(applyAttendanceLocally);
-      selectedSessionId = admin.sessions[0]?.id || '';
+      selectedSessionId = latestSession()?.id || '';
       return true;
     } catch { return false; }
   }
@@ -5868,7 +5922,8 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       detailSessionId = '';
       profilePlayerId = '';
       renderAdmin();
-      openInviteDialog(data.sharedUrl, data.session.title);
+      const created = admin.sessions.find((item) => item.id === data.session?.id);
+      if (created) openQrDialog(created);
     };
   }
 
@@ -5889,13 +5944,54 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     };
   }
 
-  function openInviteDialog(sharedUrl, title) {
-    const dialog = openDialog(`<div class="secure-dialog-content"><h2>${html(title)} · lien joueurs</h2><p>Envoie ce lien unique à tout le groupe : chaque joueur choisit son prénom puis répond.</p><div class="invite-row"><strong>Lien commun</strong><input id="shared-invite-url" readonly aria-label="Lien commun du questionnaire"><button id="copy-shared-link" type="button">Copier</button></div><div class="secure-dialog-actions"><button class="btn" type="button" data-action="close-dialog">Terminé</button></div></div>`);
-    one('#shared-invite-url', dialog).value = sharedUrl;
-    one('#copy-shared-link', dialog).onclick = async () => {
-      await navigator.clipboard.writeText(sharedUrl);
-      one('#copy-shared-link', dialog).textContent = 'Copié';
+  // ——— QR code du questionnaire : celui de la séance (tout de suite) et l’affiche permanente du vestiaire ———
+  // L’affiche demande la fonction « vestiaire_session » (script 2026-12-22_qr_vestiaire.sql) : sans elle, elle n’est pas proposée.
+  const appUrl = () => `${location.origin}${location.pathname}`;
+  const sessionUrl = (session) => { const part = (time) => timeText(time).replace(':', ''); return `${appUrl()}?token=s-${session.shared_token}${session.start_time && session.end_time ? `&h=${part(session.start_time)}-${part(session.end_time)}` : ''}`; };
+  function printQr(title, text, url) {
+    one('#print-report')?.remove();
+    document.body.insertAdjacentHTML('beforeend', `<div id="print-report"><div class="qr-poster"><img src="logo.svg" alt=""><h1>${html(title)}</h1><p>${html(text)}</p>${window.SuiviQr.svg(url)}<ol><li><strong>En arrivant</strong> : ta forme du jour</li><li><strong>En partant</strong> : ton effort</li></ol><small>Appareil photo du téléphone, puis touche le lien. Moins de 30 secondes.</small></div></div>`);
+    document.body.classList.add('printing-report');
+    const done = () => { document.body.classList.remove('printing-report'); one('#print-report')?.remove(); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    setTimeout(() => window.print(), 150);
+  }
+  async function openQrDialog(session, view = 'session') {
+    try { await loadTool('qr'); } catch { toast('QR code indisponible. Vérifie ta connexion.'); return; }
+    let code = admin.lockerCode || '';
+    // Fonction présente ? Un code inconnu répond « invalid » ; une fonction absente répond par une erreur.
+    if (admin.lockerReady === undefined) { try { admin.lockerReady = !(await client.rpc('vestiaire_session', { p_code: code || 'essai' })).error; } catch { admin.lockerReady = undefined; } }
+    const usable = session?.shared_token && session.status === 'open';
+    const dialog = openDialog('<div class="secure-dialog-content qr-dialog"></div>');
+    const box = one('.qr-dialog', dialog);
+    const draw = () => {
+      const locker = view === 'locker';
+      const url = locker ? (code ? `${appUrl()}?token=v-${code}` : '') : usable ? sessionUrl(session) : '';
+      const title = locker ? 'Affiche du vestiaire' : session?.title || 'Questionnaire';
+      const text = locker ? 'Toujours le même QR code : il ouvre la séance du jour.' : `${dateText(session.session_date)}. Valable pour cette séance seulement.`;
+      const tabs = admin.lockerReady && session ? `<div class="qr-tabs" role="group" aria-label="QR code affiché"><button type="button" class="btn secure-small ${locker ? 'button-secondary' : ''}" aria-pressed="${!locker}" data-qr="session">Cette séance</button><button type="button" class="btn secure-small ${locker ? '' : 'button-secondary'}" aria-pressed="${locker}" data-qr="locker">Affiche permanente</button></div>` : '';
+      const empty = locker ? `<p>Une seule affiche à imprimer pour toute la saison. ${readOnly ? 'Seul un administrateur peut la créer.' : ''}</p>${readOnly ? '' : '<button type="button" class="btn" data-qr="create">Créer l’affiche</button>'}` : '<p>Cette séance est clôturée : son questionnaire n’accepte plus de réponse.</p>';
+      box.innerHTML = `<h2>${html(title)}</h2>${tabs}${url ? `<p>${html(text)}</p><div class="qr-box">${window.SuiviQr.svg(url)}</div><p class="qr-steps"><strong>En arrivant</strong> : wellness. <strong>En partant</strong> : effort (RPE).</p><div class="invite-row"><strong>Lien</strong><input id="shared-invite-url" readonly aria-label="Lien du questionnaire" value="${html(url)}"><button id="copy-shared-link" type="button">Copier</button></div>` : empty}<p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${url && locker && !readOnly ? '<button class="btn button-secondary" type="button" data-qr="renew">Changer le code</button>' : ''}${url ? '<button class="btn button-secondary" type="button" data-qr="print">Imprimer</button>' : ''}<button class="btn" type="button" data-action="close-dialog">Fermer</button></div>`;
     };
+    const create = async () => {
+      const next = [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+      const { error } = await client.from('app_settings').upsert({ key: 'qr_vestiaire', value: { code: next }, updated_at: new Date().toISOString() });
+      if (error) { one('#dialog-error', dialog).textContent = 'Enregistrement impossible. Vérifie ta connexion et réessaie.'; return; }
+      code = next;
+      admin.lockerCode = next;
+      draw();
+    };
+    box.addEventListener('click', async (event) => {
+      if (event.target.id === 'copy-shared-link') { try { await navigator.clipboard.writeText(one('#shared-invite-url', box).value); event.target.textContent = 'Copié'; } catch { one('#shared-invite-url', box).select(); } return; }
+      const action = event.target.closest('[data-qr]')?.dataset.qr;
+      if (!action) return;
+      if (action === 'session' || action === 'locker') { view = action; draw(); }
+      else if (action === 'create') { event.target.disabled = true; await create(); if (event.target.isConnected) event.target.disabled = false; }
+      else if (action === 'renew') { event.target.textContent = 'Confirmer : l’ancienne affiche ne marchera plus'; event.target.dataset.qr = 'renew-yes'; }
+      else if (action === 'renew-yes') await create();
+      else if (action === 'print') { const url = one('#shared-invite-url', box).value; printQr(view === 'locker' ? 'Ta forme en 30 secondes' : session.title, view === 'locker' ? 'Scanne ce QR code à chaque entraînement.' : dateText(session.session_date), url); }
+    });
+    draw();
   }
 
   // Question telle qu’elle est figée dans une séance (même forme que la fonction create-session-links).
@@ -6110,6 +6206,8 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const id = button.dataset.id;
     if (readOnly && WRITE_ACTIONS.includes(action)) { toast('Accès en lecture seule : tu peux consulter les données mais pas les modifier.'); return; }
     if (action === 'new-session') openSessionDialog();
+    else if (action === 'month-sessions') { if (planif) planif.openMonthDialog(); else toast('Page indisponible. Vérifie ta connexion.'); }
+    else if (action === 'session-sheet') planif?.openSessionSheet(button.dataset.id);
     else if (action === 'edit-session') openSessionDialog(admin.sessions.find((item) => item.id === id));
     else if (action === 'delete-session') openDeleteSessionDialog(admin.sessions.find((item) => item.id === id));
     else if (action === 'new-question') openQuestionDialog();
@@ -6227,7 +6325,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     else if (action === 'view-session') { profilePlayerId = ''; selectedSessionId = id; detailSessionId = id; activeTab = 'sessions'; renderAdmin(); window.scrollTo(0, 0); }
     else if (action === 'show-link') {
       const target = admin.sessions.find((item) => item.id === id);
-      if (target?.shared_token) openInviteDialog(`${location.origin}${location.pathname}?token=s-${target.shared_token}`, target.title);
+      if (target) openQrDialog(target);
     }
     else if (action === 'back-sessions') { activeTab = 'sessions'; detailSessionId = ''; renderAdmin(); }
     else if (action === 'close-session' || action === 'reopen-session') {
@@ -6898,7 +6996,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const ficheLabel = profile.role === 'joueur' ? 'Ma fiche' : `Fiche de ${player ? shortName(player.display_name) : 'joueur'}`;
     many('[data-portal-tab]', root).forEach((button) => {
       if (button.dataset.portalTab === 'fiche') button.innerHTML = icon('user') + html(ficheLabel);
-      if (button.dataset.portalTab === 'dashboard') { const unseen = unseenConvocations() + admin.players.reduce((sum, item) => sum + admin.sessions.filter((session) => needsAnswer(session, item.id)).length + missingAvailability(item.id), 0); button.innerHTML = `${icon('home')}Tableau de bord${unseen ? ` <span class="nav-count" title="Nouveautés : convocation ou séance à confirmer">${unseen}</span>` : ''}`; }
+      if (button.dataset.portalTab === 'dashboard') { const unseen = unseenConvocations() + admin.players.reduce((sum, item) => sum + admin.sessions.filter((session) => answerSoon(session, item.id)).length + missingAvailability(item.id), 0); button.innerHTML = `${icon('home')}Tableau de bord${unseen ? ` <span class="nav-count" title="Nouveautés : convocation ou séance à confirmer">${unseen}</span>` : ''}`; }
       button.classList.toggle('active', button.dataset.portalTab === portal.tab || ((portal.tab === 'session' || portal.tab === 'convocation') && button.dataset.portalTab === 'dashboard') || (portal.tab === 'match' && button.dataset.portalTab === (portal.matchFrom === 'dashboard' ? 'dashboard' : 'fiche')));
     });
     const content = one('#portal-content');
@@ -6936,6 +7034,8 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   }
 
   // Séance à venir où le joueur convoqué n’a pas encore dit s’il vient : mise en avant jusqu’à sa réponse.
+  // Séances du mois créées à l’avance : la réponse n’est réclamée que pour les 7 prochains jours (les suivantes restent dans la liste).
+  const answerSoon = (session, playerId) => needsAnswer(session, playerId) && session.session_date <= shiftDays(todayKey(), 7);
   function needsAnswer(session, playerId) {
     const record = attendanceOf(session.id, playerId);
     return !!record && record.source === 'initial' && isConvoked(record) && !isElsewhere(record) && !portalWindows(session).over;
@@ -7021,8 +7121,8 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const sessions = admin.sessions.filter((session) => isConvoked(attendanceOf(session.id, playerId)));
     const upcoming = sessions.filter((session) => new Date(session.ends_at).getTime() >= now).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
     // Nouvelles séances sans réponse : en bandeau tout en haut (comme une convocation) jusqu’à la réponse du joueur.
-    const pending = upcoming.filter((session) => needsAnswer(session, playerId));
-    const others = upcoming.filter((session) => !needsAnswer(session, playerId));
+    const pending = upcoming.filter((session) => answerSoon(session, playerId));
+    const others = upcoming.filter((session) => !answerSoon(session, playerId));
     const pendingBlock = pending.length ? `<section class="portal-section"><h2>Nouvelle${pending.length > 1 ? 's' : ''} séance${pending.length > 1 ? 's' : ''} à confirmer</h2>${pending.map((session) => portalSessionHero(session, playerId)).join('')}</section>` : '';
     const past = sessions.filter((session) => new Date(session.ends_at).getTime() < now).sort((a, b) => b.starts_at.localeCompare(a.starts_at)).slice(0, 5);
     const greeting = portal.data?.profile?.role === 'joueur' ? `Salut ${html(shortName(player?.display_name || ''))} !` : `Suivi de ${html(shortName(player?.display_name || ''))}`;
