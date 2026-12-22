@@ -11,6 +11,7 @@ Frontend statique de suivi wellness. Les donnees et les secrets restent dans Sup
 | `excel.js` | Fabrication du fichier Excel de la sauvegarde complète (sans bibliothèque externe). |
 | `calculs.js` | Règles de calcul sans affichage : seuils de couleur, score wellness, charge aiguë/chronique, monotonie, blessures, numéros de téléphone, réponses des questionnaires. |
 | `secure-app.js` | Écrans du staff et de l'espace joueurs/parents (utilise `calculs.js`). |
+| `planif.js` | Planification et Composition. Téléchargé seulement par le staff (`loadPlanif`) ; `app` lui donne l'état commun. |
 | `tactique.js` | Planche tactique (schémas) et dessin des compositions. Chargé à la demande par `secure-app.js` (`loadTool`). |
 | `fiche.js` | Export de la fiche de séance en PDF et en Excel, sans bibliothèque externe. Chargé à la demande. |
 | `sw.js` | Fonctionnement hors ligne et notifications sur le téléphone. |
@@ -158,3 +159,6 @@ L'espace joueurs et parents ne change pas : le profil détaillé n'y est jamais 
 - **Planche tactique** : bouton « Schéma » d’un exercice, puis « Dessiner ». Le dessin est enregistré en image et en objets (`board` dans la ligne `plan_img_`), donc modifiable plus tard. Chaque enregistrement crée une nouvelle ligne : les séances déjà faites gardent leur schéma.
 - **Nouvel exercice** : une recherche propose les exercices de la base et des séances déjà créées ; en choisir un remplit toute la fiche, qui reste modifiable. Même principe dans la page Exercices (« Partir d’un exercice existant »).
 - **Composition** (menu ; « Plus » sur téléphone) : onze de départ à créer librement ou à partir d’un match (sans modifier la feuille de match), terrain couché, noms dans la liste (« Nael / Anouar » : deux joueurs au même poste, `name2`), système, maillots, remplaçants, capitaine, terrain seul en image ou en PDF. Lignes `plan_xi_` de `app_settings`.
+- **Schémas animés** : dans la planche, « + Étape » puis déplacer les joueurs et le ballon ; une flèche donne la trajectoire. « ▶ Animer » dans la fiche lit le schéma en plein écran. Étapes rangées dans `board.steps` ; l'image de la fiche montre la première.
+- **Programme montré aux joueurs** (script `supabase/2026-12-22_travail_joueurs.sql`) : page d'une séance, « Montrer le programme » : thème, matériel, travail à la maison (équipe ou joueurs choisis) avec case « fait ». Lignes `pub_` de `app_settings` ; les joueurs passent par la fonction `player_work`, qui ne renvoie que ce qui les concerne.
+- **Musculation** (même script, table `player_strength`) : charges et répétitions notées par le joueur, sa famille ou le staff, progression par exercice dans l'onglet Tests de la fiche. La famille ne modifie pas les lignes du staff. Sans le script, ces écrans restent cachés.

@@ -102,7 +102,7 @@
     if (item.t === 'player') return `<g ${place}><circle r="17" fill="${color}" stroke="#111" stroke-width="2"/><text y="6" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="${String(item.n || '').length > 2 ? 12 : 17}" fill="${ink(color)}">${esc(item.n)}</text>${item.name ? `<text y="34" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="14" fill="#111" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(item.name)}</text>` : ''}</g>`;
     return GEAR[item.t] ? `<g ${place}>${GEAR[item.t][1](color)}</g>` : '';
   }
-  const boardSvg = (board, { field = true } = {}) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${field ? fieldSvg(board.field, board.grass) : ''}${(board.items || []).map((item) => itemSvg(item)).join('')}</svg>`;
+  const boardSvg = (board, { field = true } = {}) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${field ? fieldSvg(board.field, board.grass) : ''}${(board.items || []).filter((item) => !item.e).map((item) => itemSvg(item)).join('')}</svg>`;
 
   const loadImage = (src) => new Promise((resolve, reject) => { const image = new Image(); image.onload = () => resolve(image); image.onerror = () => reject(new Error('image')); image.src = src; });
   const svgUrl = (svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
@@ -133,9 +133,10 @@
   }
 
   // ——— Éditeur ———
-  const STYLE = `.tb{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#f3f5f3;color:#1d2c26;font:14px/1.35 Inter,'Segoe UI',system-ui,sans-serif}.tb[open]{display:grid;grid-template:auto minmax(0,1fr)/250px minmax(0,1fr)}.tb *{box-sizing:border-box}.tb button,.tb select,.tb input{font:inherit;color:inherit}.tb button{min-height:38px;padding:6px 12px;border:1px solid #d3dad5;border-radius:8px;background:#fff;cursor:pointer}.tb button:hover{border-color:#8e1b2c}.tb button:disabled{opacity:.4;cursor:default}.tb button:focus-visible,.tb select:focus-visible,.tb input:focus-visible{outline:2px solid #3987e5;outline-offset:1px}.tb .is-main{border-color:#8e1b2c;background:#8e1b2c;color:#fff;font-weight:600}
+  const STYLE = `.tb{width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#f3f5f3;color:#1d2c26;font:14px/1.35 Inter,'Segoe UI',system-ui,sans-serif}.tb[open]{display:grid;grid-template:auto minmax(0,1fr)/250px minmax(0,1fr)}.tb *{box-sizing:border-box}.tb button,.tb select,.tb input{font:inherit;color:inherit}.tb button{min-height:38px;padding:6px 12px;border:1px solid #d3dad5;border-radius:8px;background:#fff;cursor:pointer}.tb button:hover{border-color:#8e1b2c}.tb button:disabled{opacity:.4;cursor:default}.tb button:focus-visible,.tb select:focus-visible,.tb input:focus-visible{outline:2px solid #3987e5;outline-offset:1px}.tb .is-main{border-color:#8e1b2c;background:#8e1b2c;color:#fff;font-weight:600}
 .tb-top{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid #d3dad5;background:#fff}.tb-top h2{margin:0 auto 0 0;font-size:18px}.tb-side{overflow:auto;padding:12px 14px;border-right:1px solid #d3dad5;background:#fff}.tb-side h3{margin:12px 0 6px;font-size:13px;font-weight:600;color:#4b5a53}.tb-side h3:first-child{margin-top:0}.tb-grid{display:flex;flex-wrap:wrap;gap:5px}.tb-grid button{display:grid;place-items:center;width:52px;height:44px;min-height:0;padding:2px;touch-action:none}.tb-grid button[aria-pressed=true]{border-color:#8e1b2c;background:#fbeff0;box-shadow:inset 0 0 0 1px #8e1b2c}.tb-grid svg{width:44px;height:32px;pointer-events:none}.tb-colors button{width:30px;height:30px;border-radius:50%;border:1px solid #0004}.tb-colors button[aria-pressed=true]{outline:3px solid #1d2c26;outline-offset:1px;box-shadow:none}.tb-colors input{width:36px;height:30px;padding:1px;border:1px solid #8a938d;border-radius:7px;background:none}
 .tb-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tb-row select,.tb-row input:not([type=color]){min-height:38px;min-width:0;flex:1 1 90px;padding:6px 9px;border:1px solid #d3dad5;border-radius:8px;background:#fff}.tb-main{display:flex;flex-direction:column;min-width:0;min-height:0;padding:12px}.tb-canvas{flex:1;min-height:0;display:grid;place-items:center}.tb-canvas>svg{max-width:100%;max-height:100%;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}.tb-edit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:50px;padding-top:10px}.tb-edit input{width:130px;min-height:38px;padding:6px 9px;border:1px solid #d3dad5;border-radius:8px}.tb-edit p{margin:0;color:#4b5a53}.tb .is-placing{cursor:crosshair}
+.tb-steps{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:10px}.tb-steps strong{font-size:13px}.tb-steps button[aria-pressed=true]{border-color:#1d2c26;background:#1d2c26;color:#fff}.tb-steps p{margin:0;color:#4b5a53;font-size:13px}.tb.tb-play[open]{display:flex;flex-direction:column}.tb-play .tb-canvas{padding:10px}.tb-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding:10px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #d3dad5;background:#fff}.tb-controls button{min-width:52px;min-height:48px;font-size:17px}.tb-controls .is-main{min-width:120px}.tb-controls label{display:flex;gap:7px;align-items:center}.tb-controls select{min-height:44px;padding:4px 8px;border:1px solid #d3dad5;border-radius:8px;background:#fff}.tb-controls input{width:20px;height:20px}
 @media(max-width:760px){.tb[open]{display:flex;flex-direction:column;overflow:auto}.tb-top{position:sticky;top:0;z-index:2;padding:8px}.tb-top h2{width:100%;font-size:16px}.tb-top button{padding:6px 9px}.tb-main{order:1;flex:none;padding:8px}.tb-canvas>svg{height:auto}.tb-side{order:2;overflow:visible;border:0}.tb-grid button{width:56px;height:48px}.tb-colors button{width:36px;height:36px}.tb input,.tb select{font-size:16px!important}}`;
   const sampleOf = (type, color) => {
     const [width, height] = type === 'goal' || type === 'ladder' ? [130, 60] : [64, 60];
@@ -143,22 +144,119 @@
     return `<svg viewBox="${-width / 2} ${-height / 2} ${width} ${height}" aria-hidden="true">${itemSvg(item)}</svg>`;
   };
 
+  const addStyle = () => { if (!document.getElementById('tb-style')) document.head.insertAdjacentHTML('beforeend', `<style id="tb-style">${STYLE}</style>`); };
+
+  // ——— Animation : étapes ———
+  // board.steps = une entrée par étape, { identifiant: [x, y] } pour chaque joueur, ballon ou objet. Sans animation : absent.
+  // Un trait porte « e », l'étape où il est visible ; il disparaît à la suivante.
+  const isPoint = (item) => !isLine(item.t) && !isZone(item.t);
+  const shownAt = (item, step) => item.e === undefined || item.e === step;
+  const still = (item) => ({ ...item, x: 0, y: 0 });
+  // Trajet entre deux étapes : le long de la flèche qui relie les deux positions, sinon tout droit.
+  function trackOf(board, from, to, step) {
+    const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 55;
+    if (near(from, to) && Math.hypot(from[0] - to[0], from[1] - to[1]) < 2) return () => to;
+    const line = board.items.find((item) => isLine(item.t) && item.e === step && item.p.length > 1 && near(item.p[0], from) && near(item.p.at(-1), to));
+    if (!line) return (t) => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+    const path = samples(line);
+    const lengths = path.map(() => 0);
+    path.forEach((point, index) => { if (index) lengths[index] = lengths[index - 1] + Math.hypot(point[0] - path[index - 1][0], point[1] - path[index - 1][1]); });
+    const [a, b] = [path[0], path.at(-1)];
+    return (t) => {
+      const goal = t * lengths.at(-1);
+      const at = Math.max(1, lengths.findIndex((value) => value >= goal));
+      const part = lengths[at] > lengths[at - 1] ? (goal - lengths[at - 1]) / (lengths[at] - lengths[at - 1]) : 1;
+      // Le trajet part et arrive exactement sur le joueur, même si la flèche est un peu à côté.
+      return [0, 1].map((axis) => path[at - 1][axis] + (path[at][axis] - path[at - 1][axis]) * part + (from[axis] - a[axis]) * (1 - t) + (to[axis] - b[axis]) * t);
+    };
+  }
+  const canPlay = (board) => Array.isArray(board?.steps) && board.steps.length > 1;
+  // Lecture en plein écran, pour montrer l'exercice sur tablette.
+  function playBoard({ board, background = '', title = '' }) {
+    if (!canPlay(board)) return null;
+    addStyle();
+    document.querySelector('dialog.tb-play')?.remove();
+    const last = board.steps.length - 1;
+    const points = board.items.filter((item) => isPoint(item));
+    const back = background ? `<rect width="${W}" height="${H}" fill="#c4d79b"/><image href="${esc(background)}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid meet"/>` : fieldSvg(board.field, board.grass);
+    document.body.insertAdjacentHTML('beforeend', `<dialog class="tb tb-play" aria-label="Schéma animé"><header class="tb-top"><h2>${esc(title || 'Schéma animé')}</h2><button type="button" data-p="close">Fermer</button></header><div class="tb-canvas"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Schéma animé"><g>${back}</g><g data-l></g><g>${points.map((item) => `<g data-k="${esc(item.i)}">${itemSvg(still(item))}</g>`).join('')}</g></svg></div><div class="tb-controls"><button type="button" data-p="before" aria-label="Étape précédente">‹</button><button type="button" class="is-main" data-p="play"></button><button type="button" data-p="after" aria-label="Étape suivante">›</button><strong aria-live="polite"></strong><label>Vitesse<select data-speed><option value="2600">Lente</option><option value="1500" selected>Normale</option><option value="800">Rapide</option></select></label><label><input type="checkbox" data-loop checked> En boucle</label></div></dialog>`);
+    const dialog = document.body.lastElementChild;
+    const find = (selector) => dialog.querySelector(selector);
+    const nodes = new Map([...dialog.querySelectorAll('[data-k]')].map((node) => [node.dataset.k, node]));
+    const place = (item, [x, y]) => nodes.get(String(item.i))?.setAttribute('transform', `translate(${num(x)} ${num(y)})`);
+    const spot = (item, step) => board.steps[step]?.[item.i] || [item.x, item.y];
+    const state = { step: 0, playing: false, start: 0, tracks: null, frame: 0 };
+    const label = () => { find('[data-p=play]').textContent = state.playing ? '❚❚ Pause' : '▶ Lire'; find('strong').textContent = `Étape ${state.step + 1} / ${last + 1}`; };
+    function show(step) {
+      state.step = step;
+      state.tracks = null;
+      find('[data-l]').innerHTML = board.items.filter((item) => !isPoint(item) && shownAt(item, step)).map((item) => itemSvg(item)).join('');
+      points.forEach((item) => place(item, spot(item, step)));
+      label();
+    }
+    function tick(now) {
+      if (!dialog.isConnected || !state.playing) return;
+      const time = Number(find('[data-speed]').value);
+      if (!state.start) state.start = now;
+      const passed = now - state.start;
+      const pause = 500;
+      if (state.step === last) {
+        if (passed > pause * 2) { if (!find('[data-loop]').checked) { state.playing = false; label(); return; } show(0); state.start = now; }
+      } else if (passed > pause) {
+        state.tracks ||= points.map((item) => [item, trackOf(board, spot(item, state.step), spot(item, state.step + 1), state.step)]);
+        const t = Math.min(1, (passed - pause) / time);
+        const soft = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+        state.tracks.forEach(([item, track]) => place(item, track(soft)));
+        if (t === 1) { show(state.step + 1); state.start = now; }
+      }
+      state.frame = requestAnimationFrame(tick);
+    }
+    const stop = () => { state.playing = false; cancelAnimationFrame(state.frame); };
+    const play = () => { if (state.step === last) show(0); else show(state.step); state.playing = true; state.start = 0; label(); state.frame = requestAnimationFrame(tick); };
+    const leave = () => { stop(); dialog.close(); dialog.remove(); };
+    dialog.addEventListener('click', (event) => {
+      const action = event.target.closest('[data-p]')?.dataset.p;
+      if (action === 'close') leave();
+      else if (action === 'play') { if (state.playing) { stop(); show(state.step); } else play(); }
+      else if (action) { stop(); show(Math.max(0, Math.min(last, state.step + (action === 'after' ? 1 : -1)))); }
+    });
+    dialog.addEventListener('cancel', (event) => { event.preventDefault(); leave(); });
+    dialog.showModal();
+    show(0);
+    play();
+    return dialog;
+  }
+
   // options : { board, background, title, formations, confirm(texte, action), save({ data, board }) → true si enregistré }
   function openBoard(options) {
-    if (!document.getElementById('tb-style')) document.head.insertAdjacentHTML('beforeend', `<style id="tb-style">${STYLE}</style>`);
+    addStyle();
     document.querySelector('dialog.tb')?.remove();
     const board = JSON.parse(JSON.stringify(options.board || { v: 1, field: 'half', grass: 'gazon', items: [] }));
     const background = options.background || '';
-    const state = { tool: 'select', color: COLORS[0][0], own: false, selected: -1, past: [], future: [], changed: false, drag: null };
-    document.body.insertAdjacentHTML('beforeend', `<dialog class="tb" aria-label="Dessiner un schéma"><header class="tb-top"><h2>${esc(options.title || 'Dessiner un schéma')}</h2><button type="button" data-tb="undo" aria-label="Annuler la dernière action">↶ Annuler</button><button type="button" data-tb="redo" aria-label="Rétablir">↷ Rétablir</button><button type="button" data-tb="clear">Tout effacer</button><button type="button" data-tb="image">Image</button><button type="button" data-tb="close">Fermer</button><button type="button" class="is-main" data-tb="save">Enregistrer</button></header><div class="tb-side"></div><div class="tb-main"><div class="tb-canvas"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Terrain"></svg></div><div class="tb-edit"></div></div></dialog>`);
+    const state = { tool: 'select', color: COLORS[0][0], own: false, selected: -1, past: [], future: [], changed: false, drag: null, step: 0 };
+    document.body.insertAdjacentHTML('beforeend', `<dialog class="tb" aria-label="Dessiner un schéma"><header class="tb-top"><h2>${esc(options.title || 'Dessiner un schéma')}</h2><button type="button" data-tb="undo" aria-label="Annuler la dernière action">↶ Annuler</button><button type="button" data-tb="redo" aria-label="Rétablir">↷ Rétablir</button><button type="button" data-tb="clear">Tout effacer</button><button type="button" data-tb="image">Image</button><button type="button" data-tb="close">Fermer</button><button type="button" class="is-main" data-tb="save">Enregistrer</button></header><div class="tb-side"></div><div class="tb-main"><div class="tb-canvas"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Terrain"></svg></div><div class="tb-edit"></div><div class="tb-steps"></div></div></dialog>`);
     const dialog = document.body.lastElementChild;
     const svg = dialog.querySelector('.tb-canvas svg');
     const side = dialog.querySelector('.tb-side');
     const edit = dialog.querySelector('.tb-edit');
     const current = () => board.items[state.selected];
-    const snapshot = () => JSON.stringify(board);
+    // Pendant le dessin, x et y des objets sont ceux de l'étape affichée ; keep() les range dans board.steps.
+    function keep() {
+      if (!board.steps) return;
+      const points = board.items.filter(isPoint);
+      let next = Math.max(0, ...points.map((item) => item.i || 0));
+      points.forEach((item) => { item.i ||= next += 1; board.steps.forEach((step, index) => { if (index === state.step || !step[item.i]) step[item.i] = [num(item.x), num(item.y)]; }); });
+      const ids = new Set(points.map((item) => String(item.i)));
+      board.steps.forEach((step) => Object.keys(step).forEach((id) => { if (!ids.has(id)) delete step[id]; }));
+    }
+    function load(step) {
+      state.step = step;
+      state.selected = -1;
+      if (board.steps) board.items.filter(isPoint).forEach((item) => { [item.x, item.y] = board.steps[step][item.i] || [item.x, item.y]; });
+    }
+    const snapshot = () => { keep(); return JSON.stringify({ board, step: state.step }); };
     const remember = (before = snapshot()) => { if (state.past.at(-1) !== before) state.past.push(before); if (state.past.length > 80) state.past.shift(); state.future = []; state.changed = true; };
-    const restore = (text) => { const next = JSON.parse(text); Object.keys(board).forEach((key) => delete board[key]); Object.assign(board, next); state.selected = -1; state.changed = true; draw(true); };
+    const restore = (text) => { const next = JSON.parse(text); Object.keys(board).forEach((key) => delete board[key]); Object.assign(board, next.board); state.step = next.step; state.selected = -1; state.changed = true; draw(true); };
     const colorFor = (type) => (state.own || !DEFAULTS[type] ? state.color : DEFAULTS[type]);
 
     function handles(item) {
@@ -171,10 +269,14 @@
     }
     function draw(full) {
       svg.classList.toggle('is-placing', state.tool !== 'select');
-      svg.innerHTML = `${background ? `<rect width="${W}" height="${H}" fill="#c4d79b"/><image href="${esc(background)}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid meet"/>` : fieldSvg(board.field, board.grass)}${board.items.map((item, index) => `<g data-i="${index}">${itemSvg(item, true)}</g>`).join('')}${handles(current())}`;
+      svg.innerHTML = `${background ? `<rect width="${W}" height="${H}" fill="#c4d79b"/><image href="${esc(background)}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid meet"/>` : fieldSvg(board.field, board.grass)}${board.items.map((item, index) => (shownAt(item, state.step) ? `<g data-i="${index}">${itemSvg(item, true)}</g>` : '')).join('')}${handles(current())}`;
       dialog.querySelector('[data-tb=undo]').disabled = !state.past.length;
       dialog.querySelector('[data-tb=redo]').disabled = !state.future.length;
-      if (full) { drawEdit(); drawSide(); }
+      if (full) { drawEdit(); drawSide(); drawSteps(); }
+    }
+    function drawSteps() {
+      const count = board.steps?.length || 1;
+      dialog.querySelector('.tb-steps').innerHTML = `<strong>Animation</strong>${count > 1 ? board.steps.map((_, index) => `<button type="button" data-step="${index}" aria-pressed="${index === state.step}" aria-label="Étape ${index + 1}">${index + 1}</button>`).join('') : ''}<button type="button" data-tb="addStep" ${count >= 12 ? 'disabled' : ''}>+ Étape</button>${count > 1 ? '<button type="button" data-tb="dropStep">Supprimer l’étape</button><button type="button" class="is-main" data-tb="play">▶ Lire</button>' : ''}<p>${count > 1 ? 'Déplace les joueurs et le ballon à chaque étape. Une flèche tracée donne la trajectoire.' : 'Ajoute une étape, puis déplace les joueurs : le schéma s’anime.'}</p>`;
     }
     function drawSide() {
       const tool = (type, label) => `<button type="button" data-tool="${type}" aria-pressed="${state.tool === type}" aria-label="${label}" title="${label}">${type === 'select' ? '<svg viewBox="0 0 24 24"><path d="M6 3l12 9-6 1 3 7-3 1-3-7-3 4z" fill="#1d2c26"/></svg>' : sampleOf(type, type === 'player' || isZone(type) || type === 'text' ? state.color : colorFor(type))}</button>`;
@@ -234,7 +336,7 @@
         if (drag.index === undefined) {
           drag.index = board.items.length;
           const c = isZone(state.tool) ? state.color : state.own ? state.color : '#111111';
-          board.items.push(isZone(state.tool) ? { t: state.tool, c } : { t: state.tool, c, p: [drag.from] });
+          board.items.push(isZone(state.tool) ? { t: state.tool, c } : { t: state.tool, c, p: [drag.from], ...(board.steps ? { e: state.step } : {}) });
           state.selected = drag.index;
         }
         const item = board.items[drag.index];
@@ -301,6 +403,10 @@
     async function save(button) {
       button.disabled = true;
       let ok = false;
+      // L'image de la fiche montre toujours la première étape.
+      keep();
+      load(0);
+      draw(true);
       try { ok = await options.save({ data: await boardImage(board, background), board }); } catch { ok = false; }
       if (ok) { dialog.close(); dialog.remove(); return; }
       button.disabled = false;
@@ -313,20 +419,42 @@
     const actions = {
       undo: () => { if (state.past.length) { state.future.push(snapshot()); restore(state.past.pop()); } },
       redo: () => { if (state.future.length) { state.past.push(snapshot()); restore(state.future.pop()); } },
-      clear: () => { if (board.items.length) { remember(); board.items = []; select(-1); } },
-      image: async () => download(await boardImage(board, background, 2), 'schema.jpg'),
+      clear: () => { if (board.items.length) { remember(); board.items = []; delete board.steps; state.step = 0; select(-1); } },
+      image: async () => download(await boardImage({ ...board, items: board.items.filter((item) => shownAt(item, state.step)).map(({ e, ...item }) => item) }, background, 2), 'schema.jpg'),
+      addStep: () => {
+        remember();
+        if (!board.steps) { board.steps = [{}]; board.items.forEach((item) => { if (isLine(item.t)) item.e = 0; }); }
+        keep();
+        board.items.forEach((item) => { if (item.e > state.step) item.e += 1; });
+        board.steps.splice(state.step + 1, 0, JSON.parse(JSON.stringify(board.steps[state.step])));
+        load(state.step + 1);
+        state.tool = 'select';
+        draw(true);
+      },
+      dropStep: () => {
+        remember();
+        const gone = state.step;
+        board.items = board.items.filter((item) => item.e !== gone);
+        board.items.forEach((item) => { if (item.e > gone) item.e -= 1; });
+        board.steps.splice(gone, 1);
+        load(Math.max(0, gone - 1));
+        if (board.steps.length < 2) { delete board.steps; board.items.forEach((item) => { delete item.e; delete item.i; }); }
+        draw(true);
+      },
+      play: () => { keep(); playBoard({ board: JSON.parse(JSON.stringify(board)), background, title: options.title }); },
       close,
       team: placeTeam,
       less: () => { remember(); current().s = Math.max(0.5, num(((current().s || 1) - 0.15) * 100) / 100); draw(true); },
       more: () => { remember(); current().s = Math.min(3, num(((current().s || 1) + 0.15) * 100) / 100); draw(true); },
       turn: () => { remember(); current().r = ((current().r || 0) + 45) % 360; draw(true); },
-      copy: () => { remember(); const item = JSON.parse(JSON.stringify(current())); shift(item, 28, 28); board.items.push(item); select(board.items.length - 1); },
+      copy: () => { remember(); const item = JSON.parse(JSON.stringify(current())); delete item.i; shift(item, 28, 28); board.items.push(item); select(board.items.length - 1); },
       remove: () => { remember(); board.items.splice(state.selected, 1); select(-1); },
     };
     dialog.addEventListener('click', (event) => {
       const button = event.target.closest('button');
       if (!button) return;
       if (button.dataset.tool) { state.tool = button.dataset.tool; state.selected = -1; draw(true); } else if (button.dataset.color) setColor(button.dataset.color);
+      else if (button.dataset.step) { keep(); load(Number(button.dataset.step)); draw(true); }
       else if (button.dataset.tb === 'save') save(button);
       else actions[button.dataset.tb]?.();
     });
@@ -419,5 +547,5 @@
     return [Math.max(7, Math.min(91, (point.y + 5.4) / 7.52)), Math.max(0, Math.min(97, 89 - (point.x - 145) / 9.8))].map((value) => num(value));
   }
 
-  window.SuiviTactique = { openBoard, boardSvg, boardImage, compoSvg, compoImage, compoPoint, compoPlace, PATTERNS };
+  window.SuiviTactique = { openBoard, playBoard, canPlay, trackOf, boardSvg, boardImage, compoSvg, compoImage, compoPoint, compoPlace, PATTERNS };
 })();

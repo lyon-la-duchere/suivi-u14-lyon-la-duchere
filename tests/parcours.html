@@ -887,6 +887,68 @@
     must(named() === 3 && doc.querySelector('[data-xi-name="9"]').value === 'Premier / Second', 'composition non rouverte');
   });
 
+  await check('Staff : schéma animé (étapes, trajectoire, lecture)', async () => {
+    const win = doc.defaultView;
+    let saved = null;
+    const items = [{ t: 'player', x: 100, y: 100, c: '#d7263d', n: '1' }, { t: 'ball', x: 130, y: 120, c: '#ffffff' }, { t: 'pass', c: '#111111', p: [[130, 120], [300, 60], [500, 300]] }];
+    const board = win.SuiviTactique.openBoard({ board: { v: 1, field: 'half', grass: 'gazon', items }, save: async (value) => { saved = value; return true; } });
+    const tap = async (selector) => { board.querySelector(selector).click(); await wait(80); };
+    const move = (index, dx, dy) => { const svg = board.querySelector('.tb-canvas svg'); const box = svg.querySelector(`[data-i="${index}"]`).getBoundingClientRect(); const [x, y] = [box.left + box.width / 2, box.top + box.height / 2]; const scale = svg.getScreenCTM().a; [['pointerdown', 0], ['pointermove', 0.5], ['pointermove', 1], ['pointerup', 1]].forEach(([type, part]) => (type === 'pointerdown' ? svg.querySelector(`[data-i="${index}"]`) : svg).dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, clientX: x + dx * part * scale, clientY: y + dy * part * scale }))); };
+    win.SVGElement.prototype.setPointerCapture = () => {};
+    await tap('[data-tb="addStep"]');
+    must(board.querySelectorAll('[data-step]').length === 2 && !board.querySelector('[data-i="2"]'), 'étape non ajoutée');
+    move(1, 370, 180);
+    await wait(80);
+    await tap('[data-step="0"]');
+    must(/translate\(130 120\)/.test(board.querySelector('[data-i="1"]').innerHTML) && board.querySelector('[data-i="2"]'), 'première étape modifiée');
+    await tap('[data-tb="save"]');
+    await wait(500);
+    const { steps, items: kept } = saved?.board || {};
+    must(steps?.length === 2 && kept[1].x === 130 && Math.abs(steps[1][kept[1].i][0] - 500) < 3 && kept[2].e === 0, 'étapes non enregistrées');
+    // Le ballon suit la courbe de la passe, et arrive exactement au bon endroit.
+    const track = win.SuiviTactique.trackOf(saved.board, [130, 120], [500, 300], 0);
+    must(track(0.5)[1] < 180 && Math.hypot(track(1)[0] - 500, track(1)[1] - 300) < 1 && Math.hypot(track(0)[0] - 130, track(0)[1] - 120) < 1, 'trajectoire incorrecte');
+    const play = win.SuiviTactique.playBoard({ board: saved.board, title: 'Test' });
+    play.querySelector('[data-p="after"]').click();
+    must(/Étape 2 \/ 2/.test(play.innerText) && /translate\((49|50)/.test(play.querySelector(`[data-k="${kept[1].i}"]`).getAttribute('transform')), 'lecture incorrecte');
+    play.querySelector('[data-p="close"]').click();
+    must(!doc.querySelector('dialog.tb-play'), 'lecture non fermée');
+  });
+  await check('Staff : programme montré aux joueurs et charges de musculation', async () => {
+    const win = doc.defaultView;
+    const change = (field, value, type = 'input') => { field.value = value; field.dispatchEvent(new win.Event(type, { bubbles: true })); };
+    await click(doc, '.secure-nav [data-tab="sessions"]', 300);
+    const leave = doc.querySelector('dialog[open] .btn:not(.button-secondary)');
+    if (leave) { leave.click(); await wait(300); }
+    await click(doc, '[data-action="view-session"]', 400);
+    await click(doc, '[data-work="share"]', 200);
+    const form = doc.querySelector('#share-form');
+    change(form.elements.theme, 'Vitesse');
+    change(form.elements.gear, 'Baskets');
+    form.elements.show_gear.checked = false;
+    await click(doc, '#share-form [data-add]', 100);
+    const exo = doc.querySelector('#share-exos option').value;
+    change(form.querySelector('[data-s="title"]'), exo, 'change');
+    must(form.querySelector('[data-s="detail"]').value, 'détail non rempli depuis la base');
+    const box = form.querySelector('[data-player]');
+    box.checked = true;
+    await click(doc, '#share-form [type="submit"]', 400);
+    const row = win.__upserts.flat().filter((item) => item.key?.startsWith('pub_')).at(-1)?.value;
+    must(row?.theme === 'Vitesse' && row.gear === '' && row.draft.gear === 'Baskets' && row.work[0].title === exo && row.work[0].players.length === 1, 'programme mal enregistré');
+    must(/fait par 0 sur 1/.test(doc.querySelector('#secure-content').innerText), 'programme non affiché au staff');
+    await click(doc, '.secure-nav [data-tab="players"]', 300);
+    await click(doc, '#secure-content [data-action="view-player"]', 400);
+    await click(doc, '[data-tab-key="tests"]', 300);
+    await click(doc, '#strength-panel [data-work="new"]', 200);
+    const strength = doc.querySelector('#strength-form');
+    change(strength.elements.exercise, 'Goblet squat');
+    change(strength.querySelector('[data-kg]'), '16', 'change');
+    change(strength.querySelector('[data-reps]'), '10', 'change');
+    await click(doc, '#strength-form [type="submit"]', 500);
+    const saved = win.__inserts.filter(([table]) => table === 'player_strength').at(-1)?.[1];
+    must(saved?.sets.length === 3 && saved.sets.every((set) => set.kg === 16 && set.reps === 10) && saved.source === 'staff', 'charge mal enregistrée');
+  });
+
   // ——— Compte joueur ———
   doc = await open('maquettes/joueur.html');
   await check('Joueur : tableau de bord (séance à confirmer, convocations, dernier match)', async () => {
@@ -898,6 +960,26 @@
   await check('Joueur : répondre « Présent » remet la séance dans la liste', async () => {
     await click(doc, '.session-hero .rsvp-present', 900);
     must(!doc.querySelector('.session-hero'), 'le bandeau est resté');
+  });
+  await check('Joueur : programme de la séance, travail fait et charges', async () => {
+    const win = doc.defaultView;
+    must(!win.SuiviPlanif && ![...doc.scripts].some((script) => /planif|tactique|fiche\.js/.test(script.src)), 'fichiers du staff téléchargés par un joueur');
+    must(doc.querySelectorAll('.work-card').length === 2, 'travail à la maison absent');
+    await click(doc, '.work-card [data-work="done"]', 300);
+    must(win.__workWrites.some(([name, value]) => name === 'player_set_done' && value.p_done === true) && doc.querySelector('.work-card.is-done'), 'travail non coché');
+    await click(doc, '[data-action="portal-session"][data-id="s2"]', 300);
+    must(/Vitesse et appuis/.test(doc.querySelector('#portal-content').innerText) && /élastique/.test(doc.querySelector('#portal-content').innerText), 'programme absent de la séance');
+    await click(doc, '[data-work="new"]', 200);
+    const form = doc.querySelector('#strength-form');
+    must(form.elements.exercise.value === 'Goblet squat' && /La dernière fois/.test(form.innerText), 'exercice non repris');
+    [['[data-kg]', '20'], ['[data-reps]', '8']].forEach(([selector, value]) => { const field = form.querySelector(selector); field.value = value; field.dispatchEvent(new win.Event('change', { bubbles: true })); });
+    await click(doc, '#strength-form [type="submit"]', 500);
+    await click(doc, '[data-portal-tab="fiche"]', 300);
+    await click(doc, '[data-tab-key="tests"]', 300);
+    const panel = doc.querySelector('#strength-panel');
+    must(/20 kg/.test(panel.innerText) && /\+6 kg/.test(panel.innerText) && panel.querySelectorAll('svg circle').length, 'progression absente');
+    must(panel.querySelectorAll('[data-work="edit"]').length === 4 && /Saisi par le staff/.test(panel.innerText), 'droits incorrects');
+    await click(doc, '[data-portal-tab="dashboard"]', 300);
   });
   await check('Joueur : disponibilité pour le prochain match', async () => {
     const card = doc.querySelector('.avail-card.avail-ask');
