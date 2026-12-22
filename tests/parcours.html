@@ -234,6 +234,13 @@
     const open = (id) => click(doc, `[data-prep="module"][data-id="${id}"]`, 300);
     const submit = async (id) => { doc.querySelector(`${id} button[type="submit"]`).click(); await wait(350); must(!doc.querySelector(`dialog[open] ${id}`), `${id} non enregistré : ${doc.querySelector('#dialog-error')?.innerText}`); };
     await click(doc, '.secure-nav [data-tab="planning"]', 400);
+    // La colonne du calendrier garde la couleur du texte du thème, même avec le style général « aside » de l’appli.
+    const general = doc.createElement("style");
+    general.textContent = "aside{background:#8e1b2c;color:white}";
+    doc.head.prepend(general);
+    const sideColor = win.getComputedStyle(doc.querySelector(".pl-side")).color;
+    general.remove();
+    must(sideColor === win.getComputedStyle(doc.querySelector(".planif")).color, "colonne du calendrier illisible");
     await open('annual');
     must(doc.querySelectorAll('[data-prep-track]').length === 8 && doc.querySelector('.an-real'), 'programmation annuelle incomplète');
     // Bloc de 3 semaines, rempli avec les semaines types.
@@ -253,6 +260,13 @@
     // Contenu d’une séance : exercice, course par groupes, dose individuelle, fiche terrain.
     await click(doc, '.pp-line.is-draft', 250);
     await click(doc, '[data-pop="build"]', 300);
+    // Avec les vrais styles de l’appli (index.html), le texte des exercices reste lisible.
+    const page = new DOMParser().parseFromString(await (await fetch("../index.html")).text(), "text/html");
+    const real = [...page.querySelectorAll("style")].map((item) => { const style = doc.createElement("style"); style.textContent = item.textContent; doc.head.prepend(style); return style; });
+    const look = (selector) => win.getComputedStyle(doc.querySelector(selector));
+    const readable = look(".pp-pick strong").color === look(".planif").color && look(".pp-side").backgroundColor === "rgba(0, 0, 0, 0)";
+    real.forEach((style) => style.remove());
+    must(readable, "exercices illisibles avec les styles de l’appli");
     await click(doc, '[data-prep="part-add"]', 200);
     await click(doc, '[data-prep="part-prog"][data-id="n3030"]', 200);
     must(doc.querySelectorAll('.pp-part').length === 2 && /Groupes : G1/.test(doc.querySelector('.pp-builder').innerText), 'groupes VMI absents');
