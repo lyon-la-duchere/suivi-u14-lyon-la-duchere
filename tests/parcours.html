@@ -258,7 +258,7 @@
     general.remove();
     must(sideColor === win.getComputedStyle(doc.querySelector(".planif")).color, "colonne du calendrier illisible");
     await open('annual');
-    must(doc.querySelectorAll('[data-prep-track]').length === 8 && doc.querySelector('.an-real'), 'programmation annuelle incomplète');
+    must(doc.querySelectorAll('[data-prep-track]').length === 11 && doc.querySelector('.an-real'), 'programmation annuelle incomplète');
     // Bloc de 3 semaines, rempli avec les semaines types.
     await click(doc, '[data-prep="bloc-new"]', 250);
     const form = doc.querySelector('#plan-cycle');
@@ -1028,6 +1028,23 @@
       must(!doc.querySelector('dialog[open]'), 'fenêtre non fermée');
       return `${active} séances`;
     } finally { client.functions.invoke = invoke; }
+  });
+  await check('Staff : bouton « Contenu » sur les séances du calendrier', async () => {
+    const leave = async () => { await click(doc, '[data-prep="build-close"]', 400); doc.querySelector('dialog[open] .btn:not(.button-secondary)')?.click(); await wait(200); };
+    await go(doc, 'planning', 500);
+    await click(doc, '[data-prep="module"][data-id="cal"]', 400);
+    for (const view of ['month', 'week', 'agenda']) {
+      await click(doc, `[data-plan-view="${view}"]`, 300);
+      let button = doc.querySelector('.pl-content');
+      for (let i = 0; !button && i < 8; i += 1) { await click(doc, '[data-plan-step="-1"]', 200); button = doc.querySelector('.pl-content'); }
+      must(button, `bouton absent (${view})`);
+      button.click();
+      await wait(500);
+      must(doc.querySelector('.fx') && !doc.querySelector('dialog[open]'), `contenu non ouvert directement (${view})`);
+      const qualities = [...doc.querySelectorAll('.pl-space select option')].map((option) => option.textContent);
+      must(['Puissance aérobie', 'Capacité aérobie', 'Vitesse / Vivacité', 'Explosivité', 'Force', 'Renforcement musculaire'].every((name) => qualities.includes(name)), 'qualités incomplètes');
+      await leave();
+    }
   });
   await check('Staff : comptes des familles rangés dans le profil', async () => {
     await go(doc, 'accounts', 400);
