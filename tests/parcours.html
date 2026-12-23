@@ -75,7 +75,13 @@
     must(doc.querySelector('.day-card'), 'carte « Séance du jour » absente');
     must(doc.querySelector('.last-match'), 'carte « Dernier match » absente');
     must(doc.querySelector('.convoc-hero'), 'convocation envoyée absente');
-    return `${doc.querySelectorAll('.watch-row').length} joueur(s) à surveiller`;
+    const later = doc.querySelector('.watch-later');
+    must(!later || !later.open, '« À garder en tête » devrait être replié');
+    must([...doc.querySelectorAll('.watch-later .watch-high')].length === 0, 'alerte rouge rangée dans « À garder en tête »');
+    const urgent = [...doc.querySelectorAll('.watch-panel .watch-row')].filter((row) => !row.closest('.watch-later'));
+    must(urgent.every((row) => row.classList.contains('watch-high') || /douleur|note|signalé/i.test(row.textContent)), 'joueur sans urgence dans « À voir aujourd’hui »');
+    must(Number(doc.querySelector('.watch-panel .watch-count')?.textContent || 0) === urgent.length, 'nombre de joueurs à voir incorrect');
+    return `${urgent.length} joueur(s) à voir, ${doc.querySelectorAll('.watch-later .watch-row').length} à garder en tête`;
   });
   for (const tab of Object.keys(PAGES)) {
     await check(`Staff : page « ${tab} »`, async () => {
@@ -1203,6 +1209,19 @@
   const clearName = () => { try { localStorage.removeItem('wellness-u14-player-id'); } catch { /* rien */ } };
   const answerAll = async (page, count) => { for (let i = 0; i < count; i += 1) await click(page, '[data-pq="rate"][data-value="4"]', 300); };
   if (!partie || partie === 'Lien') {
+  await check('Lien : seuls les prénoms sortent du serveur', async () => {
+    const source = await (await fetch('../supabase/functions/get-questionnaire/index.ts', { cache: 'no-store' })).text();
+    const code = /function shortNames[\s\S]*?\n}\r?\n/.exec(source)[0].replace(/: PlayerRow\[\]|: string|: \[string, string\]/g, '');
+    const names = (...list) => [...new Function(`${code}; return shortNames`)()(list.map((display_name, id) => ({ id, display_name }))).values()].join(' | ');
+    const result = names('BENALI Adam', 'DE SOUZA Léo', 'DUPONT Jean-Marc', 'MARTIN Lucas', 'PETIT Lucas', 'MARIN Yanis', 'MOREL yanis');
+    must(result === 'Adam | Léo | Jean-Marc | Lucas M. | Lucas P. | Yanis MA. | yanis MO.', result);
+    must(!/\.\.\.player\b/.test(source) && /shortNames: true/.test(source), 'le nom complet est encore envoyé');
+    const short = await open('maquettes/questionnaire.html?token=s-essai&h=0001-2359&court');
+    await wait(500);
+    const shown = [...short.querySelectorAll('[data-pq="name"]')].map((button) => button.firstChild.textContent).join(' | ');
+    must(shown === 'Adam | Liam | Lucas Ma. | Lucas Mi. | Yanis', `affichage : ${shown}`);
+    return result;
+  });
     clearName();
     doc = await open('maquettes/questionnaire.html?token=s-essai&h=0001-2359');
     await check('Lien : wellness en 7 touches, prénom retenu', async () => {

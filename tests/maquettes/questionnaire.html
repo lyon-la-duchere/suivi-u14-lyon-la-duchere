@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <title>Test questionnaire sans compte</title>
-<!-- ?token=s-… (lien d'une séance) ou ?token=v-… (affiche du vestiaire) ; &h=1830-2000 : horaires ; &panne : premier envoi en échec ; &vide : pas de séance -->
+<!-- ?token=s-… (lien d'une séance) ou ?token=v-… (affiche du vestiaire) ; &h=1830-2000 : horaires ; &panne : premier envoi en échec ; &vide : pas de séance ; &court : le serveur n'envoie que les prénoms -->
 <style>*{box-sizing:border-box}body{margin:0;background:#f3f5ef;font-family:'Inter',sans-serif;color:#1d2c26}.eyebrow{margin:0;font-size:11px;letter-spacing:.6px;color:#8e1b2c}.player-page{min-height:100vh;padding:22px 14px}.player-wrap{max-width:740px;margin:0 auto}.player-brand{display:flex;align-items:center;gap:10px;margin:0 0 22px}.player-brand img{height:36px}.player-card{background:#fff;border:1px solid #e2e8e1;padding:16px}</style></head>
 <body>
 <main class="player-page"><div class="player-wrap"><div class="player-brand"><img src="../../logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><section class="player-card"><p class="eyebrow">CHECK-IN · SÉANCE</p><h1>Comment tu te sens ?</h1><p></p><form id="player-questionnaire"><div id="player-questions"></div><textarea id="player-note"></textarea><p class="player-message" id="player-message" role="status"></p><button class="btn player-submit" type="submit">Envoyer</button></form></section></div></main>
@@ -13,12 +13,13 @@
   const questions = [...['Humeur', 'Sommeil', 'Énergie', 'Douleurs', 'Alimentation'].map((prompt, index) => scale(`a${index + 1}`, prompt)), { id: 'note', prompt: 'Un détail à partager ?', type: 'short_text', required: false }];
   const workloadQuestions = [scale('rpe', 'Effort ressenti', { scaleMin: 0, scaleMax: 10, metricKey: 'rpe', minLabel: 'Repos', maxLabel: 'Maximal' })];
   const players = ['BENALI Adam', 'DUPONT Liam', 'MARTIN Lucas', 'PETIT Lucas', 'HADDAD Yanis'].map((display_name, index) => ({ id: `p${index}`, display_name, wellnessDone: index === 4, workloadDone: false }));
+  if (q.has('court')) players.forEach((player, index) => { player.display_name = ['Adam', 'Liam', 'Lucas Ma.', 'Lucas Mi.', 'Yanis'][index]; });
   let broken = q.has('panne');
   window.__sent = [];
   window.WellnessRuntime = { configured: true, token: q.get('token') || 's-essai', client: {
     rpc: async (name, params) => { window.__rpc = [name, params]; return { data: q.has('vide') ? { token: null } : { token: 'essai', start: '00:01', end: '23:59' }, error: null }; },
     functions: { invoke: async (name, { body }) => {
-      if (name === 'get-questionnaire') { window.__asked = body; return { data: { mode: 'shared', title: 'Entraînement collectif', sessionDate: new Date().toLocaleDateString('sv-SE'), questions, workloadQuestions, players }, error: null }; }
+      if (name === 'get-questionnaire') { window.__asked = body; return { data: { mode: 'shared', title: 'Entraînement collectif', sessionDate: new Date().toLocaleDateString('sv-SE'), questions, workloadQuestions, players, shortNames: q.has('court') }, error: null }; }
       if (broken) { broken = false; return { data: null, error: { message: 'Failed to fetch' } }; }
       window.__sent.push(body);
       return { data: { ok: true }, error: null };

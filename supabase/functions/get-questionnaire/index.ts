@@ -20,6 +20,24 @@ async function hashToken(token: string) {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+// Lien public, joueurs mineurs : seul le prénom sort du serveur, jamais le nom complet.
+// Deux joueurs ont le même prénom : on ajoute l'initiale du nom, puis d'autres lettres si elle ne suffit pas.
+function shortNames(rows: PlayerRow[]) {
+  const same = (a: string, b: string) => a.localeCompare(b, 'fr', { sensitivity: 'base' }) === 0;
+  const people = rows.map((row) => {
+    const words = String(row.display_name || '').trim().split(/\s+/);
+    const first = words.find((word) => word !== word.toUpperCase()) || words[words.length - 1] || 'Joueur';
+    return { id: row.id, first, last: words.filter((word) => word !== first).join(' ') };
+  });
+  return new Map(people.map((person): [string, string] => {
+    const twins = people.filter((other) => other !== person && same(other.first, person.first));
+    if (!twins.length || !person.last) return [person.id, person.first];
+    let size = 1;
+    while (size < person.last.length && twins.some((other) => same(other.last.slice(0, size), person.last.slice(0, size)))) size += 1;
+    return [person.id, `${person.first} ${person.last.slice(0, size)}.`];
+  }));
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (request.method !== 'POST') return reply(405, { error: 'Méthode non autorisée.' });
@@ -56,11 +74,14 @@ Deno.serve(async (request) => {
     const workloadQuestions = Array.isArray(session.workload_snapshot)
       ? session.workload_snapshot.filter((question: { metricKey?: string | null }) => question.metricKey !== 'duration_minutes')
       : [];
+    const names = shortNames(playersResult.data || []);
     const players = (playersResult.data || []).map((player: PlayerRow) => ({
-      ...player,
+      id: player.id,
+      display_name: names.get(player.id) || 'Joueur',
       wellnessDone: wellnessDone.has(player.id),
       workloadDone: workloadDone.has(player.id),
-    })).filter((player: PlayerRow & { wellnessDone: boolean; workloadDone: boolean }) => !player.wellnessDone || !player.workloadDone);
+    })).filter((player: PlayerRow & { wellnessDone: boolean; workloadDone: boolean }) => !player.wellnessDone || !player.workloadDone)
+      .sort((a: PlayerRow, b: PlayerRow) => a.display_name.localeCompare(b.display_name, 'fr'));
     if (!players.length) return reply(410, { error: 'Tous les joueurs ont rempli les deux questionnaires.' });
     return reply(200, {
       mode: 'shared',
@@ -68,6 +89,7 @@ Deno.serve(async (request) => {
       sessionDate: session.session_date,
       questions: session.form_snapshot,
       workloadQuestions,
+      shortNames: true,
       players,
     });
   }

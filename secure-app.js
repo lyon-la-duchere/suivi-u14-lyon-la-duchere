@@ -146,7 +146,9 @@
       // Prénoms seulement ; l’initiale du nom est ajoutée si deux joueurs ont le même.
       const split = (name) => { const words = String(name).trim().split(/\s+/); const first = words.find((word) => word !== word.toUpperCase()) || words[0]; return [first, words.find((word) => word !== first) || '']; };
       const list = (data.players || []).map((player) => ({ ...player, parts: split(player.display_name) }));
-      list.forEach((player) => { const [first, last] = player.parts; player.name = last && list.some((other) => other !== player && other.parts[0] === first) ? `${first} ${last[0]}.` : first; });
+      // Le serveur envoie déjà le prénom affichable ; sinon (ancienne version du serveur), on le calcule ici.
+      if (data.shortNames) list.forEach((player) => { player.name = player.display_name; });
+      else list.forEach((player) => { const [first, last] = player.parts; player.name = last && list.some((other) => other !== player && other.parts[0] === first) ? `${first} ${last[0]}.` : first; });
       list.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
       const store = (action) => { try { return action(localStorage); } catch { return null; } };
       let player = null;
@@ -684,6 +686,7 @@
     .last-session-attendance,.day-card .last-session-attendance{justify-content:center}
     .watch-panel .watch-row{display:flex;flex-wrap:wrap;gap:8px 12px}.watch-panel .watch-signals{flex:1;justify-content:flex-end}
     .date-title,.one-line{white-space:nowrap}
+    .watch-group{margin:0 0 8px;font-size:15px}.watch-later{margin-top:12px}.watch-later>summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:10px;background:#f7f9f6;font-size:15px;font-weight:700;cursor:pointer;list-style:none}.watch-later>summary::-webkit-details-marker{display:none}.watch-later>summary::after{content:"›";margin-left:auto;font-size:20px;transform:rotate(90deg)}.watch-later[open]>summary::after{transform:rotate(-90deg)}.watch-later>summary span{padding:1px 9px;border-radius:999px;background:#fde9c8;color:#8a5200;font-size:13px}.watch-later .watch-list{margin-top:8px}
     .session-head{align-items:center;margin-bottom:12px}.session-head .btn{flex:none}.session-where{color:#8e1b2c!important;font-weight:600}.session-tools{margin-bottom:14px}
     html body .btn.reminders-open{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin-bottom:14px;padding:0 16px;font-size:15px;text-align:left}.reminders-open small{margin-left:auto;font-weight:500}.reminders-open b{font-size:20px;line-height:1}
     .share-head{align-items:center;margin-bottom:0}.share-head .btn{flex:none}.share-head+.share-lines{margin-top:4px}
@@ -1598,7 +1601,7 @@
   // Sommeil et douleurs : alerte quand l'item baisse 3 réponses de suite, ou reste à 2 ou moins 3 fois (14 derniers jours).
   const TREND_ITEMS = [
     { suffix: 'a2', match: /sommeil|dormi/i, worse: 'Sommeil en baisse 3 fois de suite', low: 'Sommeil mauvais 3 fois de suite', level: 'medium' },
-    { suffix: 'a4', match: /douleur|courbature/i, worse: 'Douleurs en hausse 3 fois de suite', low: 'Douleurs importantes 3 fois de suite', level: 'high' },
+    { suffix: 'a4', match: /douleur|courbature/i, worse: 'Douleurs en hausse 3 fois de suite', low: 'Douleurs importantes 3 fois de suite', level: 'high', urgent: true },
   ];
   function trendSignals(player, sessionById) {
     const since = shiftDays(todayKey(), -14);
@@ -1615,7 +1618,7 @@
       const trend = itemTrend(values);
       if (!trend) return [];
       const last = values.slice(-3).join(' → ');
-      return [[trend === 'bas' ? item.level : 'medium', `${trend === 'bas' ? item.low : item.worse} (${last} sur 5)`]];
+      return [[trend === 'bas' ? item.level : 'medium', `${trend === 'bas' ? item.low : item.worse} (${last} sur 5)`, '', !!item.urgent]];
     });
   }
   // Listes longues : seules les 3 premières lignes sont visibles, le bouton « Voir plus » affiche le reste.
@@ -1650,8 +1653,8 @@
       const painQuestion = (latest.session.form_snapshot || []).find((question) => String(question.id).endsWith('a4') || /douleur|courbature/i.test(question.prompt || ''));
       const pain = painQuestion ? Number(latest.response.answers?.[painQuestion.id]) : NaN;
       if (pain === 1) signals.push(['high', 'Douleurs fortes signalées']);
-      else if (pain === 2) signals.push(['medium', 'Douleurs signalées']);
-      if (latest.response.note && /douleur|mal |bless|genou|cheville|dos|cuisse|mollet|tendon|entorse/i.test(latest.response.note)) signals.push(['medium', `Note : « ${latest.response.note.slice(0, 60)}${latest.response.note.length > 60 ? '…' : ''} »`]);
+      else if (pain === 2) signals.push(['medium', 'Douleurs signalées', '', true]);
+      if (latest.response.note && /douleur|mal |bless|genou|cheville|dos|cuisse|mollet|tendon|entorse/i.test(latest.response.note)) signals.push(['medium', `Note : « ${latest.response.note.slice(0, 60)}${latest.response.note.length > 60 ? '…' : ''} »`, '', true]);
     }
     trendSignals(player, sessionById).forEach((signal) => signals.push(signal));
     const load = playerLoadMetrics(player);
@@ -1664,7 +1667,7 @@
         const session = sessionById.get(response.session_id);
         (session.workload_snapshot || []).filter((question) => question.type === 'short_text' && /douleur|bless/i.test(question.prompt || '')).forEach((question) => {
           const text = String(response.answers?.[question.id] || '').trim();
-          if (text && !/^(rien|non|ras|r\.a\.s\.?|aucune?|0|-)$/i.test(text)) signals.push(['medium', `Signalé : « ${text.slice(0, 60)}${text.length > 60 ? '…' : ''} »`]);
+          if (text && !/^(rien|non|ras|r\.a\.s\.?|aucune?|0|-)$/i.test(text)) signals.push(['medium', `Signalé : « ${text.slice(0, 60)}${text.length > 60 ? '…' : ''} »`, '', true]);
         });
       });
     // Pic de croissance : période sensible (vigilance sur la charge).
@@ -1675,16 +1678,21 @@
     return signals;
   }
 
+  // « À voir aujourd’hui » : alerte rouge, ou douleur signalée (4e valeur du signal). Le reste est replié dans « À garder en tête ».
   function renderWatchlist() {
     const rows = admin.players.filter((player) => player.active && !(admin.injuriesReady && currentInjury(player.id) && injuryStatus(currentInjury(player.id)) === 'out'))
       .map((player) => ({ player, signals: watchlistSignals(player) }))
       .filter((row) => row.signals.length)
       .map((row) => ({ ...row, weight: row.signals.reduce((sum, [level]) => sum + (level === 'high' ? 3 : 1), 0), high: row.signals.some(([level]) => level === 'high') }))
       .sort((a, b) => b.weight - a.weight || a.player.display_name.localeCompare(b.player.display_name, 'fr'));
-    const body = rows.length
-      ? `<ul class="watch-list">${rows.map(({ player, signals, high }) => `<li class="watch-row ${high ? 'watch-high' : 'watch-medium'}"><span class="watch-dot" aria-hidden="true"></span><div class="watch-name">${playerLink(player)}</div><div class="watch-signals">${signals.map(([level, text, more = '']) => `<span class="watch-chip watch-chip-${level}"${more ? ` title="${html(more)}"` : ''}>${html(text)}</span>`).join('')}</div></li>`).join('')}</ul>`
-      : '<p class="watch-ok">✓ Aucun signal d’alerte sur les 7 derniers jours.</p>';
-    return `<section class="secure-panel watch-panel"><div class="secure-title"><div><p class="eyebrow">7 DERNIERS JOURS</p><h2>Joueurs à surveiller${rows.length ? ` <span class="watch-count">${rows.length}</span>` : ''}</h2></div></div>${body}<details class="help-tip watch-help"><summary>ⓘ Que veulent dire les couleurs ?</summary><p>Rouge : wellness très bas ou en forte baisse, ratio aigu/chronique &gt; 1,5, douleurs fortes. Orange : wellness en baisse, monotonie &gt; 2, douleurs ou remarque signalées.</p></details></section>`;
+    const urgent = rows.filter(({ signals }) => signals.some(([level, , , now]) => level === 'high' || now));
+    const later = rows.filter((row) => !urgent.includes(row));
+    const list = (items) => `<ul class="watch-list">${items.map(({ player, signals, high }) => `<li class="watch-row ${high ? 'watch-high' : 'watch-medium'}"><span class="watch-dot" aria-hidden="true"></span><div class="watch-name">${playerLink(player)}</div><div class="watch-signals">${signals.map(([level, text, more = '']) => `<span class="watch-chip watch-chip-${level}"${more ? ` title="${html(more)}"` : ''}>${html(text)}</span>`).join('')}</div></li>`).join('')}</ul>`;
+    const now = urgent.length
+      ? `<h3 class="watch-group">À voir aujourd’hui</h3>${list(urgent)}`
+      : `<p class="watch-ok">✓ ${later.length ? 'Personne à voir en priorité aujourd’hui.' : 'Aucun signal d’alerte sur les 7 derniers jours.'}</p>`;
+    const keep = later.length ? `<details class="watch-later"><summary>À garder en tête <span>${later.length}</span></summary>${list(later)}</details>` : '';
+    return `<section class="secure-panel watch-panel"><div class="secure-title"><div><p class="eyebrow">7 DERNIERS JOURS</p><h2>Joueurs à surveiller${urgent.length ? ` <span class="watch-count">${urgent.length}</span>` : ''}</h2></div></div>${now}${keep}<details class="help-tip watch-help"><summary>ⓘ Comment les joueurs sont-ils classés ?</summary><p><strong>À voir aujourd’hui</strong> : wellness très bas ou en forte baisse, ratio aigu/chronique &gt; 1,5, douleurs ou remarque signalées. <strong>À garder en tête</strong> : wellness un peu en baisse, sommeil, monotonie &gt; 2, reprise progressive, pic de croissance. Rouge : alerte forte. Orange : vigilance.</p></details></section>`;
   }
 
   // Séance pas encore commencée (date future, ou aujourd’hui avant l’heure de début) : « Prochaine séance ».
