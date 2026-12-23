@@ -678,6 +678,37 @@
     #secure-admin .secure-table .secure-actions{align-items:center;flex-wrap:nowrap}
     @media(max-width:700px){#secure-admin .secure-table th,#secure-admin .secure-table td{padding:8px 10px}#secure-admin .sessions-table{width:100%}#secure-admin .sessions-table tr.session-row td{padding:0;white-space:normal}#secure-admin .secure-table td.cell-wrap{min-width:180px}}
   `;
+  // Mise en page des maquettes (décembre 2026) : pages plus compactes au téléphone.
+  css.textContent += `
+    html body .secure-header .secure-brand strong{color:#c8102e;font-size:24px!important;font-weight:800;letter-spacing:0;white-space:nowrap}html body .secure-header .secure-brand img{width:44px;height:44px}
+    .season-banner.is-current{margin:18px 0 0}
+    .sub-nav .sub-back{margin-left:auto;border-color:transparent;border-radius:10px;background:#eef1ec;color:#4f5c53}
+    .last-session-attendance,.day-card .last-session-attendance{justify-content:center}
+    .watch-row{display:flex;flex-wrap:wrap;gap:8px 12px}.watch-signals{flex:1;justify-content:flex-end}
+    .session-head{align-items:center;margin-bottom:12px}.session-head .btn{flex:none}.session-where{color:#8e1b2c!important;font-weight:600}.session-tools{margin-bottom:14px}
+    html body .btn.reminders-open{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin-bottom:14px;padding:0 16px;font-size:15px;text-align:left}.reminders-open small{margin-left:auto;font-weight:500}.reminders-open b{font-size:20px;line-height:1}
+    .share-head{align-items:center;margin-bottom:0}.share-head .btn{flex:none}.share-head+.share-lines{margin-top:4px}
+    .match-top>div:first-child{flex:1;min-width:0}.match-line{display:flex;align-items:baseline;justify-content:space-between;gap:4px 14px}.match-line>span{color:#6b7a72;font-size:17px;white-space:nowrap}.match-place{margin-top:4px;color:#6b7a72}.match-place>span{font-size:15px;white-space:normal}.match-place strong{font-size:15px}
+    .match-hero>span{font-weight:700;font-size:18px;overflow-wrap:anywhere}.match-hero>span:last-child{text-align:right}.match-hero>div,.match-hero>div:last-child{align-items:center;text-align:center;gap:4px}.match-hero>div>strong{font-size:32px;font-weight:800;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .match-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}html body .match-parts .btn{justify-content:center;min-height:52px;font-size:16px;font-weight:700;color:#17231e}html body .match-parts .btn[aria-expanded=true]{background:#1d2c26;color:#fff}
+    .team-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.team-facts span{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 4px;padding:10px 6px;border:1px solid #e2e8e1;border-radius:12px;background:#f7f9f6;color:#58665d;font-size:13px;text-align:center}.team-facts b{color:#17231e}
+    .growth-state{margin:8px 0 0!important}.metric-grid.growth-grid{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+    @media(max-width:700px){
+      html body .last-session-facts{gap:6px 12px}
+      html body .day-actions{grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}html body .day-action{gap:6px;padding:6px;font-size:13px;line-height:1.2}html body .day-action .line-ico{width:19px;height:19px}html body .day-action:nth-child(4){grid-column:1/-1;min-height:44px}
+      html body .watch-row{padding:8px 10px}html body .watch-chip{text-align:right}
+      html body .sub-nav:has(.sub-back){gap:6px}html body .sub-nav:has(.sub-back) button{padding:0 12px;font-size:13px}
+      html body .session-head,html body .share-head{flex-direction:row;align-items:center}html body .session-head>div,html body .share-head>div{flex:1;min-width:0}html body .session-head .btn{padding:0 12px;font-size:13px;white-space:nowrap}
+      html body .session-tools{display:flex;flex-wrap:nowrap;gap:8px}html body .session-tools .btn{flex:1 1 auto;min-height:44px;padding:0 6px!important;white-space:nowrap}
+      html body .match-top>div{width:100%}html body .match-line>span{font-size:15px}html body .match-tools,html body .id-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}html body .match-tools .btn:last-child:nth-child(odd),html body .id-tools .btn:last-child:nth-child(odd){grid-column:1/-1}
+      html body .match-hero{gap:8px;padding:12px 14px}html body .match-hero>span{font-size:17px}
+      html body .team-row{display:grid;grid-template-columns:repeat(5,auto);gap:6px}html body .team-row .btn{justify-content:center;min-height:44px;padding:0 4px!important}
+      html body .team-facts span{font-size:12px}
+      html body .team-form{flex-wrap:nowrap;gap:5px}html body .team-form>span:first-child{white-space:nowrap}
+      html body .profile-tabs{gap:6px}html body .profile-tabs button{flex:1 1 auto;min-height:40px;padding:0 8px}
+      html body .metric-grid.growth-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}html body .growth-grid .metric-tile:nth-child(n+3){grid-column:1/-1}html body .growth-grid .metric-tile small{white-space:normal}
+    }
+  `;
   const toneLegend = (items) => `<div class="tone-legend">${items.map(([tone, text]) => toneBadge(tone, text)).join('')}</div>`;
   const WEEK_LOAD_LEGEND = [['red', '> 2300 UA'], ['orange', '1900 – 2300 UA'], ['green', '1500 – 1899 UA'], ['blue', '< 1500 UA']];
   const MATCH_LOAD_LEGEND = [['red', '> 700 UA'], ['orange', '550 – 700 UA'], ['green', '400 – 550 UA'], ['blue', '< 400 UA']];
@@ -945,7 +976,7 @@
     one('.shell').hidden = true;
     let root = one('#secure-admin');
     if (!root) {
-      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><button class="secure-search-btn" id="secure-search" type="button" title="Chercher un joueur" aria-label="Chercher un joueur">${icon('search')}</button><button class="secure-search-btn" type="button" data-tab="messages" title="Messagerie" aria-label="Messagerie" hidden>${icon('message')}</button><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Menu principal">${NAV_GROUPS.map(([key, , label]) => `<button type="button" data-group="${key}">${label}</button>`).join('')}</nav><nav class="sub-nav" aria-label="Pages de la rubrique" hidden></nav><nav class="bottom-nav" aria-label="Menu principal">${NAV_GROUPS.map(([key, glyph, label, , short]) => `<button type="button" data-group="${key}"${short ? ` aria-label="${label}"` : ''}>${icon(glyph)}<span>${short || label}</span></button>`).join('')}</nav><main class="secure-content" id="secure-content"></main></div>`);
+      document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="logo.svg" alt="Lyon-La Duchère"><strong>U14R1</strong></div><div class="secure-header-actions"><button class="secure-search-btn" id="secure-search" type="button" title="Chercher un joueur" aria-label="Chercher un joueur">${icon('search')}</button><button class="secure-search-btn" type="button" data-tab="messages" title="Messagerie" aria-label="Messagerie" hidden>${icon('message')}</button><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Menu principal">${NAV_GROUPS.map(([key, , label]) => `<button type="button" data-group="${key}">${label}</button>`).join('')}</nav><nav class="sub-nav" aria-label="Pages de la rubrique" hidden></nav><nav class="bottom-nav" aria-label="Menu principal">${NAV_GROUPS.map(([key, glyph, label, , short]) => `<button type="button" data-group="${key}"${short ? ` aria-label="${label}"` : ''}>${icon(glyph)}<span>${short || label}</span></button>`).join('')}</nav><main class="secure-content" id="secure-content"></main></div>`);
       root = one('#secure-admin');
       root.addEventListener('click', handleAction);
       root.addEventListener('change', (event) => {
@@ -1048,7 +1079,7 @@
     // La Planification a déjà son propre menu : « Groupes de course » y est ajouté.
     // L’accueil a un bouton « Bilan de la semaine » : pas besoin de le répéter.
     bar.hidden = pages.length < 2 || activeTab === 'home' || (activeTab === 'planning' && !!planif);
-    bar.innerHTML = pages.map(([tab, label]) => `<button type="button" data-tab="${tab}"${tab === activeTab ? ' class="active" aria-current="page"' : ''}>${label}${tab === 'accounts' ? count : ''}</button>`).join('');
+    bar.innerHTML = pages.map(([tab, label]) => `<button type="button" data-tab="${tab}"${tab === activeTab ? ' class="active" aria-current="page"' : ''}>${label}${tab === 'accounts' ? count : ''}</button>`).join('') + (activeTab !== 'sessions' || !detailSessionId ? '' : remindersId === detailSessionId ? `<button type="button" class="sub-back" data-action="view-session" data-id="${html(detailSessionId)}">Retour à la séance</button>` : '<button type="button" class="sub-back" data-action="back-sessions">Retour aux séances</button>');
   }
   // Changement de page (menu, sous-menu, liens entre pages).
   function goTab(tab) {
@@ -1146,7 +1177,9 @@
       content.innerHTML = detailSessionId ? renderSessionDetail(detailSessionId) : renderSessions();
       if (!detailSessionId) applySessionFilters();
     }
-    content.insertAdjacentHTML('afterbegin', `${offlineBanner()}${seasonBanner()}`);
+    content.insertAdjacentHTML('afterbegin', `${offlineBanner()}${viewingArchive() ? seasonBanner() : ''}`);
+    // Saison en cours : le choix de la saison est en bas de page.
+    if (!viewingArchive()) content.insertAdjacentHTML('beforeend', seasonBanner());
     const planning = !profile && activeTab === 'planning' && !!planif;
     content.classList.toggle('is-planning', planning);
     if (planning) planif.setupPlanSpace();
@@ -1365,7 +1398,9 @@
   const sharedLink = (session) => (session?.shared_token ? `${location.origin}${location.pathname}?token=s-${session.shared_token}` : '');
 
   // Joueurs attendus qui n’ont pas encore répondu, et message prêt à coller dans le groupe.
-  function renderReminders(session) {
+  // Relances : un bouton dans la séance, qui ouvre une page à part.
+  let remindersId = '';
+  function missingAnswers(session) {
     const notExpected = new Set(['absent', 'not_called', 'injured', 'called_u15', 'called_u15r1']);
     const statusByPlayer = new Map(admin.attendance.filter((item) => item.session_id === session.id).map((item) => [item.player_id, item.status]));
     const wellnessDone = new Set(admin.responses.filter((item) => item.session_id === session.id).map((item) => item.player_id));
@@ -1373,6 +1408,14 @@
     const expected = admin.players.filter((player) => player.active && !notExpected.has(statusByPlayer.get(player.id)));
     const missingWellness = expected.filter((player) => !wellnessDone.has(player.id));
     const missingWorkload = expected.filter((player) => !workloadDone.has(player.id));
+    return { missingWellness, missingWorkload, total: new Set([...missingWellness, ...missingWorkload]).size };
+  }
+  function remindersButton(session) {
+    const { total } = missingAnswers(session);
+    return `<button class="btn button-secondary reminders-open" type="button" data-action="open-reminders" data-id="${html(session.id)}"><span>Relances</span><small>${total ? `${total} joueur${total > 1 ? 's' : ''} à relancer` : 'tout le monde a répondu'}</small><b aria-hidden="true">›</b></button>`;
+  }
+  function renderReminders(session) {
+    const { missingWellness, missingWorkload, total } = missingAnswers(session);
     if (!missingWellness.length && !missingWorkload.length) {
       return `<section class="secure-panel reminder-panel reminder-done"><p class="eyebrow">RELANCES</p><p>Tous les joueurs attendus ont rempli les deux questionnaires.</p></section>`;
     }
@@ -1391,7 +1434,7 @@
     const chips = (list) => list.length
       ? list.map((player) => `<span class="reminder-chip">${html(shortName(player.display_name))}</span>`).join('')
       : '<span class="secure-muted">Tout le monde a répondu.</span>';
-    return `<section class="secure-panel reminder-panel"><div class="secure-title"><div><p class="eyebrow">RELANCES</p><h2>${new Set([...missingWellness, ...missingWorkload]).size} joueur${new Set([...missingWellness, ...missingWorkload]).size === 1 ? '' : 's'} à relancer</h2></div></div><div class="reminder-lists"><div><strong>Wellness · ${missingWellness.length}</strong><div>${chips(missingWellness)}</div></div><div><strong>Charge · ${missingWorkload.length}</strong><div>${chips(missingWorkload)}</div></div></div><label class="secure-field">Message pour le groupe<textarea id="reminder-message" rows="${lines.length + 1}">${html(lines.join('\n'))}</textarea></label><div class="secure-actions"><button class="btn secure-small" type="button" data-action="copy-reminder">Copier le message</button><button class="btn button-secondary secure-small" type="button" data-action="open-whatsapp">Ouvrir dans WhatsApp</button></div></section>`;
+    return `<section class="secure-panel reminder-panel"><div class="secure-title"><div><p class="eyebrow">RELANCES</p><h2>${total} joueur${total === 1 ? '' : 's'} à relancer</h2></div></div><div class="reminder-lists"><div><strong>Wellness · ${missingWellness.length}</strong><div>${chips(missingWellness)}</div></div><div><strong>Charge · ${missingWorkload.length}</strong><div>${chips(missingWorkload)}</div></div></div><label class="secure-field">Message pour le groupe<textarea id="reminder-message" rows="${lines.length + 1}">${html(lines.join('\n'))}</textarea></label><div class="secure-actions"><button class="btn secure-small" type="button" data-action="copy-reminder">Copier le message</button><button class="btn button-secondary secure-small" type="button" data-action="open-whatsapp">Ouvrir dans WhatsApp</button></div></section>`;
   }
 
   // Export CSV lisible par Excel en français : séparateur « ; », virgule décimale, BOM UTF-8 pour les accents.
@@ -1520,6 +1563,8 @@
     return current || order.find((session) => session.session_date > today) || order.at(-1) || null;
   }
   const shiftTime = (time, minutes) => { const total = Math.min(1439, Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)) + minutes); return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`; };
+  // « Mercredi 16 décembre » : la date est déjà dans le titre, inutile de la répéter.
+  const dayInTitle = (session) => session.title.toLowerCase().includes(parisFormat(`${session.session_date}T12:00:00`, { day: 'numeric', month: 'long' }).toLowerCase());
   function dayCard(session) {
     if (!session) return '<section class="secure-panel day-card"><p class="eyebrow">SÉANCE DU JOUR</p><h2>Aucune séance enregistrée</h2><p class="secure-muted">Crée ta première séance avec « + Nouvelle séance ».</p></section>';
     const today = session.session_date === todayKey();
@@ -1538,8 +1583,8 @@
     const meter = (label, value) => `<div class="day-meter"><span>${label}</span><strong>${value} / ${expected}</strong><i><b style="width:${expected ? Math.min(100, Math.round((value / expected) * 100)) : 0}%"></b></i></div>`;
     const id = html(session.id);
     const action = (name, glyph, label) => `<button type="button" class="day-action" data-action="${name}" data-id="${id}">${icon(glyph)}<span>${label}</span></button>`;
-    const when = parisFormat(`${session.session_date}T12:00:00`, { weekday: 'long', day: 'numeric', month: 'long' });
-    return `<section class="secure-panel day-card ${today ? 'is-today' : ''}"><div class="day-head"><div><p class="eyebrow">${today ? 'AUJOURD’HUI' : upcoming ? 'PAS DE SÉANCE AUJOURD’HUI · PROCHAINE' : 'DERNIÈRE SÉANCE'}</p><h2>${html(session.title)}</h2></div><button type="button" class="btn button-secondary secure-small" data-action="view-session" data-id="${id}">Tout voir</button></div><ul class="last-session-facts"><li>${icon('calendar')}${html(when)}</li>${scheduleText(session) ? `<li>${icon('clock')}${html(scheduleText(session))}</li>` : ''}${session.location ? `<li>${icon('pin')}${html(session.location)}</li>` : ''}</ul><div class="last-session-attendance">${chips.map(([tone, label, value]) => `<span class="att-chip att-${tone}"><strong>${value}</strong> ${value > 1 || tone === 'pending' ? label : label.replace(/s$/, '')}</span>`).join('')}</div>${upcoming ? '' : `<div class="day-meters">${meter('Wellness', wellness)}${meter('RPE', load)}</div>`}<div class="day-actions">${action('quick-attendance', 'check', isMatch(session) ? 'Convocations' : 'Présences')}${upcoming ? '' : action('quick-rpe', 'chart', 'RPE')}${isMatch(session) || !planif ? '' : action('session-sheet', 'report', 'Fiche de séance')}${session.shared_token && session.status === 'open' ? action('show-link', 'qr', 'QR code') : ''}</div></section>`;
+    const when = dayInTitle(session) ? '' : ` · ${parisFormat(`${session.session_date}T12:00:00`, { day: 'numeric', month: 'long' }).toUpperCase()}`;
+    return `<section class="secure-panel day-card ${today ? 'is-today' : ''}"><div class="day-head"><div><p class="eyebrow">${today ? 'AUJOURD’HUI' : upcoming ? 'PROCHAINE SÉANCE' : 'DERNIÈRE SÉANCE'}${html(when)}</p><h2>${html(session.title)}</h2></div><button type="button" class="btn button-secondary secure-small" data-action="view-session" data-id="${id}">Tout voir</button></div><ul class="last-session-facts">${scheduleText(session) ? `<li>${icon('clock')}${html(scheduleText(session))}</li>` : ''}${session.location ? `<li>${icon('pin')}${html(session.location)}</li>` : ''}</ul><div class="last-session-attendance">${chips.map(([tone, label, value]) => `<span class="att-chip att-${tone}"><strong>${value}</strong> ${value > 1 || tone === 'pending' ? label : label.replace(/s$/, '')}</span>`).join('')}</div>${upcoming ? '' : `<div class="day-meters">${meter('Wellness', wellness)}${meter('RPE', load)}</div>`}<div class="day-actions">${action('quick-attendance', 'check', isMatch(session) ? 'Convocations' : 'Présences')}${upcoming ? '' : action('quick-rpe', 'chart', 'RPE')}${isMatch(session) || !planif ? '' : action('session-sheet', 'report', 'Fiche de séance')}${session.shared_token && session.status === 'open' ? action('show-link', 'qr', 'QR code') : ''}</div></section>`;
   }
   function renderHome() {
     const focus = focusSession();
@@ -1627,7 +1672,7 @@
     // Pic de croissance : période sensible (vigilance sur la charge).
     if (admin.growthReady) {
       const growth = playerGrowth(player).status;
-      if (growth?.alert) signals.push(['medium', `${growth.label}${growth.speed !== null ? ` (${fr(growth.speed, 1)} cm/an)` : ''}`]);
+      if (growth?.alert) signals.push(['medium', growth.label, growth.speed !== null ? `Vitesse : ${fr(growth.speed, 1)} cm/an` : '']);
     }
     return signals;
   }
@@ -1639,9 +1684,9 @@
       .map((row) => ({ ...row, weight: row.signals.reduce((sum, [level]) => sum + (level === 'high' ? 3 : 1), 0), high: row.signals.some(([level]) => level === 'high') }))
       .sort((a, b) => b.weight - a.weight || a.player.display_name.localeCompare(b.player.display_name, 'fr'));
     const body = rows.length
-      ? `<ul class="watch-list">${rows.map(({ player, signals, high }) => `<li class="watch-row ${high ? 'watch-high' : 'watch-medium'}"><span class="watch-dot" aria-hidden="true"></span><div class="watch-name">${playerLink(player)}<small>${high ? 'À alléger / à voir' : 'Vigilance'}</small></div><div class="watch-signals">${signals.map(([level, text]) => `<span class="watch-chip watch-chip-${level}">${html(text)}</span>`).join('')}</div></li>`).join('')}</ul>`
+      ? `<ul class="watch-list">${rows.map(({ player, signals, high }) => `<li class="watch-row ${high ? 'watch-high' : 'watch-medium'}"><span class="watch-dot" aria-hidden="true"></span><div class="watch-name">${playerLink(player)}</div><div class="watch-signals">${signals.map(([level, text, more = '']) => `<span class="watch-chip watch-chip-${level}"${more ? ` title="${html(more)}"` : ''}>${html(text)}</span>`).join('')}</div></li>`).join('')}</ul>`
       : '<p class="watch-ok">✓ Aucun signal d’alerte sur les 7 derniers jours.</p>';
-    return `<section class="secure-panel watch-panel"><div class="secure-title"><div><p class="eyebrow">7 DERNIERS JOURS</p><h2>Joueurs à surveiller${rows.length ? ` <span class="watch-count">${rows.length}</span>` : ''}</h2></div></div>${body}<p class="secure-muted watch-help">Rouge : wellness très bas ou en forte baisse, ratio aigu/chronique &gt; 1,5, douleurs fortes. Orange : wellness en baisse, monotonie &gt; 2, douleurs ou remarque signalées.</p></section>`;
+    return `<section class="secure-panel watch-panel"><div class="secure-title"><div><p class="eyebrow">7 DERNIERS JOURS</p><h2>Joueurs à surveiller${rows.length ? ` <span class="watch-count">${rows.length}</span>` : ''}</h2></div></div>${body}<details class="help-tip watch-help"><summary>ⓘ Que veulent dire les couleurs ?</summary><p>Rouge : wellness très bas ou en forte baisse, ratio aigu/chronique &gt; 1,5, douleurs fortes. Orange : wellness en baisse, monotonie &gt; 2, douleurs ou remarque signalées.</p></details></section>`;
   }
 
   // Séance pas encore commencée (date future, ou aujourd’hui avant l’heure de début) : « Prochaine séance ».
@@ -1670,25 +1715,24 @@
     return `<article class="last-match last-session" data-action="view-session" data-id="${html(session.id)}" tabindex="0" role="button" aria-label="Voir le détail de la séance ${html(session.title)}"><div class="last-match-head"><span>${sessionUpcoming(session) ? 'Prochaine séance' : 'Dernière séance'} · ${isMatch(session) ? 'Match' : 'Entraînement'}</span><span class="secure-tag ${open ? 'tag-open' : ''}">${open ? 'Ouverte' : 'Clôturée'}</span></div><h3 class="last-session-title">${html(session.title)}</h3><ul class="last-session-facts"><li>${icon('calendar')}${html(date)}</li>${scheduleText(session) ? `<li>${icon('clock')}${html(scheduleText(session))}</li>` : ''}${session.location ? `<li>${icon('pin')}${html(session.location)}</li>` : ''}</ul><div class="last-session-attendance">${chips.map(([tone, label, value]) => `<span class="att-chip att-${tone}"><strong>${value}</strong> ${value > 1 || tone === 'u15' || tone === 'pending' ? label : label.replace(/s$/, '')}</span>`).join('')}</div><div class="last-match-foot"><span>${records.length} joueur${records.length > 1 ? 's' : ''} sur la séance</span><span class="last-match-open">Voir wellness, charge et détail →</span></div></article>`;
   }
 
-  function renderSessionDetail(sessionId, { home = false } = {}) {
+  function renderSessionDetail(sessionId) {
     const session = admin.sessions.find((item) => item.id === sessionId);
     if (!session) {
       detailSessionId = '';
       return renderSessions();
     }
+    if (remindersId === session.id) return `<div class="secure-title"><div><h1>Relances</h1><p class="session-where">${html(session.title)}</p></div></div>${renderReminders(session)}`;
     const responses = admin.responses.filter((item) => item.session_id === session.id);
     const counts = {};
     admin.attendance.filter((item) => item.session_id === session.id).forEach((item) => {
       counts[item.status] = (counts[item.status] || 0) + 1;
     });
-    const summary = attendanceChoices(session).map(([status, label]) => `${counts[status] || 0} ${label.toLowerCase()}`).join(' · ');
     const scores = responses.map((item) => wellnessScore(session, item)).filter((value) => value !== null);
     const average = scores.length ? `${fr(scores.reduce((sum, value) => sum + value, 0) / scores.length)} %` : '—';
-    const link = session.shared_token ? `<button class="btn secure-small" data-action="show-link" data-id="${html(session.id)}">QR code et lien</button>` : '';
-    const backOrNew = home
-      ? '<button class="btn" data-action="new-session">+ Nouvelle séance</button>'
-      : '<button class="btn button-secondary" data-action="back-sessions">Retour aux séances</button>';
-    return `<div class="secure-title"><div><p class="eyebrow">${home ? (sessionUpcoming(session) ? 'PROCHAINE SÉANCE · ' : 'DERNIÈRE SÉANCE · ') : ''}${dateText(session.session_date)} · ${isMatch(session) ? 'MATCH' : 'ENTRAÎNEMENT'} · ${session.status === 'open' ? 'OUVERTE' : 'CLÔTURÉE'}</p><h1>${html(session.title)}</h1>${scheduleText(session) || session.location ? `<p class="session-where">${[scheduleText(session), session.location].filter(Boolean).map(html).join(' · ')}</p>` : ''}${session.details ? `<p class="session-details">${html(session.details)}</p>` : ''}<p>${responses.length} réponse${responses.length === 1 ? '' : 's'} · ${summary}</p></div><div class="secure-actions">${link}<button class="btn button-secondary secure-small" data-action="quick-attendance" data-id="${html(session.id)}">${isMatch(session) ? 'Convocations rapides' : 'Présences rapides'}</button><button class="btn button-secondary secure-small" data-action="quick-rpe" data-id="${html(session.id)}">RPE rapide</button><button class="btn button-secondary secure-small" data-action="export-session" data-id="${html(session.id)}">Exporter</button>${backOrNew}</div></div><div class="secure-stat-grid"><article class="secure-stat"><span>RÉPONSES</span><strong>${responses.length} / ${expectedPlayers(session)}</strong></article><article class="secure-stat"><span>WELLNESS MOYEN</span><strong>${scores.length ? toneBadge(wellnessTone(scores.reduce((sum, value) => sum + value, 0) / scores.length), average) : average}</strong></article><article class="secure-stat"><span>${isMatch(session) ? 'CONVOQUÉS' : 'PRÉSENTS'}</span><strong>${isMatch(session) ? counts.present || 0 : (counts.present || 0) + (counts.called_u15 || 0) + (counts.called_u15r1 || 0)}</strong></article></div>${home ? '' : planif?.sharePanel(session) || ''}${renderAttendanceBoard(session)}${renderSessionLoadCharts(session)}${renderReminders(session)}${renderResults(session)}`;
+    const link = session.shared_token ? `<button class="btn session-link" data-action="show-link" data-id="${html(session.id)}">QR code et lien</button>` : '';
+    const day = dayInTitle(session) ? '' : parisFormat(`${session.session_date}T12:00:00`, { weekday: 'long', day: 'numeric', month: 'long' });
+    const where = [day, scheduleText(session), session.location, session.status === 'open' ? '' : 'Clôturée'].filter(Boolean).map(html).join(' · ');
+    return `<div class="secure-title session-head"><div><h1>${html(session.title)}</h1>${where ? `<p class="session-where">${where}</p>` : ''}</div>${link}</div>${session.details ? `<p class="session-details">${html(session.details)}</p>` : ''}<div class="secure-actions session-tools"><button class="btn button-secondary secure-small" data-action="quick-attendance" data-id="${html(session.id)}">${isMatch(session) ? 'Convocations rapides' : 'Présences rapides'}</button><button class="btn button-secondary secure-small" data-action="quick-rpe" data-id="${html(session.id)}">RPE rapide</button><button class="btn button-secondary secure-small" data-action="export-session" data-id="${html(session.id)}">Exporter</button></div><div class="secure-stat-grid"><article class="secure-stat"><span>RÉPONSES</span><strong>${responses.length} / ${expectedPlayers(session)}</strong></article><article class="secure-stat"><span>WELLNESS MOYEN</span><strong>${scores.length ? toneBadge(wellnessTone(scores.reduce((sum, value) => sum + value, 0) / scores.length), average) : average}</strong></article><article class="secure-stat"><span>${isMatch(session) ? 'CONVOQUÉS' : 'PRÉSENTS'}</span><strong>${isMatch(session) ? counts.present || 0 : (counts.present || 0) + (counts.called_u15 || 0) + (counts.called_u15r1 || 0)}</strong></article></div>${planif?.sharePanel(session) || ''}${remindersButton(session)}${renderAttendanceBoard(session)}${renderSessionLoadCharts(session)}${renderResults(session)}`;
   }
 
   function renderRankedSessionChart(title, subtitle, entries, unit, color, maximum, decimals, toneFor, legend, average = null, possible = null, options = {}) {
@@ -2175,10 +2219,10 @@
     if (isPortal() || !admin.growthReady) return '';
     const growth = playerGrowth(player);
     const tile = (label, value, sub = '') => `<div class="metric-tile"><span>${label}</span><strong>${value}</strong>${sub ? `<small class="secure-muted">${sub}</small>` : ''}</div>`;
-    const tiles = `<div class="metric-grid growth-grid">${tile('Âge', growth.age === null ? '—' : `${fr(growth.age, 1)} ans`)}${tile('Position', offsetText(growth.offset), growth.measuredOn ? `mesure du ${dateText(growth.measuredOn)}` : '')}${tile('Pic estimé vers', growth.aphv === null ? '—' : `${fr(growth.aphv, 1)} ans`)}${tile('Vitesse de croissance', velocityText(growth.velocity), growth.velocity ? `sur ${Math.round(growth.velocity.days / 30.4)} mois` : '')}</div>`;
+    const tiles = `<div class="metric-grid growth-grid">${tile('Âge', growth.age === null ? '—' : `${fr(growth.age, 1)} ans`)}${tile('Position', offsetText(growth.offset), growth.measuredOn ? `mesure du ${dateText(growth.measuredOn)}` : '')}${tile('Pic estimé vers', growth.aphv === null ? '—' : `${fr(growth.aphv, 1)} ans`)}${growth.velocity ? tile('Vitesse de croissance', velocityText(growth.velocity), `sur ${Math.round(growth.velocity.days / 30.4)} mois`) : ''}</div>`;
     const advice = growth.status?.alert ? `<p class="growth-advice"><strong>${icon('alert')} ${html(growth.status.label)}.</strong> ${GROWTH_ADVICE}</p>` : '';
     const missing = growth.missing.length ? `<p class="secure-muted">Pour estimer le pic de croissance, il manque ${growth.missing.join(' et ')}.</p>` : '';
-    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CROISSANCE ET MATURATION</p><h2>Pic de croissance</h2></div>${growthChip(growth.status)}</div>${tiles}${advice}${missing}${renderHeightCurve(player)}<p class="growth-note">${GROWTH_METHOD}</p></section>`;
+    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CROISSANCE ET MATURATION</p><h2>Pic de croissance</h2>${growth.status ? `<p class="growth-state">${growthChip(growth.status)}</p>` : ''}</div></div>${tiles}${advice}${missing}${renderHeightCurve(player)}<p class="growth-note">${GROWTH_METHOD}</p></section>`;
   }
 
   // Courbe de taille : toutes les tailles mesurées ; chaque segment est coloré selon la vitesse de croissance
@@ -3388,7 +3432,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   function renderTeamStats() {
     const team = matchTeamFilter || 'U14R1';
     const stats = teamStats((admin.matches || []).filter((match) => match.team === team));
-    const head = `<div class="secure-title"><div><p class="eyebrow">STATISTIQUES D’ÉQUIPE · ${html(team)}</p><h2>Bilan de l’équipe</h2>${stats.played ? `<p>${stats.played} match${stats.played > 1 ? 's' : ''} joué${stats.played > 1 ? 's' : ''} · ${stats.points} point${stats.points > 1 ? 's' : ''} · différence de buts ${stats.diff > 0 ? '+' : ''}${stats.diff}</p>` : ''}</div></div>`;
+    const head = `<div class="secure-title"><div><p class="eyebrow">STATISTIQUES D’ÉQUIPE · ${html(team)}</p><h2>Bilan de l’équipe</h2></div></div>${stats.played ? `<div class="team-facts"><span><b>${stats.played}</b> match${stats.played > 1 ? 's' : ''} joué${stats.played > 1 ? 's' : ''}</span><span><b>${stats.points}</b> point${stats.points > 1 ? 's' : ''}</span><span>différence de buts <b>${stats.diff > 0 ? '+' : ''}${stats.diff}</b></span></div>` : ''}`;
     if (!stats.played) return `<section class="secure-panel team-stats">${head}<p class="secure-muted">Aucun match avec un score saisi pour ${html(team)}.</p></section>`;
     const word = { V: ['victoire', 'victoires'], N: ['nul', 'nuls'], D: ['défaite', 'défaites'] };
     const form = `<div class="team-form"><span>Forme · 5 derniers</span>${stats.form.map(({ match, result }) => `<span class="form-chip form-${result}" title="${html(`${shortDate(match.match_date)} · ${matchTitle(match)} · ${scoreText(match)}`)}">${result}</span>`).join('')}</div>`;
@@ -3413,7 +3457,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const goalsFor = played.reduce((sum, match) => sum + match.score_for, 0);
     const goalsAgainst = played.reduce((sum, match) => sum + match.score_against, 0);
     const cleanSheets = played.filter((match) => match.score_against === 0).length;
-    const filters = `<div class="team-filter" role="group" aria-label="Équipe">${['', ...TEAMS].map((team) => `<button class="btn ${matchTeamFilter === team ? '' : 'button-secondary'} secure-small" data-action="match-team-filter" data-team="${team}">${team || 'Toutes'}</button>`).join('')}</div>`;
+    const filters = `<div class="team-filter team-row" role="group" aria-label="Équipe">${['', ...TEAMS].map((team) => `<button class="btn ${matchTeamFilter === team ? '' : 'button-secondary'} secure-small" data-action="match-team-filter" data-team="${team}">${team || 'Toutes'}</button>`).join('')}</div>`;
     const tiles = `<div class="secure-stat-grid match-stats"><article class="secure-stat"><span>MATCHS JOUÉS</span><strong>${played.length}</strong></article><article class="secure-stat"><span>V / N / D</span><strong>${count('V')} / ${count('N')} / ${count('D')}</strong></article><article class="secure-stat"><span>BUTS POUR / CONTRE</span><strong>${goalsFor} / ${goalsAgainst}</strong></article><article class="secure-stat"><span>CLEAN SHEETS</span><strong>${cleanSheets}</strong></article></div>`;
     const months = [...new Set(matches.map((match) => match.match_date.slice(0, 7)))];
     const rows = months.map((month) => `<tr class="session-month"><td colspan="7">${monthLabel(month)}</td></tr>${matches.filter((match) => match.match_date.startsWith(month)).map((match) => {
@@ -3920,6 +3964,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     };
   }
 
+  let matchPart = { id: '', key: '' };
   function renderMatchSheet(matchId) {
     const match = admin.matches.find((item) => item.id === matchId);
     if (!match) {
@@ -3936,8 +3981,15 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       return `<tr class="ms-row ${playedRow ? 'ms-played' : 'ms-idle'}" data-player-row="${html(player.id)}"><td>${playerLink(player)}</td><td><select class="ms-input ms-status" data-player="${html(player.id)}" data-field="status" aria-label="Statut de ${html(player.display_name)}">${MATCH_STATUSES.map((status) => option(status, row.status)).join('')}</select></td><td><select class="ms-input ms-position" data-player="${html(player.id)}" data-field="position" aria-label="Poste de ${html(player.display_name)}">${option('', row.position, '—')}${positionOptions().map((position) => option(position, row.position)).join('')}</select></td>${periodCells}<td>${num(row, 'minutes', row.minutes, 150).replace('ms-num', 'ms-num ms-minutes')}</td><td>${num(row, 'goals', row.goals, 20)}</td><td>${num(row, 'assists', row.assists, 20)}</td><td>${num(row, 'yellow_cards', row.yellow_cards, 2)}</td><td>${num(row, 'red_cards', row.red_cards, 1)}</td><td><input class="ms-input ms-text" type="text" maxlength="240" data-player="${html(player.id)}" data-field="observation" value="${html(row.observation)}" aria-label="Observation sur ${html(player.display_name)}"></td></tr>`;
     }).join('');
     const totals = matchTotals(match);
-    const details = [dateText(match.match_date), match.competition, HOME_AWAY[match.home_away], match.venue].filter(Boolean).map(html).join(' · ');
-    return `<div class="secure-title"><div><p class="eyebrow">FEUILLE DE MATCH · ${html(match.team)}</p><h1>${html(matchTitle(match))}</h1><p>${details}</p></div><div class="secure-actions">${admin.videoReady ? `<button class="btn button-secondary" data-action="import-video" data-id="${html(match.id)}">Statistiques vidéo</button>` : ''}<button class="btn button-secondary" data-action="edit-match" data-id="${html(match.id)}">Modifier le match</button><button class="btn button-secondary" data-action="delete-match" data-id="${html(match.id)}">Supprimer</button><button class="btn" data-action="back-matches">Retour aux matchs</button></div></div><div class="match-hero"><div>${teamBadge(match.team)}<span>La Duchère</span></div><strong>${scoreText(match)}</strong><div><span>${html(match.opponent)}</span>${resultBadge(match)}</div></div>${renderAvailabilityPanel(match)}${renderConvocationPanel(match)}${match.video_url ? `<p class="match-link"><a href="${html(match.video_url)}" target="_blank" rel="noopener">Voir la vidéo du match</a></p>` : ''}${match.notes ? `<section class="secure-panel"><p class="eyebrow">NOTES</p><p class="match-notes">${html(match.notes)}</p></section>` : ''}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">FEUILLE DE MATCH · ${duration} MIN</p><h2>Joueurs</h2></div></div><div class="tablewrap"><table class="secure-table match-sheet"><thead><tr><th>JOUEUR</th><th>STATUT</th><th>POSTE</th><th>ENTRÉE 1</th><th>SORTIE 1</th><th>ENTRÉE 2</th><th>SORTIE 2</th><th>ENTRÉE 3</th><th>SORTIE 3</th><th>MINUTES</th><th>BUTS</th><th>PASSES</th><th>JAUNE</th><th>ROUGE</th><th>OBSERVATION</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="ms-total"><td colspan="9"><strong>Total équipe</strong> · <span data-total="players">${totals.players}</span> joueurs utilisés</td><td data-total="minutes">${totals.minutes}</td><td data-total="goals">${totals.goals}</td><td data-total="assists">${totals.assists}</td><td data-total="yellow">${totals.yellow}</td><td data-total="red">${totals.red}</td><td></td></tr></tfoot></table></div></section><div class="match-columns"><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">COMPOSITION</p><h2>Équipe alignée</h2></div></div><div id="match-composition">${renderComposition(match)}</div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHANGEMENTS</p><h2>Entrées et sorties</h2></div></div><div id="match-substitutions">${renderSubstitutions(match)}</div></section></div>`;
+    const about = [match.competition, HOME_AWAY[match.home_away], `${duration} min`].filter(Boolean).map(html).join(' · ');
+    // Convocation et disponibilités : deux boutons, une seule partie ouverte à la fois.
+    const parts = [
+      admin.convocationSchemaReady ? ['convocation', 'Convocation', renderConvocationPanel(match)] : null,
+      admin.availabilityReady && ['U14R1', 'Amical'].includes(match.team) ? ['avail', 'Disponibilités', renderAvailabilityPanel(match) || '<section class="secure-panel avail-panel"><p class="secure-muted">Aucune réponse des joueurs pour ce match.</p></section>'] : null,
+    ].filter(Boolean);
+    const openPart = matchPart.id === match.id ? matchPart.key : '';
+    const partButtons = parts.length ? `<div class="match-parts">${parts.map(([key, label]) => `<button class="btn button-secondary" type="button" data-action="match-part" data-key="${key}" aria-expanded="${key === openPart}" aria-controls="match-part-${key}">${label}</button>`).join('')}</div>${parts.map(([key, , body]) => `<div id="match-part-${key}" ${key === openPart ? '' : 'hidden'}>${body}</div>`).join('')}` : '';
+    return `<div class="secure-title match-top"><div><p class="eyebrow">FEUILLE DE MATCH · ${html(match.team)}</p><div class="match-line"><h1>${html(matchTitle(match))}</h1><span>${dateText(match.match_date)}</span></div>${match.venue || match.kickoff_time ? `<div class="match-line match-place"><span>${html(match.venue || '')}</span><strong>${timeText(match.kickoff_time).replace(':', 'h')}</strong></div>` : ''}</div><div class="secure-actions match-tools">${admin.videoReady ? `<button class="btn button-secondary" data-action="import-video" data-id="${html(match.id)}">Statistiques vidéo</button>` : ''}<button class="btn button-secondary" data-action="edit-match" data-id="${html(match.id)}">Modifier le match</button><button class="btn button-secondary" data-action="delete-match" data-id="${html(match.id)}">Supprimer</button><button class="btn" data-action="back-matches">Retour aux matchs</button></div></div><div class="match-hero"><span>La Duchère</span><div>${teamBadge(match.team)}<strong>${scoreText(match)}</strong>${resultBadge(match)}</div><span>${html(match.opponent)}</span></div>${partButtons}${match.video_url ? `<p class="match-link"><a href="${html(match.video_url)}" target="_blank" rel="noopener">Voir la vidéo du match</a></p>` : ''}${match.notes ? `<section class="secure-panel"><p class="eyebrow">NOTES</p><p class="match-notes">${html(match.notes)}</p></section>` : ''}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">${about.toUpperCase()}</p><h2>Joueurs</h2></div></div><div class="tablewrap"><table class="secure-table match-sheet"><thead><tr><th>JOUEUR</th><th>STATUT</th><th>POSTE</th><th>ENTRÉE 1</th><th>SORTIE 1</th><th>ENTRÉE 2</th><th>SORTIE 2</th><th>ENTRÉE 3</th><th>SORTIE 3</th><th>MINUTES</th><th>BUTS</th><th>PASSES</th><th>JAUNE</th><th>ROUGE</th><th>OBSERVATION</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="ms-total"><td colspan="9"><strong>Total équipe</strong> · <span data-total="players">${totals.players}</span> joueurs utilisés</td><td data-total="minutes">${totals.minutes}</td><td data-total="goals">${totals.goals}</td><td data-total="assists">${totals.assists}</td><td data-total="yellow">${totals.yellow}</td><td data-total="red">${totals.red}</td><td></td></tr></tfoot></table></div></section><div class="match-columns"><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">COMPOSITION</p><h2>Équipe alignée</h2></div></div><div id="match-composition">${renderComposition(match)}</div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHANGEMENTS</p><h2>Entrées et sorties</h2></div></div><div id="match-substitutions">${renderSubstitutions(match)}</div></section></div>`;
   }
 
   // Met à jour les valeurs calculées sans re-rendre la feuille (le focus et la saisie au clavier sont préservés).
@@ -4389,7 +4441,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     };
     const tabs = `<div class="profile-tabs" role="tablist" aria-label="Parties de la fiche">${tabList.map(([key, label]) => `<button type="button" role="tab" class="${key === profileTab ? 'active' : ''}" aria-selected="${key === profileTab}" data-action="profile-tab" data-tab-key="${key}">${label}</button>`).join('')}</div>`;
     const staffButtons = isPortal() ? (admin.portalCanEdit ? `<button class="btn button-secondary" type="button" data-action="portal-edit-profile" data-id="${html(player.id)}">${icon('edit')} Modifier mes infos</button>` : '') : `<button class="btn button-secondary" data-action="edit-player" data-id="${html(player.id)}">Modifier la fiche</button><button class="btn button-secondary" data-action="close-profile">← Retour</button>`;
-    const header = `<div class="secure-title id-title">${renderIdCard(player, parts)}<div class="secure-actions"><button class="btn button-secondary" type="button" data-action="print-profile" data-id="${html(player.id)}">${icon('print')} Fiche complète</button><button class="btn button-secondary" type="button" data-report-player="${html(player.id)}">${icon('document')} Bilan</button>${staffButtons}</div></div>`;
+    const header = `<div class="secure-title id-title">${renderIdCard(player, parts)}<div class="secure-actions id-tools"><button class="btn button-secondary" type="button" data-action="print-profile" data-id="${html(player.id)}">${icon('print')} Fiche complète</button><button class="btn button-secondary" type="button" data-report-player="${html(player.id)}">${icon('document')} Bilan</button>${staffButtons}</div></div>`;
     renderStaffProfile.all = () => tabList.map(([key, label]) => `<h2 class="print-part">${label}</h2>${sections[key]()}`).join('');
     return `${header}${parts.tiles}${tabs}<div class="profile-tab-body">${sections[profileTab]()}</div>`;
   }
@@ -4481,9 +4533,9 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
 
   function renderIdCard(player, parts) {
     const age = player.birth_date ? ageOn(player.birth_date, todayKey()) : null;
-    const foot = playerProfile(player).foot || '';
     const fact = (label, value) => `<div><small>${label}</small><strong>${value || '<span class="secure-muted">—</span>'}</strong></div>`;
-    return `<div class="id-card">${playerPhotoHtml(player)}<div class="id-info"><p class="eyebrow">FICHE JOUEUR${player.active ? '' : ' · RETIRÉ DE L’EFFECTIF'}</p><h1>${html(player.display_name)}${familyBadge(player)}</h1><div class="id-facts">${fact('Date de naissance', player.birth_date ? `${dateText(player.birth_date)}${age === null ? '' : ` · ${fr(age, 1)} ans`}` : '')}${fact('Pied fort', html(foot))}${fact('Poste', html(player.position || ''))}${fact('Numéro', player.shirt_number ? html(player.shirt_number) : '')}</div></div></div>`;
+    // Au staff, poste, numéro et pied fort sont dans l’onglet Profil.
+    return `<div class="id-card">${playerPhotoHtml(player)}<div class="id-info"><p class="eyebrow">FICHE JOUEUR${player.active ? '' : ' · RETIRÉ DE L’EFFECTIF'}</p><h1>${html(player.display_name)}${familyBadge(player)}</h1><div class="id-facts">${fact('Date de naissance', player.birth_date ? `${dateText(player.birth_date)}${age === null ? '' : ` · ${fr(age, 1)} ans`}` : '')}${isPortal() ? `${fact('Pied fort', html(playerProfile(player).foot || ''))}${fact('Poste', html(player.position || ''))}${fact('Numéro', player.shirt_number ? html(player.shirt_number) : '')}` : ''}</div></div></div>`;
   }
 
   // Impression (ou PDF) de toutes les parties de la fiche, l’une après l’autre.
@@ -6295,6 +6347,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       else if (match) await removeSubstitution(match, Number(button.dataset.minute), button.dataset.out, button.dataset.in);
     }
     else if (action === 'edit-convocation') { const target = admin.matches.find((item) => item.id === id); if (target) openConvocationDialog(target); }
+    else if (action === 'match-part') { matchPart = { id: matchDetailId, key: button.getAttribute('aria-expanded') === 'true' ? '' : button.dataset.key }; renderAdmin(); }
     else if (action === 'back-matches') { matchDetailId = ''; renderAdmin(); window.scrollTo(0, 0); }
     else if (action === 'match-team-filter') { matchTeamFilter = button.dataset.team || ''; renderAdmin(); }
     else if (action === 'new-measurement') openMeasurementDialog(id);
@@ -6322,12 +6375,13 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     }
     else if (action === 'view-player') { profilePlayerId = id; renderAdmin(); window.scrollTo(0, 0); }
     else if (action === 'close-profile') { profilePlayerId = ''; renderAdmin(); window.scrollTo(0, 0); }
-    else if (action === 'view-session') { profilePlayerId = ''; selectedSessionId = id; detailSessionId = id; activeTab = 'sessions'; renderAdmin(); window.scrollTo(0, 0); }
+    else if (action === 'open-reminders') { remindersId = id; renderAdmin(); window.scrollTo(0, 0); }
+    else if (action === 'view-session') { remindersId = ''; profilePlayerId = ''; selectedSessionId = id; detailSessionId = id; activeTab = 'sessions'; renderAdmin(); window.scrollTo(0, 0); }
     else if (action === 'show-link') {
       const target = admin.sessions.find((item) => item.id === id);
       if (target) openQrDialog(target);
     }
-    else if (action === 'back-sessions') { activeTab = 'sessions'; detailSessionId = ''; renderAdmin(); }
+    else if (action === 'back-sessions') { remindersId = ''; activeTab = 'sessions'; detailSessionId = ''; renderAdmin(); }
     else if (action === 'close-session' || action === 'reopen-session') {
       const reopen = action === 'reopen-session';
       const { error } = await client.from('sessions').update({ status: reopen ? 'open' : 'closed' }).eq('id', id);
@@ -6970,7 +7024,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     one('.shell').hidden = true;
     let root = one('#portal-app');
     if (!root) {
-      document.body.insertAdjacentHTML('beforeend', '<div id="portal-app" class="portal-app"><header class="secure-header"><div class="secure-brand"><img src="logo.svg" alt=""><strong>LA DUCHÈRE · U14</strong></div><div class="secure-header-actions"><span id="portal-child"></span><button class="secure-account" type="button" data-action="portal-account" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Espace joueur"><button data-portal-tab="dashboard">' + icon('home') + 'Tableau de bord</button><button data-portal-tab="fiche">' + icon('user') + 'Fiche joueur</button><button data-portal-tab="messages">' + icon('message') + 'Messagerie</button></nav><main class="secure-content" id="portal-content"></main></div>');
+      document.body.insertAdjacentHTML('beforeend', '<div id="portal-app" class="portal-app"><header class="secure-header"><div class="secure-brand"><img src="logo.svg" alt="Lyon-La Duchère"><strong>U14R1</strong></div><div class="secure-header-actions"><span id="portal-child"></span><button class="secure-account" type="button" data-action="portal-account" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Espace joueur"><button data-portal-tab="dashboard">' + icon('home') + 'Tableau de bord</button><button data-portal-tab="fiche">' + icon('user') + 'Fiche joueur</button><button data-portal-tab="messages">' + icon('message') + 'Messagerie</button></nav><main class="secure-content" id="portal-content"></main></div>');
       root = one('#portal-app');
       root.addEventListener('click', handlePortalClick);
       root.addEventListener('change', (event) => {

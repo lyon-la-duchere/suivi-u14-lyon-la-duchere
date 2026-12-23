@@ -521,7 +521,7 @@
     await click(doc, '[data-tab-key="presences"]', 300);
     must(/Disponibilité/.test(text(doc, '#secure-content')) && doc.querySelector('.rate-bar'), 'détail des présences absent');
     const win = frame.contentWindow;
-    must(/Date de naissance/i.test(text(doc, '.id-card')) && /Pied fort/i.test(text(doc, '.id-card')), 'en-tête identité incomplet');
+    must(/Date de naissance/i.test(text(doc, '.id-card')) && !/Pied fort/i.test(text(doc, '.id-card')), 'en-tête identité incorrect');
     const canvas = doc.createElement('canvas');
     canvas.width = 300; canvas.height = 200;
     canvas.getContext('2d').fillRect(0, 0, 300, 200);
@@ -978,6 +978,27 @@
     doc.querySelector('dialog[open]')?.close();
     win.SuiviPlanif && await go(doc, 'home', 300);
     doc.querySelector('dialog[open] .btn:not(.button-secondary)')?.click();
+  });
+  await check('Staff : relances sur une page à part, convocation et disponibilités en boutons', async () => {
+    await go(doc, 'sessions');
+    await click(doc, '[data-action="view-session"]', 400);
+    must(!doc.querySelector('.reminder-panel') && doc.querySelector('.reminders-open'), 'les relances ne sont pas un simple bouton');
+    await click(doc, '.reminders-open', 300);
+    must(doc.querySelector('.reminder-panel') && !doc.querySelector('.attendance-board'), 'page des relances non ouverte');
+    await click(doc, '.sub-back', 300);
+    must(doc.querySelector('.reminders-open') && doc.querySelector('.attendance-board'), 'retour à la séance impossible');
+    await click(doc, '.sub-back', 300);
+    must(!doc.querySelector('.reminders-open'), 'retour aux séances impossible');
+    await go(doc, 'matches');
+    await click(doc, '[data-action="view-match"]', 400);
+    const shown = () => [...doc.querySelectorAll('[id^="match-part-"]')].filter((part) => !part.hidden).map((part) => part.id.slice(11)).join();
+    must(shown() === '', 'une partie est déjà ouverte');
+    await click(doc, '[data-action="match-part"][data-key="convocation"]', 200);
+    must(shown() === 'convocation', 'convocation non ouverte');
+    await click(doc, '[data-action="match-part"][data-key="convocation"]', 200);
+    must(shown() === '', 'convocation non refermée');
+    await click(doc, '[data-action="back-matches"]', 300);
+    return 'relances, convocation';
   });
   await check('Staff : QR code de la séance et affiche du vestiaire', async () => {
     await go(doc, 'sessions', 300);
