@@ -319,9 +319,26 @@
     must(doc.querySelectorAll('.pp-week').length === 3, 'semaines du bloc absentes');
     await click(doc, '[data-prep="fill"]', 300);
     must(doc.querySelectorAll('.pp-row.is-fill').length >= 6 && doc.querySelector('#fill-alerts')?.innerText, 'aperçu de remplissage absent');
+    // Téléphone : une ligne par séance, dépliée au toucher, mise à jour après modification.
+    const large = frame.style.width;
+    frame.style.width = '375px';
+    await wait(200);
+    const fillRow = doc.querySelector('.pp-row.is-fill');
+    const shown = (item) => win.getComputedStyle(item).display !== 'none';
+    must([...doc.querySelectorAll('.pp-row.is-fill')].every((item) => item.getBoundingClientRect().height < 70 && !shown(item.querySelector('.fill-edit'))), 'séances non repliées au téléphone');
+    fillRow.querySelector('.fill-line').click();
+    must(shown(fillRow.querySelector('.fill-edit')), 'séance non dépliée');
+    const fillTitle = fillRow.querySelector('[data-f="title"]');
+    fillTitle.value = 'Séance retouchée';
+    fillTitle.dispatchEvent(new win.Event('change', { bubbles: true }));
+    must(/Séance retouchée/.test(fillRow.querySelector('.fill-line').innerText), 'ligne non mise à jour');
+    frame.style.width = large;
+    await wait(200);
+    must(!shown(fillRow.querySelector('.fill-line')) && shown(fillRow.querySelector('.fill-edit')), 'champs absents sur ordinateur');
     await submit('#plan-fill');
     const drafts = win.__upserts.at(-1);
     must(drafts.length >= 6 && drafts.every((row) => /^plan_evt_[a-z0-9]{1,31}$/.test(row.key) && row.value.kind === 'draft'), 'séances prévues non enregistrées');
+    must(drafts.some((row) => row.value.title === 'Séance retouchée'), 'modification perdue');
     must(doc.querySelectorAll('.pp-line.is-draft').length === drafts.length, 'séances prévues non affichées');
     // Contenu d’une séance : exercice, course par groupes, dose individuelle, fiche terrain.
     await click(doc, '.pp-line.is-draft', 250);
@@ -498,6 +515,11 @@
   await check('Staff : statistiques d’équipe', async () => {
     await go(doc, 'matches', 500);
     must(doc.querySelector('.next-match') && doc.querySelector('.match-cards .last-match:not(.next-match)') && !doc.querySelector('.team-stats'), 'prochain match, dernier résultat ou onglets absents');
+    const heads = () => [...doc.querySelectorAll('.match-cards .last-match')].map((card) => card.innerText);
+    must(heads().every((card) => /U14R1/i.test(card) && !/U15/i.test(card)) && /Rive de Gier/.test(heads()[1]), 'les cartes ne montrent pas les matchs U14R1');
+    await click(doc, '[data-action="match-team-filter"][data-team="U15D2"]', 300);
+    must(heads().length === 2 && heads().every((card) => /U14R1/i.test(card)), 'le filtre d’équipe change les cartes');
+    await click(doc, '[data-action="match-team-filter"][data-team=""]', 300);
     await click(doc, '[data-action="matches-tab"][data-key="stats"]', 300);
     const panel = doc.querySelector('.team-stats');
     must(panel, 'panneau « Bilan de l’équipe » absent');
