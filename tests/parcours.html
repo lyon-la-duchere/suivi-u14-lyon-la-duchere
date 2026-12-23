@@ -361,7 +361,7 @@
     must(adam, 'Adam Benali introuvable dans l\'effectif');
     adam.click();
     await wait(700);
-    must(doc.querySelector('.family-badge'), 'badge « Modifié par la famille » absent');
+    must(!/Modifié par la famille/i.test(text(doc, '.id-card')), 'mention « Modifié par la famille » encore affichée');
     const tab = [...doc.querySelectorAll('#secure-content button')].find((button) => button.innerText.trim() === 'Profil');
     must(tab, 'onglet Profil absent');
     tab.click();
