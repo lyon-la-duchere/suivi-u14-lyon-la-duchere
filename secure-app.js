@@ -320,6 +320,9 @@
   let profilePlayerId = '';
   let matchDetailId = '';
   let matchTeamFilter = '';
+  let matchesTab = 'list'; // page Matchs : « Matchs » ou « Statistiques »
+  let matchesAll = false; // listes courtes (à venir et 3 derniers) ou complètes
+  let sessionsAll = false;
   let calendarMonth = new Date().toLocaleDateString('sv-SE').slice(0, 7);
   let rankingMetric = 'vmi';
   let leaderScope = 'total';
@@ -534,8 +537,6 @@
     .leader-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.leader-card{padding:14px;border-radius:12px;background:#f7f9f6}.leader-card h3{margin:0 0 8px;font-size:14px}.leader-card ol{margin:0;padding-left:20px}.leader-card li{display:flex;justify-content:space-between;gap:8px;padding:4px 0}.leader-card li strong{font-variant-numeric:tabular-nums;white-space:nowrap}
     .match-hero{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;margin-bottom:14px;padding:18px 20px;border-radius:14px;background:#fff;box-shadow:0 1px 2px #17231e0f,0 2px 10px #17231e0a}.match-hero div{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:16px}.match-hero div{align-items:flex-start}.match-hero div:last-child{align-items:flex-end;text-align:right}.match-hero>strong{font-size:34px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
     .match-link{margin:-4px 0 14px}.match-link a{color:#8e1b2c;font-weight:600}.match-notes{margin:4px 0 0;white-space:pre-wrap}
-    .match-sheet{min-width:1180px}.match-sheet td{padding:6px}.match-sheet select,.match-sheet input{box-sizing:border-box;min-height:34px;border:1px solid #e2e8e1;border-radius:8px;background:#fff;padding:2px 6px;font:inherit;font-size:13px}.match-sheet .ms-num{width:58px;text-align:center}.match-sheet .ms-minutes{font-weight:700;background:#f7f9f6}.match-sheet .ms-text{width:170px}.match-sheet .ms-status{width:128px}.match-sheet .ms-position{width:70px}
-    .ms-idle td{color:#7b8780}.ms-idle input,.ms-idle .ms-position{opacity:.55}.ms-played td:first-child{box-shadow:inset 3px 0 0 #3f9a55}.ms-total td{background:#f7f9f6;font-weight:700;text-align:center}.ms-total td:first-child{text-align:left}
     .match-columns{display:grid;grid-template-columns:3fr 2fr;gap:14px}.compo-line{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:start;padding:8px 0;border-top:1px solid #edf1ec}.compo-line:first-child{border-top:0}.compo-line>span{color:#6b7a72;font-size:12px;font-weight:700;padding-top:6px}.compo-line>div{display:flex;flex-wrap:wrap;gap:6px}.compo-bench>span{color:#a86400}
     .compo-chip{display:inline-flex;align-items:baseline;gap:6px;padding:6px 10px;border-radius:10px;background:#f7f9f6;font-size:13px}.compo-chip em{font-style:normal;font-size:11px;font-weight:700;color:#8e1b2c}.compo-chip small{color:#6b7a72;font-size:11px}
     .subs-list{list-style:none;margin:0;padding:0}.subs-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #edf1ec}.subs-list li:first-child{border-top:0}.subs-list strong{min-width:36px;font-variant-numeric:tabular-nums}.sub-out{color:#a1281a}.sub-in{color:#2a7a41}
@@ -637,7 +638,7 @@
     .account-status{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}.status-pending{background:#fcf1bf;color:#7f6400}.status-approved{background:#d9efdc;color:#2a7a41}.status-rejected{background:#edf0ed;color:#6b7a72}
     .account-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:320px;overflow:auto}.account-choice{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #e2e8e1;border-radius:10px;font-size:13px;cursor:pointer}.account-choice:has(input:checked){border-color:#8e1b2c;background:#fbeff0}
     @media(max-width:700px){.portal-info{grid-template-columns:1fr}.portal-session{gap:10px;padding:12px}.ps-date{width:50px}.ps-date strong{font-size:20px}.account-choices{grid-template-columns:1fr}}
-    .secure-table .sticky-col{position:sticky;left:0;z-index:2;background:#fff;box-shadow:1px 0 0 #edf0ec}.secure-table tbody tr:nth-child(even) .sticky-col{background:#fbfcf9}.secure-table th.sticky-col{z-index:3;background:#f7f8f4}.secure-table .ms-played .sticky-col{background:inherit}
+    .secure-table .sticky-col{position:sticky;left:0;z-index:2;background:#fff;box-shadow:1px 0 0 #edf0ec}.secure-table tbody tr:nth-child(even) .sticky-col{background:#fbfcf9}.secure-table th.sticky-col{z-index:3;background:#f7f8f4}
     .account-banner{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:#fdf3d6;border-left:4px solid #e8b42b}.account-banner p{flex:1;margin:0;display:grid;gap:2px}.account-banner p strong{font-size:14px}.account-banner p span{color:#6b6440;font-size:12px}.account-banner-dot{display:grid;place-items:center;min-width:30px;height:30px;border-radius:999px;background:#8e1b2c;color:#fff;font-weight:800;font-size:13px}
     .access-tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}.access-admin{background:#f6e3e6;color:#8e1b2c}.access-staff{background:#e7eef7;color:#2d5a8c}.access-choice span{display:grid;gap:3px}.access-choice small{color:#6b7a72;font-size:12px;line-height:1.4;font-weight:400}
     #secure-admin.read-only .secure-header-actions::before{content:"Lecture seule";padding:4px 10px;border-radius:999px;background:#e7eef7;color:#2d5a8c;font-size:11px;font-weight:700;align-self:center}
@@ -709,6 +710,21 @@
       html body .profile-tabs{gap:6px}html body .profile-tabs button{flex:1 1 auto;min-height:40px;padding:0 8px}
       html body .metric-grid.growth-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}html body .growth-grid .metric-tile:nth-child(n+3){grid-column:1/-1}html body .growth-grid .metric-tile small{white-space:normal}
     }
+  `;
+  // Feuille de match en lignes, listes courtes et présences (décembre 2026).
+  css.textContent += `
+    .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 14px;padding:4px;border-radius:14px;background:#e6ebe4}.seg button{min-height:44px;border:0;border-radius:10px;background:transparent;color:#4f5c53;font:inherit;font-size:15px;font-weight:700;cursor:pointer}.seg button[aria-pressed=true]{background:#fff;color:#17231e;box-shadow:0 1px 3px #17231e22}
+    .match-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;margin-bottom:14px}.next-match{border-left-color:#8e1b2c}html body .list-all{width:100%;min-height:44px;margin-top:12px}
+    .ms-tip{margin:0 0 10px;font-size:13px}.ms-head,.ms-row{display:grid;grid-template-columns:minmax(0,1fr) 150px 72px 66px;gap:8px;align-items:center}.ms-head{padding:0 8px 4px;color:#6b7a72;font-size:12px;font-weight:700}.ms-head span:nth-child(n+3){text-align:center}
+    .ms-group{display:flex;align-items:center;gap:8px;margin:12px 0 4px;color:#17231e;font-size:15px;font-weight:700}.ms-group[hidden],.ms-list [hidden]{display:none}.ms-group b{padding:1px 9px;border-radius:999px;background:#eef1ec;color:#4f5c53;font-size:13px}.ms-fold{width:100%;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:#f7f9f6;font-family:inherit;cursor:pointer}.ms-fold::after{content:"›";margin-left:auto;font-size:20px;transform:rotate(90deg)}.ms-fold[aria-expanded=true]::after{transform:rotate(-90deg)}
+    .ms-row{padding:6px 8px;border-bottom:1px solid #edf0ec}.ms-played{box-shadow:inset 3px 0 0 #3f9a55}.ms-name{display:flex;flex-direction:column;justify-content:center;min-width:0;min-height:44px;padding:0 0 0 4px;border:0;background:none;color:#17231e;font:inherit;text-align:left;cursor:pointer}.ms-name strong{overflow:hidden;font-size:15px;text-overflow:ellipsis}.ms-name strong::after{content:" ›";color:#8e1b2c}.ms-name[aria-expanded=true] strong::after{content:" ⌄"}.ms-name small{color:#58665d;font-size:12px;line-height:1.25}
+    .ms-row .ms-input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:2px 6px;border:1px solid #d5ddd3;border-radius:10px;background:#fff;color:#17231e;font:inherit;font-size:16px}.ms-row .ms-num{text-align:center}.ms-row .ms-minutes{font-weight:700}.ms-idle>.ms-num{visibility:hidden}
+    .ms-rest{grid-column:1/-1;padding:8px;border-radius:12px;background:#f7f9f6}.ms-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:8px}.ms-periods{grid-template-columns:repeat(6,minmax(0,1fr))}.ms-rest label span{display:block;margin-bottom:2px;color:#58665d;font-size:12px;font-weight:600}.ms-link{min-height:44px;padding:0;border:0;background:none;color:#8e1b2c;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+    .ms-total{display:flex;flex-wrap:wrap;gap:4px 14px;margin:14px 0 0;padding:10px 12px;border-radius:10px;background:#f7f9f6;font-size:14px}
+    .prz-row{border-bottom:1px solid #edf0ec}.prz-row>summary{display:grid;grid-template-columns:minmax(80px,150px) minmax(0,1fr) 52px 56px;gap:10px;align-items:center;min-height:48px;cursor:pointer;list-style:none}.prz-row>summary::-webkit-details-marker{display:none}.prz-name{overflow:hidden;font-size:15px;text-overflow:ellipsis}.prz-bar{position:relative;height:14px;border-radius:7px;background:#e8ede6}.prz-bar i{display:block;height:100%;border-radius:7px;background:#3f9a55}.prz-bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#17231e}.prz-rate{font-size:15px;text-align:right;white-space:nowrap}.prz-row small{color:#58665d;font-size:12px;text-align:right;white-space:nowrap}
+    .prz-body{margin-bottom:10px;padding:10px 12px 0;border-radius:12px;background:#f7f9f6}.prz-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.prz-facts span{color:#58665d;font-size:12px}.prz-facts div>span{display:block}.prz-facts strong span{font-size:inherit}
+    .growth-reminder{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;margin:0 0 14px;padding:8px 14px;border:0;border-radius:12px;background:#fff1dc;color:#6b4300;font:inherit;font-size:14px;text-align:left;cursor:pointer}.growth-reminder>span:last-child{flex:none;font-weight:700}.growth-reminder small{display:block;margin-top:2px;font-size:13px}.watch-later .growth-reminder{margin:8px 0 0}
+    @media(max-width:700px){.ms-head,.ms-row{grid-template-columns:minmax(0,1fr) 118px 50px 44px;gap:6px}.ms-head,.ms-row{padding-left:6px;padding-right:0}.ms-row .ms-num{padding:2px}.ms-periods{grid-template-columns:repeat(2,minmax(0,1fr))}.prz-row>summary{grid-template-columns:84px minmax(0,1fr) 46px 48px;gap:8px}}
   `;
   const toneLegend = (items) => `<div class="tone-legend">${items.map(([tone, text]) => toneBadge(tone, text)).join('')}</div>`;
   const WEEK_LOAD_LEGEND = [['red', '> 2300 UA'], ['orange', '1900 – 2300 UA'], ['green', '1500 – 1899 UA'], ['blue', '< 1500 UA']];
@@ -1673,7 +1689,7 @@
     // Pic de croissance : période sensible (vigilance sur la charge).
     if (admin.growthReady) {
       const growth = playerGrowth(player).status;
-      if (growth?.alert) signals.push(['medium', growth.label, growth.speed !== null ? `Vitesse : ${fr(growth.speed, 1)} cm/an` : '']);
+      if (growth?.alert) signals.push(['medium', growth.label, growth.speed !== null ? `Vitesse : ${fr(growth.speed, 1)} cm/an` : '', false, 'growth']);
     }
     return signals;
   }
@@ -1685,13 +1701,17 @@
       .filter((row) => row.signals.length)
       .map((row) => ({ ...row, weight: row.signals.reduce((sum, [level]) => sum + (level === 'high' ? 3 : 1), 0), high: row.signals.some(([level]) => level === 'high') }))
       .sort((a, b) => b.weight - a.weight || a.player.display_name.localeCompare(b.player.display_name, 'fr'));
+    // Joueurs signalés seulement pour leur croissance : comptés dans le rappel d’une ligne, pas listés un par un.
+    const growing = rows.filter(({ signals }) => signals.every((signal) => signal[4] === 'growth'));
     const urgent = rows.filter(({ signals }) => signals.some(([level, , , now]) => level === 'high' || now));
-    const later = rows.filter((row) => !urgent.includes(row));
+    const later = rows.filter((row) => !urgent.includes(row) && !growing.includes(row));
+    const reminder = growthReminder();
+    const laterCount = later.length + growing.length;
     const list = (items) => `<ul class="watch-list">${items.map(({ player, signals, high }) => `<li class="watch-row ${high ? 'watch-high' : 'watch-medium'}"><span class="watch-dot" aria-hidden="true"></span><div class="watch-name">${playerLink(player)}</div><div class="watch-signals">${signals.map(([level, text, more = '']) => `<span class="watch-chip watch-chip-${level}"${more ? ` title="${html(more)}"` : ''}>${html(text)}</span>`).join('')}</div></li>`).join('')}</ul>`;
     const now = urgent.length
       ? `<h3 class="watch-group">À voir aujourd’hui</h3>${list(urgent)}`
-      : `<p class="watch-ok">✓ ${later.length ? 'Personne à voir en priorité aujourd’hui.' : 'Aucun signal d’alerte sur les 7 derniers jours.'}</p>`;
-    const keep = later.length ? `<details class="watch-later"><summary>À garder en tête <span>${later.length}</span></summary>${list(later)}</details>` : '';
+      : `<p class="watch-ok">✓ ${laterCount ? 'Personne à voir en priorité aujourd’hui.' : 'Aucun signal d’alerte sur les 7 derniers jours.'}</p>`;
+    const keep = later.length || reminder ? `<details class="watch-later"><summary>À garder en tête${laterCount ? ` <span>${laterCount}</span>` : ''}</summary>${later.length ? list(later) : ''}${reminder}</details>` : '';
     return `<section class="secure-panel watch-panel"><div class="secure-title"><div><p class="eyebrow">7 DERNIERS JOURS</p><h2>Joueurs à surveiller${urgent.length ? ` <span class="watch-count">${urgent.length}</span>` : ''}</h2></div></div>${now}${keep}<details class="help-tip watch-help"><summary>ⓘ Comment les joueurs sont-ils classés ?</summary><p><strong>À voir aujourd’hui</strong> : wellness très bas ou en forte baisse, ratio aigu/chronique &gt; 1,5, douleurs ou remarque signalées. <strong>À garder en tête</strong> : wellness un peu en baisse, sommeil, monotonie &gt; 2, reprise progressive, pic de croissance. Rouge : alerte forte. Orange : vigilance.</p></details></section>`;
   }
 
@@ -1982,7 +2002,7 @@
     const today = todayKey();
     const percent = (part, total) => (total ? `${Math.round((part / total) * 100)} %` : '—');
     const ranking = [];
-    const rows = admin.players.filter((player) => player.active).map((player) => {
+    admin.players.filter((player) => player.active).forEach((player) => {
       const training = admin.attendance.filter((item) => {
         const session = sessionById.get(item.session_id);
         return item.player_id === player.id && session && session.session_date <= today && !isMatch(session) && countsInTotal(item.status);
@@ -1991,19 +2011,15 @@
       const trainingInjured = training.filter((item) => item.status === 'injured').length;
       const games = playerConvocations(player.id);
       ranking.push({ player, present: trainingPresent, total: training.length, rate: training.length ? trainingPresent / training.length * 100 : null });
-      return `<tr><td>${playerLink(player)}</td><td>${trainingPresent} / ${training.length}</td><td><strong>${percent(trainingPresent, training.length)}</strong></td><td>${trainingInjured}</td><td>${games.called} / ${games.total}</td><td><strong>${percent(games.called, games.total)}</strong></td><td>${games.absent}</td><td>${games.notCalled}</td><td>${games.injured}</td><td>${games.u15}</td></tr>`;
-    }).join('');
-    return `<div class="secure-title"><div><p class="eyebrow page-label">SUIVI DE LA PRÉSENCE</p><h1>Taux de présence</h1></div></div><section class="secure-panel"><div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>ENTRAÎNEMENTS</th><th>TAUX</th><th>BLESSÉ (ENTR.)</th><th>MATCHS CONVOQUÉ</th><th>TAUX</th><th>ABSENT</th><th>NON CONVOQUÉ</th><th>BLESSÉ</th><th>U15</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="secure-muted">Aucun joueur actif dans l’effectif.</td></tr>'}</tbody></table></div></section>${renderTrainingRanking(ranking)}`;
-  }
-
-  // Classement du taux de présence aux entraînements (U15D2/U15R1 comptés présents, non convoqués hors total).
-  function renderTrainingRanking(ranking) {
+      Object.assign(ranking[ranking.length - 1], { injured: trainingInjured, games });
+    });
+    // Une seule liste, du plus présent au moins présent ; toucher un joueur affiche ses matchs et ses absences.
     const measured = ranking.filter((entry) => entry.rate !== null);
     const average = measured.length ? measured.reduce((sum, entry) => sum + entry.rate, 0) / measured.length : null;
-    const chart = renderRankedSessionChart('Taux de présence aux entraînements', 'CLASSEMENT', ranking.map((entry) => ({ name: entry.player.display_name, value: entry.rate })), '%', '#3f9a55', 100, 0, null, '', average);
-    const sorted = [...measured].sort((a, b) => b.rate - a.rate || b.present - a.present || a.player.display_name.localeCompare(b.player.display_name, 'fr'));
-    const rows = sorted.map((entry, index) => `<tr><td>${index + 1}</td><td>${playerLink(entry.player)}</td><td><strong>${fr(entry.rate, 0)} %</strong></td><td>${entry.present} / ${entry.total}</td><td>${average === null ? '—' : `<span class="${entry.rate >= average ? 'delta-up' : 'delta-down'}">${signed(entry.rate - average, 0)} pt</span>`}</td></tr>`).join('');
-    return `${chart}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CLASSEMENT · ENTRAÎNEMENTS</p><h2>Taux de présence</h2><p>Moyenne de l’effectif : ${average === null ? '—' : `${fr(average, 0)} %`}</p></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>#</th><th>JOUEUR</th><th>TAUX</th><th>PRÉSENCES</th><th>ÉCART À LA MOYENNE</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="secure-muted">Aucune présence enregistrée.</td></tr>'}</tbody></table></div></section>`;
+    ranking.sort((a, b) => (b.rate ?? -1) - (a.rate ?? -1) || b.present - a.present || a.player.display_name.localeCompare(b.player.display_name, 'fr'));
+    const fact = (label, value) => `<div><span>${label}</span><strong>${value}</strong></div>`;
+    const list = ranking.map(({ player, present, total, rate, injured, games }) => `<details class="prz-row"><summary><strong class="prz-name">${html(shortName(player.display_name))}</strong><span class="prz-bar" aria-hidden="true"><i style="width:${rate ?? 0}%"></i>${average === null ? '' : `<u style="left:${average}%"></u>`}</span><strong class="prz-rate">${percent(present, total)}</strong><small>${total ? `${present} / ${total}` : 'aucune'}</small></summary><div class="prz-body"><div class="prz-facts">${fact('Écart à la moyenne', rate === null || average === null ? '—' : `<span class="${rate >= average ? 'delta-up' : 'delta-down'}">${signed(rate - average, 0)} pt</span>`)}${fact('Blessé (entraînements)', injured)}${fact('Convoqué en match', `${games.called} / ${games.total} · ${percent(games.called, games.total)}`)}${fact('Matchs : absent', games.absent)}${fact('Matchs : non convoqué', games.notCalled)}${fact('Matchs : blessé', games.injured)}${fact('Matchs : en U15', games.u15)}</div><button type="button" class="ms-link" data-action="view-player" data-id="${html(player.id)}">Ouvrir sa fiche joueur ›</button></div></details>`).join('');
+    return `<div class="secure-title"><div><p class="eyebrow page-label">SUIVI DE LA PRÉSENCE</p><h1>Taux de présence</h1><p>Entraînements · moyenne du groupe : <strong>${average === null ? '—' : `${fr(average, 0)} %`}</strong></p></div></div><section class="secure-panel prz-list">${list ? `<p class="secure-muted ms-tip">Le trait noir marque la moyenne. Touche un joueur pour voir ses matchs et ses absences.</p>${list}` : '<p class="secure-muted">Aucun joueur actif dans l’effectif.</p>'}</section>`;
   }
 
   // Indicateurs de charge d’un joueur, partagés par l’onglet Charge et la fiche joueur.
@@ -2269,17 +2285,15 @@
 
   // Page Charge : joueurs en période sensible de croissance (autour du pic ou en pleine poussée) croisés avec leur charge.
   // « Charge à réduire » si la charge des 7 derniers jours est en zone orange / rouge ou si le ratio aigu / chronique est en vigilance / risque.
-  function renderGrowthLoadPanel(indicators) {
+  // Charge élevée pendant la période sensible : signalée dans le tableau de l’effectif et dans le rappel de la page Charge.
+  const heavyLoad = (load) => ['orange', 'red'].includes(weekLoadTone(load.weeklyLoad)) || ['load-over', 'load-risk'].includes(load.loadState);
+  // Rappel d’une ligne (accueil, page Charge) : le détail est dans la page Joueurs.
+  function growthReminder(withLoad = false) {
     if (!admin.growthReady) return '';
-    const rows = indicators.map((item) => ({ ...item, growth: playerGrowth(item.player) })).filter((item) => item.growth.status?.alert);
-    const high = (item) => ['orange', 'red'].includes(weekLoadTone(item.weeklyLoad)) || ['load-over', 'load-risk'].includes(item.loadState);
-    rows.sort((a, b) => Number(high(b)) - Number(high(a)) || (b.weeklyLoad || 0) - (a.weeklyLoad || 0));
-    const flagged = rows.filter(high).length;
-    const body = rows.map((item) => `<tr class="${high(item) ? 'growth-load-high' : ''}"><td>${playerLink(item.player)}</td><td>${growthChip(item.growth.status)}</td><td>${offsetText(item.growth.offset)}</td><td>${velocityText(item.growth.velocity)}</td><td>${toneBadge(weekLoadTone(item.weeklyLoad), `${fr(item.weeklyLoad, 0)} UA`)}</td><td><span class="load-state ${item.loadState}">${item.loadLabel}</span></td><td>${high(item) ? `<strong class="growth-load-flag">${icon('alert')} Charge à réduire</strong>` : '<span class="secure-muted">Charge maîtrisée</span>'}</td></tr>`).join('');
-    const intro = rows.length
-      ? `${rows.length} joueur${rows.length > 1 ? 's' : ''} en période sensible de croissance${flagged ? `, dont <strong>${flagged} avec une charge élevée</strong>` : ', charge maîtrisée pour tous'}. C’est la période où les douleurs de croissance (genou : Osgood-Schlatter, talon : Sever) sont les plus fréquentes : ${GROWTH_TIPS}`
-      : 'Aucun joueur en période sensible de croissance pour le moment.';
-    return `<section class="secure-panel growth-load-panel"><div class="secure-title"><div><p class="eyebrow">CROISSANCE × CHARGE</p><h2>Charge des joueurs en période de croissance${flagged ? ` <span class="watch-count">${flagged}</span>` : ''}</h2><p>${intro}</p></div></div>${rows.length ? `<div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>CROISSANCE</th><th>POSITION</th><th>VITESSE</th><th>CHARGE · 7 J</th><th>RATIO A/C</th><th>À FAIRE</th></tr></thead><tbody>${body}</tbody></table></div>` : ''}</section>`;
+    const players = admin.players.filter((player) => player.active && playerGrowth(player).status?.alert);
+    if (!players.length) return '';
+    const heavy = withLoad ? players.filter((player) => heavyLoad(playerLoadMetrics(player))) : [];
+    return `<button type="button" class="growth-reminder" data-action="open-growth"><span><strong>${plural(players.length, 'joueur')} en pic de croissance</strong>${heavy.length ? `<small>${icon('alert')} Charge à réduire : ${heavy.map((player) => html(shortName(player.display_name))).join(', ')}</small>` : ''}</span><span>Détail ›</span></button>`;
   }
 
   // Effectif : joueurs regroupés « avant le pic » / « après le pic » (puis données manquantes),
@@ -2296,11 +2310,15 @@
       const position = Math.max(0, Math.min(100, (offset + 3) / 6 * 100));
       return `<div class="phv-track" title="${html(offsetText(offset))}"><span class="phv-zone"></span><span class="phv-peak"></span><i style="left:${position}%"></i></div>`;
     };
-    const line = ({ player, growth }, phase) => `<tr class="phv-row phv-${phase}"><td>${playerLink(player)}</td><td><strong class="phv-offset">${offsetText(growth.offset)}</strong></td><td>${growth.offset === null ? '' : frise(growth.offset)}</td><td>${growth.age === null ? '—' : `${fr(growth.age, 1)} ans`}</td><td>${growth.aphv === null ? '—' : `${fr(growth.aphv, 1)} ans`}</td><td>${velocityText(growth.velocity)}</td><td>${growthChip(growth.status)}</td></tr>`;
-    const group = (list, phase, title, help) => (list.length ? `<tr class="phv-group phv-${phase}"><td colspan="7"><strong>${title} · ${list.length} joueur${list.length > 1 ? 's' : ''}</strong><span>${help}</span></td></tr>${list.map((item) => line(item, phase)).join('')}` : '');
+    const growthLoad = (player, growth) => {
+      const load = playerLoadMetrics(player);
+      return `${toneBadge(weekLoadTone(load.weeklyLoad), `${fr(load.weeklyLoad, 0)} UA`)}${growth.status?.alert && heavyLoad(load) ? ` <strong class="growth-load-flag">${icon('alert')} À réduire</strong>` : ''}`;
+    };
+    const line = ({ player, growth }, phase) => `<tr class="phv-row phv-${phase}"><td>${playerLink(player)}</td><td><strong class="phv-offset">${offsetText(growth.offset)}</strong></td><td>${growth.offset === null ? '' : frise(growth.offset)}</td><td>${growth.age === null ? '—' : `${fr(growth.age, 1)} ans`}</td><td>${growth.aphv === null ? '—' : `${fr(growth.aphv, 1)} ans`}</td><td>${velocityText(growth.velocity)}</td><td>${growthChip(growth.status)}</td><td>${growthLoad(player, growth)}</td></tr>`;
+    const group = (list, phase, title, help) => (list.length ? `<tr class="phv-group phv-${phase}"><td colspan="8"><strong>${title} · ${list.length} joueur${list.length > 1 ? 's' : ''}</strong><span>${help}</span></td></tr>${list.map((item) => line(item, phase)).join('')}` : '');
     const body = `${group(before, 'before', 'Avant le pic', 'du plus proche au plus éloigné du pic')}${group(after, 'after', 'Après le pic', 'du pic le plus récent au plus ancien')}${group(unknown, 'unknown', 'Non calculé', 'date de naissance ou mesure complète manquante')}`;
     const count = (phase, label, value) => `<div class="phv-count phv-${phase}"><span>${label}</span><strong>${value}</strong></div>`;
-    return `<section class="secure-panel phv-panel"><div class="secure-title"><div><p class="eyebrow">CROISSANCE ET MATURATION</p><h2>Pic de croissance${alerts ? ` <span class="watch-count">${alerts}</span>` : ''}</h2><p>${alerts ? `${alerts} joueur${alerts > 1 ? 's' : ''} en période sensible : ${GROWTH_TIPS}` : 'Aucun joueur en période sensible pour le moment.'}</p></div></div><div class="phv-counts">${count('before', 'Avant le pic', before.length)}${count('after', 'Après le pic', after.length)}${count('unknown', 'Non calculé', unknown.length)}</div><div class="tablewrap"><table class="secure-table phv-table"><thead><tr><th>JOUEUR</th><th>POSITION</th><th>−3 ANS · PIC · +3 ANS</th><th>ÂGE</th><th>PIC ESTIMÉ VERS</th><th>VITESSE</th><th>STATUT</th></tr></thead><tbody>${body || '<tr><td colspan="7" class="secure-muted">Aucun joueur.</td></tr>'}</tbody></table></div><p class="growth-note">${GROWTH_METHOD} Renseigne la date de naissance dans la fiche joueur et la taille assise lors des mesures (tous les 2–3 mois).</p></section>`;
+    return `<section class="secure-panel phv-panel"><div class="secure-title"><div><p class="eyebrow">CROISSANCE ET MATURATION</p><h2>Pic de croissance${alerts ? ` <span class="watch-count">${alerts}</span>` : ''}</h2><p>${alerts ? `${alerts} joueur${alerts > 1 ? 's' : ''} en période sensible : ${GROWTH_TIPS}` : 'Aucun joueur en période sensible pour le moment.'}</p></div></div><div class="phv-counts">${count('before', 'Avant le pic', before.length)}${count('after', 'Après le pic', after.length)}${count('unknown', 'Non calculé', unknown.length)}</div><div class="tablewrap"><table class="secure-table phv-table"><thead><tr><th>JOUEUR</th><th>POSITION</th><th>−3 ANS · PIC · +3 ANS</th><th>ÂGE</th><th>PIC ESTIMÉ VERS</th><th>VITESSE</th><th>STATUT</th><th>CHARGE · 7 J</th></tr></thead><tbody>${body || '<tr><td colspan="8" class="secure-muted">Aucun joueur.</td></tr>'}</tbody></table></div><p class="growth-note">${GROWTH_METHOD} Renseigne la date de naissance dans la fiche joueur et la taille assise lors des mesures (tous les 2–3 mois).</p></section>`;
   }
 
   // ═══════════════ Programmation du travail athlétique (puissance aérobie) ═══════════════
@@ -3381,6 +3399,15 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     return `<article class="last-match last-match-${result}" data-action="${action}" data-id="${html(match.id)}" tabindex="0" role="button" aria-label="Voir le match contre ${html(match.opponent)}"><div class="last-match-head"><span>Dernier match · ${[...new Set([match.team, match.competition])].map(html).join(' · ')}${match.label ? ` · ${html(match.label)}` : ''}</span>${resultBadge(match)}</div><div class="last-match-score"><span>La Duchère</span><strong>${scoreText(match)}</strong><span>${html(match.opponent)}</span></div><div class="last-match-foot"><span>${details}</span><span class="last-match-open">Voir le match →</span></div></article>`;
   }
 
+  // Prochain match : même carte que le dernier match, avec l’heure à la place du score.
+  function nextMatchCard(match) {
+    if (!match) return '';
+    const day = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${match.match_date}T12:00:00`));
+    const details = [day, HOME_AWAY[match.home_away], match.venue].filter(Boolean).map(html).join(' · ');
+    const convocation = admin.convocationSchemaReady && ['U14R1', 'Amical'].includes(match.team) ? `<span class="secure-tag ${match.convocation_sent_at ? 'tag-open' : ''}">${match.convocation_sent_at ? 'Convocation envoyée' : 'Convocation à envoyer'}</span>` : '';
+    return `<article class="last-match next-match" data-action="view-match" data-id="${html(match.id)}" tabindex="0" role="button" aria-label="Ouvrir le match contre ${html(match.opponent)}"><div class="last-match-head"><span>Prochain match · ${[...new Set([match.team, match.competition])].map(html).join(' · ')}${match.label ? ` · ${html(match.label)}` : ''}</span>${convocation}</div><div class="last-match-score"><span>La Duchère</span><strong>${match.kickoff_time ? timeText(match.kickoff_time).replace(':', 'h') : '–'}</strong><span>${html(match.opponent)}</span></div><div class="last-match-foot"><span>${details}</span><span class="last-match-open">Voir le match →</span></div></article>`;
+  }
+
   // Convocation envoyée la plus proche (match à venir), pour le tableau de bord du staff.
   function staffConvocationCard() {
     if (!admin.convocationSchemaReady) return '';
@@ -3465,11 +3492,19 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const cleanSheets = played.filter((match) => match.score_against === 0).length;
     const filters = `<div class="team-filter team-row" role="group" aria-label="Équipe">${['', ...TEAMS].map((team) => `<button class="btn ${matchTeamFilter === team ? '' : 'button-secondary'} secure-small" data-action="match-team-filter" data-team="${team}">${team || 'Toutes'}</button>`).join('')}</div>`;
     const tiles = `<div class="secure-stat-grid match-stats"><article class="secure-stat"><span>MATCHS JOUÉS</span><strong>${played.length}</strong></article><article class="secure-stat"><span>V / N / D</span><strong>${count('V')} / ${count('N')} / ${count('D')}</strong></article><article class="secure-stat"><span>BUTS POUR / CONTRE</span><strong>${goalsFor} / ${goalsAgainst}</strong></article><article class="secure-stat"><span>CLEAN SHEETS</span><strong>${cleanSheets}</strong></article></div>`;
-    const months = [...new Set(matches.map((match) => match.match_date.slice(0, 7)))];
-    const rows = months.map((month) => `<tr class="session-month"><td colspan="7">${monthLabel(month)}</td></tr>${matches.filter((match) => match.match_date.startsWith(month)).map((match) => {
+    const matchLine = (match) => {
       const sheetCount = admin.matchPlayers.filter((row) => row.match_id === match.id && (PLAYED_STATUSES.has(row.status) || rowPlayed(row))).length;
       return `<tr class="secure-row-click match-row mrow-${html(match.team)}" data-action="view-match" data-id="${html(match.id)}"><td>${dateText(match.match_date)}</td><td>${teamBadge(match.team)}</td><td><strong>${html(matchTitle(match))}</strong><div class="secure-muted">${html(match.competition)} · ${HOME_AWAY[match.home_away] || ''}</div></td><td><strong class="match-score">${scoreText(match)}</strong></td><td>${resultBadge(match)}</td><td>${sheetCount ? `${sheetCount} joueur${sheetCount === 1 ? '' : 's'}` : '<span class="secure-muted">Feuille vide</span>'}</td><td class="session-actions"><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-match" data-id="${html(match.id)}">Modifier</button></div></td></tr>`;
-    }).join('')}`).join('');
+    };
+    const groupLine = (title, items) => (items.length ? `<tr class="session-month"><td colspan="7">${title}</td></tr>${items.map(matchLine).join('')}` : '');
+    // À venir : pas encore de score, à partir d’aujourd’hui (le plus proche en premier).
+    const coming = matches.filter((match) => match.match_date >= todayKey() && !matchResult(match)).reverse();
+    const past = matches.filter((match) => !coming.includes(match));
+    const rows = matchesAll
+      ? [...new Set(matches.map((match) => match.match_date.slice(0, 7)))].map((month) => groupLine(monthLabel(month), matches.filter((match) => match.match_date.startsWith(month)))).join('')
+      : `${groupLine('À venir', coming.slice(0, 5))}${groupLine('Derniers matchs', past.slice(0, 3))}`;
+    const allButton = matchesAll || matches.length > Math.min(5, coming.length) + Math.min(3, past.length)
+      ? `<button class="btn button-secondary list-all" type="button" data-action="matches-all">${matchesAll ? 'Réduire la liste' : `Voir tout (${matches.length})`}</button>` : '';
 
     // Statistiques individuelles (feuille « Stats joueurs ») pour le filtre choisi.
     const players = admin.players.filter((player) => player.active || admin.matchPlayers.some((row) => row.player_id === player.id));
@@ -3491,7 +3526,10 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const leader = (title, list, key, unit) => `<div class="leader-card"><h3>${title}</h3>${list.length ? `<ol>${list.map(({ player, stats }) => `<li>${playerLink(player)}<strong>${stats[key]}${unit}</strong></li>`).join('')}</ol>` : '<p class="secure-muted">—</p>'}</div>`;
     const leaders = `<div class="leader-grid">${leader('Buteurs', top('goals'), 'goals', '')}${leader('Passeurs', top('assists'), 'assists', '')}${leader('Plus utilisés', top('minutes'), 'minutes', ' min')}${leader('Moins utilisés', top('minutes', 1), 'minutes', ' min')}</div>`;
 
-    return `<div class="secure-title"><div><h1>Matchs</h1><p>${matches.length} match${matches.length === 1 ? '' : 's'}${matchTeamFilter ? ` · ${matchTeamFilter}` : ''}</p></div><button class="btn" data-action="new-match">+ Nouveau match</button></div>${renderCalendar(true)}${filters}${tiles}${renderTeamStats()}<section class="secure-panel"><div class="tablewrap"><table class="secure-table matches-table"><thead><tr><th>DATE</th><th>ÉQUIPE</th><th>MATCH</th><th>SCORE</th><th>RÉSULTAT</th><th>FEUILLE</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="secure-muted">Aucun match enregistré.</td></tr>'}</tbody></table></div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">TABLEAU DE BORD · ${scopeLabel.toUpperCase()}</p><h2>Classements</h2></div></div>${scopePicker}${leaders}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">STATISTIQUES INDIVIDUELLES${matchTeamFilter ? ` · ${matchTeamFilter}` : ''}</p><h2>Temps de jeu et statistiques</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>MATCHS</th><th>TITUL.</th><th>ENTRÉES</th><th>MINUTES</th><th>MOY./MATCH</th><th>% TEMPS</th>${teamColumns}<th>BUTS</th><th>PASSES</th><th>JAUNES</th><th>ROUGES</th></tr></thead><tbody>${statTable || '<tr><td colspan="11" class="secure-muted">Aucun joueur.</td></tr>'}</tbody></table></div></section>`;
+    const cards = [nextMatchCard(coming[0]), lastMatchCard(past.find((match) => matchResult(match)), 'view-match')].filter(Boolean);
+    const head = `<div class="secure-title"><div><h1>Matchs</h1><p>${matches.length} match${matches.length === 1 ? '' : 's'}${matchTeamFilter ? ` · ${matchTeamFilter}` : ''}</p></div><button class="btn" data-action="new-match">+ Nouveau match</button></div>${cards.length ? `<div class="match-cards">${cards.join('')}</div>` : ''}<div class="seg" role="group" aria-label="Partie affichée">${[['list', 'Matchs'], ['stats', 'Statistiques']].map(([key, label]) => `<button type="button" data-action="matches-tab" data-key="${key}" aria-pressed="${matchesTab === key}">${label}</button>`).join('')}</div>${filters}`;
+    if (matchesTab !== 'stats') return `${head}<section class="secure-panel"><div class="tablewrap"><table class="secure-table matches-table"><thead><tr><th>DATE</th><th>ÉQUIPE</th><th>MATCH</th><th>SCORE</th><th>RÉSULTAT</th><th>FEUILLE</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="secure-muted">Aucun match enregistré.</td></tr>'}</tbody></table></div>${allButton}</section>${renderCalendar(true)}`;
+    return `${head}${tiles}${renderTeamStats()}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">TABLEAU DE BORD · ${scopeLabel.toUpperCase()}</p><h2>Classements</h2></div></div>${scopePicker}${leaders}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">STATISTIQUES INDIVIDUELLES${matchTeamFilter ? ` · ${matchTeamFilter}` : ''}</p><h2>Temps de jeu et statistiques</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>JOUEUR</th><th>MATCHS</th><th>TITUL.</th><th>ENTRÉES</th><th>MINUTES</th><th>MOY./MATCH</th><th>% TEMPS</th>${teamColumns}<th>BUTS</th><th>PASSES</th><th>JAUNES</th><th>ROUGES</th></tr></thead><tbody>${statTable || '<tr><td colspan="11" class="secure-muted">Aucun joueur.</td></tr>'}</tbody></table></div></section>`;
   }
 
   function sheetPlayers(match) {
@@ -3971,6 +4009,22 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   }
 
   let matchPart = { id: '', key: '' };
+  // Feuille de match : une ligne par joueur (statut, minutes, buts) ; toucher le nom ouvre le reste.
+  const SHEET_GROUPS = [['start', 'Titulaires'], ['bench', 'Remplaçants'], ['out', 'Non convoqués et absents']];
+  const sheetGroup = (status) => (status === 'Titulaire' ? 'start' : status === 'Remplaçant' ? 'bench' : 'out');
+  let sheetView = { id: '', players: new Set(), out: null }; // lignes ouvertes et partie repliée du match affiché
+  // Rappel sous le nom : ce qui est saisi dans la partie repliée de la ligne.
+  const sheetExtras = (row) => [row.position, row.assists ? plural(row.assists, 'passe') : '', row.yellow_cards ? plural(row.yellow_cards, 'jaune') : '', row.red_cards ? 'rouge' : '', row.observation ? 'note' : ''].filter(Boolean).join(' · ');
+  function sheetRow(player, row, duration) {
+    const id = html(player.id);
+    const who = html(player.display_name);
+    const open = sheetView.players.has(player.id);
+    const option = (value, current, label = value) => `<option value="${html(value)}" ${value === current ? 'selected' : ''}>${html(label)}</option>`;
+    const num = (field, value, max, label, more = '') => `<input class="ms-input ms-num ${more}" type="number" inputmode="numeric" min="0" max="${max}" step="1" data-player="${id}" data-field="${field}" value="${value ?? ''}" aria-label="${label} de ${who}">`;
+    const field = (label, control) => `<label><span>${label}</span>${control}</label>`;
+    const periods = row.periods.map((period, index) => `${field(`Entrée ${index + 1}`, num(`in${index + 1}`, period.in, duration, `Entrée ${index + 1}`))}${field(`Sortie ${index + 1}`, num(`out${index + 1}`, period.out, duration, `Sortie ${index + 1}`))}`).join('');
+    return `<div class="ms-row ${PLAYED_STATUSES.has(row.status) ? 'ms-played' : 'ms-idle'}" data-player-row="${id}" data-name="${who}"><button type="button" class="ms-name" data-action="sheet-row" data-id="${id}" aria-expanded="${open}" title="${who}"><strong>${html(shortName(player.display_name))}</strong><small>${html(sheetExtras(row))}</small></button><select class="ms-input ms-status" data-player="${id}" data-field="status" aria-label="Statut de ${who}">${MATCH_STATUSES.map((status) => option(status, row.status)).join('')}</select>${num('minutes', row.minutes, 150, 'Minutes', 'ms-minutes')}${num('goals', row.goals, 20, 'Buts')}<div class="ms-rest" ${open ? '' : 'hidden'}><div class="ms-fields">${field('Poste', `<select class="ms-input ms-position" data-player="${id}" data-field="position" aria-label="Poste de ${who}">${option('', row.position, '—')}${positionOptions().map((position) => option(position, row.position)).join('')}</select>`)}${field('Passes', num('assists', row.assists, 20, 'Passes'))}${field('Jaune', num('yellow_cards', row.yellow_cards, 2, 'Cartons jaunes'))}${field('Rouge', num('red_cards', row.red_cards, 1, 'Carton rouge'))}</div><div class="ms-fields ms-periods">${periods}</div><label class="ms-note"><span>Observation</span><input class="ms-input ms-text" type="text" maxlength="240" data-player="${id}" data-field="observation" value="${html(row.observation)}" aria-label="Observation sur ${who}"></label><button type="button" class="ms-link" data-action="view-player" data-id="${id}">Ouvrir sa fiche joueur ›</button></div></div>`;
+  }
   function renderMatchSheet(matchId) {
     const match = admin.matches.find((item) => item.id === matchId);
     if (!match) {
@@ -3979,12 +4033,19 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     }
     const duration = Number(match.duration_minutes) || 80;
     const option = (value, current, label = value) => `<option value="${html(value)}" ${value === current ? 'selected' : ''}>${html(label)}</option>`;
-    const num = (row, field, value, max) => `<input class="ms-input ms-num" type="number" inputmode="numeric" min="0" max="${max}" step="1" data-player="${html(row.player_id)}" data-field="${field}" value="${value ?? ''}" aria-label="${field}">`;
-    const rows = sheetPlayers(match).map((player) => {
-      const row = matchRowFor(match.id, player.id);
-      const playedRow = PLAYED_STATUSES.has(row.status);
-      const periodCells = row.periods.map((period, index) => `<td>${num(row, `in${index + 1}`, period.in, duration)}</td><td>${num(row, `out${index + 1}`, period.out, duration)}</td>`).join('');
-      return `<tr class="ms-row ${playedRow ? 'ms-played' : 'ms-idle'}" data-player-row="${html(player.id)}"><td>${playerLink(player)}</td><td><select class="ms-input ms-status" data-player="${html(player.id)}" data-field="status" aria-label="Statut de ${html(player.display_name)}">${MATCH_STATUSES.map((status) => option(status, row.status)).join('')}</select></td><td><select class="ms-input ms-position" data-player="${html(player.id)}" data-field="position" aria-label="Poste de ${html(player.display_name)}">${option('', row.position, '—')}${positionOptions().map((position) => option(position, row.position)).join('')}</select></td>${periodCells}<td>${num(row, 'minutes', row.minutes, 150).replace('ms-num', 'ms-num ms-minutes')}</td><td>${num(row, 'goals', row.goals, 20)}</td><td>${num(row, 'assists', row.assists, 20)}</td><td>${num(row, 'yellow_cards', row.yellow_cards, 2)}</td><td>${num(row, 'red_cards', row.red_cards, 1)}</td><td><input class="ms-input ms-text" type="text" maxlength="240" data-player="${html(player.id)}" data-field="observation" value="${html(row.observation)}" aria-label="Observation sur ${html(player.display_name)}"></td></tr>`;
+    if (sheetView.id !== match.id) sheetView = { id: match.id, players: new Set(), out: null };
+    const list = sheetPlayers(match).map((player) => ({ player, row: matchRowFor(match.id, player.id) }));
+    const inGroup = (key) => list.filter(({ row }) => sheetGroup(row.status) === key);
+    // Aucun joueur sur la feuille : la partie repliée est ouverte, pour choisir les statuts.
+    const called = list.length - inGroup('out').length;
+    const outOpen = sheetView.out === null ? !called : sheetView.out;
+    const rows = SHEET_GROUPS.map(([key, label]) => {
+      const items = inGroup(key);
+      const body = `<div data-sheet-group="${key}" ${key === 'out' && !outOpen ? 'hidden' : ''}>${items.map(({ player, row }) => sheetRow(player, row, duration)).join('')}</div>`;
+      const count = `<b data-group-count="${key}">${items.length}</b>`;
+      return key === 'out'
+        ? `<button type="button" class="ms-group ms-fold" data-action="sheet-out" aria-expanded="${outOpen}">${label} ${count}</button>${body}`
+        : `<h3 class="ms-group" ${items.length ? '' : 'hidden'}>${label} ${count}</h3>${body}`;
     }).join('');
     const totals = matchTotals(match);
     const about = [match.competition, HOME_AWAY[match.home_away], `${duration} min`].filter(Boolean).map(html).join(' · ');
@@ -3995,7 +4056,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     ].filter(Boolean);
     const openPart = matchPart.id === match.id ? matchPart.key : '';
     const partButtons = parts.length ? `<div class="match-parts">${parts.map(([key, label]) => `<button class="btn button-secondary" type="button" data-action="match-part" data-key="${key}" aria-expanded="${key === openPart}" aria-controls="match-part-${key}">${label}</button>`).join('')}</div>${parts.map(([key, , body]) => `<div id="match-part-${key}" ${key === openPart ? '' : 'hidden'}>${body}</div>`).join('')}` : '';
-    return `<div class="secure-title match-top"><div><p class="eyebrow">FEUILLE DE MATCH · ${html(match.team)}</p><div class="match-line"><h1>${html(matchTitle(match))}</h1><span>${dateText(match.match_date)}</span></div>${match.venue || match.kickoff_time ? `<div class="match-line match-place"><span>${html(match.venue || '')}</span><strong>${timeText(match.kickoff_time).replace(':', 'h')}</strong></div>` : ''}</div><div class="secure-actions match-tools">${admin.videoReady ? `<button class="btn button-secondary" data-action="import-video" data-id="${html(match.id)}">Statistiques vidéo</button>` : ''}<button class="btn button-secondary" data-action="edit-match" data-id="${html(match.id)}">Modifier le match</button><button class="btn button-secondary" data-action="delete-match" data-id="${html(match.id)}">Supprimer</button><button class="btn" data-action="back-matches">Retour aux matchs</button></div></div><div class="match-hero"><span>La Duchère</span><div>${teamBadge(match.team)}<strong>${scoreText(match)}</strong>${resultBadge(match)}</div><span>${html(match.opponent)}</span></div>${partButtons}${match.video_url ? `<p class="match-link"><a href="${html(match.video_url)}" target="_blank" rel="noopener">Voir la vidéo du match</a></p>` : ''}${match.notes ? `<section class="secure-panel"><p class="eyebrow">NOTES</p><p class="match-notes">${html(match.notes)}</p></section>` : ''}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">${about.toUpperCase()}</p><h2>Joueurs</h2></div></div><div class="tablewrap"><table class="secure-table match-sheet"><thead><tr><th>JOUEUR</th><th>STATUT</th><th>POSTE</th><th>ENTRÉE 1</th><th>SORTIE 1</th><th>ENTRÉE 2</th><th>SORTIE 2</th><th>ENTRÉE 3</th><th>SORTIE 3</th><th>MINUTES</th><th>BUTS</th><th>PASSES</th><th>JAUNE</th><th>ROUGE</th><th>OBSERVATION</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="ms-total"><td colspan="9"><strong>Total équipe</strong> · <span data-total="players">${totals.players}</span> joueurs utilisés</td><td data-total="minutes">${totals.minutes}</td><td data-total="goals">${totals.goals}</td><td data-total="assists">${totals.assists}</td><td data-total="yellow">${totals.yellow}</td><td data-total="red">${totals.red}</td><td></td></tr></tfoot></table></div></section><div class="match-columns"><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">COMPOSITION</p><h2>Équipe alignée</h2></div></div><div id="match-composition">${renderComposition(match)}</div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHANGEMENTS</p><h2>Entrées et sorties</h2></div></div><div id="match-substitutions">${renderSubstitutions(match)}</div></section></div>`;
+    return `<div class="secure-title match-top"><div><p class="eyebrow">FEUILLE DE MATCH · ${html(match.team)}</p><div class="match-line"><h1>${html(matchTitle(match))}</h1><span>${dateText(match.match_date)}</span></div>${match.venue || match.kickoff_time ? `<div class="match-line match-place"><span>${html(match.venue || '')}</span><strong>${timeText(match.kickoff_time).replace(':', 'h')}</strong></div>` : ''}</div><div class="secure-actions match-tools">${admin.videoReady ? `<button class="btn button-secondary" data-action="import-video" data-id="${html(match.id)}">Statistiques vidéo</button>` : ''}<button class="btn button-secondary" data-action="edit-match" data-id="${html(match.id)}">Modifier le match</button><button class="btn button-secondary" data-action="delete-match" data-id="${html(match.id)}">Supprimer</button><button class="btn" data-action="back-matches">Retour aux matchs</button></div></div><div class="match-hero"><span>La Duchère</span><div>${teamBadge(match.team)}<strong>${scoreText(match)}</strong>${resultBadge(match)}</div><span>${html(match.opponent)}</span></div>${partButtons}${match.video_url ? `<p class="match-link"><a href="${html(match.video_url)}" target="_blank" rel="noopener">Voir la vidéo du match</a></p>` : ''}${match.notes ? `<section class="secure-panel"><p class="eyebrow">NOTES</p><p class="match-notes">${html(match.notes)}</p></section>` : ''}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">${about.toUpperCase()}</p><h2>Joueurs</h2></div></div><p class="secure-muted ms-tip">Touche un nom pour le poste, les entrées et sorties, les passes, les cartons et l’observation.</p><div class="ms-list"><div class="ms-head" aria-hidden="true"><span>Joueur</span><span>Statut</span><span>Min.</span><span>Buts</span></div>${rows}</div><p class="ms-total">${[['players', 'joueurs utilisés'], ['minutes', 'min'], ['goals', 'buts'], ['assists', 'passes'], ['yellow', 'jaunes'], ['red', 'rouges']].map(([key, label]) => `<span><b data-total="${key}">${totals[key]}</b> ${label}</span>`).join('')}</p></section><div class="match-columns"><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">COMPOSITION</p><h2>Équipe alignée</h2></div></div><div id="match-composition">${renderComposition(match)}</div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHANGEMENTS</p><h2>Entrées et sorties</h2></div></div><div id="match-substitutions">${renderSubstitutions(match)}</div></section></div>`;
   }
 
   // Met à jour les valeurs calculées sans re-rendre la feuille (le focus et la saisie au clavier sont préservés).
@@ -4003,16 +4064,25 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const row = matchRowFor(match.id, playerId);
     const tr = one(`[data-player-row="${CSS.escape(playerId)}"]`);
     if (tr) {
-      row.periods.forEach((period, index) => {
-        const inField = one(`[data-field="in${index + 1}"]`, tr);
-        const outField = one(`[data-field="out${index + 1}"]`, tr);
-        if (inField && document.activeElement !== inField) inField.value = period.in ?? '';
-        if (outField && document.activeElement !== outField) outField.value = period.out ?? '';
-      });
-      const minutes = one('[data-field="minutes"]', tr);
-      if (minutes) minutes.value = row.minutes;
+      const set = (name, value) => { const field = one(`[data-field="${name}"]`, tr); if (field && (name === 'minutes' || document.activeElement !== field)) field.value = value ?? ''; };
+      row.periods.forEach((period, index) => { set(`in${index + 1}`, period.in); set(`out${index + 1}`, period.out); });
+      ['minutes', 'position', 'goals', 'assists', 'yellow_cards', 'red_cards'].forEach((name) => set(name, row[name]));
+      const extras = one('.ms-name small', tr);
+      if (extras) extras.textContent = sheetExtras(row);
       tr.classList.toggle('ms-played', PLAYED_STATUSES.has(row.status));
       tr.classList.toggle('ms-idle', !PLAYED_STATUSES.has(row.status));
+      // Statut changé : la ligne rejoint son groupe, à sa place alphabétique, sans perdre la saisie en cours.
+      const group = one(`[data-sheet-group="${sheetGroup(row.status)}"]`);
+      if (group && tr.parentElement !== group) {
+        const active = tr.contains(document.activeElement) ? document.activeElement : null;
+        group.insertBefore(tr, [...group.children].find((item) => item.dataset.name.localeCompare(tr.dataset.name, 'fr') > 0) || null);
+        active?.focus({ preventScroll: true });
+        many('[data-group-count]').forEach((badge) => {
+          const count = one(`[data-sheet-group="${badge.dataset.groupCount}"]`).children.length;
+          badge.textContent = count;
+          if (badge.dataset.groupCount !== 'out') badge.parentElement.hidden = !count;
+        });
+      }
     }
     const totals = matchTotals(match);
     Object.entries(totals).forEach(([key, value]) => { const cell = one(`[data-total="${key}"]`); if (cell) cell.textContent = value; });
@@ -4826,7 +4896,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       ? `<svg class="workload-chart" width="${rankingWidth}" height="${rankingHeight}" viewBox="0 0 ${rankingWidth} ${rankingHeight}" role="img" aria-label="Classement des charges d’entraînement des joueurs sur les 7 derniers jours"><title>Charge totale sur les 7 derniers jours, du plus élevé à gauche au plus faible à droite</title>${rankingGrid}${rankingBars}</svg>`
       : '<p class="workload-chart-empty">Aucun joueur actif dans l’effectif.</p>';
     const chartSection = `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">CHARGE D’ENTRAÎNEMENT · 7 JOURS</p><h2>Classement des joueurs</h2></div></div><div class="workload-chart-wrap">${chart}</div>${toneLegend(WEEK_LOAD_LEGEND)}</section>`;
-    return `<div class="secure-title"><div><p class="eyebrow page-label">CHARGE INTERNE · SUIVI U14</p><h1>Charge & RPE</h1></div></div>${renderGrowthLoadPanel(indicators)}${chartSection}${renderWeeklyTeamLoad()}${indicatorsSection}<section class="secure-panel more-rows"><div class="secure-title"><div><p class="eyebrow">SUIVI SÉANCE PAR SÉANCE</p><h2>Charge et RPE par séance</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>SÉANCE</th><th>TYPE</th><th>DURÉE · STAFF</th><th>RÉPONSES</th><th>RPE MOYEN</th><th>CHARGE MOYENNE</th><th></th></tr></thead><tbody>${limitRows(sessionRows) || '<tr><td colspan="7" class="secure-muted">Aucune séance créée.</td></tr>'}</tbody></table></div>${moreButton(sessionRows.length)}<p class="secure-muted" style="margin:10px 0 0">Entraînement</p>${toneLegend(TRAINING_LOAD_LEGEND)}<p class="secure-muted" style="margin:10px 0 0">Match</p>${toneLegend(MATCH_LOAD_LEGEND)}</section>`;
+    return `<div class="secure-title"><div><p class="eyebrow page-label">CHARGE INTERNE · SUIVI U14</p><h1>Charge & RPE</h1></div></div>${growthReminder(true)}${chartSection}${renderWeeklyTeamLoad()}${indicatorsSection}<section class="secure-panel more-rows"><div class="secure-title"><div><p class="eyebrow">SUIVI SÉANCE PAR SÉANCE</p><h2>Charge et RPE par séance</h2></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>SÉANCE</th><th>TYPE</th><th>DURÉE · STAFF</th><th>RÉPONSES</th><th>RPE MOYEN</th><th>CHARGE MOYENNE</th><th></th></tr></thead><tbody>${limitRows(sessionRows) || '<tr><td colspan="7" class="secure-muted">Aucune séance créée.</td></tr>'}</tbody></table></div>${moreButton(sessionRows.length)}<p class="secure-muted" style="margin:10px 0 0">Entraînement</p>${toneLegend(TRAINING_LOAD_LEGEND)}<p class="secure-muted" style="margin:10px 0 0">Match</p>${toneLegend(MATCH_LOAD_LEGEND)}</section>`;
   }
 
   // ---- Page Questionnaires : modèle utilisé pour les séances créées ensuite ----
@@ -5021,23 +5091,31 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       const tone = !expected ? '' : done >= expected ? 'count-done' : done ? 'count-partial' : 'count-none';
       return `<span class="session-count ${tone}">${done} / ${expected}</span>`;
     };
-    const rows = months.map((month) => {
-      const inMonth = sessions.filter((session) => session.session_date.startsWith(month));
-      return `<tr class="session-month" data-month="${month}"><td colspan="7">${monthLabel(month)}</td></tr>${inMonth.map((session) => {
+    const sessionLine = (session) => {
+        const month = session.session_date.slice(0, 7);
         const expected = expectedPlayers(session);
         const type = isMatch(session) ? 'Match' : 'Entraînement';
         const search = `${session.title} ${dateText(session.session_date)} ${type}`.toLowerCase();
         const open = session.status === 'open';
         return `<tr class="secure-row-click session-row" data-action="view-session" data-id="${html(session.id)}" data-month="${month}" data-type="${isMatch(session) ? 'match' : 'training'}" data-status="${open ? 'open' : 'closed'}" data-search="${html(search)}"><td data-label="Date">${dateText(session.session_date)}</td><td data-label="Séance"><strong>${html(session.title)}</strong></td><td data-label="Type">${type}</td><td data-label="Wellness">${count(wellnessCount.get(session.id) || 0, expected)}</td><td data-label="Charge">${count(workloadCount.get(session.id) || 0, expected)}</td><td data-label="Statut"><span class="secure-tag ${open ? 'tag-open' : ''}">${open ? 'Ouverte' : 'Clôturée'}</span></td><td class="session-actions"><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-session" data-id="${html(session.id)}">Modifier</button>${session.shared_token ? `<button class="btn button-secondary secure-small" data-action="show-link" data-id="${html(session.id)}">Lien</button>` : ''}<button class="btn button-secondary secure-small" data-action="${open ? 'close-session' : 'reopen-session'}" data-id="${html(session.id)}">${open ? 'Clôturer' : 'Rouvrir'}</button><button class="btn button-secondary secure-small session-delete" data-action="delete-session" data-id="${html(session.id)}" aria-label="Supprimer ${html(session.title)}">Supprimer</button></div></td></tr>`;
-      }).join('')}`;
-    }).join('');
+    };
+    const groupLine = (title, items, month = '') => (items.length ? `<tr class="session-month" ${month ? `data-month="${month}"` : ''}><td colspan="7">${title}</td></tr>${items.map(sessionLine).join('')}` : '');
+    // Liste courte : les 5 prochaines (la plus proche en premier) et les 3 dernières ; « Voir tout » affiche les mois, la recherche et les filtres.
+    const coming = sessions.filter(sessionUpcoming).reverse();
+    const past = sessions.filter((session) => !sessionUpcoming(session));
+    const rows = sessionsAll
+      ? months.map((month) => groupLine(monthLabel(month), sessions.filter((session) => session.session_date.startsWith(month)), month)).join('')
+      : `${groupLine('Prochaines séances', coming.slice(0, 5))}${groupLine('3 dernières séances', past.slice(0, 3))}`;
+    const allButton = sessionsAll || sessions.length > Math.min(5, coming.length) + Math.min(3, past.length)
+      ? `<button class="btn button-secondary list-all" type="button" data-action="sessions-all">${sessionsAll ? 'Réduire la liste' : `Voir tout (${sessions.length})`}</button>` : '';
     const option = (value, label, current) => `<option value="${html(value)}" ${current === value ? 'selected' : ''}>${html(label)}</option>`;
     const filters = `<div class="session-filters"><input type="search" data-session-filter="q" placeholder="Rechercher une séance (tous les mois)" value="${html(sessionFilters.q)}" aria-label="Rechercher une séance dans tous les mois"><select data-session-filter="type" aria-label="Type">${option('', 'Tous les types', sessionFilters.type)}${option('training', 'Entraînements', sessionFilters.type)}${option('match', 'Matchs', sessionFilters.type)}</select><select data-session-filter="status" aria-label="Statut">${option('', 'Tous les statuts', sessionFilters.status)}${option('open', 'Ouvertes', sessionFilters.status)}${option('closed', 'Clôturées', sessionFilters.status)}</select></div>`;
-    return `<div class="secure-title"><div><h1>Séances</h1><p><span id="session-visible-count">${sessions.length}</span> séance${sessions.length === 1 ? '' : 's'}</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="export-period">Exporter</button><button class="btn button-secondary" data-action="month-sessions">Séances du mois</button><button class="btn" data-action="new-session">+ Nouvelle séance</button></div></div>${renderCalendar()}<section class="secure-panel"><div class="session-month-nav"><button class="btn button-secondary secure-small" type="button" data-action="cal-move" data-step="-1">‹ Mois précédent</button><div><strong>${html(monthLabel(calendarMonth))}</strong><span class="secure-muted" id="session-month-hint">${sessionFilters.q.trim() ? 'Recherche dans tous les mois' : 'Séances du mois'}</span></div><button class="btn button-secondary secure-small" type="button" data-action="cal-move" data-step="1">Mois suivant ›</button></div>${filters}<div class="tablewrap"><table class="secure-table sessions-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>TYPE</th><th>WELLNESS</th><th>CHARGE</th><th>STATUT</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="secure-muted">Aucune séance enregistrée.</td></tr>'}<tr class="session-empty" hidden><td colspan="7" class="secure-muted">Aucune séance ce mois-ci. Utilise les flèches pour voir les autres mois, ou la recherche.</td></tr></tbody></table></div></section>`;
+    return `<div class="secure-title"><div><h1>Séances</h1><p><span id="session-visible-count">${sessions.length}</span> séance${sessions.length === 1 ? '' : 's'}</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="export-period">Exporter</button><button class="btn button-secondary" data-action="month-sessions">Séances du mois</button><button class="btn" data-action="new-session">+ Nouvelle séance</button></div></div>${renderCalendar()}<section class="secure-panel">${sessionsAll ? `<div class="session-month-nav"><button class="btn button-secondary secure-small" type="button" data-action="cal-move" data-step="-1">‹ Mois précédent</button><div><strong>${html(monthLabel(calendarMonth))}</strong><span class="secure-muted" id="session-month-hint">${sessionFilters.q.trim() ? 'Recherche dans tous les mois' : 'Séances du mois'}</span></div><button class="btn button-secondary secure-small" type="button" data-action="cal-move" data-step="1">Mois suivant ›</button></div>${filters}` : ''}<div class="tablewrap"><table class="secure-table sessions-table"><thead><tr><th>DATE</th><th>SÉANCE</th><th>TYPE</th><th>WELLNESS</th><th>CHARGE</th><th>STATUT</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="secure-muted">Aucune séance enregistrée.</td></tr>'}<tr class="session-empty" hidden><td colspan="7" class="secure-muted">Aucune séance ce mois-ci. Utilise les flèches pour voir les autres mois, ou la recherche.</td></tr></tbody></table></div>${allButton}</section>`;
   }
 
   // Filtre les lignes déjà affichées, sans re-rendre la page (le champ de recherche garde le focus).
   function applySessionFilters() {
+    if (!sessionsAll) return;
     const query = sessionFilters.q.trim().toLowerCase();
     let visible = 0;
     const visibleMonths = new Set();
@@ -6349,6 +6427,22 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     }
     else if (action === 'edit-convocation') { const target = admin.matches.find((item) => item.id === id); if (target) openConvocationDialog(target); }
     else if (action === 'match-part') { matchPart = { id: matchDetailId, key: button.getAttribute('aria-expanded') === 'true' ? '' : button.dataset.key }; renderAdmin(); }
+    // Lignes de la feuille de match : ouvertes sur place, sans re-rendre la page (la saisie en cours est gardée).
+    else if (action === 'sheet-row') {
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', open);
+      one('.ms-rest', button.closest('.ms-row')).hidden = !open;
+      sheetView.players[open ? 'add' : 'delete'](id);
+    }
+    else if (action === 'sheet-out') {
+      sheetView.out = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', sheetView.out);
+      one('[data-sheet-group="out"]').hidden = !sheetView.out;
+    }
+    else if (action === 'matches-tab') { matchesTab = button.dataset.key; renderAdmin(); }
+    else if (action === 'matches-all') { matchesAll = !matchesAll; renderAdmin(); }
+    else if (action === 'sessions-all') { sessionsAll = !sessionsAll; if (!sessionsAll) sessionFilters.q = ''; renderAdmin(); }
+    else if (action === 'open-growth') { profilePlayerId = ''; goTab('players'); one('.phv-panel')?.scrollIntoView({ block: 'start' }); }
     else if (action === 'back-matches') { matchDetailId = ''; renderAdmin(); window.scrollTo(0, 0); }
     else if (action === 'match-team-filter') { matchTeamFilter = button.dataset.team || ''; renderAdmin(); }
     else if (action === 'new-measurement') openMeasurementDialog(id);
