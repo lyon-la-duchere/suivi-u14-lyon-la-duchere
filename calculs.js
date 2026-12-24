@@ -64,6 +64,70 @@
     return weight === 100 ? Math.round((total / 5) * 10) / 10 : null;
   }
 
+  // ——— Petite phrase après un questionnaire ———
+  // Une seule phrase, bienveillante et sans chiffre. « history » = réponses précédentes du joueur (objets « answers »,
+  // de la plus ancienne à la plus récente) ; vide quand il répond sans compte : on ne parle alors pas d’habitude.
+  const WELLNESS_ADVICE = [
+    { id: 'a4', less: 'Tu as plus mal que d’habitude : dis-le au coach avant de commencer.', low: 'Tu as signalé des douleurs : dis-le au coach avant de commencer.' },
+    { id: 'a2', less: 'Tu as moins bien dormi que d’habitude : essaie de te coucher plus tôt ce soir.', low: 'Tu as peu dormi : essaie de te coucher plus tôt ce soir.' },
+    { id: 'a3', less: 'Tu as moins d’énergie que d’habitude : échauffe-toi bien et repose-toi après.', low: 'Tu manques d’énergie : échauffe-toi bien et repose-toi après.' },
+    { id: 'a5', less: 'Tu as moins bien mangé que d’habitude : prévois une collation et un vrai repas ce soir.', low: 'Tu as peu mangé : prévois une collation et un vrai repas ce soir.' },
+    { id: 'a6', less: 'Tu es plus tendu que d’habitude : souffle un bon coup, et parles-en au staff si tu veux.', low: 'Journée tendue : souffle un bon coup, et parles-en au staff si tu veux.' },
+    { id: 'a1', less: 'Moins en forme dans la tête que d’habitude ? Le staff est là si tu veux en parler.', low: 'Journée difficile ? Le staff est là si tu veux en parler.' },
+  ];
+  const averageOf = (list) => (list.length ? list.reduce((sum, value) => sum + value, 0) / list.length : null);
+  function wellnessAdvice(questions, answers, history = []) {
+    let best = null;
+    let known = 0;
+    let gain = 0;
+    let sum = 0;
+    let compared = 0;
+    WELLNESS_ADVICE.forEach((advice) => {
+      const preset = SCALE_PRESETS.find((item) => item.ids[0] === advice.id);
+      const question = (questions || []).find((item) => String(item.id).endsWith(advice.id) || preset.match.test(item.prompt || ''));
+      const value = Number(answers?.[question?.id]);
+      if (!question || !(value >= 1 && value <= 5)) return;
+      known += 1;
+      sum += value;
+      const before = history.map((item) => Number(item?.[question.id])).filter((item) => item >= 1 && item <= 5).slice(-10);
+      const usual = before.length >= 3 ? averageOf(before) : null;
+      const drop = usual === null ? 0 : usual - value;
+      if (usual !== null) { compared += 1; gain -= drop; }
+      // Une note basse compte toujours ; une note moyenne seulement si elle est nettement sous l’habitude du joueur.
+      // Une douleur passe avant tout le reste.
+      const weight = value <= 2 ? (advice.id === 'a4' ? 100 : 10 - value + Math.max(0, drop)) : value === 3 && drop >= 1 ? drop : 0;
+      if (weight > (best?.weight || 0)) best = { weight, text: drop >= 1 ? advice.less : advice.low };
+    });
+    if (best) return best.text;
+    if (!known) return '';
+    if (compared >= 3 && gain / compared >= 0.5) return 'Tu es en meilleure forme que d’habitude : profites-en !';
+    if (sum / known >= 4) return 'Tout est au vert : bonne séance !';
+    return 'Rien à signaler : bonne séance !';
+  }
+  function effortAdvice(rpe, history = []) {
+    const value = Number(rpe);
+    if (rpe === null || rpe === undefined || rpe === '' || !Number.isFinite(value)) return '';
+    const before = history.map(Number).filter(Number.isFinite).slice(-10);
+    const usual = before.length >= 3 ? averageOf(before) : null;
+    if (value >= 8) return 'Grosse séance ! Bois, mange bien et couche-toi tôt pour récupérer.';
+    if (usual !== null && value - usual >= 2) return 'C’était plus dur que d’habitude : pense à bien récupérer ce soir.';
+    if (value <= 3) return 'Séance tranquille : tu devrais être frais pour la prochaine.';
+    return 'Bien joué ! Bois de l’eau et prends un vrai repas pour récupérer.';
+  }
+  // Évolution d’un test par rapport au joueur lui-même : dernière mesure contre la précédente. Moins de 1 % = stable.
+  function ownProgress(history, lower = false) {
+    if (!history.length) return null;
+    const last = history[history.length - 1];
+    if (history.length === 1) return { last, state: 'first', record: false };
+    const previous = history[history.length - 2];
+    const first = history[0];
+    const delta = last.value - previous.value;
+    const small = Math.abs(delta) < Math.abs(previous.value) * 0.01 || delta === 0;
+    const earlier = history.slice(0, -1).map((item) => item.value);
+    const record = lower ? last.value < Math.min(...earlier) : last.value > Math.max(...earlier);
+    return { last, previous, first, delta, state: small ? 'stable' : (delta < 0) === lower ? 'better' : 'lower', record };
+  }
+
   // ——— Indicateurs de charge (7 jours, 28 jours) ———
   // daily : Map « AAAA-MM-JJ » → charge du jour (UA), seulement les jours avec une charge mesurée.
   // Charge aiguë = 7 derniers jours ; chronique = moyenne hebdomadaire des 28 derniers jours (semaine en
@@ -704,7 +768,7 @@
     todayKey, shiftDays, dayDiff, mondayOf, timeToMinutes, minutesToTime, layoutEvents,
     blockFactors, placeWeek, usualTraining, planAlerts, blockProgress, adaptAdvice,
     isMatch, weekLoadTone, sessionLoadTone, wellnessTone,
-    WELLNESS_WEIGHTS, wellnessScore, loadIndicators,
+    WELLNESS_WEIGHTS, wellnessScore, wellnessAdvice, effortAdvice, ownProgress, loadIndicators,
     injuryStatus, injuryDaysOut,
     SCALE_PRESETS, RPE_LABELS, WELLNESS_COLORS, RPE_COLORS, mixColor, scaleOptions,
     PHONE_DOMAIN, phoneDigits, phoneLogin, loginIdentifier, contactText,

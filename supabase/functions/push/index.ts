@@ -4,6 +4,7 @@ import * as webpush from 'jsr:@negrel/webpush@0.5.0';
 // Notifications sur le téléphone (Web Push).
 //   action « public-key »  : clé publique à donner au navigateur pour s'abonner (aucune connexion requise) ;
 //   action « notify »      : nouvelle séance / convocation (administrateurs) ou nouveau message (membres) ;
+//                            ou relance d'un questionnaire ouvert (« relance », administrateurs) ;
 //   action « reminders »   : rappels 1 h avant la séance, rappel RPE 30 min après la fin et alerte staff « wellness rouge »,
 //                            appelée toutes les 10 min par la tâche planifiée.
 // À déployer SANS vérification du JWT (la tâche planifiée n'a pas de jeton) : chaque action fait ses contrôles.
@@ -235,6 +236,30 @@ Deno.serve(async (request) => {
         tag: `session-${id}`,
       });
       return reply(200, { ok: true, sent });
+    }
+
+    if (payload.type === 'relance') {
+      // Relance demandée par le staff : uniquement les joueurs qui n'ont pas rempli le questionnaire ouvert en ce moment.
+      const { data: due, error } = await admin.rpc('session_relance_targets', { p_session_id: id });
+      if (error) return reply(500, { error: 'Relance indisponible.' });
+      if (!due?.kind) return reply(200, { ok: false, reason: 'closed' });
+      const kind = `relance-${due.kind}`;
+      const { data: last } = await admin.from('notification_log').select('sent_at').eq('kind', kind).eq('ref_id', id)
+        .gt('sent_at', new Date(Date.now() - 30 * 60 * 1000).toISOString()).limit(1);
+      if (last?.length) return reply(200, { ok: false, reason: 'recent' });
+      const targets = (due.targets || []) as { player_id: string; user_id: string }[];
+      const userIds = [...new Set(targets.map((target) => target.user_id))];
+      const reachedUsers = new Set<string>();
+      let sent = 0;
+      await Promise.all(userIds.map(async (userId) => {
+        const count = await sendToUsers(admin, [userId], due.kind === 'wellness'
+          ? { title: 'Ton wellness n’est pas rempli', body: `${due.title} : réponds avant la séance, ça prend 30 secondes.`, tag: `relance-${id}` }
+          : { title: 'Comment s’est passée la séance ?', body: `${due.title} : note ton effort dans l’appli, ça prend 30 secondes.`, tag: `relance-${id}` });
+        if (count) { sent += count; reachedUsers.add(userId); }
+      }));
+      if (reachedUsers.size) await admin.from('notification_log').upsert([...reachedUsers].map((userId) => ({ kind, ref_id: id, user_id: userId, sent_at: new Date().toISOString() })));
+      const reached = [...new Set(targets.filter((target) => reachedUsers.has(target.user_id)).map((target) => target.player_id))];
+      return reply(200, { ok: true, kind: due.kind, sent, reached });
     }
 
     if (payload.type === 'match') {

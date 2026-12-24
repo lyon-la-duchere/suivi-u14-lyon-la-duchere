@@ -63,8 +63,17 @@ body{margin:0;font-family:'Inter',sans-serif}
   };
   window.__calls = [];
   const fail = (message) => ({ data: null, error: { message } });
+  const rpcOf = async (name) => { rpcOf.inside = true; try { return await rpc(name, {}); } finally { rpcOf.inside = false; } };
+  if (location.search.includes('voir')) sessionStorage.setItem('suivi-voir-compte', 'u9'); else sessionStorage.removeItem('suivi-voir-compte');
   const rpc = async (name, params) => {
     window.__calls.push([name, params]); const mm = window.__msgMock && window.__msgMock(name, params); if (mm) return mm;
+    // « ?voir » : un administrateur regarde l’espace de ce joueur.
+    if (q.includes('voir')) {
+      if (name === 'is_app_admin') return { data: true, error: null };
+      if (name === 'admin_portal_match') name = 'player_match';
+      else if (name === 'admin_portal_view') return { data: { portal: (await rpcOf('player_portal')).data, extra: (await rpcOf('player_portal_extra')).data, work: (await rpcOf('player_work')).data }, error: null };
+      else if (!rpcOf.inside) (window.__leaks = window.__leaks || []).push(name);
+    }
     if (name === 'is_app_admin' || name === 'is_app_staff') return { data: false, error: null };
     if (name === 'player_seen_convocation') return { data: null, error: null };
     if (name === 'player_set_availability') { window.__availability = params; return { data: null, error: null }; }
@@ -91,7 +100,8 @@ body{margin:0;font-family:'Inter',sans-serif}
       return { data: null, error: null }; }
     const s = data.sessions.find((x) => x.id === params.p_session_id);
     const att = data.attendance.find((x) => x.session_id === params.p_session_id && x.player_id === params.p_player_id);
-    if (name === 'player_set_attendance') { if (new Date(s.ends_at) < new Date()) return fail('session_over'); att.status = params.p_status; att.source = 'player'; return { data: null, error: null }; }
+    if (name === 'player_set_absence_reason') { if (att.status !== 'absent') return fail('not_absent'); att.absence_reason = params.p_reason; return { data: null, error: null }; }
+    if (name === 'player_set_attendance') { if (new Date(s.ends_at) < new Date()) return fail('session_over'); att.absence_reason = null; att.status = params.p_status; att.source = 'player'; return { data: null, error: null }; }
     if (name === 'player_submit_wellness') { data.wellness.push({ id: 'new', session_id: s.id, player_id: params.p_player_id, answers: params.p_answers, note: params.p_note, submitted_at: iso(0) }); att.status = 'present'; att.source = 'questionnaire'; return { data: null, error: null }; }
     if (name === 'player_submit_workload') { const rpe = params.p_answers.rpe; data.workload.push({ id: 'new2', session_id: s.id, player_id: params.p_player_id, answers: params.p_answers, duration_minutes: s.duration_minutes, rpe, training_load: rpe * s.duration_minutes, submitted_at: iso(0) }); return { data: null, error: null }; }
     return fail('unknown');

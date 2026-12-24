@@ -53,8 +53,8 @@
     const phone = getComputedStyle(doc.querySelector('.secure-nav')).display === 'none';
     await click(doc, PAGES[tab] === 'account' ? '#secure-account' : `${phone ? '.bottom-nav' : '.secure-nav'} [data-group="${PAGES[tab]}"]`, 60);
     // Les groupes de course sont dans la rubrique « Groupe » de la planification.
-    if (tab === 'programming' && doc.querySelector('.pl-modules')) await click(doc, '[data-prep="module"][data-id="players"]', 250);
-    const link = [...doc.querySelectorAll(`.sub-nav [data-tab="${tab}"], .pl-goto[data-tab="${tab}"]`)].find((button) => button.offsetParent);
+    if (tab === 'programming') { await click(doc, '[data-prep="module"][data-id="players"]', 250); await click(doc, '[data-prep="module"][data-id="courses"]', delay); return; }
+    const link = [...doc.querySelectorAll(`.sub-nav [data-tab="${tab}"]`)].find((button) => button.offsetParent);
     if (link) link.click();
     else if (tab === 'weekly') await click(doc, '[data-action="open-weekly"]', 0);
     else must(['home', 'planning', 'players'].includes(tab), `page ${tab} introuvable dans le menu`);
@@ -175,7 +175,7 @@
     await go(doc, 'wellness', 500);
     must(doc.querySelector('.bottom-nav [data-group="follow"]').classList.contains('active') && doc.querySelector('.sub-nav .active').dataset.tab === 'wellness', 'page active mal indiquée');
     await go(doc, 'programming', 500);
-    must(/Groupes de course/.test(text(doc, '#secure-content h1')), 'Groupes de course non ouverts depuis la Planification');
+    must(/Groupes de course/.test(text(doc, '#secure-content .pl-page')), 'Groupes de course non ouverts depuis la Planification');
   });
   await check('Staff : recherche rapide d’un joueur', async () => {
     await click(doc, '#secure-search', 400);
@@ -558,7 +558,7 @@
   });
   await check('Staff : programmation du travail athlétique', async () => {
     await go(doc, 'programming', 500);
-    must(/Groupes de course/.test(text(doc, '#secure-content h1')), 'page Groupes de course absente');
+    must(/Groupes de course/.test(text(doc, '#secure-content .pl-page')) && doc.querySelector('.pl-group [data-id="courses"]').getAttribute('aria-pressed') === 'true', 'Courses n’est pas affiché sous les boutons Suivi, Tests, Courses');
     await click(doc, '[data-prog-exercise="n3030"]', 300);
     must(doc.querySelectorAll('.prog-group').length >= 1 && [...doc.querySelectorAll('.prog-group')].every((group) => { const vmi = [...group.querySelectorAll('li span')].map((span) => parseFloat(span.textContent.replace(',', '.'))); return Math.max(...vmi) - Math.min(...vmi) <= 2; }), 'groupes : écart de VMI supérieur à 2 km/h');
     const detail = text(doc, '.prog-table');
@@ -1173,6 +1173,20 @@
   // ——— Compte joueur ———
   frame.style.width = '';
   if (!partie || partie === 'Joueur') doc = await open('maquettes/joueur.html');
+  if (!partie || partie === 'Joueur') await check('Joueur et staff : relance par notification, motifs d’absence et accès aux espaces', async () => {
+    const staffDoc = await open('maquettes/staff.html?convoc');
+    const win = staffDoc.defaultView;
+    win.eval("admin.attendance.filter((row) => row.status === 'absent').forEach((row, index) => { row.absence_reason = index % 3 ? 'ecole' : 'malade'; })");
+    await go(staffDoc, 'attendance', 300);
+    must(/École \d+ · Malade \d+/.test(text(staffDoc, '#secure-content')), 'motifs absents des présences');
+    win.eval("remindersId = admin.sessions.find((row) => missingAnswers(row).missingWorkload.length > 1).id; activeTab = 'sessions'; detailSessionId = remindersId; renderAdmin();");
+    win.eval("client.functions.invoke = async (name, options) => ({ data: { ok: true, kind: 'workload', sent: 1, reached: [missingAnswers(admin.sessions.find((row) => row.id === options.body.id)).missingWorkload[0].id] }, error: null })");
+    await click(staffDoc, '[data-action="push-reminder"]', 300);
+    must(/envoyée à 1 joueur/.test(text(staffDoc, '#push-remind-result')) && /À relancer par message/.test(text(staffDoc, '#push-remind-result')), text(staffDoc, '#push-remind-result'));
+    await go(staffDoc, 'accounts', 300);
+    must(staffDoc.querySelector('[data-action="account-view"]'), 'bouton « Voir son espace » absent');
+    doc = await open('maquettes/joueur.html');
+  });
   await check('Joueur : tableau de bord (séance à confirmer, convocations, dernier match)', async () => {
     must(doc.querySelector('.session-hero'), 'nouvelle séance non mise en avant');
     must(doc.querySelector('.convoc-hero'), 'convocations absentes');
@@ -1183,9 +1197,38 @@
     await click(doc, '.session-hero .rsvp-present', 900);
     must(!doc.querySelector('.session-hero'), 'le bandeau est resté');
   });
+  await check('Joueur : motif d’absence facultatif, retiré au retour', async () => {
+    const row = () => [...doc.querySelectorAll('.rsvp-absent')][0];
+    must(!doc.querySelector('.reason-pick'), 'motif demandé sans absence');
+    row().click(); await wait(700);
+    must(row().classList.contains('on') && doc.querySelectorAll('.reason-pick').length === 1, 'absence non enregistrée sans motif');
+    must(doc.querySelectorAll('.reason-pick button').length === 5 && !doc.querySelector('.reason-pick [aria-pressed="true"]'), 'choix incorrects');
+    await click(doc, '[data-reason="famille"]', 300);
+    must(doc.querySelector('[data-reason="famille"]').getAttribute('aria-pressed') === 'true', 'motif non gardé');
+    await click(doc, '[data-reason="famille"]', 300);
+    must(!doc.querySelector('.reason-pick [aria-pressed="true"]'), 'motif non retiré');
+    doc.querySelector('.rsvp-present').click(); await wait(700);
+    must(!doc.querySelector('.reason-pick'), 'motif encore demandé après « Présent »');
+  });
+  await check('Joueur : une phrase après le questionnaire', async () => {
+    await click(doc, '[data-action="portal-questionnaire"]', 400);
+    doc.querySelectorAll('#portal-questionnaire .scale-list').forEach((list, index) => list.querySelector(`input[value="${index === 1 ? 2 : 4}"]`).click());
+    await click(doc, '#portal-questionnaire [type="submit"]', 800);
+    must(/dormi/.test(text(doc, '.advice-text')), `phrase : ${text(doc, '.advice-text')}`);
+    await click(doc, '.answer-advice [data-action="close-dialog"]', 200);
+    must(!doc.querySelector('dialog[open]'), 'fenêtre restée ouverte');
+  });
+  await check('Joueur : Mes progrès (comparé à lui-même seulement)', async () => {
+    await click(doc, '[data-portal-tab="progress"]', 300);
+    const page = text(doc, '#portal-content');
+    must(doc.querySelectorAll('.own-card').length >= 2 && /depuis le/.test(page), 'progression absente');
+    must(/croissance/.test(page) && !/\brang\b|équipe|Poids|\d+ ?e sur/i.test(page), 'classement ou donnée sensible affichés');
+    must(doc.documentElement.scrollWidth <= doc.documentElement.clientWidth, 'la page déborde');
+    await click(doc, '[data-portal-tab="dashboard"]', 300);
+  });
   await check('Joueur : programme de la séance, travail fait et charges', async () => {
     const win = doc.defaultView;
-    must(!win.SuiviPlanif && ![...doc.scripts].some((script) => /planif|tactique|fiche\.js/.test(script.src)), 'fichiers du staff téléchargés par un joueur');
+    must(!win.SuiviPlanif && !win.openSessionDialog && ![...doc.scripts].some((script) => /planif|tactique|fiche\.js|staff\.js/.test(script.src)), 'fichiers du staff téléchargés par un joueur');
     must(doc.querySelectorAll('.work-card').length === 2, 'travail à la maison absent');
     await click(doc, '.work-card [data-work="done"]', 300);
     must(win.__workWrites.some(([name, value]) => name === 'player_set_done' && value.p_done === true) && doc.querySelector('.work-card.is-done'), 'travail non coché');
@@ -1245,13 +1288,12 @@
     await click(doc, '[data-portal-tab="fiche"]', 500);
     await click(doc, '[data-action="portal-edit-profile"]', 300);
     const form = doc.querySelector('#portal-profile-form');
-    must(form && !form.elements.display_name && form.elements.birth_date && form.elements.shirt_number && form.elements.foot, 'formulaire de modification incomplet (ou nom modifiable)');
+    must(form && !form.elements.display_name && form.elements.birth_date && !form.elements.shirt_number && form.elements.foot, 'formulaire de modification incomplet (ou nom modifiable)');
     must(!form.elements.staff_notes && !form.elements.injury_history, 'champs réservés au staff modifiables');
-    form.elements.shirt_number.value = '9';
     form.elements.foot.value = 'Droit';
     form.requestSubmit();
     await wait(700);
-    must(/Droit/.test(text(doc, '.id-card')) && /9/.test(text(doc, '.id-card')), 'infos non mises à jour');
+    must(/Droit/.test(text(doc, '.id-card')) && !/Numéro/.test(text(doc, '.id-card')), 'infos non mises à jour');
     must(doc.querySelector('.id-photo-btn') && doc.querySelector('[data-photo-file]'), 'ajout de photo impossible');
     await click(doc, '[data-tab-key="blessures"]', 250);
     must(!doc.querySelector('.profile-tab-body [data-action="portal-edit-injury"]'), 'blessure saisie par le staff modifiable');
@@ -1281,6 +1323,7 @@
     must(doc.querySelectorAll('.avail-card').length === 1, `${doc.querySelectorAll('.avail-card').length} match(s) proposé(s)`);
   });
   await check('Joueur : messagerie (contacts = staff uniquement)', async () => {
+    must(doc.querySelector('#portal-app .secure-header [data-portal-tab="messages"]') && !doc.querySelector('#portal-app .secure-nav [data-portal-tab="messages"]'), 'messagerie absente de l’en-tête');
     await click(doc, '[data-portal-tab="messages"]', 900);
     await click(doc, '[data-msg-action="new"]', 500);
     const groups = [...doc.querySelectorAll('.msg-contact-group strong')].map((item) => item.innerText);
@@ -1294,6 +1337,36 @@
     const found = doc.body.innerText.match(/[\u{1F300}-\u{1FAFF}]/gu) || [];
     must(!found.length, `émojis restants : ${[...new Set(found)].join(' ')}`);
   });
+
+  if (!partie || partie === 'Joueur') {
+  doc = await open('maquettes/joueur.html?voir');
+  await check('Joueur : espace vu par l’administrateur, en lecture seule', async () => {
+    const win = doc.defaultView;
+    must(/lecture seule/.test(text(doc, '.view-bar')) && doc.querySelector('.session-hero'), 'espace du joueur absent');
+    must(!win.openSessionDialog, 'écrans du staff chargés');
+    const before = JSON.stringify(win.eval('admin.attendance'));
+    await click(doc, '.session-hero .rsvp-present', 500);
+    await click(doc, '.work-card [data-work="done"]', 200);
+    must(JSON.stringify(win.eval('admin.attendance')) === before && doc.querySelector('.session-hero'), 'présence modifiée');
+    await click(doc, '.session-hero [data-action="portal-questionnaire"]', 300);
+    must(doc.querySelector('#portal-questionnaire'), 'questionnaire non visible');
+    doc.querySelectorAll('#portal-questionnaire .scale-list').forEach((list) => list.querySelector('input').click());
+    await click(doc, '#portal-questionnaire [type="submit"]', 400);
+    must(doc.querySelector('dialog[open]'), 'questionnaire envoyé');
+    doc.querySelector('dialog[open]').close();
+    await click(doc, '[data-portal-tab="messages"]', 200);
+    must(/privés/.test(text(doc, '#portal-content')), 'messages privés affichés');
+    await click(doc, '[data-portal-tab="fiche"]', 300);
+    must(/Date de naissance/i.test(text(doc, '.id-card')), 'fiche absente');
+    await click(doc, '[data-action="portal-account"]', 200);
+    await click(doc, '[data-action="logout"]', 200);
+    must(doc.querySelector('.view-bar') && !win.sessionStorage.getItem('signedOut'), 'administrateur déconnecté');
+    const calls = win.__calls.map(([name]) => name).filter((name) => /^(player_(set|submit|save|delete|seen)|portal_|send_|my_conv)/.test(name));
+    must(!calls.length && !win.__leaks, `appels interdits : ${calls} ${win.__leaks || ''}`);
+    must(doc.documentElement.scrollWidth <= doc.documentElement.clientWidth, 'la page déborde');
+  });
+  frame.contentWindow.sessionStorage.removeItem('suivi-voir-compte');
+  }
 
   // ——— Questionnaire sans compte ———
   const clearName = () => { try { localStorage.removeItem('wellness-u14-player-id'); } catch { /* rien */ } };
@@ -1328,6 +1401,7 @@
       const sent = win.__sent[0];
       must(sent?.playerId === 'p1' && sent.questionnaire === 'wellness' && sent.answers.a3 === 2 && sent.answers.a1 === 4 && !('note' in sent.answers), 'réponse incorrecte');
       must(/Merci Liam/.test(text(doc, '.pq-done')), 'remerciement absent');
+      must(/énergie/.test(text(doc, '.pq-advice')), 'phrase après l’envoi absente');
       must(localStorage.getItem('wellness-u14-player-id') === 'p1', 'prénom non retenu');
       await click(doc, '[data-pq="pass"]', 100);
       must(!localStorage.getItem('wellness-u14-player-id') && doc.querySelectorAll('[data-pq="name"]').length === 5, 'joueur suivant impossible');

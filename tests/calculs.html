@@ -408,6 +408,25 @@
     eq([/<c r="K1" s="\d+"><v>45<\/v>/.test(file), /<c r="B9"[^>]*><is><t[^>]*>OBJECTIF/.test(file), /<c r="B30"[^>]*><is><t[^>]*>OBJECTIF/.test(file), /<b\/><sz val="12"\/><color rgb="FFFF0000"\/>[^\n]*?>Texte</.test(file), file.includes('<t xml:space="preserve">A &amp; B</t>'), file.includes('<mergeCell ref="A9:A25"/>')], [true, true, true, true, true, true]);
   });
 
+  const wellIds = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6'];
+  const wellQuestions = wellIds.map((id) => ({ id }));
+  const wellAnswers = (...values) => Object.fromEntries(wellIds.map((id, index) => [id, values[index]]));
+  test('Phrase après le wellness : douleurs d’abord, puis l’écart avec l’habitude', () => {
+    const { wellnessAdvice } = window.SuiviCalc;
+    const usual = [1, 2, 3].map(() => wellAnswers(4, 4, 4, 4, 4, 4));
+    const say = (answers, history) => wellnessAdvice(wellQuestions, answers, history);
+    eq([/plus mal que d’habitude/.test(say(wellAnswers(1, 1, 1, 2, 1, 1), usual)), /moins bien dormi/.test(say(wellAnswers(4, 3, 4, 4, 4, 4), usual)), /peu dormi/.test(say(wellAnswers(4, 2, 4, 4, 4, 4), [])), /séance/.test(say(wellAnswers(3, 3, 3, 3, 3, 3), [])), /meilleure forme/.test(say(wellAnswers(5, 5, 5, 5, 5, 5), usual)), /au vert/.test(say(wellAnswers(4, 4, 4, 4, 4, 4), usual)), say({}, usual)], [true, true, true, true, true, true, '']);
+  });
+  test('Phrase après la charge', () => {
+    const { effortAdvice } = window.SuiviCalc;
+    eq([/Grosse/.test(effortAdvice(9)), /plus dur/.test(effortAdvice(6, [3, 4, 4])), /tranquille/.test(effortAdvice(2)), /Bien joué/.test(effortAdvice(5, [5, 5, 5])), effortAdvice(null), effortAdvice('')], [true, true, true, true, '', '']);
+  });
+  test('Mes progrès : dernière mesure contre la précédente du joueur', () => {
+    const { ownProgress } = window.SuiviCalc;
+    const of = (values, lower) => { const result = ownProgress(values.map((value) => ({ value })), lower); return result && `${result.state}${result.record ? '+record' : ''}`; };
+    eq([of([]), of([10]), of([10, 11]), of([2, 1.9], true), of([10, 12, 11]), of([100, 100.5]), of([1.9, 2], true), of([0, 0])], [null, 'first', 'better+record', 'better+record', 'lower', 'stable+record', 'lower', 'stable']);
+  });
+
   // ——— Affichage ———
   const failed = results.filter((result) => !result.ok);
   document.getElementById('results').innerHTML = results.map((result) => `<tr class="${result.ok ? 'ok' : 'ko'}"><td>${result.ok ? '✓ OK' : '✗ ÉCHEC'}</td><td>${result.name}</td><td>${result.detail || ''}</td></tr>`).join('');

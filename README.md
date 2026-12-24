@@ -10,7 +10,8 @@ Frontend statique de suivi wellness. Les donnees et les secrets restent dans Sup
 | `index.html` | Page d'accueil, connexion, configuration Supabase (clé publique uniquement). |
 | `excel.js` | Fabrication du fichier Excel de la sauvegarde complète (sans bibliothèque externe). |
 | `calculs.js` | Règles de calcul sans affichage : seuils de couleur, score wellness, charge aiguë/chronique, monotonie, blessures, numéros de téléphone, réponses des questionnaires. |
-| `secure-app.js` | Écrans du staff et de l'espace joueurs/parents (utilise `calculs.js`). |
+| `secure-app.js` | Connexion, questionnaires, espace joueurs/parents et fonctions communes (utilise `calculs.js`). |
+| `staff.js` | Écrans du staff. Téléchargé seulement après la connexion d'un compte staff (`loadStaff`) ; partage les noms de `secure-app.js` : ne jamais déclarer deux fois le même. |
 | `planif.js` | Planification et Composition. Téléchargé seulement par le staff (`loadPlanif`) ; `app` lui donne l'état commun. |
 | `qr.js` | Générateur de QR codes (questionnaire de séance, affiche du vestiaire). Téléchargé à la première ouverture d'un QR code. |
 | `tactique.js` | Planche tactique (schémas) et dessin des compositions. Chargé à la demande par `secure-app.js` (`loadTool`). |
@@ -106,7 +107,8 @@ Fiche joueur : historique de chaque test, évaluation FMS (score /21, asymétrie
 
 ## Fiche joueur détaillée (staff)
 
-Script `supabase/2026-12-10_fiche_detaillee.sql`. La fiche joueur du staff commence par un en-tête (photo de profil, nom, date de naissance et âge, pied fort, poste, numéro) puis est rangée en onglets, Morpho et Stats en premier :
+Le numéro de maillot n'est plus affiché ni demandé (pas de numéro fixe) ; la colonne `shirt_number` reste en base.
+Script `supabase/2026-12-10_fiche_detaillee.sql`. La fiche joueur du staff commence par un en-tête (photo de profil, nom, date de naissance et âge, pied fort, poste) puis est rangée en onglets, Morpho et Stats en premier :
 
 - **Forme** : dernier questionnaire item par item (avec la note au staff), évolution de chaque item, courbe wellness, charge de la semaine (aiguë, chronique, ratio A/C, monotonie, contrainte, fitness) et ratio A/C semaine par semaine.
 - **Profil** : identité, pied fort, poste secondaire, club précédent, pratique depuis, poids de forme, antécédents, objectifs, observations du staff.
@@ -134,7 +136,7 @@ L'espace joueurs et parents ne change pas : le profil détaillé n'y est jamais 
 - Feuille de match : un titulaire passé remplaçant perd son entrée à la 0e minute (il gardait le match entier) ; des minutes saisies à la main font foi et ne sont plus recalculées à la modification suivante. Script `supabase/2026-12-10_correction_temps_de_jeu.sql` pour les lignes déjà concernées (minutes conservées).
 - Graphiques du temps de jeu : moyenne de l'effectif affichée en haut de chaque graphique et des deux côtés de la ligne pointillée.
 - Moyenne des graphiques du temps de jeu exprimée aussi par rapport au temps de jeu total possible (durée cumulée des matchs joués des équipes du graphique) : ex. « 160 min · 50 % sur 320 min possibles ».
-- Script `supabase/2026-12-10_espace_joueurs_modif.sql` : dans « Ma fiche », joueurs et parents peuvent ajouter, changer ou supprimer la photo, modifier date de naissance, numéro, poste, pied fort, poste secondaire, club précédent et année de début (pas le nom), et déclarer une blessure. Fonctions `portal_*` limitées aux joueurs reliés au compte ; une blessure déclarée par la famille est marquée « Déclarée par le joueur / un parent » et seule la famille qui l'a déclarée (ou le staff) peut la modifier ou la supprimer.
+- Script `supabase/2026-12-10_espace_joueurs_modif.sql` : dans « Ma fiche », joueurs et parents peuvent ajouter, changer ou supprimer la photo, modifier date de naissance, poste, pied fort, poste secondaire, club précédent et année de début (pas le nom), et déclarer une blessure. Fonctions `portal_*` limitées aux joueurs reliés au compte ; une blessure déclarée par la famille est marquée « Déclarée par le joueur / un parent » et seule la famille qui l'a déclarée (ou le staff) peut la modifier ou la supprimer.
 - Téléphone : plus aucune page ne déborde à droite ; liste des matchs en cartes (date, équipe, adversaire, score, résultat) ; bilan d'équipe (domicile/extérieur, mois par mois) tenant dans l'écran ; « Plus large victoire » sur deux lignes ; petits boutons, jours du calendrier et étiquettes du terrain agrandis ; menu de l'espace joueurs sur deux lignes (plus d'onglet caché).
 
 ## Outils du staff (décembre 2026)
@@ -146,6 +148,10 @@ L'espace joueurs et parents ne change pas : le profil détaillé n'y est jamais 
 - **Accueil** : « Prochaine séance » tant que la séance n'a pas commencé, « Dernière séance » ensuite.
 - **Modifications des familles** (script `supabase/2026-12-11_historique_familles.sql`) : table `player_change_log` remplie par déclencheurs, lecture staff. Badge « Modifié par la famille » sur la fiche, historique dans l'onglet Profil (pas de carte sur le tableau de bord). Une blessure déclarée par une famille envoie une notification au staff (fonction `push`, type `injury`).
 - **Erreurs** : tout échec inattendu affiche « rien n'a été enregistré » au lieu d'échouer en silence. Les tests de parcours vérifient aussi la mise en page à 375 px.
+
+- **Motif d'absence et relance** (script `supabase/2026-12-24_motif_absence_relance.sql`) : après « Absent », le joueur peut donner un motif (facultatif), vu par le staff dans la séance, Présences et la fiche. « Relancer par notification » dans Relances : envoi aux seuls joueurs sans réponse au questionnaire ouvert (fonction `push`, type `relance`, 30 min entre deux envois).
+- **Voir l'espace d'un compte** (script `supabase/2026-12-24_voir_comme.sql`) : page Comptes, « Voir son espace » (administrateurs). Le serveur renvoie ce que ce compte reçoit ; lecture seule, messages privés non affichés, aucun mot de passe utilisé.
+- **Espace joueurs** : messagerie en haut à côté du profil, « Mes progrès » (tests comparés à ses propres résultats, `ownProgress`), une phrase après chaque questionnaire (`wellnessAdvice`, `effortAdvice`).
 
 ## Suivi du groupe (décembre 2026, suite)
 - **Tendances sommeil et douleurs** : dans « Joueurs à surveiller », alerte quand l'item baisse sur les 3 dernières réponses, ou reste à 2 sur 5 ou moins 3 fois de suite (14 derniers jours). Calcul `itemTrend` dans `calculs.js`.

@@ -10,7 +10,7 @@ window.SuiviPlanif = ((source) => (app) => {
     parseCsv, rowsToObjects, parseNumber, guessColumn, planImport, videoSummary, videoRow, isPercentHeader, nameKey,
   } = window.SuiviCalc;
   const {
-    client, icon, html, one, many, dateText, toast, timeText, activeSeason, loadAdmin, searchKey, renderAdmin, fr, playerLoadMetrics, shortDate, measurementsFor, signed, playerGrowth, PROG_EXERCISES, PROG_MAX_GAP, metres, programmingPlan, tv, testSettings, testInfo, plural, testHistory, lastTest, currentInjury, injuryLabel, markInjuredInSession, TEAMS, matchResult, matchTitle, scoreText, matchRowFor, sheetPlayers, FORMATIONS, DEFAULT_FORMATION, formationOf, formationSlots, shortName, lineupFor, openMatchDialog, openDialog, openSessionDialog, openDeleteSessionDialog, loadTool,
+    client, icon, html, one, many, dateText, toast, timeText, activeSeason, loadAdmin, searchKey, renderAdmin, fr, playerLoadMetrics, shortDate, measurementsFor, signed, playerGrowth, PROG_EXERCISES, PROG_MAX_GAP, metres, programmingPlan, renderProgramming, tv, testSettings, testInfo, plural, testHistory, lastTest, currentInjury, injuryLabel, markInjuredInSession, TEAMS, matchResult, matchTitle, scoreText, matchRowFor, sheetPlayers, FORMATIONS, DEFAULT_FORMATION, formationOf, formationSlots, shortName, lineupFor, openMatchDialog, openDialog, openSessionDialog, openDeleteSessionDialog, loadTool,
   } = app;
 
   // ═══════════════ Planification ═══════════════
@@ -644,7 +644,7 @@ window.SuiviPlanif = ((source) => (app) => {
   const PLAN_PHASES = [['warm', 'Échauffement'], ['speed', 'Vitesse et appuis'], ['strength', 'Force et prévention'], ['aerobic', 'Aérobie'], ['game', 'Jeu et technique'], ['cool', 'Retour au calme'], ['tests', 'Tests et mesures']];
   const PLAN_PHASE_OF = { aerobie: 'aerobic', capacite: 'aerobic', vitesse: 'speed', explosivite: 'speed', renfo: 'strength', appuis: 'speed', force: 'strength', mobilite: 'strength', coordination: 'warm', recup: 'cool', technique: 'game' };
   const PLAN_MODULES = [['cal', 'Calendrier'], ['annual', 'Blocs'], ['exos', 'Exercices'], ['players', 'Groupe']];
-  const PLAN_GROUP = [['players', 'Suivi'], ['tests', 'Tests']]; // sous-pages de « Groupe », avec les groupes de course
+  const PLAN_GROUP = [['players', 'Suivi'], ['tests', 'Tests'], ['courses', 'Courses']]; // sous-pages de « Groupe »
   const PLAN_MATCH_RPE = 8;
   const PLAN_DEFAULT_RPE = 6;
   const PLAN_LEVELS = { normal: ['Comme le groupe', 'Séance complète.'], light: ['Volume réduit', 'Environ 20 % de répétitions en moins, même qualité.'], adapted: ['Séance adaptée', 'Moins de sauts, de sprints et de freinages. Garder technique, mobilité et gainage.'], indiv: ['Programme individuel', 'Hors du groupe, selon les étapes de reprise.'] };
@@ -1811,7 +1811,7 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
   const xiState = { compo: null, id: '', dirty: false, selected: -1, q: '', drag: null };
   const newCompo = () => ({ title: 'Lyon-La Duchère U14', subtitle: '', formation: DEFAULT_FORMATION, slots: xiSlots(DEFAULT_FORMATION).map((slot) => ({ ...slot, ...xiNobody() })), subs: [], coach: '', captain: -1, pitch: 'gazon', mark: 'logo', kit: { ...XI_KIT.kit }, gk: { ...XI_KIT.gk } });
   const xiCompo = () => (xiState.compo ||= newCompo());
-  const xiPerson = (player) => ({ name: shortName(player.display_name), number: player.shirt_number ? String(player.shirt_number) : '', player_id: player.id });
+  const xiPerson = (player) => ({ name: shortName(player.display_name), number: '', player_id: player.id });
   const xiUsed = () => new Set([...xiCompo().slots, ...xiCompo().subs].flatMap((item) => [item.player_id, item.player2_id]).filter(Boolean));
   const xiFree = () => { const used = xiUsed(); const q = searchKey(xiState.q); return app.admin.players.filter((player) => player.active && !used.has(player.id) && (!q || searchKey(player.display_name).includes(q))).sort((a, b) => a.display_name.localeCompare(b.display_name, 'fr')); };
   const xiChips = () => xiFree().map((player) => `<button type="button" data-xi-player="${html(player.id)}"><strong>${html(shortName(player.display_name))}</strong><small>${html(player.position || '')}</small></button>`).join('') || '<p class="secure-muted">Tous les joueurs trouvés sont placés.</p>';
@@ -1958,7 +1958,7 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
       const old = xiWho(slot);
       Object.assign(slot, xiNobody());
       const one1 = xiFind(first, old.player_id);
-      Object.assign(slot, { name: first, player_id: one1?.id || '', number: one1?.shirt_number ? String(one1.shirt_number) : old.name === first ? old.number : '' });
+      Object.assign(slot, { name: first, player_id: one1?.id || '', number: old.name === first ? old.number : '' });
       const second = rest.join(' ').trim();
       Object.assign(slot, { name2: second, player2_id: xiFind(second, old.player2_id)?.id || '' });
       if (!slot.name && compo.captain === Number(target.dataset.xiName)) compo.captain = -1;
@@ -2408,10 +2408,10 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     if (planState.build && planState.module === 'cal' && !findTraining(planState.build.kind, planState.build.id) && !planState.build.dirty) planState.build = null;
     const inGroup = PLAN_GROUP.some(([key]) => key === planState.module);
     const tabs = `<nav class="pl-modules" aria-label="Rubriques de la planification">${PLAN_MODULES.map(([key, label]) => `<button type="button" class="${key === planState.module || (key === 'players' && inGroup) ? 'is-active' : ''}" data-prep="module" data-id="${key}">${label}</button>`).join('')}</nav>`;
-    const groupTabs = inGroup && !planState.build ? `<div class="pp-switch pl-group" role="group" aria-label="Pages du groupe">${PLAN_GROUP.map(([key, label]) => `<button type="button" aria-pressed="${key === planState.module}" data-prep="module" data-id="${key}">${label}</button>`).join('')}<button type="button" class="pl-goto" data-tab="programming">Courses</button></div>` : '';
+    const groupTabs = inGroup && !planState.build ? `<div class="pp-switch pl-group" role="group" aria-label="Pages du groupe">${PLAN_GROUP.map(([key, label]) => `<button type="button" aria-pressed="${key === planState.module}" data-prep="module" data-id="${key}">${label}</button>`).join('')}</div>` : '';
     const bloc = planState.module === 'annual' && planState.bloc ? planBlocs().find((item) => item.id === planState.bloc) : null;
     if (!planState.build && planState.module === 'cal') return `<div class="pl-space">${tabs}${renderPlanning()}</div>`;
-    const page = planState.build ? renderBuilder() : bloc ? renderPlanBloc(bloc) : { annual: renderPlanAnnual, exos: renderPlanExos, tests: renderPlanTests, players: renderPlanPlayers }[planState.module]();
+    const page = planState.build ? renderBuilder() : bloc ? renderPlanBloc(bloc) : { annual: renderPlanAnnual, exos: renderPlanExos, tests: renderPlanTests, players: renderPlanPlayers, courses: renderProgramming }[planState.module]();
     const undo = planState.undo ? `<div class="pl-undo" role="status"><span>${html(planState.undo.text)}</span><button type="button" data-plan-undo>Annuler</button></div>` : '';
     return `<div class="pl-space">${tabs}<div class="planif is-page"><h1 class="pl-sr">Planification</h1><div class="pl-page">${groupTabs}${page}</div>${undo}</div></div>`;
   }
