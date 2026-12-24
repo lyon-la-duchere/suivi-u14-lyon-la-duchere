@@ -901,14 +901,14 @@
     return signals;
   }
 
-  // « À voir aujourd’hui » : alerte rouge, ou douleur signalée (4e valeur du signal). Le reste est replié dans « À garder en tête ».
+  // « À voir aujourd’hui » : alerte rouge, ou douleur signalée (4e valeur du signal). Le reste est listé dessous, dans « À garder en tête ».
   function renderWatchlist() {
     const rows = admin.players.filter((player) => player.active && !(admin.injuriesReady && currentInjury(player.id) && injuryStatus(currentInjury(player.id)) === 'out'))
       .map((player) => ({ player, signals: watchlistSignals(player) }))
       .filter((row) => row.signals.length)
       .map((row) => ({ ...row, weight: row.signals.reduce((sum, [level]) => sum + (level === 'high' ? 3 : 1), 0), high: row.signals.some(([level]) => level === 'high') }))
       .sort((a, b) => b.weight - a.weight || a.player.display_name.localeCompare(b.player.display_name, 'fr'));
-    // Joueurs signalés seulement pour leur croissance : comptés dans le rappel d’une ligne, pas listés un par un.
+    // Joueurs signalés seulement pour leur croissance : leurs noms sont regroupés sous le rappel, sans une ligne chacun.
     const growing = rows.filter(({ signals }) => signals.every((signal) => signal[4] === 'growth'));
     const urgent = rows.filter(({ signals }) => signals.some(([level, , , now]) => level === 'high' || now));
     const later = rows.filter((row) => !urgent.includes(row) && !growing.includes(row));
@@ -918,7 +918,7 @@
     const now = urgent.length
       ? `<h3 class="watch-group">À voir aujourd’hui</h3>${list(urgent)}`
       : `<p class="watch-ok">✓ ${laterCount ? 'Personne à voir en priorité aujourd’hui.' : 'Aucun signal d’alerte sur les 7 derniers jours.'}</p>`;
-    const keep = later.length || reminder ? `<details class="watch-later"><summary>À garder en tête${laterCount ? ` <span>${laterCount}</span>` : ''}</summary>${later.length ? list(later) : ''}${reminder}</details>` : '';
+    const keep = later.length || reminder ? `<div class="watch-later"><h3 class="watch-group">À garder en tête${laterCount ? ` <span>${laterCount}</span>` : ''}</h3>${later.length ? list(later) : ''}${reminder}${growthNames()}</div>` : '';
     return `<section class="secure-panel watch-panel"><div class="secure-title"><div><p class="eyebrow">7 derniers jours</p><h2>Joueurs à surveiller${urgent.length ? ` <span class="watch-count">${urgent.length}</span>` : ''}</h2></div></div>${now}${keep}<details class="help-tip watch-help"><summary>ⓘ Comment les joueurs sont-ils classés ?</summary><p><strong>À voir aujourd’hui</strong> : wellness très bas ou en forte baisse, ratio aigu/chronique &gt; 1,5, douleurs ou remarque signalées. <strong>À garder en tête</strong> : wellness un peu en baisse, sommeil, monotonie &gt; 2, reprise progressive, pic de croissance. Rouge : alerte forte. Orange : vigilance.</p></details></section>`;
   }
 
@@ -1291,6 +1291,14 @@
     if (!players.length) return '';
     const heavy = withLoad ? players.filter((player) => heavyLoad(playerLoadMetrics(player))) : [];
     return `<button type="button" class="growth-reminder" data-action="open-growth"><span><strong>${plural(players.length, 'joueur')} en pic de croissance</strong>${heavy.length ? `<small>${icon('alert')} Charge à réduire : ${heavy.map((player) => html(shortName(player.display_name))).join(', ')}</small>` : ''}</span><span>Détail ›</span></button>`;
+  }
+
+  // Accueil : noms des joueurs en pic de croissance, visibles sans clic, ceux qui grandissent le plus vite en premier.
+  function growthNames() {
+    if (!admin.growthReady) return '';
+    const rows = admin.players.filter((player) => player.active).map((player) => ({ player, status: playerGrowth(player).status })).filter(({ status }) => status?.alert)
+      .sort((a, b) => (b.status.speed ?? -1) - (a.status.speed ?? -1) || a.player.display_name.localeCompare(b.player.display_name, 'fr'));
+    return rows.length ? `<ul class="growth-names">${rows.map(({ player, status }) => `<li>${playerLink(player)}<small>${status.speed === null || status.speed === undefined ? '' : `${fr(status.speed, 1)} cm/an`}</small></li>`).join('')}</ul>` : '';
   }
 
   // Effectif : joueurs regroupés « avant le pic » / « après le pic » (puis données manquantes),
@@ -2245,7 +2253,7 @@
     const duration = Number(match.duration_minutes) || 80;
     const rows = sheetPlayers(match).map((player) => ({ player, row: matchRowFor(match.id, player.id) }));
     const unavailable = new Set(['Blessé', 'Suspendu', 'Absent', 'Muté', 'U15-D2', 'U15-R1']);
-    const outOptions = rows.filter(({ row }) => PLAYED_STATUSES.has(row.status) && row.periods.some((period) => period.in !== null))
+    const outOptions = rows.filter(({ row }) => PLAYED_STATUSES.has(row.status) && (row.status === 'Titulaire' || row.periods.some((period) => period.in !== null)))
       .map(({ player, row }) => `<option value="${html(player.id)}">${html(shortName(player.display_name))}${row.position ? ` · ${row.position}` : ''}</option>`).join('');
     const inOptions = rows.filter(({ row }) => !unavailable.has(row.status) && row.status !== 'Titulaire')
       .map(({ player, row }) => `<option value="${html(player.id)}">${html(shortName(player.display_name))}${row.status === 'Remplaçant' ? '' : ` · ${row.status.toLowerCase()}`}</option>`).join('');
@@ -2262,6 +2270,8 @@
     const outRow = matchRowFor(match.id, outId);
     const inRow = matchRowFor(match.id, inId);
     const name = (id) => admin.players.find((player) => player.id === id)?.display_name || 'Ce joueur';
+    // Titulaire dont les minutes ont été tapées à la main : il était sur le terrain au coup d’envoi.
+    if (outRow.status === 'Titulaire' && outRow.periods.every((period) => period.in === null)) outRow.periods[0].in = 0;
     const openPeriod = outRow.periods.find((period) => period.in !== null && period.in < minute && (period.out === null || period.out > minute));
     if (!openPeriod) return toast(`${name(outId)} n’est pas sur le terrain à la ${minute}e minute.`);
     if (openPeriod.out !== null) return toast(`${name(outId)} sort déjà à la ${openPeriod.out}e minute : supprime d’abord ce changement.`);
@@ -2489,12 +2499,12 @@
   }
 
   let matchPart = { id: '', key: '' };
-  // Feuille de match : une ligne par joueur (statut, minutes, buts) ; toucher le nom ouvre le reste.
+  // Feuille de match : une ligne par joueur (statut, minutes, buts, passes, cartons) ; toucher le nom ouvre le reste.
   const SHEET_GROUPS = [['start', 'Titulaires'], ['bench', 'Remplaçants'], ['out', 'Non convoqués et absents']];
   const sheetGroup = (status) => (status === 'Titulaire' ? 'start' : status === 'Remplaçant' ? 'bench' : 'out');
   let sheetView = { id: '', players: new Set(), out: null }; // lignes ouvertes et partie repliée du match affiché
   // Rappel sous le nom : ce qui est saisi dans la partie repliée de la ligne.
-  const sheetExtras = (row) => [row.position, row.assists ? plural(row.assists, 'passe') : '', row.yellow_cards ? plural(row.yellow_cards, 'jaune') : '', row.red_cards ? 'rouge' : '', row.observation ? 'note' : ''].filter(Boolean).join(' · ');
+  const sheetExtras = (row) => [row.position, row.observation ? 'note' : ''].filter(Boolean).join(' · ');
   function sheetRow(player, row, duration) {
     const id = html(player.id);
     const who = html(player.display_name);
@@ -2502,8 +2512,9 @@
     const option = (value, current, label = value) => `<option value="${html(value)}" ${value === current ? 'selected' : ''}>${html(label)}</option>`;
     const num = (field, value, max, label, more = '') => `<input class="ms-input ms-num ${more}" type="number" inputmode="numeric" min="0" max="${max}" step="1" data-player="${id}" data-field="${field}" value="${value ?? ''}" aria-label="${label} de ${who}">`;
     const field = (label, control) => `<label><span>${label}</span>${control}</label>`;
+    const cell = (label, control) => `<label class="ms-cell"><span>${label}</span>${control}</label>`; // intitulé visible seulement sur écran étroit
     const periods = row.periods.map((period, index) => `${field(`Entrée ${index + 1}`, num(`in${index + 1}`, period.in, duration, `Entrée ${index + 1}`))}${field(`Sortie ${index + 1}`, num(`out${index + 1}`, period.out, duration, `Sortie ${index + 1}`))}`).join('');
-    return `<div class="ms-row ${PLAYED_STATUSES.has(row.status) ? 'ms-played' : 'ms-idle'}" data-player-row="${id}" data-name="${who}"><button type="button" class="ms-name" data-action="sheet-row" data-id="${id}" aria-expanded="${open}" title="${who}"><strong>${html(shortName(player.display_name))}</strong><small>${html(sheetExtras(row))}</small></button><select class="ms-input ms-status" data-player="${id}" data-field="status" aria-label="Statut de ${who}">${MATCH_STATUSES.map((status) => option(status, row.status)).join('')}</select>${num('minutes', row.minutes, 150, 'Minutes', 'ms-minutes')}${num('goals', row.goals, 20, 'Buts')}<div class="ms-rest" ${open ? '' : 'hidden'}><div class="ms-fields">${field('Poste', `<select class="ms-input ms-position" data-player="${id}" data-field="position" aria-label="Poste de ${who}">${option('', row.position, '—')}${positionOptions().map((position) => option(position, row.position)).join('')}</select>`)}${field('Passes', num('assists', row.assists, 20, 'Passes'))}${field('Jaune', num('yellow_cards', row.yellow_cards, 2, 'Cartons jaunes'))}${field('Rouge', num('red_cards', row.red_cards, 1, 'Carton rouge'))}</div><div class="ms-fields ms-periods">${periods}</div><label class="ms-note"><span>Observation</span><input class="ms-input ms-text" type="text" maxlength="240" data-player="${id}" data-field="observation" value="${html(row.observation)}" aria-label="Observation sur ${who}"></label><button type="button" class="ms-link" data-action="view-player" data-id="${id}">Ouvrir sa fiche joueur ›</button></div></div>`;
+    return `<div class="ms-row ${PLAYED_STATUSES.has(row.status) ? 'ms-played' : 'ms-idle'}" data-player-row="${id}" data-name="${who}"><button type="button" class="ms-name" data-action="sheet-row" data-id="${id}" aria-expanded="${open}" title="${who}"><strong>${html(shortName(player.display_name))}</strong><small>${html(sheetExtras(row))}</small></button><select class="ms-input ms-status" data-player="${id}" data-field="status" aria-label="Statut de ${who}">${MATCH_STATUSES.map((status) => option(status, row.status)).join('')}</select>${cell('Min.', num('minutes', row.minutes, 150, 'Minutes', 'ms-minutes'))}${cell('Buts', num('goals', row.goals, 20, 'Buts'))}${cell('Passes', num('assists', row.assists, 20, 'Passes décisives'))}${cell('Jaune', num('yellow_cards', row.yellow_cards, 2, 'Cartons jaunes'))}${cell('Rouge', num('red_cards', row.red_cards, 1, 'Carton rouge'))}<div class="ms-rest" ${open ? '' : 'hidden'}><div class="ms-fields">${field('Poste', `<select class="ms-input ms-position" data-player="${id}" data-field="position" aria-label="Poste de ${who}">${option('', row.position, '—')}${positionOptions().map((position) => option(position, row.position)).join('')}</select>`)}</div><div class="ms-fields ms-periods">${periods}</div><label class="ms-note"><span>Observation</span><input class="ms-input ms-text" type="text" maxlength="240" data-player="${id}" data-field="observation" value="${html(row.observation)}" aria-label="Observation sur ${who}"></label><button type="button" class="ms-link" data-action="view-player" data-id="${id}">Ouvrir sa fiche joueur ›</button></div></div>`;
   }
   function renderMatchSheet(matchId) {
     const match = admin.matches.find((item) => item.id === matchId);
@@ -2529,6 +2540,11 @@
     }).join('');
     const totals = matchTotals(match);
     const about = [match.competition, HOME_AWAY[match.home_away], `${duration} min`].filter(Boolean).map(html).join(' · ');
+    const facts = [
+      ['Date', `${fullDateText(match.match_date)} ${match.match_date.slice(0, 4)}`],
+      ['Heure', match.kickoff_time ? timeText(match.kickoff_time).replace(':', 'h') : ''],
+      ['Lieu', match.venue || ''],
+    ].filter(([, value]) => value);
     // Convocation et disponibilités : deux boutons, une seule partie ouverte à la fois.
     const parts = [
       admin.convocationSchemaReady ? ['convocation', 'Convocation', renderConvocationPanel(match)] : null,
@@ -2536,7 +2552,7 @@
     ].filter(Boolean);
     const openPart = matchPart.id === match.id ? matchPart.key : '';
     const partButtons = parts.length ? `<div class="match-parts">${parts.map(([key, label]) => `<button class="btn button-secondary" type="button" data-action="match-part" data-key="${key}" aria-expanded="${key === openPart}" aria-controls="match-part-${key}">${label}</button>`).join('')}</div>${parts.map(([key, , body]) => `<div id="match-part-${key}" ${key === openPart ? '' : 'hidden'}>${body}</div>`).join('')}` : '';
-    return `<div class="secure-title match-top"><div><p class="eyebrow">Feuille de match · ${html(match.team)}</p><div class="match-line"><h1>${html(matchTitle(match))}</h1><span>${dateText(match.match_date)}</span></div>${match.venue || match.kickoff_time ? `<div class="match-line match-place"><span>${html(match.venue || '')}</span><strong>${timeText(match.kickoff_time).replace(':', 'h')}</strong></div>` : ''}</div><div class="secure-actions match-tools">${admin.videoReady ? `<button class="btn button-secondary" data-action="import-video" data-id="${html(match.id)}">Statistiques vidéo</button>` : ''}<button class="btn button-secondary" data-action="edit-match" data-id="${html(match.id)}">Modifier le match</button><button class="btn button-secondary" data-action="delete-match" data-id="${html(match.id)}">Supprimer</button><button class="btn" data-action="back-matches">Retour aux matchs</button></div></div><div class="match-hero"><div class="hero-club">${homeLogo()}<span>La Duchère</span></div><div>${teamBadge(match.team)}<strong>${scoreText(match)}</strong>${resultBadge(match)}</div><div class="hero-club">${clubBadge(match.opponent)}<span>${html(match.opponent)}</span><button class="club-logo-btn" type="button" data-action="club-logo" data-id="${html(match.id)}">${hasClubLogo(match.opponent) ? 'Changer le logo' : 'Ajouter le logo'}</button></div></div>${partButtons}${match.video_url ? `<p class="match-link"><a href="${html(match.video_url)}" target="_blank" rel="noopener">Voir la vidéo du match</a></p>` : ''}${match.notes ? `<section class="secure-panel"><p class="eyebrow">Notes</p><p class="match-notes">${html(match.notes)}</p></section>` : ''}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">${about}</p><h2>Joueurs</h2></div></div><p class="secure-muted ms-tip">Touche un nom pour le poste, les entrées et sorties, les passes, les cartons et l’observation.</p><div class="ms-list"><div class="ms-head" aria-hidden="true"><span>Joueur</span><span>Statut</span><span>Min.</span><span>Buts</span></div>${rows}</div><p class="ms-total">${[['players', 'joueurs utilisés'], ['minutes', 'min'], ['goals', 'buts'], ['assists', 'passes'], ['yellow', 'jaunes'], ['red', 'rouges']].map(([key, label]) => `<span><b data-total="${key}">${totals[key]}</b> ${label}</span>`).join('')}</p></section><div class="match-columns"><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Composition</p><h2>Équipe alignée</h2></div></div><div id="match-composition">${renderComposition(match)}</div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Changements</p><h2>Entrées et sorties</h2></div></div><div id="match-substitutions">${renderSubstitutions(match)}</div></section></div>`;
+    return `<div class="secure-title match-top"><div><p class="eyebrow">Feuille de match · ${html(match.team)}</p><h1 class="match-name" style="--n:${matchTitle(match).length}">${html(matchTitle(match))}</h1><dl class="match-info">${facts.map(([label, value]) => `<div><dt>${label}</dt><dd ${value.length > 44 ? 'class="is-long"' : ''} style="--n:${value.length}">${html(value)}</dd></div>`).join('')}</dl></div><div class="secure-actions match-tools">${admin.videoReady ? `<button class="btn button-secondary" data-action="import-video" data-id="${html(match.id)}">Statistiques vidéo</button>` : ''}<button class="btn button-secondary" data-action="edit-match" data-id="${html(match.id)}">Modifier le match</button><button class="btn button-secondary" data-action="delete-match" data-id="${html(match.id)}">Supprimer</button><button class="btn" data-action="back-matches">Retour aux matchs</button></div></div><div class="match-hero"><div class="hero-club">${homeLogo()}<span>La Duchère</span></div><div>${teamBadge(match.team)}<strong>${scoreText(match)}</strong>${resultBadge(match)}</div><div class="hero-club">${logoButton(match)}<span>${html(match.opponent)}</span></div></div>${partButtons}${match.video_url ? `<p class="match-link"><a href="${html(match.video_url)}" target="_blank" rel="noopener">Voir la vidéo du match</a></p>` : ''}${match.notes ? `<section class="secure-panel"><p class="eyebrow">Notes</p><p class="match-notes">${html(match.notes)}</p></section>` : ''}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">${about}</p><h2>Joueurs</h2></div></div><p class="secure-muted ms-tip">Les minutes se calculent toutes seules avec les changements saisis plus bas. Touche un nom pour le poste, les entrées et sorties et l’observation.</p><div class="ms-list"><div class="ms-head" aria-hidden="true"><span>Joueur</span><span>Statut</span><span>Min.</span><span>Buts</span><span>Passes déc.</span><span class="ms-yellow">Jaunes</span><span class="ms-red">Rouges</span></div>${rows}</div><p class="ms-total">${[['players', 'joueurs utilisés'], ['minutes', 'min'], ['goals', 'buts'], ['assists', 'passes'], ['yellow', 'jaunes'], ['red', 'rouges']].map(([key, label]) => `<span><b data-total="${key}">${totals[key]}</b> ${label}</span>`).join('')}</p></section><div class="match-columns"><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Composition</p><h2>Équipe alignée</h2></div></div><div id="match-composition">${renderComposition(match)}</div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Changements</p><h2>Entrées et sorties</h2></div></div><div id="match-substitutions">${renderSubstitutions(match)}</div></section></div>`;
   }
 
   // Met à jour les valeurs calculées sans re-rendre la feuille (le focus et la saisie au clavier sont préservés).
@@ -2682,37 +2698,85 @@
     };
   }
 
-  // Logo d’un club adverse : image réduite à 120 px, rangée dans les réglages, reprise sur tous ses matchs.
+  // Logo d’un club adverse : image réduite à 160 px, rangée dans les réglages, reprise sur tous ses matchs.
   const hasClubLogo = (name) => !!(clubLogos[clubKey(name)] || clubFile(name));
-  async function readClubLogo(file) {
+  // Toucher le logo ouvre la fenêtre pour l’ajouter ou le changer ; en lecture seule, le logo est affiché sans bouton.
+  const logoButton = (match) => {
+    const label = `${hasClubLogo(match.opponent) ? 'Changer' : 'Ajouter'} le logo de ${match.opponent}`;
+    return readOnly ? clubBadge(match.opponent) : `<button class="club-logo-btn" type="button" data-action="club-logo" data-id="${html(match.id)}" aria-label="${html(label)}" title="${html(label)}">${clubBadge(match.opponent)}</button>`;
+  };
+  // Fond blanc : effacé depuis les bords seulement, le blanc à l’intérieur de l’écusson est gardé. Marges coupées.
+  function clearLogoBackground(canvas) {
+    const { width, height } = canvas;
+    const context = canvas.getContext('2d');
+    const image = context.getImageData(0, 0, width, height);
+    const pixels = image.data;
+    const seen = new Uint8Array(width * height);
+    const queue = [];
+    const visit = (x, y) => {
+      if (x < 0 || y < 0 || x >= width || y >= height || seen[y * width + x]) return;
+      const at = (y * width + x) * 4;
+      if (pixels[at + 3] >= 40 && Math.min(pixels[at], pixels[at + 1], pixels[at + 2]) < 205) return;
+      seen[y * width + x] = 1;
+      queue.push(x, y);
+    };
+    for (let x = 0; x < width; x += 1) { visit(x, 0); visit(x, height - 1); }
+    for (let y = 0; y < height; y += 1) { visit(0, y); visit(width - 1, y); }
+    while (queue.length) {
+      const y = queue.pop();
+      const x = queue.pop();
+      pixels[(y * width + x) * 4 + 3] = 0;
+      visit(x - 1, y); visit(x + 1, y); visit(x, y - 1); visit(x, y + 1);
+    }
+    let [left, top, right, bottom] = [width, height, -1, -1];
+    for (let i = 0; i < seen.length; i += 1) {
+      if (seen[i]) continue;
+      const x = i % width;
+      const y = (i - x) / width;
+      left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
+    }
+    if (right < 0) return canvas; // image entièrement blanche : laissée telle quelle
+    context.putImageData(image, 0, 0);
+    const cut = document.createElement('canvas');
+    cut.width = right - left + 1;
+    cut.height = bottom - top + 1;
+    cut.getContext('2d').drawImage(canvas, -left, -top);
+    return cut;
+  }
+  async function readClubLogo(file, clear) {
     const url = URL.createObjectURL(file);
     try {
       const image = await new Promise((resolve, reject) => { const item = new Image(); item.onload = () => resolve(item); item.onerror = reject; item.src = url; });
       const [width, height] = [image.naturalWidth || 120, image.naturalHeight || 120];
-      const scale = 120 / Math.max(width, height);
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(width * scale));
-      canvas.height = Math.max(1, Math.round(height * scale));
-      const context = canvas.getContext('2d');
-      context.imageSmoothingQuality = 'high';
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      return canvas.toDataURL('image/png');
+      const fit = (source, w, h, size) => {
+        const scale = size / Math.max(w, h);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(w * scale));
+        canvas.height = Math.max(1, Math.round(h * scale));
+        const context = canvas.getContext('2d');
+        context.imageSmoothingQuality = 'high';
+        context.drawImage(source, 0, 0, canvas.width, canvas.height);
+        return canvas;
+      };
+      const large = fit(image, width, height, 600);
+      const ready = clear ? clearLogoBackground(large) : large;
+      return fit(ready, ready.width, ready.height, 160).toDataURL('image/png');
     } finally { URL.revokeObjectURL(url); }
   }
   function openClubLogoDialog(name) {
     const key = clubKey(name);
     let data = '';
-    const dialog = openDialog(`<form id="club-logo-form" class="club-logo-form"><h2>Logo de ${html(name)}</h2><p class="secure-muted">Il s’affichera sur tous les matchs contre ce club.</p><div class="club-logo-preview">${clubBadge(name)}</div><label class="secure-field">Image du logo<input name="logo" type="file" accept="image/*"></label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${clubLogos[key] ? '<button class="btn button-secondary" type="button" id="club-logo-remove">Retirer ce logo</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    const dialog = openDialog(`<form id="club-logo-form" class="club-logo-form"><h2>Logo de ${html(name)}</h2><p class="secure-muted">Il s’affichera sur tous les matchs contre ce club.</p><div class="club-logo-preview">${clubBadge(name)}</div><label class="secure-field">Image du logo<input name="logo" type="file" accept="image/*"></label><label class="club-logo-check"><input name="clear" type="checkbox" checked>Enlever le fond blanc</label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${clubLogos[key] ? '<button class="btn button-secondary" type="button" id="club-logo-remove">Retirer ce logo</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
     const form = one('#club-logo-form', dialog);
     const error = one('#dialog-error', dialog);
     const finish = (message) => { dialog.close(); renderAdmin(); toast(message); };
-    form.elements.logo.onchange = async (event) => {
-      const file = event.target.files?.[0];
+    form.elements.clear.onchange = form.elements.logo.onchange = async () => {
+      const file = form.elements.logo.files?.[0];
       data = '';
       error.textContent = '';
       if (!file) return;
       try {
-        data = await readClubLogo(file);
+        data = await readClubLogo(file, form.elements.clear.checked);
         one('.club-logo-preview', dialog).innerHTML = `<img class="club-logo" src="${html(data)}" alt="Aperçu du logo">`;
       } catch { error.textContent = 'Image illisible. Choisis un fichier PNG ou JPEG.'; }
     };

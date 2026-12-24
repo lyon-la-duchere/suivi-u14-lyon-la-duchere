@@ -78,7 +78,7 @@
     must(doc.querySelector('.last-match'), 'carte « Dernier match » absente');
     must(doc.querySelector('.convoc-hero'), 'convocation envoyée absente');
     const later = doc.querySelector('.watch-later');
-    must(!later || !later.open, '« À garder en tête » devrait être replié');
+    must(!later || later.tagName !== 'DETAILS', '« À garder en tête » doit être visible sans clic');
     must([...doc.querySelectorAll('.watch-later .watch-high')].length === 0, 'alerte rouge rangée dans « À garder en tête »');
     const urgent = [...doc.querySelectorAll('.watch-panel .watch-row')].filter((row) => !row.closest('.watch-later'));
     must(urgent.every((row) => row.classList.contains('watch-high') || /douleur|note|signalé/i.test(row.textContent)), 'joueur sans urgence dans « À voir aujourd’hui »');
@@ -551,6 +551,7 @@
     doc.querySelector('dialog[open]')?.close();
     await go(doc, 'home', 400);
     must(/pic de croissance/i.test(doc.querySelector('.watch-panel .growth-reminder')?.textContent || ''), 'rappel croissance absent de « Joueurs à surveiller »');
+    must(doc.querySelectorAll('.watch-later .growth-names .secure-player-link').length === parseInt(doc.querySelector('.watch-panel .growth-reminder').textContent, 10), 'noms des joueurs en pic de croissance absents');
     await go(doc, 'workload', 400);
     must(doc.querySelectorAll('.growth-reminder').length === 1 && !doc.querySelector('.phv-table'), 'page Charge : une ligne de rappel attendue');
     await click(doc, '.growth-reminder', 400);
@@ -655,20 +656,23 @@
   await check('Staff : logos des clubs (fournis, écusson de repli, ajout et retrait)', async () => {
     const win = doc.defaultView;
     // Toutes les façons d’écrire les clubs connus mènent au bon fichier.
-    const names = { 'OC Eybens': 'eybens', 'Eybens OC': 'eybens', 'J8 Rive de Gier': 'rive-de-gier', Monchat: 'montchat', 'Vaulx-en-Velin': 'vaulx-en-velin', 'Ol. Vaulx': 'olympique-vaulx', 'GOAL FC 3': 'goal', Trinité: 'trinite', 'Aix FC': 'aix', 'Thonon Evian GG': 'thonon-evian', 'FC Inconnu': '', Seyssins: '' };
+    const names = { 'OC Eybens': 'eybens', 'Eybens OC': 'eybens', 'J8 Rive de Gier': 'rive-de-gier', Monchat: 'montchat', 'Vaulx-en-Velin': 'vaulx-en-velin', 'Ol. Vaulx': 'olympique-vaulx', 'GOAL FC 3': 'goal', Trinité: 'trinite', 'Aix FC': 'aix', 'Thonon Evian GG': 'thonon-evian', 'FC Inconnu': '', Renneins: 'renneins', Reneins: 'renneins', Seyssins: 'seyssins', ASVEL: 'asvel', 'Beaujolais OS': 'beaujolais', Beligny: 'beligny', 'Tournoi St Foy': 'sainte-foy' };
     Object.entries(names).forEach(([name, file]) => { const found = win.eval(`clubFile(${JSON.stringify(name)})`); must(found === file, `${name} → ${found || 'aucun'}`); });
     const files = win.eval('CLUB_FILES.map(([, file]) => new URL(`assets/clubs/${file}.png`, APP_ROOT).href)');
     const missing = (await Promise.all(files.map((url) => fetch(url, { method: 'HEAD' }).then((response) => (response.ok ? '' : url))))).filter(Boolean);
     must(!missing.length, `logo manquant : ${missing[0]}`);
-    must(/club-initials/.test(win.eval("clubBadge('Seyssins')")) && !/<b>/.test(win.eval("clubBadge('<b>x')")), 'écusson de repli incorrect');
+    must(/club-initials/.test(win.eval("clubBadge('FC Inconnu')")) && !/<b>/.test(win.eval("clubBadge('<b>x')")), 'écusson de repli incorrect');
     await go(doc, 'matches');
     must(doc.querySelector('.matches-table .club-logo') && doc.querySelector('.last-match .club-logo'), 'logos absents de la liste');
     await click(doc, '[data-action="view-match"]');
     const shown = () => doc.querySelector('.match-hero .hero-club:last-child .club-logo')?.src || '';
     const before = shown();
+    must(!/(Changer|Ajouter) le logo/.test(doc.querySelector('.match-hero').innerText) && doc.querySelector('.club-logo-btn .club-logo'), 'le logo lui-même doit ouvrir la fenêtre');
     await click(doc, '[data-action="club-logo"]');
     const canvas = doc.createElement('canvas'); canvas.width = 300; canvas.height = 200;
-    canvas.getContext('2d').fillRect(0, 0, 300, 200);
+    // Fond blanc, carré noir percé d’un carré blanc : seul le blanc du tour doit partir.
+    const draw = canvas.getContext('2d');
+    [['#fff', 0, 0, 300, 200], ['#000', 100, 50, 100, 100], ['#fff', 130, 80, 40, 40]].forEach(([color, ...box]) => { draw.fillStyle = color; draw.fillRect(...box); });
     const files2 = new win.DataTransfer();
     files2.items.add(new win.File([await new Promise((resolve) => canvas.toBlob(resolve))], 'logo.png', { type: 'image/png' }));
     const field = doc.querySelector('#club-logo-form input[type="file"]');
@@ -677,6 +681,13 @@
     await wait(400);
     await click(doc, '#club-logo-form button[type="submit"]', 500);
     must(shown().startsWith('data:image/png'), 'logo ajouté non affiché');
+    const added = new win.Image();
+    added.src = shown();
+    await added.decode();
+    must(added.naturalWidth === added.naturalHeight, `marges blanches gardées : ${added.naturalWidth} × ${added.naturalHeight}`);
+    draw.clearRect(0, 0, 300, 200);
+    draw.drawImage(added, 0, 0, 100, 100);
+    must(draw.getImageData(50, 50, 1, 1).data.join() === '255,255,255,255', 'blanc intérieur effacé');
     await click(doc, '[data-action="club-logo"]');
     await click(doc, '#club-logo-remove', 500);
     must(shown() === before, 'logo non retiré');
@@ -694,7 +705,8 @@
     const line = doc.querySelector('.ms-row[data-player-row="p1"]');
     must(line.querySelector('.ms-rest').hidden, 'détail déjà ouvert');
     line.querySelector('.ms-name').click();
-    must(!line.querySelector('.ms-rest').hidden && line.querySelectorAll('.ms-rest .ms-input').length === 11, 'détail incomplet');
+    must(!line.querySelector('.ms-rest').hidden && line.querySelectorAll('.ms-rest .ms-input').length === 8, 'détail incomplet');
+    must(['minutes', 'goals', 'assists', 'yellow_cards', 'red_cards'].every((key) => line.querySelector(`.ms-cell [data-field="${key}"]`)), 'minutes, buts, passes et cartons absents du tableau');
     let before = win.__upserts.length;
     status.value = 'Remplaçant';
     status.dispatchEvent(new win.Event('change', { bubbles: true }));
@@ -710,6 +722,32 @@
     await wait(500);
     const manual = win.__upserts[before];
     must(manual && manual.minutes === 40 && manual.periods.every((period) => period.in === null), 'minutes saisies à la main non conservées');
+  });
+  await check('Staff : feuille de match (passes, cartons et minutes calculées avec les changements)', async () => {
+    const win = frame.contentWindow;
+    const cell = (id, key) => doc.querySelector(`.ms-input[data-player="${id}"][data-field="${key}"]`);
+    const enter = async (id, key, value) => { const input = cell(id, key); input.value = value; input.dispatchEvent(new win.Event('change', { bubbles: true })); await wait(400); };
+    await enter('p2', 'status', 'Titulaire');
+    await enter('p2', 'assists', '2');
+    await enter('p2', 'yellow_cards', '1');
+    const saved = win.__upserts[win.__upserts.length - 1];
+    must(saved.assists === 2 && saved.yellow_cards === 1 && doc.querySelector('[data-total="assists"]').textContent >= 2, 'passes ou carton non enregistrés');
+    // Minutes tapées à la main puis changement saisi : le calcul automatique reprend.
+    await enter('p2', 'minutes', '12');
+    const form = doc.querySelector('.sub-form');
+    const entering = [...form.elements.in.options].map((item) => item.value).find((value) => value && value !== 'p2' && Number(cell(value, 'minutes').value) === 0); // pas déjà entré
+    const total = Number(form.elements.minute.max);
+    form.elements.minute.value = '50';
+    form.elements.out.value = 'p2';
+    must(form.elements.out.value === 'p2', 'titulaire absent de la liste des sortants');
+    form.elements.in.value = entering;
+    form.requestSubmit();
+    await wait(700);
+    must(cell('p2', 'minutes').value === '50', `sortant : ${cell('p2', 'minutes').value} min au lieu de 50`);
+    must(Number(cell(entering, 'minutes').value) === total - 50, `entrant : ${cell(entering, 'minutes').value} min au lieu de ${total - 50}`);
+    must(cell('p2', 'assists').value === '2', 'passes perdues après le changement');
+    await click(doc, `.sub-remove[data-out="p2"][data-minute="50"]`, 700);
+    must(Number(cell('p2', 'minutes').value) === total, 'minutes non rétablies après suppression du changement');
   });
   await check('Staff : saison archivée en lecture seule', async () => {
     const select = doc.querySelector('[data-season-select]');

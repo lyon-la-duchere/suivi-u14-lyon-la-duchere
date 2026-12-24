@@ -16,7 +16,7 @@ Frontend statique de suivi wellness. Les donnees et les secrets restent dans Sup
 | `qr.js` | Générateur de QR codes (questionnaire de séance, affiche du vestiaire). Téléchargé à la première ouverture d'un QR code. |
 | `tactique.js` | Planche tactique (schémas) et dessin des compositions. Chargé à la demande par `secure-app.js` (`loadTool`). |
 | `fiche.js` | Export de la fiche de séance en PDF et en Excel, sans bibliothèque externe. Chargé à la demande. |
-| `assets/clubs/` | Logos des clubs adverses (`CLUB_FILES` dans `secure-app.js` relie les noms aux fichiers). Un logo ajouté depuis une feuille de match est rangé dans `app_settings` (`logo_…`) et passe avant. |
+| `assets/clubs/` | Logos des clubs adverses (`CLUB_FILES` dans `secure-app.js` relie les noms aux fichiers). Un logo ajouté en touchant celui du club sur une feuille de match est rangé dans `app_settings` (`logo_…`) et passe avant. |
 | `sw.js` | Fonctionnement hors ligne et notifications sur le téléphone. |
 | `supabase/*.sql` | Scripts de la base, à exécuter dans l'ordre des dates. |
 | `supabase/functions/` | Copie des fonctions serveur Supabase (voir le README du dossier). |
