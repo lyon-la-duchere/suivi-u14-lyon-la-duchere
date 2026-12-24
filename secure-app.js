@@ -1016,6 +1016,253 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   const teamBadge = (team) => `<span class="team-badge team-${html(team)}">${html(team)}</span>`;
   const matchTitle = (match) => `${match.label ? `${match.label} · ` : ''}${match.opponent}`;
 
+  // ——— Championnat : classement et résultats de la poule ———
+  // Les scores viennent de la page FFF (copiée par le staff) ou sont tapés ; le classement est recalculé ici.
+  const CHAMP_US = 'La Duchère';
+  // Nom affiché ← façon dont la FFF l’écrit.
+  const CHAMP_TEAMS = [['Ain Sud', /^ain sud/], ['Bourg-Péronnas', /bourg.*peronnas/], ['Vénissieux FC', /venissieux/], ['Cluses-Scionzier', /cluses/], ['FC Seyssins', /seyssins/], ['OC Eybens', /eybens/], [CHAMP_US, /duchere/], ['FC Vaulx-en-Velin', /vaulx en velin/], ['Rive de Gier', /rive de gier/], ['Thonon Evian GG', /thonon/], ['Rhône Crussol', /rhone crussol/], ['Aix FC', /^aix/]];
+  const champTeam = (name) => { const plain = clubName(name); return CHAMP_TEAMS.find(([, rule]) => rule.test(plain))?.[0] || ''; };
+  const champLogo = (team) => (team === CHAMP_US ? homeLogo() : clubBadge(team));
+  let champ = null; // { matches: [{ day, date, time, home, away, hs, as }], updated }
+  let champLoad = { at: 0, busy: false, failed: false };
+  const champPlural = (count, word, many) => `${count} ${count > 1 ? many || `${word}s` : word}`;
+  // Rangé dans app_settings (« championnat ») : équipes, puis une ligne courte par match. Écrit par les administrateurs, lu par tous les comptes.
+  const champDecode = (value) => (Array.isArray(value?.matches) && Array.isArray(value.teams) ? { updated: value.updated || '', matches: value.matches.map(([day, date, time, home, away, hs, as]) => ({ day, date, time, home: value.teams[home], away: value.teams[away], hs, as })) } : null);
+  const champEncode = ({ updated, matches }) => { const teams = CHAMP_TEAMS.map(([team]) => team); return { updated, teams, matches: matches.map((match) => [match.day, match.date, match.time, teams.indexOf(match.home), teams.indexOf(match.away), match.hs, match.as]) }; };
+  async function readChamp() {
+    const { data, error } = await client.from('app_settings').select('key,value').eq('key', 'championnat');
+    if (error) throw error;
+    return champDecode((data || []).find((row) => row.key === 'championnat')?.value);
+  }
+  // Relu au plus une fois par minute, quand l’onglet s’affiche : chacun voit les derniers scores enregistrés.
+  async function loadChamp() {
+    if (champLoad.busy || Date.now() - champLoad.at < 60000) return;
+    champLoad = { at: Date.now(), busy: true, failed: false };
+    const before = JSON.stringify(champ);
+    try { champ = await readChamp() || champ; } catch { champLoad.failed = true; }
+    champLoad.busy = false;
+    if ((!champ || JSON.stringify(champ) !== before) && one('#secure-admin .ch, #portal-app .ch')) champRefresh();
+  }
+  let champView = { tab: 'table', scope: 'all', day: 0, ours: false };
+  const champPlayed = (match) => match.hs !== null && match.as !== null;
+  const champPoints = (gf, ga) => (gf > ga ? 3 : gf === ga ? 1 : 0);
+
+  // Classement : points, puis confrontations directes, différence de buts, buts marqués.
+  function champTable(matches, scope = 'all') {
+    const rows = new Map(CHAMP_TEAMS.map(([team]) => [team, { team, pts: 0, j: 0, g: 0, n: 0, p: 0, bp: 0, bc: 0, form: [] }]));
+    const add = (team, gf, ga, match) => {
+      const row = rows.get(team);
+      const result = gf > ga ? 'V' : gf === ga ? 'N' : 'D';
+      row.pts += champPoints(gf, ga); row.j += 1; row.bp += gf; row.bc += ga;
+      row[{ V: 'g', N: 'n', D: 'p' }[result]] += 1;
+      row.form.push({ result, match });
+    };
+    const played = matches.filter(champPlayed).sort((a, b) => a.date.localeCompare(b.date));
+    played.forEach((match) => {
+      if (scope !== 'away') add(match.home, match.hs, match.as, match);
+      if (scope !== 'home') add(match.away, match.as, match.hs, match);
+    });
+    const list = [...rows.values()];
+    // Points pris entre les équipes à égalité (seulement au classement général).
+    const direct = (row) => {
+      if (scope !== 'all') return 0;
+      const tied = new Set(list.filter((item) => item.pts === row.pts).map((item) => item.team));
+      return played.reduce((sum, match) => {
+        if (!tied.has(match.home) || !tied.has(match.away)) return sum;
+        if (match.home === row.team) return sum + champPoints(match.hs, match.as) * 100 + match.hs - match.as;
+        if (match.away === row.team) return sum + champPoints(match.as, match.hs) * 100 + match.as - match.hs;
+        return sum;
+      }, 0);
+    };
+    list.forEach((row) => { row.direct = direct(row); row.diff = row.bp - row.bc; });
+    return list.sort((a, b) => b.pts - a.pts || b.direct - a.direct || b.diff - a.diff || b.bp - a.bp || a.team.localeCompare(b.team, 'fr'))
+      .map((row, index) => ({ ...row, rank: index + 1 }));
+  }
+  const champLastDay = () => Math.max(1, ...champ.matches.filter(champPlayed).map((match) => match.day));
+  const champSign = (value) => (value > 0 ? `+${value}` : value < 0 ? `−${-value}` : '0');
+  const champForm = (form, count = 5) => `<span class="ch-form">${form.slice(-count).map(({ result, match }) => `<i class="ch-${result}" title="${html(`${match.home} ${match.hs} - ${match.as} ${match.away}`)}">${result}</i>`).join('')}</span>`;
+  const champDate = (match, long = false) => new Intl.DateTimeFormat('fr-FR', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${match.date}T12:00:00`));
+
+  const champNums = (row) => [[row.g > 1 ? 'Victoires' : 'Victoire', row.g], [row.n > 1 ? 'Nuls' : 'Nul', row.n], [row.p > 1 ? 'Défaites' : 'Défaite', row.p], ['Buts marqués', row.bp], ['Encaissés', row.bc], ['Différence', champSign(row.diff)]].map(([label, value]) => `<div><dd>${value}</dd><dt>${label}</dt></div>`).join('');
+
+  function champMatch(match) {
+    const mine = match.home === CHAMP_US || match.away === CHAMP_US;
+    const side = (team, won) => `<button type="button" class="ch-side ${won ? 'is-won' : ''}" data-champ="club" data-team="${html(team)}">${champLogo(team)}<span>${html(team)}</span></button>`;
+    const played = champPlayed(match);
+    return `<li class="ch-match ${mine ? 'is-ours' : ''}"><small>${champDate(match)} · ${match.time.replace(':', 'h')}</small>${side(match.home, played && match.hs > match.as)}<strong class="ch-score ${played ? '' : 'is-next'}">${played ? `${match.hs} - ${match.as}` : match.time.replace(':', 'h')}</strong>${side(match.away, played && match.as > match.hs)}</li>`;
+  }
+
+  // Place après chaque journée : une ligne, la 1re place en haut.
+  function champCurve() {
+    const last = champLastDay();
+    const ranks = Array.from({ length: last }, (_, index) => champTable(champ.matches.filter((match) => match.day <= index + 1)).find((row) => row.team === CHAMP_US).rank);
+    if (last < 2) return '';
+    const x = (index) => 20 + (index * 280) / (last - 1);
+    const y = (rank) => 22 + ((rank - 1) * 66) / 11;
+    return `<figure class="ch-curve"><figcaption>Place après chaque journée</figcaption><svg viewBox="0 0 320 116" role="img" aria-label="${html(ranks.map((rank, index) => `J${index + 1} : ${rank}e`).join(', '))}"><polyline points="${ranks.map((rank, index) => `${x(index)},${y(rank)}`).join(' ')}"/>${ranks.map((rank, index) => `<g><title>J${index + 1} : ${rank}${rank === 1 ? 're' : 'e'} place</title><circle cx="${x(index)}" cy="${y(rank)}" r="4"/><text x="${x(index)}" y="${y(rank) - 9}">${rank}</text><text class="ch-axis" x="${x(index)}" y="112">J${index + 1}</text></g>`).join('')}</svg></figure>`;
+  }
+
+  function champSummary(table) {
+    const us = table.find((row) => row.team === CHAMP_US);
+    const above = table[us.rank - 2];
+    const below = table[us.rank];
+    const gap = (value) => (value === 0 ? 'à égalité avec' : `${value} pt${value > 1 ? 's' : ''}`);
+    const next = champ.matches.filter((match) => !champPlayed(match) && (match.home === CHAMP_US || match.away === CHAMP_US)).sort((a, b) => a.date.localeCompare(b.date))[0];
+    const rival = next && (next.home === CHAMP_US ? next.away : next.home);
+    return `<section class="secure-panel ch-us"><div class="ch-us-main"><div class="ch-rank"><strong>${us.rank}<sup>${us.rank === 1 ? 're' : 'e'}</sup></strong><span>sur ${table.length}</span></div><div class="ch-pts"><strong>${us.pts}</strong><span>${us.pts > 1 ? 'points' : 'point'}</span></div></div><dl class="ch-nums">${champNums(us)}</dl>
+      <ul class="ch-gaps">${above ? `<li>${above.pts === us.pts ? 'À égalité avec' : `${gap(above.pts - us.pts)} de retard sur`} <strong>${html(above.team)}</strong> (${above.rank}${above.rank === 1 ? 're' : 'e'})</li>` : ''}${below ? `<li>${below.pts === us.pts ? 'À égalité avec' : `${gap(us.pts - below.pts)} d’avance sur`} <strong>${html(below.team)}</strong> (${below.rank}e)</li>` : ''}</ul>
+      ${champCurve()}
+      ${next ? `<button type="button" class="ch-next" data-champ="club" data-team="${html(rival)}">${champLogo(rival)}<span><small>Prochain match · J${next.day}</small><strong>${html(rival)}, ${next.home === CHAMP_US ? 'à domicile' : 'à l’extérieur'}</strong><small>${champDate(next, true)} à ${next.time.replace(':', 'h')}</small><small>Classé ${table.find((row) => row.team === rival).rank === 1 ? '1er' : `${table.find((row) => row.team === rival).rank}e`} sur ${table.length}</small></span><b aria-hidden="true">›</b></button>` : ''}</section>`;
+  }
+
+  function champTablePanel() {
+    const last = champLastDay();
+    const table = champTable(champ.matches, champView.scope);
+    const before = new Map(champTable(champ.matches.filter((match) => match.day < last), champView.scope).map((row) => [row.team, row.rank]));
+    const move = (row) => { const shift = before.get(row.team) - row.rank; return shift ? `<i class="ch-move ${shift > 0 ? 'is-up' : 'is-down'}" title="${shift > 0 ? 'Gagne' : 'Perd'} ${champPlural(Math.abs(shift), 'place')} depuis la J${last - 1}">${shift > 0 ? '▲' : '▼'}${Math.abs(shift)}</i>` : ''; };
+    const scopes = [['all', 'Général'], ['home', 'Domicile'], ['away', 'Extérieur']];
+    return `<section class="secure-panel"><div class="ch-pills" role="group" aria-label="Classement">${scopes.map(([key, label]) => `<button type="button" data-champ="scope" data-key="${key}" aria-pressed="${champView.scope === key}">${label}</button>`).join('')}</div>
+      <table class="ch-table"><thead><tr><th><span class="ch-sr">Place</span></th><th>Équipe</th><th>Pts</th><th><abbr title="Matchs joués">J</abbr></th><th class="ch-wide"><abbr title="Gagnés">G</abbr></th><th class="ch-wide"><abbr title="Nuls">N</abbr></th><th class="ch-wide"><abbr title="Perdus">P</abbr></th><th class="ch-wide"><abbr title="Buts pour">BP</abbr></th><th class="ch-wide"><abbr title="Buts contre">BC</abbr></th><th><abbr title="Différence de buts">Diff.</abbr></th><th class="ch-wide">5 derniers</th></tr></thead><tbody>${table.map((row) => `<tr class="${row.team === CHAMP_US ? 'is-ours' : ''}"><td class="ch-pos">${row.rank}${move(row)}</td><td><button type="button" class="ch-team" data-champ="club" data-team="${html(row.team)}">${champLogo(row.team)}<span>${html(row.team)}</span></button></td><td><strong>${row.pts}</strong></td><td>${row.j}</td><td class="ch-wide">${row.g}</td><td class="ch-wide">${row.n}</td><td class="ch-wide">${row.p}</td><td class="ch-wide">${row.bp}</td><td class="ch-wide">${row.bc}</td><td>${champSign(row.diff)}</td><td class="ch-wide">${champForm(row.form)}</td></tr>`).join('')}</tbody></table>
+      <p class="secure-muted ch-note">Touche une équipe pour voir ses matchs.<br>Égalité : confrontations directes, puis buts.</p></section>`;
+  }
+
+  function champResultsPanel() {
+    const days = Math.max(...champ.matches.map((match) => match.day));
+    const day = champView.day || champLastDay();
+    const list = champ.matches.filter((match) => (champView.ours ? match.home === CHAMP_US || match.away === CHAMP_US : match.day === day)).sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+    const nav = champView.ours ? '' : `<div class="ch-days"><button type="button" data-champ="day" data-day="${day - 1}" ${day <= 1 ? 'disabled' : ''} aria-label="Journée précédente">‹</button><label><span class="ch-sr">Journée</span><select data-champ-day>${Array.from({ length: days }, (_, index) => `<option value="${index + 1}" ${index + 1 === day ? 'selected' : ''}>Journée ${index + 1}</option>`).join('')}</select></label><button type="button" data-champ="day" data-day="${day + 1}" ${day >= days ? 'disabled' : ''} aria-label="Journée suivante">›</button></div>`;
+    return `<section class="secure-panel"><div class="ch-pills" role="group" aria-label="Matchs affichés"><button type="button" data-champ="ours" data-key="" aria-pressed="${!champView.ours}">Par journée</button><button type="button" data-champ="ours" data-key="1" aria-pressed="${champView.ours}">Nos matchs</button></div>${nav}<ul class="ch-list">${list.map(champMatch).join('')}</ul></section>`;
+  }
+
+  function renderChampionnat(canEdit) {
+    loadChamp();
+    if (!champ) return `<div class="ch"><div class="secure-title"><div><h1>Championnat</h1><p>${champLoad.busy ? 'Chargement…' : champLoad.failed ? 'Impossible de charger les scores. Vérifie ta connexion.' : 'Aucun match enregistré.'}</p></div>${champLoad.failed ? '<button type="button" class="btn" data-champ="retry">Réessayer</button>' : ''}</div></div>`;
+    const table = champTable(champ.matches);
+    const tabs = [['table', 'Classement'], ['results', 'Résultats']];
+    return `<div class="ch"><div class="secure-title"><div><p class="eyebrow">U14 Régional 1 niveau B · Poule B</p><h1>Championnat</h1><p>Scores du ${dateText(champ.updated)}</p></div>${canEdit ? '<button type="button" class="btn" data-champ="update">Mettre à jour</button>' : ''}</div>
+      <div class="ch-grid">${champSummary(table)}<div class="ch-main"><div class="seg" role="group" aria-label="Affichage">${tabs.map(([key, label]) => `<button type="button" data-champ="tab" data-key="${key}" aria-pressed="${champView.tab === key}">${label}</button>`).join('')}</div>${champView.tab === 'table' ? champTablePanel() : champResultsPanel()}</div></div></div>`;
+  }
+  const champRefresh = () => { if (appMode === 'portal') renderPortal(); else renderAdmin(); };
+
+  function openChampClub(team) {
+    const row = champTable(champ.matches).find((item) => item.team === team);
+    const list = champ.matches.filter((match) => match.home === team || match.away === team).sort((a, b) => a.date.localeCompare(b.date));
+    const versus = team === CHAMP_US ? [] : list.filter((match) => match.home === CHAMP_US || match.away === CHAMP_US);
+    const played = list.filter(champPlayed).reverse();
+    const coming = list.filter((match) => !champPlayed(match));
+    const block = (title, items) => (items.length ? `<h3>${title}</h3><ul class="ch-list">${items.map(champMatch).join('')}</ul>` : '');
+    const dialog = openDialog(`<div class="ch ch-club"><div class="ch-club-head">${champLogo(team)}<div><h2>${html(team)}</h2><p>${row.rank}${row.rank === 1 ? 're' : 'e'} · ${champPlural(row.pts, 'point')}</p>${champForm(row.form)}</div></div><dl class="ch-nums">${champNums(row)}</dl>${block('Contre nous', versus)}${block('Résultats', played)}${block('À venir', coming)}<div class="secure-dialog-actions"><button type="button" class="btn" data-action="close-dialog">Fermer</button></div></div>`);
+    dialog.addEventListener('click', (event) => { const next = event.target.closest('[data-champ="club"]'); if (next && next.dataset.team !== team) openChampClub(next.dataset.team); });
+  }
+
+  // Page FFF copiée (tout sélectionner, copier) : date, équipe, score, score, équipe.
+  function readChampPage(text) {
+    const months = { janv: 1, jan: 1, fev: 2, mar: 3, avr: 4, mai: 5, juin: 6, jun: 6, juil: 7, jul: 7, aou: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+    const plain = (value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const lines = text.split(/[\n\t|]+/).map((line) => line.trim()).filter(Boolean);
+    const found = [];
+    lines.forEach((line, index) => {
+      const when = /^(?:lun|mar|mer|jeu|ven|sam|dim)[a-z.]*\s+(\d{1,2})\s+([a-z]+)\.?\s+(\d{4})\s*-\s*(\d{1,2})h(\d{2})/.exec(plain(line));
+      if (!when || !months[when[2]]) return;
+      const rest = [];
+      for (let at = index + 1; at < lines.length && rest.length < 4 && !/\b\d{4}\s*-\s*\d{1,2}h/i.test(lines[at]); at += 1) rest.push(lines[at]);
+      const home = champTeam(rest[0] || '');
+      const score = /^\d{1,2}$/.test(rest[1] || '') && /^\d{1,2}$/.test(rest[2] || '');
+      const away = champTeam((score ? rest[3] : rest[2]) || '');
+      if (!home || !away) return;
+      found.push({ home, away, date: `${when[3]}-${String(months[when[2]]).padStart(2, '0')}-${when[1].padStart(2, '0')}`, time: `${when[4].padStart(2, '0')}:${when[5]}`, hs: score ? Number(rest[1]) : null, as: score ? Number(rest[2]) : null });
+    });
+    return found;
+  }
+
+  function openChampUpdate() {
+    const today = new Date().toLocaleDateString('sv-SE');
+    const missing = champ.matches.filter((match) => !champPlayed(match)).sort((a, b) => a.date.localeCompare(b.date));
+    const day = missing[0]?.day;
+    const due = missing.filter((match) => match.date <= today || match.day === day || match.day === missing.find((item) => item.day !== day)?.day);
+    const typed = [...due, ...champ.matches.filter((match) => match.day === champLastDay() && champPlayed(match))];
+    const dialog = openDialog(`<div class="ch ch-update"><h2>Mettre à jour le championnat</h2><div class="seg" role="group" aria-label="Méthode"><button type="button" data-way="paste" aria-pressed="true">Coller la page FFF</button><button type="button" data-way="type" aria-pressed="false">Taper les scores</button></div>
+      <div data-pane="paste"><ol><li><a href="https://epreuves.fff.fr/competition/engagement/457902-u14-regional-1-niveau-b/phase/1/2/resultats-et-calendrier" target="_blank" rel="noopener">Ouvre la page de la FFF</a>.</li><li>Sélectionne toute la page et copie.</li><li>Colle ici.</li></ol><label class="secure-field">Page copiée<textarea rows="5" placeholder="Colle ici"></textarea></label><div class="ch-preview" aria-live="polite"></div></div>
+      <div data-pane="type" hidden><ul class="ch-type">${typed.map((match) => `<li data-index="${champ.matches.indexOf(match)}"><small>J${match.day} · ${champDate(match)}</small><span>${html(match.home)}</span><input data-h type="number" value="${match.hs ?? ''}" min="0" max="40" inputmode="numeric" aria-label="Buts de ${html(match.home)}"><input type="number" value="${match.as ?? ''}" min="0" max="40" inputmode="numeric" aria-label="Buts de ${html(match.away)}"><span>${html(match.away)}</span></li>`).join('')}</ul></div>
+      <p class="secure-error" role="alert"></p><div class="secure-dialog-actions"><button type="button" class="btn button-secondary" data-action="close-dialog">Annuler</button><button type="button" class="btn" data-save>Enregistrer</button></div></div>`);
+    const error = one('.secure-error', dialog);
+    const area = one('textarea', dialog);
+    let way = 'paste';
+    const changes = () => readChampPage(area.value).map((item) => ({ item, match: champ.matches.find((match) => match.home === item.home && match.away === item.away) }))
+      .filter(({ item, match }) => match && (item.date !== match.date || item.time !== match.time || (item.hs !== null && (item.hs !== match.hs || item.as !== match.as))));
+    const preview = () => {
+      error.textContent = '';
+      const read = readChampPage(area.value);
+      const list = changes();
+      one('.ch-preview', dialog).innerHTML = !area.value.trim() ? '' : !read.length ? '<p>Aucun match reconnu. Vérifie que tu as copié toute la page « Résultats / calendrier ».</p>'
+        : `<p><strong>${champPlural(read.length, 'match', 'matchs')} reconnu${read.length > 1 ? 's' : ''}, ${list.length ? `${list.length} à mettre à jour` : 'tout est déjà à jour'}.</strong></p><ul>${list.map(({ item, match }) => `<li><span>${html(item.home)}</span><strong>${item.hs === null ? `${champDate(item)}, ${item.time.replace(':', 'h')}` : `${item.hs} - ${item.as}`}</strong><span>${html(item.away)}</span>${champPlayed(match) && item.hs !== null ? `<small>avant : ${match.hs} - ${match.as}</small>` : ''}</li>`).join('')}</ul>`;
+    };
+    area.oninput = preview;
+    many('[data-way]', dialog).forEach((button) => { button.onclick = () => { way = button.dataset.way; error.textContent = ''; many('[data-way]', dialog).forEach((item) => item.setAttribute('aria-pressed', String(item === button))); many('[data-pane]', dialog).forEach((pane) => { pane.hidden = pane.dataset.pane !== way; }); }; });
+    one('[data-save]', dialog).onclick = async (event) => {
+      const button = event.currentTarget;
+      let list;
+      if (way === 'paste') {
+        list = changes().map(({ item, match }) => ({ ...item, hs: item.hs ?? match.hs, as: item.hs === null ? match.as : item.as }));
+        if (!list.length) { error.textContent = area.value.trim() ? 'Rien de nouveau à enregistrer.' : 'Colle d’abord la page.'; return; }
+      } else {
+        const rows = many('.ch-type li', dialog).map((row) => ({ match: champ.matches[Number(row.dataset.index)], values: many('input', row).map((input) => input.value.trim()) }))
+          .filter(({ match, values }) => values[0] !== String(match.hs ?? '') || values[1] !== String(match.as ?? ''));
+        if (!rows.length) { error.textContent = 'Tape au moins un nouveau score.'; return; }
+        if (rows.some(({ values }) => !(values.every((value) => /^\d{1,2}$/.test(value)) || values.every((value) => !value)))) { error.textContent = 'Il manque un des deux scores sur une ligne.'; return; }
+        list = rows.map(({ match, values }) => ({ ...match, hs: values[0] ? Number(values[0]) : null, as: values[1] ? Number(values[1]) : null }));
+      }
+      button.disabled = true;
+      error.textContent = '';
+      try {
+        // On repart de la version enregistrée, au cas où un autre membre du staff vient de la modifier.
+        const fresh = await readChamp() || champ;
+        const next = { updated: today, matches: fresh.matches.map((match) => { const item = list.find((row) => row.home === match.home && row.away === match.away); return item ? { ...match, date: item.date, time: item.time, hs: item.hs, as: item.as } : match; }) };
+        const result = await client.from('app_settings').upsert({ key: 'championnat', value: champEncode(next), updated_at: new Date().toISOString() });
+        if (result.error) throw result.error;
+        champ = next;
+      } catch { button.disabled = false; error.textContent = 'Enregistrement impossible. Vérifie ta connexion et réessaie.'; return; }
+      champView.day = 0;
+      dialog.close();
+      champRefresh();
+      toast(`${champPlural(list.length, 'match', 'matchs')} mis à jour, classement recalculé.`);
+    };
+  }
+
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('#secure-admin [data-champ], #portal-app [data-champ]');
+    if (!button) return;
+    const { champ: action, key, team, day } = button.dataset;
+    if (action === 'club') { openChampClub(team); return; }
+    if (action === 'update') { openChampUpdate(); return; }
+    if (action === 'retry') champLoad.at = 0;
+    if (action === 'tab') champView.tab = key;
+    if (action === 'scope') champView.scope = key;
+    if (action === 'ours') champView.ours = !!key;
+    if (action === 'day') champView.day = Number(day);
+    champRefresh();
+  });
+  document.addEventListener('change', (event) => { if (event.target.matches('[data-champ-day]')) { champView.day = Number(event.target.value); champRefresh(); } });
+  document.head.insertAdjacentHTML('beforeend', `<style id="champ-style">
+    .ch a{color:var(--t-acc)}.ch-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.ch abbr{text-decoration:none}
+    #secure-admin .ch,#portal-app .ch{container:ch/inline-size}.ch-main{container:chm/inline-size}.ch-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0 20px}@container ch (min-width:900px){.ch-grid{grid-template-columns:320px minmax(0,1fr);align-items:start}}
+    .ch-us-main{display:flex;align-items:center;gap:20px}.ch-rank strong{display:block;font-size:52px;line-height:1;font-weight:700;letter-spacing:-1px}.ch-rank sup{font-size:20px;letter-spacing:0;vertical-align:20px}.ch-rank span{color:var(--t-mut);font-size:14px}.ch-pts strong{display:block;font-size:52px;line-height:1;font-weight:700;letter-spacing:-1px;font-variant-numeric:tabular-nums}.ch-pts span{color:var(--t-mut);font-size:14px}.ch-us-main{gap:0}.ch-us-main>div{flex:1}.ch-pts{padding-left:20px;border-left:1px solid var(--t-line)}.ch-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;margin:18px 0 0;padding-top:16px;border-top:1px solid var(--t-line)}.ch-nums div{display:flex;flex-direction:column}.ch-nums dd{margin:0;font-size:22px;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums}.ch-nums dt{color:var(--t-mut);font-size:14px;white-space:nowrap}
+    .ch-gaps{margin:16px 0 0;padding:14px 0 0;border-top:1px solid var(--t-line);list-style:none;font-size:14px;line-height:1.55}.ch-curve{margin:16px 0 0}.ch-curve figcaption{color:var(--t-mut);font-size:13px}.ch-curve svg{display:block;width:100%;max-width:420px}.ch-curve polyline{fill:none;stroke:var(--t-acc);stroke-width:2;stroke-linejoin:round}.ch-curve circle{fill:var(--t-acc);stroke:#fff;stroke-width:2}.ch-curve text{fill:var(--t-ink);font:600 12px var(--f),system-ui,sans-serif;text-anchor:middle}.ch-curve .ch-axis{fill:var(--t-mut);font-weight:400;font-size:11px}
+    .ch-next{display:flex;align-items:center;gap:12px;width:100%;margin-top:16px;padding:12px;border:0;border-radius:12px;background:var(--t-soft);color:var(--t-ink);font:inherit;text-align:left;cursor:pointer}.ch-next .club-logo{flex:none;width:44px;height:44px}.ch-next span{flex:1;display:grid;gap:2px;min-width:0}.ch-next strong{font-size:15px}.ch-next small{color:var(--t-mut);font-size:13px}.ch-next b{color:var(--t-mut);font-size:20px}
+    .ch-pills{display:flex;gap:8px;margin-bottom:12px}.ch-pills button{min-height:44px;padding:0 14px;border:1px solid var(--t-line);border-radius:999px;background:#fff;color:var(--t-ink);font:600 14px var(--f),system-ui,sans-serif;cursor:pointer}.ch-pills button[aria-pressed=true]{background:var(--t-ink);border-color:var(--t-ink);color:#fff}
+    .ch-table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.ch-table th{padding:6px 4px;color:var(--t-mut);font-size:13px;font-weight:600;text-align:center}.ch-table th:nth-child(2){text-align:left}.ch-table td{padding:0 4px;border-top:1px solid var(--t-line);text-align:center}.ch-table td:nth-child(2){text-align:left}.ch-table .is-ours td{background:var(--t-accsoft)}.ch-table .is-ours .ch-team{color:var(--t-acc)}.ch-table td.ch-pos{width:46px;padding-left:10px;text-align:left;font-weight:700;white-space:nowrap}.ch-move{margin-left:3px;font-size:11px;font-style:normal;font-weight:600}.ch-move.is-up{color:#1d7a3a}.ch-move.is-down{color:#b3261e}
+    .ch-team{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0;border:0;background:none;color:var(--t-ink);font:600 15px var(--f),system-ui,sans-serif;text-align:left;cursor:pointer}.ch-team .club-logo{flex:none;width:28px;height:28px;font-size:11px}.ch-team:hover span,.ch-side:hover span{text-decoration:underline}.ch-note{margin:12px 0 0;font-size:14px}
+    .ch-form{display:inline-flex;gap:3px}.ch-form i{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;font:700 12px var(--f),system-ui,sans-serif}.ch-V{background:#d9f0de;color:#14592a}.ch-N{background:var(--t-line);color:var(--t-ink2)}.ch-D{background:#f9dcd9;color:#8c1d16}
+    .ch-days{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px}.ch-days button{width:44px;height:44px;border:0;border-radius:50%;background:var(--t-soft);color:var(--t-ink);font-size:22px;cursor:pointer}.ch-days button:disabled{opacity:.35}.ch-days select{min-height:44px;padding:0 10px;border:1px solid var(--t-line);border-radius:10px;background:#fff;color:var(--t-ink);font:600 16px var(--f),system-ui,sans-serif}
+    .ch-list{margin:0;padding:0;list-style:none}.ch-match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:0 12px;padding:8px 6px;border-top:1px solid var(--t-line)}.ch-match:first-child{border-top:0}.ch-match small{grid-column:1/-1;color:var(--t-mut);font-size:13px;text-align:center}.ch-match.is-ours{border-radius:10px;background:var(--t-accsoft)}.ch-side{display:flex;align-items:center;gap:10px;min-width:0;min-height:44px;padding:0;border:0;background:none;color:var(--t-ink);font:500 15px var(--f),system-ui,sans-serif;text-align:left;cursor:pointer}.ch-side:first-of-type{flex-direction:row-reverse;text-align:right}.ch-side.is-won{font-weight:700}.ch-side .club-logo{flex:none;width:30px;height:30px;font-size:12px}.ch-score{min-width:62px;padding:5px 8px;border-radius:8px;background:var(--t-ink);color:#fff;font-size:16px;font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap}.ch-score.is-next{background:var(--t-line);color:var(--t-ink2);font-weight:600;font-size:15px}
+    .secure-dialog>.ch{padding:20px}.ch-update h2{margin:0 0 14px}.ch-club-head{display:flex;align-items:center;gap:16px}.ch-club-head>.club-logo{flex:none;width:64px;height:64px}.ch-club-head h2{margin:0}.ch-club-head p{margin:4px 0 8px;font-size:14px}.ch-club h3{margin:18px 0 4px;font-size:16px}
+    .ch-update ol{margin:0 0 12px;padding-left:20px;line-height:1.7}.ch-update textarea{width:100%;box-sizing:border-box}.ch-update [data-example]{margin-top:8px}.ch-preview ul,.ch-type{margin:8px 0 0;padding:0;list-style:none}.ch-preview li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px 10px;padding:7px 0;border-top:1px solid var(--t-line);font-size:14px}.ch-preview li span:first-child{text-align:right}.ch-preview li small{grid-column:1/-1;text-align:center;color:var(--t-mut)}.ch-type li{display:grid;grid-template-columns:minmax(0,1fr) 52px 52px minmax(0,1fr);align-items:center;gap:4px 8px;padding:8px 0;border-top:1px solid var(--t-line);font-size:14px}.ch-type small{grid-column:1/-1;color:var(--t-mut);text-align:center}.ch-type li>span:first-of-type{text-align:right}.ch-type input{width:100%;box-sizing:border-box;min-height:44px;border:1px solid var(--t-line);border-radius:10px;background:#fff;color:var(--t-ink);font:600 16px var(--f),system-ui,sans-serif;text-align:center}
+    @container chm (max-width:560px){.ch-wide{display:none}}
+    @media(max-width:700px){.ch-table td,.ch-table th{padding-left:3px;padding-right:3px}.ch-match{gap:0 8px;padding:8px 2px}.ch-side,.ch-side:first-of-type{flex-direction:column;gap:4px;text-align:center;font-size:14px;line-height:1.2}.ch-side .club-logo{width:34px;height:34px}}
+    @media(max-width:700px){html body .ch .secure-title{flex-direction:row;align-items:center;justify-content:space-between;gap:12px}.ch .secure-title .btn{flex:none}.ch-type li{grid-template-columns:minmax(0,1fr) 64px;gap:6px 12px;padding:10px 0;font-size:15px}.ch-type small{text-align:left}.ch-type li>span:first-of-type{text-align:left}.ch-type li>[data-h]{grid-area:2/2}.ch-type li>input:not([data-h]){grid-area:3/2}.ch-type li>span:last-of-type{grid-area:3/1}.ch-side span{white-space:nowrap}.ch-pills button{flex:1;padding:0 8px}}
+    @media(max-width:700px){html body #portal-app .secure-nav:has([data-portal-tab="championnat"]){grid-template-columns:repeat(4,minmax(0,1fr))}}
+  </style>`);
+
   // ——— Logos des clubs adverses ———
   // Fournis avec l’appli (assets/clubs) ; un logo ajouté par le staff (réglage « logo_… ») passe avant.
   const CLUB_FILES = [
@@ -2268,7 +2515,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     one('.shell').hidden = true;
     let root = one('#portal-app');
     if (!root) {
-      document.body.insertAdjacentHTML('beforeend', '<div id="portal-app" class="portal-app"><header class="secure-header"><div class="secure-brand"><img src="logo.svg" alt="Lyon-La Duchère"><strong>U14R1</strong></div><div class="secure-header-actions"><span id="portal-child"></span><button class="secure-search-btn" type="button" data-portal-tab="messages" title="Messagerie" aria-label="Messagerie" hidden>' + icon('message') + '</button><button class="secure-account" type="button" data-action="portal-account" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Espace joueur"><button data-portal-tab="dashboard">' + icon('home') + 'Tableau de bord</button><button data-portal-tab="fiche">' + icon('user') + 'Fiche joueur</button><button data-portal-tab="progress">' + icon('chart') + 'Mes progrès</button></nav><main class="secure-content" id="portal-content"></main></div>');
+      document.body.insertAdjacentHTML('beforeend', '<div id="portal-app" class="portal-app"><header class="secure-header"><div class="secure-brand"><img src="logo.svg" alt="Lyon-La Duchère"><strong>U14R1</strong></div><div class="secure-header-actions"><span id="portal-child"></span><button class="secure-search-btn" type="button" data-portal-tab="messages" title="Messagerie" aria-label="Messagerie" hidden>' + icon('message') + '</button><button class="secure-account" type="button" data-action="portal-account" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Espace joueur"><button data-portal-tab="dashboard">' + icon('home') + 'Accueil</button><button data-portal-tab="fiche">' + icon('user') + 'Fiche joueur</button><button data-portal-tab="progress">' + icon('chart') + 'Mes progrès</button><button data-portal-tab="championnat">' + icon('ball') + 'Championnat</button></nav><main class="secure-content" id="portal-content"></main></div>');
       root = one('#portal-app');
       if (viewAs) root.insertAdjacentHTML('afterbegin', `<div class="view-bar" role="status"><span>Espace de <strong>${html(profile.full_name || contactText(profile.email))}</strong> · lecture seule</span><button type="button" data-view-quit>Quitter</button></div>`);
       root.addEventListener('click', handlePortalClick);
@@ -2296,7 +2543,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     many('[data-portal-tab]', root).forEach((button) => {
       if (button.dataset.portalTab === 'progress') button.innerHTML = icon('chart') + (profile.role === 'joueur' ? 'Mes progrès' : 'Progrès');
       if (button.dataset.portalTab === 'fiche') button.innerHTML = icon('user') + html(ficheLabel);
-      if (button.dataset.portalTab === 'dashboard') { const unseen = unseenConvocations() + admin.players.reduce((sum, item) => sum + admin.sessions.filter((session) => answerSoon(session, item.id)).length + missingAvailability(item.id), 0); button.innerHTML = `${icon('home')}Tableau de bord${unseen ? ` <span class="nav-count" title="Nouveautés : convocation ou séance à confirmer">${unseen}</span>` : ''}`; }
+      if (button.dataset.portalTab === 'dashboard') { const unseen = unseenConvocations() + admin.players.reduce((sum, item) => sum + admin.sessions.filter((session) => answerSoon(session, item.id)).length + missingAvailability(item.id), 0); button.innerHTML = `${icon('home')}Accueil${unseen ? ` <span class="nav-count" title="Nouveautés : convocation ou séance à confirmer">${unseen}</span>` : ''}`; }
       button.classList.toggle('active', button.dataset.portalTab === portal.tab || ((portal.tab === 'session' || portal.tab === 'convocation') && button.dataset.portalTab === 'dashboard') || (portal.tab === 'match' && button.dataset.portalTab === (portal.matchFrom === 'dashboard' ? 'dashboard' : 'fiche')));
     });
     const content = one('#portal-content');
@@ -2306,6 +2553,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     else if (portal.tab === 'session') content.innerHTML = renderPortalSession(portal.sessionId);
     else if (portal.tab === 'match') content.innerHTML = renderPortalMatch();
     else if (portal.tab === 'convocation') content.innerHTML = renderPortalConvocation(portal.convocationId);
+    else if (portal.tab === 'championnat') content.innerHTML = renderChampionnat(false);
     else if (portal.tab === 'messages') content.innerHTML = renderMessaging();
     else if (portal.tab === 'documents') content.innerHTML = renderDocuments();
     else content.innerHTML = renderPortalDashboard();

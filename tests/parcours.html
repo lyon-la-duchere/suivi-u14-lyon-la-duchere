@@ -70,6 +70,19 @@
   const text = (doc, selector) => doc.querySelector(selector)?.innerText || '';
 
   // ——— Compte staff ———
+  // Championnat : fausse ligne « championnat » (les vrais matchs, lus dans le script Supabase) branchée sur le client de la maquette.
+  const champMock = async (win) => {
+    const sql = await (await fetch('../supabase/2026-12-24_championnat.sql')).text();
+    let value = JSON.parse(/'(\{"updated"[\s\S]*?\})'::jsonb/.exec(sql)[1]);
+    const from = win.WellnessRuntime.client.from;
+    win.WellnessRuntime.client.from = (table) => {
+      if (table !== 'app_settings') return from(table);
+      const answer = { select: () => answer, eq: () => answer, like: () => answer, not: () => answer, order: () => answer, range: () => answer, upsert: (row) => { value = JSON.parse(JSON.stringify(row.value)); win.__champSaved = row; return answer; }, then: (resolve) => resolve({ data: [{ key: 'championnat', value }], error: null }) };
+      return answer;
+    };
+    return () => { win.WellnessRuntime.client.from = from; };
+  };
+  const champRows = (doc) => [...doc.querySelectorAll('.ch-table tbody tr')].map((row) => [...row.cells].slice(1, 10).map((cell) => cell.textContent.trim()).join(' '));
   let doc = staff && partie !== 'Staff2' ? await open('maquettes/staff.html?convoc') : null;
   await check('Staff : tableau de bord complet', async () => {
     must(text(doc, '#secure-content').includes('Tableau de bord'), 'titre absent');
@@ -652,6 +665,36 @@
     edit.requestSubmit();
     await wait(800);
     must(!doc.querySelector('dialog[open] #match-form'), 'modification du match non enregistrée');
+  });
+  await check('Staff : championnat (classement officiel, page FFF collée, score tapé)', async () => {
+    const win = doc.defaultView;
+    const restore = await champMock(win);
+    await click(doc, '.bottom-nav [data-group="matches"]');
+    await click(doc, '.sub-nav [data-tab="championnat"]', 500);
+    const official = ['Ain Sud 28 10 9 1 0 41 9 +32', 'Bourg-Péronnas 27 10 9 0 1 48 17 +31', 'Vénissieux FC 23 10 7 2 1 36 20 +16', 'Cluses-Scionzier 15 10 5 0 5 36 30 +6', 'FC Seyssins 15 10 4 3 3 25 29 −4', 'OC Eybens 14 9 4 2 3 20 25 −5', 'La Duchère 13 10 4 1 5 22 27 −5', 'FC Vaulx-en-Velin 10 10 3 1 6 14 27 −13', 'Rive de Gier 10 10 3 1 6 31 40 −9', 'Thonon Evian GG 8 9 2 2 5 16 25 −9', 'Rhône Crussol 4 10 0 4 6 20 38 −18', 'Aix FC 1 10 0 1 9 18 40 −22'];
+    must(champRows(doc).join('|') === official.join('|'), `classement différent de la FFF : ${champRows(doc).find((row, index) => row !== official[index])}`);
+    await click(doc, '[data-champ="update"]');
+    const area = doc.querySelector('.ch-update textarea');
+    area.value = 'Semaine du 18 janvier\nDIM 24 JAN 2027 - 14H30\nLYON LA DUCHERE\n2\n1\nAIN SUD\nDIM 24 JAN 2027 - 13H00\nRHONE CRUSSOL F. 07\n13:00\nF.C. VAULX EN VELIN\nCLASSEMENT';
+    area.dispatchEvent(new win.Event('input', { bubbles: true }));
+    must(/2 matchs reconnus, 1 à mettre à jour/.test(text(doc, '.ch-preview')), text(doc, '.ch-preview'));
+    await click(doc, '.ch-update [data-save]', 500);
+    must(champRows(doc).some((row) => row.startsWith('La Duchère 16 11 5 1 5 24 28')), 'classement non recalculé');
+    must(win.__champSaved.value.matches.some((match) => match[1] === '2027-01-24' && match[2] === '14:30' && match[5] === 2 && match[6] === 1), 'score ou horaire non enregistré');
+    await click(doc, '[data-champ="update"]');
+    await click(doc, '[data-way="type"]', 100);
+    const inputs = doc.querySelector('.ch-type li').querySelectorAll('input');
+    inputs[0].value = '1';
+    await click(doc, '.ch-update [data-save]', 100);
+    must(/manque un des deux/.test(text(doc, '.ch-update .secure-error')), 'score incomplet accepté');
+    inputs[1].value = '1';
+    await click(doc, '.ch-update [data-save]', 500);
+    must(champRows(doc).some((row) => row.startsWith('OC Eybens 15 10')), 'score tapé non compté');
+    await click(doc, '.ch-team');
+    must(/Contre nous/.test(text(doc, '.ch-club')), 'fiche du club absente');
+    doc.querySelector('#secure-dialog').close();
+    restore();
+    return '12 équipes identiques à la FFF';
   });
   await check('Staff : logos des clubs (fournis, écusson de repli, ajout et retrait)', async () => {
     const win = doc.defaultView;
@@ -1400,10 +1443,21 @@
     doc.querySelector('dialog[open]')?.close();
     must(groups.length === 1 && /Staff/.test(groups[0]), `groupes proposés : ${groups.join(', ')}`);
   });
+  await check('Joueur : championnat en lecture seule', async () => {
+    const restore = await champMock(doc.defaultView);
+    await click(doc, '[data-portal-tab="championnat"]', 500);
+    must(champRows(doc).length === 12 && !doc.querySelector('[data-champ="update"]'), 'classement absent ou modifiable');
+    await click(doc, '[data-champ="tab"][data-key="results"]', 200);
+    must(doc.querySelectorAll('.ch-match').length === 6, 'journée incomplète');
+    must(doc.documentElement.scrollWidth <= doc.defaultView.innerWidth, 'page trop large');
+    restore();
+    await click(doc, '[data-portal-tab="dashboard"]', 300);
+  });
+
   await check('Joueur : menu du bas (téléphone) avec icônes au trait', async () => {
     const nav = doc.querySelector('#portal-app .secure-nav');
     must(getComputedStyle(nav).position === 'fixed', 'menu non fixé en bas');
-    must(nav.querySelectorAll('svg.line-ico').length === 3, `icônes : ${nav.querySelectorAll('svg.line-ico').length}/3`);
+    must(nav.querySelectorAll('svg.line-ico').length === 4, `icônes : ${nav.querySelectorAll('svg.line-ico').length}/4`);
     const found = doc.body.innerText.match(/[\u{1F300}-\u{1FAFF}]/gu) || [];
     must(!found.length, `émojis restants : ${[...new Set(found)].join(' ')}`);
   });
