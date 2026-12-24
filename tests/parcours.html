@@ -539,7 +539,7 @@
     link.click();
     await wait(500);
     await click(doc, '[data-tab-key="morpho"]', 300);
-    must(/CROISSANCE ET MATURATION/.test(text(doc, '#secure-content')), 'section croissance absente de la fiche');
+    must(/CROISSANCE ET MATURATION/i.test(text(doc, '#secure-content')), 'section croissance absente de la fiche');
     must(/cm\/an/.test(text(doc, '#secure-content')), 'vitesse de croissance absente');
     must(doc.querySelector('.height-curve svg'), 'courbe de taille absente');
     await click(doc, '[data-action="edit-player"]');
@@ -554,7 +554,7 @@
     await go(doc, 'workload', 400);
     must(doc.querySelectorAll('.growth-reminder').length === 1 && !doc.querySelector('.phv-table'), 'page Charge : une ligne de rappel attendue');
     await click(doc, '.growth-reminder', 400);
-    must(doc.querySelector('.phv-table') && /CHARGE/.test(text(doc, '.phv-table thead')), 'le rappel n’ouvre pas le détail');
+    must(doc.querySelector('.phv-table') && /CHARGE/i.test(text(doc, '.phv-table thead')), 'le rappel n’ouvre pas le détail');
   });
   await check('Staff : programmation du travail athlétique', async () => {
     await go(doc, 'programming', 500);
@@ -651,6 +651,37 @@
     edit.requestSubmit();
     await wait(800);
     must(!doc.querySelector('dialog[open] #match-form'), 'modification du match non enregistrée');
+  });
+  await check('Staff : logos des clubs (fournis, écusson de repli, ajout et retrait)', async () => {
+    const win = doc.defaultView;
+    // Toutes les façons d’écrire les clubs connus mènent au bon fichier.
+    const names = { 'OC Eybens': 'eybens', 'Eybens OC': 'eybens', 'J8 Rive de Gier': 'rive-de-gier', Monchat: 'montchat', 'Vaulx-en-Velin': 'vaulx-en-velin', 'Ol. Vaulx': 'olympique-vaulx', 'GOAL FC 3': 'goal', Trinité: 'trinite', 'Aix FC': 'aix', 'Thonon Evian GG': 'thonon-evian', 'FC Inconnu': '', Seyssins: '' };
+    Object.entries(names).forEach(([name, file]) => { const found = win.eval(`clubFile(${JSON.stringify(name)})`); must(found === file, `${name} → ${found || 'aucun'}`); });
+    const files = win.eval('CLUB_FILES.map(([, file]) => new URL(`assets/clubs/${file}.png`, APP_ROOT).href)');
+    const missing = (await Promise.all(files.map((url) => fetch(url, { method: 'HEAD' }).then((response) => (response.ok ? '' : url))))).filter(Boolean);
+    must(!missing.length, `logo manquant : ${missing[0]}`);
+    must(/club-initials/.test(win.eval("clubBadge('Seyssins')")) && !/<b>/.test(win.eval("clubBadge('<b>x')")), 'écusson de repli incorrect');
+    await go(doc, 'matches');
+    must(doc.querySelector('.matches-table .club-logo') && doc.querySelector('.last-match .club-logo'), 'logos absents de la liste');
+    await click(doc, '[data-action="view-match"]');
+    const shown = () => doc.querySelector('.match-hero .hero-club:last-child .club-logo')?.src || '';
+    const before = shown();
+    await click(doc, '[data-action="club-logo"]');
+    const canvas = doc.createElement('canvas'); canvas.width = 300; canvas.height = 200;
+    canvas.getContext('2d').fillRect(0, 0, 300, 200);
+    const files2 = new win.DataTransfer();
+    files2.items.add(new win.File([await new Promise((resolve) => canvas.toBlob(resolve))], 'logo.png', { type: 'image/png' }));
+    const field = doc.querySelector('#club-logo-form input[type="file"]');
+    field.files = files2.files;
+    field.dispatchEvent(new win.Event('change', { bubbles: true }));
+    await wait(400);
+    await click(doc, '#club-logo-form button[type="submit"]', 500);
+    must(shown().startsWith('data:image/png'), 'logo ajouté non affiché');
+    await click(doc, '[data-action="club-logo"]');
+    await click(doc, '#club-logo-remove', 500);
+    must(shown() === before, 'logo non retiré');
+    await click(doc, '[data-action="back-matches"]');
+    return `${files.length} logos fournis`;
   });
   await check('Staff : feuille de match (titulaire passé remplaçant, minutes saisies à la main)', async () => {
     const win = frame.contentWindow;
@@ -1260,7 +1291,8 @@
   });
   await check('Joueur : convocation détaillée', async () => {
     await click(doc, '.convoc-hero', 600);
-    must(/CONVOCATION/.test(text(doc, '#portal-content')), 'page de convocation absente');
+    must(/CONVOCATION/i.test(text(doc, '#portal-content')), 'page de convocation absente');
+    must(doc.querySelectorAll('.match-logos .club-logo').length === 2, 'logos des deux équipes absents');
     await click(doc, '[data-action="portal-tab"][data-tab="dashboard"]');
   });
   await check('Joueur : Ma fiche au format staff (onglets, sans toile ni temps de jeu)', async () => {
@@ -1315,7 +1347,7 @@
     must(!/\bMIN\b|\d+\s*min\b|Temps de jeu/i.test(content.replace(/Toutes ses séances[\s\S]*$/, '')), 'du temps de jeu est affiché sur la fiche');
     await click(doc, '[data-action="portal-match"]', 800);
     const sheet = text(doc, '#portal-content');
-    must(/COMPOSITION/.test(sheet), 'feuille de match absente');
+    must(/COMPOSITION/i.test(sheet), 'feuille de match absente');
     must(!/′/.test(sheet) && !/Entrées et sorties/.test(sheet), 'minutes affichées sur la feuille de match');
   });
   await check('Joueur : disponibilité demandée pour le seul prochain match', async () => {
@@ -1372,6 +1404,22 @@
   const clearName = () => { try { localStorage.removeItem('wellness-u14-player-id'); } catch { /* rien */ } };
   const answerAll = async (page, count) => { for (let i = 0; i < count; i += 1) await click(page, '[data-pq="rate"][data-value="4"]', 300); };
   if (!partie || partie === 'Lien') {
+  // La vraie page d’accueil (les autres tests ouvrent des maquettes) : un nom déclaré deux fois y bloquerait l’appli.
+  await check('Lien : la vraie page de connexion s’ouvre', async () => {
+    const page = await open('../index.html');
+    must(page.querySelector('.access-card h1')?.textContent === 'Connexion' && page.querySelector('#signup-form'), 'secure-app.js ne s’est pas lancé');
+    // staff.js et planif.js partagent ses noms : ils doivent aussi se charger.
+    for (const name of ['staff', 'planif']) {
+      const failed = await new Promise((resolve) => {
+        const script = page.createElement('script');
+        script.src = `${name}.js`;
+        script.onload = () => resolve('');
+        script.onerror = () => resolve('introuvable');
+        page.head.append(script);
+      });
+      must(!failed, `${name}.js ${failed}`);
+    }
+  });
   await check('Lien : seuls les prénoms sortent du serveur', async () => {
     const source = await (await fetch('../supabase/functions/get-questionnaire/index.ts', { cache: 'no-store' })).text();
     const code = /function shortNames[\s\S]*?\n}\r?\n/.exec(source)[0].replace(/: PlayerRow\[\]|: string|: \[string, string\]/g, '');
