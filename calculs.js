@@ -764,7 +764,43 @@
     return { level, reasons };
   }
 
+  // Taux de réponse aux questionnaires, semaine par semaine (la plus récente d’abord). Séances terminées seulement :
+  // celles du jour sont encore en cours. rows : { date, expected, wellness, rpe } (rpe à null si la séance n’en demande pas).
+  function weeklyResponseRates(rows, today, weeks = 4) {
+    const byWeek = new Map();
+    rows.filter((row) => row.date < today && row.expected > 0).forEach((row) => {
+      const key = mondayOf(row.date);
+      const week = byWeek.get(key) || { start: key, sessions: 0, wellness: [0, 0], rpe: [0, 0] };
+      week.sessions += 1;
+      ['wellness', 'rpe'].forEach((kind) => {
+        if (row[kind] === null || row[kind] === undefined) return;
+        week[kind][0] += Math.min(row[kind], row.expected);
+        week[kind][1] += row.expected;
+      });
+      byWeek.set(key, week);
+    });
+    const rate = ([done, total]) => (total ? Math.round(done / total * 100) : null);
+    return [...byWeek.values()].sort((a, b) => b.start.localeCompare(a.start)).slice(0, weeks)
+      .map((week) => ({ start: week.start, sessions: week.sessions, wellness: rate(week.wellness), rpe: rate(week.rpe), done: week.wellness[0] + week.rpe[0] }));
+  }
+  // Rappel de fin de saison (juin à septembre) : changer de saison, puis trier les fiches des joueurs partis.
+  function seasonReminder(today, season, archived) {
+    const month = Number(today.slice(5, 7));
+    if (month < 6 || month > 9) return '';
+    if (season && season.starts_on < `${today.slice(0, 4)}-05-01`) return 'saison';
+    return archived > 0 ? 'tri' : '';
+  }
+  // Réponses anciennes chargées après l’ouverture : ajoutées aux récentes, sans doublon et sans séance inconnue.
+  function mergeHistory(recent, older, sessionIds) {
+    const known = new Set(recent.map((row) => row.id));
+    const added = older.filter((row) => !known.has(row.id) && sessionIds.has(row.session_id));
+    // Copies des lignes récentes : les états wellness, gardés en mémoire par ligne, sont recalculés avec tout l’historique.
+    return added.length ? [...recent.map((row) => ({ ...row })), ...added] : recent;
+  }
+  const isIdle = (last, now, days) => last > 0 && now - last > days * 864e5;
+
   window.SuiviCalc = {
+
     todayKey, shiftDays, dayDiff, mondayOf, timeToMinutes, minutesToTime, layoutEvents,
     blockFactors, placeWeek, usualTraining, planAlerts, blockProgress, adaptAdvice,
     isMatch, weekLoadTone, sessionLoadTone, wellnessTone,
@@ -778,6 +814,7 @@
     currentSeason, inSeason, nextSeasonLabel,
     TEST_CATALOG, FMS_TESTS, FMS_CLEARING, FMS_KEYS, SKINFOLDS, BODY_KEYS, testCatalog, testIndex, customTestKey,
     fmsScore, bodyFat, squadScores, rankAmong, seasonProgress, itemTrend, vmiGroups,
+    weeklyResponseRates, seasonReminder, mergeHistory, isIdle,
     normalizeText, nameKey, parseCsv, rowsToObjects, parseNumber, toIsoDate, jumpType, guessColumn, planImport,
     playerMatcher, videoSummary, videoRow, isPercentHeader,
   };

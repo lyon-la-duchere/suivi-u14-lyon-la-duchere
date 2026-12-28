@@ -72,7 +72,7 @@ html[data-halo].theme-dark body dialog.halo-cherche{background:#2a2836}
   /* Menu flottant */
   .halo-cote{grid-column:1;grid-row:1/-1;z-index:5;position:sticky;top:16px;align-self:start;display:flex;flex-direction:column;height:calc(100vh - 32px);min-height:560px;padding:18px 14px 14px;border:1px solid rgba(255,255,255,.2);border-radius:30px;background:var(--cote);box-shadow:0 24px 60px rgba(20,5,12,.35);color:#fff;overflow:auto;scrollbar-width:none}
   html[data-halo] body .halo-cote .secure-header,.halo-cote .secure-header-actions{display:contents}
-  html[data-halo] body .halo-cote .secure-brand{order:1;padding:0 8px 16px}html[data-halo] body .halo-cote .secure-brand strong{display:grid;color:#fff;font-size:19px;line-height:1.15}.halo-cote .secure-brand strong::after{content:"Lyon-La Duchère";font-size:14px;font-weight:500;opacity:.85}.halo-cote .secure-brand img{width:38px;height:42px;object-fit:contain}
+  html[data-halo] body .halo-cote .secure-brand{order:1;padding:0 8px 16px}html[data-halo] body .halo-cote .secure-brand strong{display:grid;color:#fff;font-size:19px;line-height:1.15}.halo-cote .secure-brand strong::after{content:"Lyon-La Duchère";font-size:14px;font-weight:500;opacity:.85}.halo-cote .secure-brand img{width:60px;height:auto}
   html[data-halo] body .halo-cote .secure-nav{order:3;position:relative;top:0;align-self:stretch;flex:none;display:flex;flex-direction:column;gap:2px;height:auto;padding:8px 0 0;border:0;background:none;box-shadow:none;overflow:visible}
   .halo-lab{margin:12px 14px 4px;color:rgba(255,255,255,.78);font-size:14px;font-weight:500}.halo-lab:first-child{margin-top:0}
   html[data-halo] body .halo-cote .secure-nav button,html[data-halo] body .halo-cote .secure-search-btn{position:relative;z-index:1;display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;height:auto;min-height:44px;margin:0;padding:0 14px;border:0;border-radius:15px;background:none;box-shadow:none;color:#fff;font:500 16px var(--f),system-ui,sans-serif;text-align:left;transition:color .25s,background .2s}
@@ -114,7 +114,7 @@ html[data-halo].theme-dark body dialog.halo-cherche{background:#2a2836}
 @media(min-width:701px) and (max-width:1099px){
   html[data-halo] body #secure-admin,html[data-halo] body #portal-app{grid-template-columns:76px minmax(0,1fr);gap:0 10px;padding:10px}
   .halo-cote{padding:14px 10px;border-radius:26px;top:10px}
-  html[data-halo] body .halo-cote .secure-brand{padding:0 0 10px;justify-content:center}html[data-halo] body .halo-cote .secure-brand strong,.halo-lab,.halo-k,#secure-search::after,.halo-cote :is([data-tab=messages],[data-portal-tab=messages])::after,.halo-cote .secure-account::after{display:none!important}
+  html[data-halo] body .halo-cote .secure-brand{padding:0 0 10px;justify-content:center}.halo-cote .secure-brand img{width:46px}html[data-halo] body .halo-cote .secure-brand strong,.halo-lab,.halo-k,#secure-search::after,.halo-cote :is([data-tab=messages],[data-portal-tab=messages])::after,.halo-cote .secure-account::after{display:none!important}
   html[data-halo] body .halo-cote .secure-nav button,html[data-halo] body .halo-cote .secure-search-btn{justify-content:center;padding:0;font-size:0;gap:0}
   html[data-halo] body .halo-cote :is(.secure-nav,.secure-header-actions) .nav-count{position:absolute;top:0;right:0;font-size:12px}
   html[data-halo] body .halo-cote .secure-account{height:54px;padding:0;background:none!important}.halo-cote .secure-account::before{left:7px;top:7px}
@@ -124,7 +124,7 @@ html[data-halo].theme-dark body dialog.halo-cherche{background:#2a2836}
 
 /* ——— Ouverture : le stade s'allume ——— */
 #ouverture{position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:14px;background:#14060d;color:#fff;font:700 24px var(--f,system-ui),system-ui,sans-serif;pointer-events:none}
-#ouverture img{width:96px}
+#ouverture img{width:140px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(min-width:701px){
   html[data-halo] body .sub-nav{width:auto!important;max-width:calc(100% - 64px)}

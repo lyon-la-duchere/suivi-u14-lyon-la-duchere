@@ -538,6 +538,17 @@
     must(doc.querySelectorAll('#convocation-form .avail-chip').length > 0, 'disponibilités absentes de la convocation');
     doc.querySelector('dialog[open]')?.close();
   });
+  await check('Staff : taux de réponse par semaine sur l’accueil', async () => {
+    await go(doc, 'home');
+    const rows = [...doc.querySelectorAll('.response-rates tbody tr')];
+    must(rows.length === 4 && rows.every((row) => (row.textContent.match(/\d+ %/g) || []).length === 2), 'taux de réponse absent');
+    must(rows.every((row) => [...row.querySelectorAll('.rate b')].every((bar) => parseFloat(bar.style.width) <= 100)), 'taux au-dessus de 100 %');
+    return rows[1].textContent;
+  });
+  await check('Staff : guide à envoyer aux familles', async () => {
+    await go(doc, 'accounts');
+    must(doc.querySelector('[data-action="copy-guide"]') && /guide\.html$/.test(doc.querySelector('.secure-panel a[href*="guide"]')?.href || ''), 'guide absent de la page Comptes');
+  });
   await check('Staff : Documents et Tests retirés du menu', async () => {
     must(!doc.querySelector('[data-tab="documents"], [data-tab="tests"]'), 'Documents ou Tests encore dans le menu');
     must(doc.querySelectorAll('.secure-nav [data-group]').length === 6, 'le menu doit avoir 6 rubriques');
@@ -1622,6 +1633,23 @@
   frame.contentWindow.sessionStorage.removeItem('suivi-voir-compte');
   }
 
+  // Sur la partie Staff2 : la page se recharge, donc en dernier.
+  if (staff && partie !== 'Staff1') await check('Staff : déconnexion après 7 jours sans utilisation', async () => {
+    const page = await open('maquettes/staff.html');
+    const key = 'suivi-staff-activite';
+    must(Date.now() - Number(localStorage.getItem(key)) < 60000, 'dernière utilisation non notée');
+    let out = 0;
+    page.defaultView.WellnessRuntime.client.auth.signOut = async () => { out += 1; };
+    page.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    await wait(100);
+    must(!out, 'déconnecté trop tôt');
+    localStorage.setItem(key, String(Date.now() - 8 * 864e5));
+    page.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    await wait(100);
+    must(out === 1, 'toujours connecté après 8 jours');
+    await wait(1500);
+  });
+
   // ——— Questionnaire sans compte ———
   const clearName = () => { try { localStorage.removeItem('wellness-u14-player-id'); } catch { /* rien */ } };
   const answerAll = async (page, count) => { for (let i = 0; i < count; i += 1) await click(page, '[data-pq="rate"][data-value="4"]', 300); };
@@ -1721,12 +1749,14 @@
 
   if (!partie || partie === 'Lien') await check('Lien : page protégée et page de confidentialité', async () => {
     const read = async (url) => new DOMParser().parseFromString(await (await fetch(url)).text(), 'text/html');
-    for (const url of ['../index.html', '../confidentialite.html']) {
+    for (const url of ['../index.html', '../confidentialite.html', '../guide.html']) {
       const page = await read(url);
       const policy = page.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content || '';
       must(/script-src 'self';/.test(policy) && ![...page.scripts].some((script) => !script.src) && !page.querySelector('[onclick],[onerror],[onload]'), `${url} : script dans la page ou protection absente`);
     }
     must(/Combien de temps[\s\S]*Mentions légales/.test((await read('../confidentialite.html')).body.textContent), 'page de confidentialité incomplète');
+    must(/mailto:/.test((await read('../confidentialite.html')).body.innerHTML), 'adresse de contact absente');
+    must(/Installer[\s\S]*Créer ton compte[\s\S]*notifications[\s\S]*Répondre/.test((await read('../guide.html')).body.textContent), 'guide incomplet');
   });
 
   const failed = results.filter((result) => !result.ok);

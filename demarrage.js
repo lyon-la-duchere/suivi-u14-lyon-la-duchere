@@ -10,7 +10,7 @@ window.addEventListener('unhandledrejection',e=>{const r=e.reason;report(r&&r.me
 window.WellnessAdminReady=false;window.WellnessPlayerReady=false;
 document.addEventListener('submit',event=>{
 	if(event.target.id==='admin-login'&&!window.WellnessAdminReady){event.preventDefault();event.stopImmediatePropagation();const message=document.querySelector('#login-error');if(message)message.textContent='Console sécurisée indisponible. Recharge la page.'}
-	if(event.target.id==='player-questionnaire'&&!window.WellnessPlayerReady){event.preventDefault();event.stopImmediatePropagation();const message=document.querySelector('#player-message');if(message)message.textContent='Questionnaire sécurisé indisponible. Préviens le staff.'}
+	if(event.target.id==='player-questionnaire'&&!window.WellnessPlayerReady){event.preventDefault();event.stopImmediatePropagation();const message=document.querySelector('#player-message');if(message)message.textContent='Questionnaire pas encore chargé. Réessaie dans un instant.'}
 },true);
 // Thème sombre posé dès l'ouverture, pour éviter un éclair blanc.
 try{const {theme}=JSON.parse(localStorage.getItem('suivi-affichage'))||{};if(theme==='dark'||(theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('theme-dark')}catch(e){}

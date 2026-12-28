@@ -4,8 +4,8 @@
   const WRITE_ACTIONS = ['account-view', 'edit-player-profile', 'delete-photo', 'new-session', 'month-sessions', 'new-season', 'edit-session', 'delete-session', 'close-session', 'reopen-session', 'new-player', 'edit-player', 'archive-player', 'restore-player',
     'new-question', 'edit-question', 'archive-question', 'restore-question', 'move-question', 'new-workload-question', 'edit-workload-question', 'archive-workload-question',
     'restore-workload-question', 'new-measurement', 'edit-measurement', 'delete-measurement', 'new-match', 'edit-match', 'delete-match', 'club-logo', 'pick-slot', 'remove-sub',
-    'enter-wellness', 'enter-workload', 'quick-attendance', 'quick-rpe', 'copy-reminder', 'open-whatsapp', 'push-reminder', 'show-link', 'account-approve', 'account-reject', 'account-delete', 'open-accounts', 'apply-questions', 'edit-convocation', 'new-injury', 'edit-injury', 'delete-injury', 'account-password', 'upload-document', 'delete-document',
-    'save-test-entry', 'run-test-import', 'toggle-test', 'add-custom-test', 'delete-custom-test', 'new-test-value', 'delete-test-value', 'new-fms', 'delete-fms', 'new-skinfold', 'delete-skinfold', 'import-video', 'import-players'];
+    'enter-wellness', 'enter-workload', 'quick-attendance', 'quick-rpe', 'copy-reminder', 'open-whatsapp', 'push-reminder', 'show-link', 'account-approve', 'account-reject', 'account-delete', 'open-accounts', 'apply-questions', 'edit-convocation', 'new-injury', 'edit-injury', 'delete-injury', 'account-password',
+    'new-test-value', 'delete-test-value', 'new-fms', 'delete-fms', 'new-skinfold', 'delete-skinfold', 'import-video', 'import-players'];
   // Champs modifiables directement dans les tableaux (désactivés en lecture seule).
   const EDIT_FIELDS = '.ms-input, select[data-attendance], .secure-answer-edit, .secure-session-duration, .secure-player-duration, .secure-u15-minutes, [data-formation], .sub-form input, .sub-form select, .sub-form button, #account-form input, #account-form select, #account-form button';
   let selectedSessionId = '';
@@ -131,12 +131,20 @@
   // Chargement des données : 1) les saisons (petite requête) ; 2) tout le reste EN MÊME TEMPS,
   // limité à la saison affichée (séances, réponses, présences, matchs…). L’historique d’une saison passée
   // n’est chargé que quand on la choisit dans « Voir la saison ».
+  // Première ouverture : seules les réponses des 90 derniers jours sont attendues, l’affichage est donc rapide même en
+  // fin de saison ; les plus anciennes arrivent juste après (loadHistory). Ensuite, tout est relu à chaque chargement.
+  const RECENT_DAYS = 90;
+  let firstLoad = true;
+  let loadNumber = 0;
   async function loadAdmin() {
+    const loading = ++loadNumber;
     const seasons = await selectAll(() => client.from('seasons').select('id,label,starts_on,ends_on,created_at').order('starts_on').order('id'));
     const seasonList = seasons.error ? [] : (seasons.data || []);
     const season = seasonList.find((item) => item.id === selectedSeasonId) || currentSeason(seasonList);
     const from = season?.starts_on || '';
     const to = season?.ends_on || '';
+    const recentFrom = firstLoad && from && season === currentSeason(seasonList) && shiftDays(todayKey(), -RECENT_DAYS) > from ? shiftDays(todayKey(), -RECENT_DAYS) : '';
+    const recent = (query) => (recentFrom ? query.gte('sessions.session_date', recentFrom) : query);
     // Filtre par date (séances / matchs) et, pour les tables liées, par la date de la séance ou du match.
     const byDate = (query, column) => { let q = query; if (from) q = q.gte(column, from); if (to) q = q.lte(column, to); return q; };
     const bySession = (table, columns) => () => byDate(client.from(table).select(from ? `${columns},sessions!inner(session_date)` : columns), 'sessions.session_date');
@@ -144,14 +152,16 @@
     const strip = (result, key) => { (result.data || []).forEach((row) => { delete row[key]; }); return result; };
     const matchColumns = 'id,match_date,team,competition,label,opponent,home_away,score_for,score_against,venue,duration_minutes,video_url,notes,created_at,formation,kickoff_time,meeting_time,meeting_place,convocation_note,convocation_sent_at,u15_d2_info,u15_r1_info';
     const sheetColumns = 'match_id,player_id,status,position,periods,minutes,goals,assists,yellow_cards,red_cards,observation,slot,video_stats';
+    const wellnessQuery = bySession('wellness_responses', 'id,session_id,player_id,answers,note,submitted_at');
+    const workloadQuery = bySession('workload_responses', 'id,session_id,player_id,answers,duration_minutes,rpe,training_load,submitted_at');
     const run = (key, build) => selectAll(build).then((result) => [key, result]);
     const jobs = [
       run('players', () => client.from('players').select('id,display_name,position,shirt_number,active,created_at,birth_date,profile').order('display_name').order('id')),
       run('questions', () => client.from('questionnaire_questions').select('id,prompt,help_text,question_type,required,scale_min,scale_max,min_label,max_label,options,sort_order,active').order('sort_order').order('id')),
       run('workloadQuestions', () => client.from('workload_questions').select('id,prompt,help_text,question_type,metric_key,required,scale_min,scale_max,min_label,max_label,options,sort_order,active').order('sort_order').order('id')),
       run('sessions', () => byDate(client.from('sessions').select(`${SESSION_COLUMNS},start_time,end_time,location,details`), 'session_date').order('created_at', { ascending: false }).order('id')),
-      run('responses', () => bySession('wellness_responses', 'id,session_id,player_id,answers,note,submitted_at')().order('submitted_at', { ascending: false }).order('id')),
-      run('workloadResponses', () => bySession('workload_responses', 'id,session_id,player_id,answers,duration_minutes,rpe,training_load,submitted_at')().order('submitted_at', { ascending: false }).order('id')),
+      run('responses', () => recent(wellnessQuery()).order('submitted_at', { ascending: false }).order('id')),
+      run('workloadResponses', () => recent(workloadQuery()).order('submitted_at', { ascending: false }).order('id')),
       run('attendance', () => bySession('session_attendance', 'session_id,player_id,status,source,updated_at,minutes_played')().order('session_id').order('player_id')),
       run('reasons', () => bySession('session_attendance', 'session_id,player_id,absence_reason')().not('absence_reason', 'is', null).order('session_id').order('player_id')),
       run('measurements', () => client.from('player_measurements').select('id,player_id,measured_on,weight_kg,height_cm,vma,vmi,note,created_at,sitting_height_cm').order('measured_on').order('id')),
@@ -159,7 +169,6 @@
       run('matchPlayers', () => byMatch('match_players', sheetColumns)().order('match_id').order('player_id')),
       run('convocations', () => byMatch('match_convocations', 'match_id,player_id,status,seen_at,updated_at')().order('match_id').order('player_id')),
       run('availability', () => byMatch('match_availability', 'match_id,player_id,status,comment,updated_at')().order('match_id').order('player_id')),
-      run('documents', () => client.from('team_documents').select('id,title,category,description,file_path,file_name,mime_type,size_bytes,audience,created_at').order('created_at', { ascending: false }).order('id')),
       run('injuries', () => client.from('player_injuries').select('id,player_id,injury_date,injury_type,body_area,context,expected_return,progressive_from,return_date,notes,created_at,severity,mechanism,reported_by').order('injury_date', { ascending: false }).order('id')),
       run('tests', () => client.from('player_tests').select('id,player_id,test_key,measured_on,value,source').order('measured_on').order('id')),
       run('settings', () => client.from('app_settings').select('key,value').not('key', 'like', 'plan_img_%').order('key')),
@@ -205,8 +214,6 @@
       u15InfoReady: !r.matches.error,
       availability: r.availability.error ? [] : (r.availability.data || []),
       availabilityReady: !r.availability.error,
-      documents: r.documents.error ? [] : (r.documents.data || []),
-      documentsReady: !r.documents.error,
       injuries: r.injuries.error ? [] : (r.injuries.data || []).map((injury) => ({ ...injury, severity: injury.severity || '', mechanism: injury.mechanism || '', reported_by: injury.reported_by || '' })),
       injuriesReady: !r.injuries.error,
       injuryExtraReady: !r.injuries.error,
@@ -260,11 +267,33 @@
     if (!selectedSessionId || !admin.sessions.some((session) => session.id === selectedSessionId)) {
       selectedSessionId = latestSession()?.id || '';
     }
+    firstLoad = false;
+    if (recentFrom) loadHistory(loading, shiftDays(recentFrom, -1), wellnessQuery, workloadQuery);
+  }
+  async function loadHistory(loading, until, wellnessQuery, workloadQuery) {
+    const read = (query) => selectAll(() => query().lte('sessions.session_date', until).order('submitted_at', { ascending: false }).order('id'));
+    const [wellness, workload] = await Promise.all([read(wellnessQuery), read(workloadQuery)]).catch((error) => [{ error }, { error }]);
+    if (loading !== loadNumber) return; // un chargement complet a eu lieu entre-temps
+    if (wellness.error || workload.error) { toast('Les réponses de plus de 3 mois n’ont pas pu être chargées. Recharge la page pour les voir.', 6000); return; }
+    [wellness, workload].forEach((result) => (result.data || []).forEach((row) => { delete row.sessions; }));
+    const ids = new Set(admin.sessions.map((session) => session.id));
+    const responses = mergeHistory(admin.responses, wellness.data || [], ids);
+    const workloadResponses = mergeHistory(admin.workloadResponses, workload.data || [], ids);
+    if (responses === admin.responses && workloadResponses === admin.workloadResponses) return;
+    admin.responses = responses;
+    admin.workloadResponses = workloadResponses;
+    // On ne redessine pas la page pendant une saisie ; elle sera à jour au prochain affichage.
+    const content = one('#secure-content');
+    if (appMode !== 'admin' || !content || one('dialog[open]') || (content.contains(document.activeElement) && document.activeElement.matches('input, select, textarea'))) return;
+    const scroll = window.scrollY;
+    renderAdmin();
+    window.scrollTo(0, scroll);
   }
 
   function openAdmin() {
+    if (!isIdle(staffActivity(), Date.now(), STAFF_IDLE_DAYS)) setStaffActivity(Date.now());
     one('.access-screen')?.remove();
-    one('.shell').hidden = true;
+    one('.shell')?.remove();
     let root = one('#secure-admin');
     if (!root) {
       document.body.insertAdjacentHTML('beforeend', `<div id="secure-admin"><header class="secure-header"><div class="secure-brand"><img src="logo.svg" alt="Lyon-La Duchère"><strong>U14R1</strong></div><div class="secure-header-actions"><button class="secure-search-btn" id="secure-search" type="button" title="Chercher un joueur" aria-label="Chercher un joueur">${icon('search')}</button><button class="secure-search-btn" type="button" data-tab="messages" title="Messagerie" aria-label="Messagerie" hidden>${icon('message')}</button><button class="secure-account" id="secure-account" type="button" title="Mon profil" aria-label="Ouvrir mon profil"></button></div></header><nav class="secure-nav" aria-label="Menu principal">${NAV_GROUPS.map(([key, glyph, label]) => `<button type="button" data-group="${key}">${icon(glyph)}${label}</button>`).join('')}</nav><nav class="sub-nav" aria-label="Pages de la rubrique" hidden></nav><nav class="bottom-nav" aria-label="Menu principal">${NAV_GROUPS.map(([key, glyph, label, , short]) => `<button type="button" data-group="${key}"${short ? ` aria-label="${label}"` : ''}>${icon(glyph)}<span>${short || label}</span></button>`).join('')}</nav><main class="secure-content" id="secure-content"></main></div>`);
@@ -273,20 +302,7 @@
       root.addEventListener('change', (event) => {
         if (event.target.matches('[data-season-select]')) { changeSeason(event.target.value); return; }
         if (event.target.matches('[data-radar-view]')) { radarView = event.target.value; renderAdmin(); return; }
-        if (event.target.matches('[data-test-entry-key]')) { testEntryKey = event.target.value; renderAdmin(); return; }
-        if (event.target.matches('[data-test-entry-date]')) { testEntryDate = event.target.value || todayKey(); renderAdmin(); return; }
-        if (event.target.matches('[data-import-field]')) {
-          importState[event.target.dataset.importField] = event.target.value;
-          if (event.target.dataset.importField === 'source' && importState.headers.length) {
-            const index = testInfo();
-            importState.mapping = Object.fromEntries(importState.headers.map((header) => [header, guessColumn(header, importState.source, index)]));
-          }
-          renderAdmin();
-          return;
-        }
         if (event.target.matches('[data-photo-file]')) { if (event.target.files[0]) uploadPlayerPhoto(event.target.dataset.photoFile, event.target.files[0]); return; }
-        if (event.target.matches('[data-import-file]')) { if (event.target.files[0]) loadImportFile(event.target.files[0]); return; }
-        if (event.target.matches('[data-import-map]')) { importState.mapping[event.target.dataset.importMap] = event.target.value; renderAdmin(); return; }
         if (readOnly && event.target.matches(EDIT_FIELDS)) { renderAdmin(); return; }
         if (event.target.closest('.ms-input')) handleMatchSheetChange(event);
         else if (event.target.matches('[data-formation]')) {
@@ -327,7 +343,7 @@
         const button = event.target.closest('.secure-nav [data-group], .bottom-nav [data-group], .sub-nav [data-tab], .secure-header [data-tab]');
         if (button) goTab(button.dataset.tab || navPages(button.dataset.group)[0][0]);
       });
-      one('#secure-search', root).addEventListener('click', () => (window.SuiviBureau?.pret ? window.SuiviBureau.chercher() : openPlayerSearch()));
+      one('#secure-search', root).addEventListener('click', () => (window.SuiviBureau?.chercher ? window.SuiviBureau.chercher() : toast('Recherche indisponible : recharge la page.')));
       if (window.SuiviBureau) window.SuiviBureau.staff = {
         goTab, icon,
         lecture: () => readOnly,
@@ -392,37 +408,6 @@
   }
   // Recherche rapide : quelques lettres du nom ou du prénom (accents ignorés) ouvrent la fiche.
   const searchKey = (text) => String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  function openPlayerSearch() {
-    const dialog = openDialog(`<form id="player-search-form" class="player-search"><h2>Chercher un joueur</h2><label class="secure-field">Nom ou prénom<input name="q" type="search" autocomplete="off" placeholder="Ex. Kai" autofocus></label><div class="search-results" id="search-results" role="list"></div><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Fermer</button></div></form>`);
-    const form = one('#player-search-form', dialog);
-    const results = one('#search-results', dialog);
-    const matches = () => {
-      const query = searchKey(form.elements.q.value.trim());
-      if (!query) return [];
-      return admin.players
-        .filter((player) => searchKey(player.display_name).split(/[\s-]+/).some((part) => part.startsWith(query)) || searchKey(player.display_name).includes(query))
-        .sort((a, b) => Number(b.active) - Number(a.active) || a.display_name.localeCompare(b.display_name, 'fr'))
-        .slice(0, 8);
-    };
-    const show = () => {
-      const list = matches();
-      results.innerHTML = form.elements.q.value.trim()
-        ? (list.length ? list.map((player) => `<button type="button" role="listitem" data-open-player="${html(player.id)}"><strong>${html(player.display_name)}</strong><span>${[player.position, player.active ? '' : 'retiré'].filter(Boolean).map(html).join(' · ')}</span></button>`).join('') : '<p class="secure-muted">Aucun joueur trouvé.</p>')
-        : '';
-    };
-    const open = (id) => {
-      dialog.close();
-      activeTab = 'players';
-      profilePlayerId = id;
-      profileTab = 'morpho';
-      renderAdmin();
-      window.scrollTo(0, 0);
-    };
-    form.elements.q.addEventListener('input', show);
-    form.onsubmit = (event) => { event.preventDefault(); const first = matches()[0]; if (first) open(first.id); };
-    results.addEventListener('click', (event) => { const button = event.target.closest('[data-open-player]'); if (button) open(button.dataset.openPlayer); });
-    form.elements.q.focus();
-  }
 
   // Rond du compte en haut à droite : initiales du nom et prénom du profil (sinon début de l’e-mail).
   function updateAccountBadge() {
@@ -456,10 +441,8 @@
     const profile = profilePlayerId ? renderPlayerProfile(profilePlayerId) : '';
     if (profile) content.innerHTML = profile;
     else if (activeTab === 'messages') content.innerHTML = renderMessaging();
-    else if (activeTab === 'documents') content.innerHTML = renderDocuments();
     else if (activeTab === 'questions') content.innerHTML = renderQuestions() + renderWorkloadQuestions();
     else if (activeTab === 'players') content.innerHTML = renderPlayers();
-    else if (activeTab === 'tests') content.innerHTML = renderTests();
     else if (activeTab === 'planning') content.innerHTML = planif ? planif.renderPlanSpace() : PLANIF_MISSING;
     else if (activeTab === 'compo') { content.innerHTML = planif ? planif.renderCompo() : PLANIF_MISSING; planif?.drawCompo(); }
     else if (activeTab === 'accounts') content.innerHTML = renderAccountsPage();
@@ -837,7 +820,7 @@
       presence: faire('Joueurs présents', '%', 10, 100, (s) => admin.attendance.filter((r) => r.session_id === s.id && r.status !== 'not_called').map((r) => (r.status === 'present' ? 100 : 0))),
     };
   }
-  function renderBureauHome() {
+  function renderHome() {
     const focus = focusSession();
     const last = [...admin.sessions].filter((s) => s.session_date <= todayKey() && s !== focus).sort((a, b) => b.session_date.localeCompare(a.session_date))[0];
     const bureau = window.SuiviBureau;
@@ -858,15 +841,39 @@
       hero = `<section class="halo-bandeau"><svg class="halo-terrain" viewBox="0 0 400 400" fill="none" stroke="#fff" stroke-width="4" aria-hidden="true"><circle cx="250" cy="200" r="90"/><path d="M250-20v440M20 20h460v360H20zM20 110h90v180H20z"/></svg><p class="halo-quand"><span>${jour} · ${parisFormat(`${focus.session_date}T12:00:00`, { weekday: 'long', day: 'numeric', month: 'long' })}</span>${scheduleText(focus) ? `<span>${icon('clock')}${html(scheduleText(focus))}</span>` : ''}${focus.location ? `<span>${icon('pin')}${html(focus.location)}</span>` : ''}</p><h2>${html(focus.title)}</h2><ul class="halo-trio"><li><strong>${n('present')} <small>/ ${presents.length}</small></strong><span>${isMatch(focus) ? 'convoqués' : 'présents'}</span></li><li><strong>${admin.responses.filter((r) => r.session_id === focus.id).length} <small>/ ${attendus}</small></strong><span>wellness reçus</span></li><li><strong>${admin.workloadResponses.filter((r) => r.session_id === focus.id).length} <small>/ ${attendus}</small></strong><span>RPE reçus</span></li><li><strong>${n('injured')}</strong><span>blessé${n('injured') > 1 ? 's' : ''}</span></li></ul><div class="halo-actions">${act('quick-attendance', 'check', 'Faire les présences')}${act('quick-rpe', 'chart', 'RPE')}${act('session-sheet', 'report', 'Fiche de séance')}${act('show-link', 'qr', 'QR code')}${act('view-session', 'calendar', 'Tout voir')}</div></section>`;
     }
     const cote = [lastMatchCard(lastPlayedMatch(), 'view-match'), last ? lastSessionCard(last) : ''].filter(Boolean);
-    return `<div class="secure-title halo-outils"><h1>Tableau de bord</h1><div class="secure-actions home-tools"><button class="btn button-secondary" data-action="new-session">+ Nouvelle séance</button><button class="btn button-secondary" type="button" data-action="open-weekly">${icon('report')} Bilan de la semaine</button></div></div>${notifBanner()}${hero}<div class="halo-kpis">${kpi('wellness', 'Wellness')}${kpi('charge', 'Charge')}${kpi('presence', 'Présence')}</div><div class="halo-duo"><section class="secure-panel"><h2 data-courbe-titre>${series[bureau.mesure].titre}</h2><div class="halo-courbe" data-courbe></div></section><div class="halo-cote-droit">${cote.join('')}</div></div>${renderWatchlist()}${renderInfirmary()}${staffConvocationCard() || ''}`;
+    return `<div class="secure-title halo-outils"><h1>Tableau de bord</h1><div class="secure-actions home-tools"><button class="btn button-secondary" data-action="new-session">+ Nouvelle séance</button><button class="btn button-secondary" type="button" data-action="open-weekly">${icon('report')} Bilan de la semaine</button></div></div>${notifBanner()}${renderSeasonReminder()}${hero}<div class="halo-kpis">${kpi('wellness', 'Wellness')}${kpi('charge', 'Charge')}${kpi('presence', 'Présence')}</div><div class="halo-duo"><section class="secure-panel"><h2 data-courbe-titre>${series[bureau.mesure].titre}</h2><div class="halo-courbe" data-courbe></div></section><div class="halo-cote-droit">${cote.join('')}</div></div>${renderWatchlist()}${renderInfirmary()}${staffConvocationCard() || ''}${renderResponseRates()}`;
   }
-  function renderHome() {
-    if (window.SuiviBureau?.pret) return renderBureauHome();
-    const focus = focusSession();
-    const last = [...admin.sessions].filter((session) => session.session_date <= todayKey()).sort((a, b) => `${b.session_date}|${b.start_time || ''}`.localeCompare(`${a.session_date}|${a.start_time || ''}`))[0];
-    // Séance du jour, puis alertes, puis convocation envoyée, dernière séance et dernier résultat.
-    const highlights = [staffConvocationCard(), last && last !== focus ? lastSessionCard(last) : '', lastMatchCard(lastPlayedMatch(), 'view-match')].filter(Boolean);
-    return `<div class="secure-title"><div><p class="eyebrow page-label">Tableau de bord</p><h1>Tableau de bord</h1></div><div class="secure-actions home-tools"><button class="btn button-secondary" data-action="new-session">+ Nouvelle séance</button><button class="btn button-secondary" type="button" data-action="open-weekly">${icon('report')} Bilan de la semaine</button></div></div>${notifBanner()}${dayCard(focus)}${renderWatchlist()}${renderInfirmary()}${highlights.length ? `<div class="home-highlights">${highlights.join('')}</div>` : ''}`;
+
+  // Taux de réponse des 4 dernières semaines avec séance : part des joueurs attendus qui ont répondu.
+  function renderResponseRates() {
+    const count = (rows) => rows.reduce((map, row) => map.set(row.session_id, (map.get(row.session_id) || 0) + 1), new Map());
+    const wellness = count(admin.responses);
+    const rpe = count(admin.workloadResponses);
+    const since = shiftDays(todayKey(), -70);
+    const weeks = weeklyResponseRates(admin.sessions.filter((session) => session.session_date >= since && session.session_date < todayKey()).map((session) => ({
+      date: session.session_date,
+      expected: expectedPlayers(session),
+      wellness: session.form_snapshot?.length ? wellness.get(session.id) || 0 : null,
+      rpe: session.workload_snapshot?.length ? rpe.get(session.id) || 0 : null,
+    })), todayKey());
+    if (!weeks.length) return '';
+    const bar = (value, name) => `<td>${value === null ? '<span class="secure-muted">—</span>' : `<span class="rate"><i aria-hidden="true"><b style="width:${value}%"></b></i><strong aria-label="${name} : ${value} %">${value} %</strong></span>`}</td>`;
+    const empty = weeks.every((week) => !week.done);
+    return `<section class="secure-panel response-rates"><h2>Réponses aux questionnaires</h2><p class="secure-muted">${empty ? 'Aucune réponse pour l’instant. Envoie le guide aux joueurs (Mon profil → Comptes) ou affiche le QR code au vestiaire.' : 'Part des joueurs attendus qui ont répondu, semaine par semaine.'}</p><div class="tablewrap"><table class="secure-table"><thead><tr><th>Semaine</th><th>Wellness</th><th>RPE</th></tr></thead><tbody>${weeks.map((week) => `<tr><td>du ${shortDate(week.start)}<small class="secure-muted"> · ${plural(week.sessions, 'séance')}</small></td>${bar(week.wellness, 'Wellness')}${bar(week.rpe, 'RPE')}</tr>`).join('')}</tbody></table></div></section>`;
+  }
+  // Rappel de fin de saison : changer de saison, puis effacer les fiches des joueurs partis (données de santé de mineurs).
+  const SEASON_REMINDER_KEY = 'suivi-rappel-saison';
+  function renderSeasonReminder() {
+    if (readOnly || offlineMode || !admin.seasonsReady) return '';
+    let later = 0;
+    try { later = Number(localStorage.getItem(SEASON_REMINDER_KEY)) || 0; } catch { later = 0; }
+    const archived = admin.players.filter((player) => !player.active).length;
+    const kind = later > Date.now() ? '' : seasonReminder(todayKey(), currentSeason(admin.seasons), archived);
+    if (!kind) return '';
+    const [title, text, action, label] = kind === 'saison'
+      ? ['Fin de saison', 'Passe à la saison suivante, puis efface les fiches des joueurs partis dont tu n’as plus besoin.', 'new-season', 'Changer de saison']
+      : ['Fiches des joueurs partis', `${plural(archived, 'fiche')} de joueurs partis ${archived > 1 ? 'sont encore enregistrées' : 'est encore enregistrée'}. Efface celles qui ne servent plus : bouton « Modifier », puis « Effacer ».`, 'sort-archived', 'Voir les fiches'];
+    return `<section class="notif-banner season-reminder"><span class="notif-icon" aria-hidden="true">${icon('calendar')}</span><div><strong>${title}</strong><p>${text}</p></div><div class="notif-actions"><button class="btn" type="button" data-action="${action}">${label}</button><button class="btn button-secondary" type="button" data-action="season-later">Plus tard</button></div></section>`;
   }
 
   // « Joueurs à surveiller » : signaux des 7 derniers jours croisés pour chaque joueur actif.
@@ -1469,119 +1476,14 @@
   });
 
   // ═══════════════ Tests physiques, FMS, plis cutanés, toile d’araignée ═══════════════
-  // Chaque test garde toutes ses mesures datées (table player_tests). VMA et VMI saisies avec les mesures
-  // (taille, poids…) sont reprises automatiquement. Écriture réservée aux administrateurs.
-  let testsView = 'results';
-  let testsCat = '';
-  let testsRankKey = '';
   let radarView = 'global';
-  let testEntryKey = 'vma';
-  let testEntryDate = '';
-  let importState = { source: 'sprint', date: '', jump: 'cmj', file: '', headers: [], rows: [], mapping: {} };
   const plural = (count, word) => `${count} ${word}${count > 1 ? 's' : ''}`;
   // ——— Onglet « Tests » ———
-  function renderTests() {
-    if (!admin.testsReady) {
-      return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Préparation physique</p><h2>Tests physiques</h2><p>Le script « 2026-12-09_tests_physiques.sql » doit d’abord être exécuté dans Supabase.</p></div></div></section>`;
-    }
-    const views = [['results', 'Résultats'], ...(readOnly ? [] : [['entry', 'Saisie collective'], ['import', 'Import'], ['manage', 'Gérer les tests']])];
-    if (!views.some(([key]) => key === testsView)) testsView = 'results';
-    const body = testsView === 'entry' ? renderTestEntry() : testsView === 'import' ? renderTestImport() : testsView === 'manage' ? renderTestManage() : renderTestResults();
-    return `<div class="secure-title"><div><p class="eyebrow page-label">Préparation physique</p><h1>Tests physiques</h1><p class="help-text">Toutes les mesures sont gardées et datées : plusieurs passages par saison sont possibles.</p></div></div>${chipGroup(views, testsView, 'tests-view', 'view', 'Affichage')}${body}`;
-  }
 
-  function renderTestResults() {
-    const names = categoryNames();
-    if (!names.includes(testsCat)) testsCat = names[0];
-    const players = activePlayers();
-    let table;
-    let note = 'Dernière mesure de chaque test ; ×n = nombre de mesures dans l’historique (détail dans la fiche du joueur, partie « Tests physiques »).';
-    if (testsCat === FMS_CAT) {
-      const rows = players.map((player) => {
-        const fms = lastFms(player.id);
-        if (!fms) return `<tr><td>${playerLink(player)}</td><td colspan="4" class="secure-muted">Aucune évaluation</td></tr>`;
-        return `<tr><td>${playerLink(player)}</td><td><strong class="${fms.total !== null && fms.total <= 14 ? 'delta-down' : ''}">${fms.total ?? '—'}</strong> / 21</td><td>${fms.asymmetries}</td><td>${fms.painful ? `<span class="delta-down">${fms.painful}</span>` : '0'}</td><td>${dateText(fms.date)}</td></tr>`;
-      }).join('');
-      table = `<thead><tr><th>Joueur</th><th>Score FMS</th><th>Asymétries G/D</th><th>Douleurs</th><th>Date</th></tr></thead><tbody>${rows}</tbody>`;
-      note = `${FMS_METHOD} Saisie dans la fiche du joueur.`;
-    } else if (testsCat === BODY_CAT) {
-      const rows = players.map((player) => {
-        const last = bodyHistory(player).at(-1);
-        if (!last) return `<tr><td>${playerLink(player)}</td><td colspan="${SKINFOLDS.length + 3}" class="secure-muted">Aucune mesure</td></tr>`;
-        return `<tr><td>${playerLink(player)}</td>${SKINFOLDS.map(([key]) => `<td>${tv(last.values[key])}</td>`).join('')}<td>${last.sum4 ? tv(last.sum4) : '—'}</td><td><strong>${last.fat != null ? `${tv(last.fat)} %` : '—'}</strong></td><td>${dateText(last.date)}</td></tr>`;
-      }).join('');
-      table = `<thead><tr><th>Joueur</th>${SKINFOLDS.map(([, label]) => `<th>${label}<br><small>mm</small></th>`).join('')}<th>Somme</th><th>Masse grasse</th><th>Date</th></tr></thead><tbody>${rows}</tbody>`;
-      note = `${BODY_METHOD} Saisie dans la fiche du joueur.`;
-    } else {
-      // Seuls les tests déjà mesurés sont affichés (les autres restent disponibles dans la saisie).
-      const all = testsOf(testsCat);
-      const tests = all.filter(([key]) => players.some((player) => lastTest(player.id, key)));
-      const empty = all.filter((test) => !tests.includes(test)).map(([, label]) => label);
-      if (empty.length) note += ` Pas encore de mesure : ${empty.join(', ')}.`;
-      if (!tests.length) table = '<tbody><tr><td class="secure-muted">Aucune mesure dans cette catégorie. Utilise « Saisie collective » ou « Import ».</td></tr></tbody>';
-      const rows = players.map((player) => `<tr><td>${playerLink(player)}</td>${tests.map(([key]) => {
-        const history = testHistory(player.id, key);
-        const last = history.at(-1);
-        return `<td title="${last ? html(dateText(last.date)) : ''}">${last ? `<strong>${tv(last.value)}</strong>${history.length > 1 ? ` <small class="secure-muted">×${history.length}</small>` : ''}` : '<span class="secure-muted">—</span>'}</td>`;
-      }).join('')}</tr>`).join('');
-      const mean = `<tr class="test-mean"><td><strong>Moyenne</strong></td>${tests.map(([key]) => `<td><strong>${tv(teamMean(key))}</strong></td>`).join('')}</tr>`;
-      if (tests.length) table = `<thead><tr><th>Joueur</th>${tests.map(([, label, unit, lower]) => `<th title="${lower ? 'Plus bas = meilleur' : 'Plus haut = meilleur'}">${html(label)}${unit ? `<br><small>${html(unit)}</small>` : ''}</th>`).join('')}</tr></thead><tbody>${rows}${mean}</tbody>`;
-    }
-    return `${catChips(testsCat, 'tests-cat')}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Dernières mesures</p><h2>${html(testsCat)}</h2></div></div><div class="tablewrap"><table class="secure-table test-table">${table}</table></div><p class="growth-note">${note}</p></section>${renderTestRanking()}`;
-  }
 
-  // Classement de l’effectif sur un test (dernière mesure), du meilleur au moins bon.
-  function renderTestRanking() {
-    if (testsCat === FMS_CAT || testsCat === BODY_CAT) return '';
-    const withData = testsOf(testsCat).filter(([key]) => activePlayers().some((player) => lastTest(player.id, key)));
-    if (!withData.length) return '';
-    const [key, label, unit, lower] = withData.find(([candidate]) => candidate === testsRankKey) || withData[0];
-    const list = activePlayers().map((player) => ({ player, last: lastTest(player.id, key) })).filter((item) => item.last)
-      .sort((a, b) => (lower ? a.last.value - b.last.value : b.last.value - a.last.value));
-    const mean = teamMean(key);
-    const rows = list.map((item, index) => {
-      const gap = mean === null ? null : item.last.value - mean;
-      const good = gap !== null && (lower ? gap <= 0 : gap >= 0);
-      return `<tr><td>${index + 1}</td><td>${playerLink(item.player)}</td><td><strong>${tv(item.last.value)}</strong></td><td>${gap === null ? '—' : `<span class="${good ? 'delta-up' : 'delta-down'}">${gap > 0 ? '+' : ''}${tv(gap)}</span>`}</td><td>${dateText(item.last.date)}</td></tr>`;
-    }).join('');
-    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Classement</p><h2>${html(label)}${unit ? ` (${html(unit)})` : ''}</h2><p>${lower ? 'Plus bas = meilleur.' : 'Plus haut = meilleur.'} Moyenne de l’effectif : ${tv(mean)}</p></div></div>${chipGroup(withData.map(([k, l]) => [k, l]), key, 'tests-rank', 'key', 'Test classé')}<div class="tablewrap"><table class="secure-table"><thead><tr><th>#</th><th>Joueur</th><th>Résultat</th><th>Écart à la moyenne</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
-  }
 
-  const testOptions = (selected) => testCatalog(testSettings()).map(([cat, tests]) => `<optgroup label="${html(cat)}">${tests.map(([key, label, unit]) => `<option value="${key}" ${key === selected ? 'selected' : ''}>${html(label)}${unit ? ` (${html(unit)})` : ''}</option>`).join('')}</optgroup>`).join('');
-  function renderTestEntry() {
-    const index = testInfo();
-    const visible = testCatalog(testSettings()).flatMap(([, tests]) => tests.map(([key]) => key));
-    if (!visible.includes(testEntryKey)) testEntryKey = visible[0];
-    if (!testEntryDate) testEntryDate = todayKey();
-    const rows = activePlayers().map((player) => {
-      const current = testHistory(player.id, testEntryKey).find((item) => item.date === testEntryDate && item.id);
-      const last = lastTest(player.id, testEntryKey);
-      return `<tr><td>${playerLink(player)}</td><td><input class="test-entry-input" type="text" inputmode="decimal" autocomplete="off" data-test-entry="${html(player.id)}" value="${current ? html(String(current.value).replace('.', ',')) : ''}" aria-label="Résultat de ${html(player.display_name)}"></td><td class="secure-muted">${last ? `${tv(last.value)} le ${shortDate(last.date)}` : 'aucune mesure'}</td></tr>`;
-    }).join('');
-    const unit = index[testEntryKey]?.unit;
-    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Jour de tests</p><h2>Saisie collective</h2><p>Choisis le test et la date, puis note le résultat de chaque joueur. Une nouvelle date s’ajoute à l’historique sans effacer les précédentes ; une case vide n’enregistre rien.</p></div></div><div class="measure-fields"><label class="secure-field">Test<select data-test-entry-key>${testOptions(testEntryKey)}</select></label><label class="secure-field">Date<input type="date" data-test-entry-date value="${html(testEntryDate)}"></label></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>Joueur</th><th>Résultat${unit ? ` (${html(unit)})` : ''}</th><th>Dernière mesure</th></tr></thead><tbody>${rows}</tbody></table></div><div class="secure-actions"><button class="btn" data-action="save-test-entry">Enregistrer les résultats</button></div></section>`;
-  }
-  async function saveTestEntry() {
-    const values = [];
-    let invalid = 0;
-    many('[data-test-entry]').forEach((input) => {
-      if (!input.value.trim()) return;
-      const value = parseNumber(input.value);
-      if (value === null) { invalid += 1; return; }
-      values.push({ player_id: input.dataset.testEntry, test_key: testEntryKey, measured_on: testEntryDate, value, source: 'Saisie' });
-    });
-    if (invalid) { toast(`${plural(invalid, 'résultat')} illisible${invalid > 1 ? 's' : ''} : écris un nombre (ex. 12,5).`); return; }
-    if (!values.length) { toast('Aucun résultat à enregistrer.'); return; }
-    const { error } = await client.from('player_tests').upsert(values, { onConflict: 'player_id,test_key,measured_on' });
-    if (error) { toast('Enregistrement impossible.'); return; }
-    await loadAdmin(); renderAdmin();
-    toast(`${plural(values.length, 'résultat')} enregistré${values.length > 1 ? 's' : ''} (${testInfo()[testEntryKey]?.label || ''}).`);
-  }
 
   // ——— Import MySprint / MyJump / fichier CSV ou Excel ———
-  const IMPORT_SOURCES = [['sprint', 'MySprint (sprint, profil force-vitesse)'], ['jump', 'MyJump (CMJ, SJ, DJ, broad jump)'], ['autre', 'Autre fichier CSV / Excel']];
-  const JUMP_TYPES = [['cmj', 'CMJ'], ['sj', 'Squat jump'], ['dj', 'Drop jump'], ['bj', 'Broad jump']];
-  const JUMP_FIELDS = [['J:h', 'Hauteur'], ['J:tv', 'Temps de vol'], ['J:tc', 'Temps de contact'], ['J:rsi', 'RSI'], ['J:pm', 'Puissance max'], ['J:dist', 'Distance']];
   async function readTableFile(file) {
     const buffer = await file.arrayBuffer();
     if (/\.xlsx$/i.test(file.name)) return rowsToObjects(await window.SuiviExcel.readXlsx(buffer));
@@ -1589,94 +1491,8 @@
     try { text = new TextDecoder('utf-8', { fatal: true }).decode(buffer); } catch (error) { text = new TextDecoder('windows-1252').decode(buffer); }
     return parseCsv(text);
   }
-  const importPlan = () => planImport({ rows: importState.rows, headers: importState.headers, mapping: importState.mapping, players: admin.players, defaultDate: importState.date || todayKey(), defaultJump: importState.jump, index: testInfo() });
-  function renderTestImport() {
-    if (!importState.date) importState.date = todayKey();
-    const option = (list, current) => list.map(([key, label]) => `<option value="${key}" ${key === current ? 'selected' : ''}>${html(label)}</option>`).join('');
-    let mapping = '';
-    if (importState.headers.length) {
-      const plan = importPlan();
-      const select = (header) => {
-        const current = importState.mapping[header];
-        const opt = (key, label) => `<option value="${html(key)}" ${current === key ? 'selected' : ''}>${html(label)}</option>`;
-        return `<select data-import-map="${html(header)}" aria-label="Correspondance ${html(header)}">${opt('ign', '— ignorer —')}<optgroup label="Identification">${opt('name', 'Nom complet')}${opt('first', 'Prénom')}${opt('last', 'Nom')}${opt('date', 'Date')}${opt('type', 'Type de saut')}</optgroup><optgroup label="Saut (selon le type de la ligne)">${JUMP_FIELDS.map(([key, label]) => opt(key, label)).join('')}</optgroup>${opt('vmax@ms', 'V max en m/s (convertie en km/h)')}${testCatalog(testSettings()).map(([cat, tests]) => `<optgroup label="${html(cat)}">${tests.map(([key, label, unit]) => opt(key, `${label}${unit ? ` (${unit})` : ''}`)).join('')}</optgroup>`).join('')}</select>`;
-      };
-      const example = (header) => { const value = importState.rows.find((row) => row[header] !== null && row[header] !== undefined)?.[header]; return value === undefined ? '' : String(value).slice(0, 20); };
-      mapping = `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Correspondance des colonnes</p><h2>${html(importState.file)}</h2><p>${plural(importState.rows.length, 'ligne')} dans le fichier. Vérifie chaque colonne avant d’importer.</p></div></div><div class="tablewrap"><table class="secure-table"><thead><tr><th>Colonne du fichier</th><th>Exemple</th><th>Donnée de l’appli</th></tr></thead><tbody>${importState.headers.map((header) => `<tr><td>${html(header)}</td><td class="secure-muted">${html(example(header))}</td><td>${select(header)}</td></tr>`).join('')}</tbody></table></div><p>${plural(plan.list.length, 'mesure')} prête${plan.list.length > 1 ? 's' : ''} pour ${plural(plan.players, 'joueur')}.${plan.unknown.length ? ` <span class="delta-down">Noms non reconnus : ${html(plan.unknown.slice(0, 8).join(', '))}${plan.unknown.length > 8 ? '…' : ''}</span> (ils doivent être écrits comme dans l’effectif).` : ''} Plusieurs essais le même jour : le meilleur est gardé.</p><div class="secure-actions"><button class="btn button-secondary" data-action="cancel-test-import">Annuler</button><button class="btn" data-action="run-test-import" ${plan.list.length ? '' : 'disabled'}>Importer ${plural(plan.list.length, 'mesure')}</button></div></section>`;
-    }
-    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Import</p><h2>Importer des résultats</h2><p>Exporte les données depuis l’application (CSV ou Excel .xlsx), puis choisis le fichier. Les colonnes sont reconnues automatiquement ; les joueurs sont retrouvés par leur nom.</p></div></div><div class="measure-fields"><label class="secure-field">Source<select data-import-field="source">${option(IMPORT_SOURCES, importState.source)}</select></label><label class="secure-field">Date si absente du fichier<input type="date" data-import-field="date" value="${html(importState.date)}"></label><label class="secure-field">Type de saut si absent du fichier<select data-import-field="jump">${option(JUMP_TYPES, importState.jump)}</select></label><label class="secure-field">Fichier<input type="file" accept=".csv,.txt,.xlsx" data-import-file></label></div></section>${mapping}`;
-  }
-  async function loadImportFile(file) {
-    try {
-      const { headers, rows } = await readTableFile(file);
-      if (!headers.length) throw new Error('vide');
-      const index = testInfo();
-      importState = { ...importState, file: file.name, headers, rows, mapping: Object.fromEntries(headers.map((header) => [header, guessColumn(header, importState.source, index)])) };
-    } catch (error) {
-      toast('Fichier illisible. Enregistre-le en CSV ou en Excel (.xlsx).');
-      importState = { ...importState, file: '', headers: [], rows: [], mapping: {} };
-    }
-    renderAdmin();
-  }
-  async function runTestImport() {
-    const plan = importPlan();
-    if (!plan.list.length) return;
-    const source = importState.source === 'sprint' ? 'MySprint' : importState.source === 'jump' ? 'MyJump' : 'Import';
-    const { error } = await client.from('player_tests').upsert(plan.list.map((item) => ({ ...item, source })), { onConflict: 'player_id,test_key,measured_on' });
-    if (error) { toast('Import impossible.'); return; }
-    importState = { ...importState, file: '', headers: [], rows: [], mapping: {} };
-    testsView = 'results';
-    await loadAdmin(); renderAdmin();
-    toast(`${plural(plan.list.length, 'mesure')} importée${plan.list.length > 1 ? 's' : ''} pour ${plural(plan.players, 'joueur')}.`);
-  }
 
   // ——— Tests de la saison : masquer un test prévu, ajouter un test ———
-  function renderTestManage() {
-    const settings = testSettings();
-    const hidden = new Set(settings.hidden || []);
-    const builtIn = window.SuiviCalc.TEST_CATALOG.map(([cat, tests]) => `<h3 class="test-manage-cat">${html(cat)}</h3><div class="team-filter">${tests.map(([key, label, unit]) => `<button class="btn ${hidden.has(key) ? 'button-secondary' : ''} secure-small" data-action="toggle-test" data-key="${key}" aria-pressed="${!hidden.has(key)}">${html(label)}${unit ? ` (${html(unit)})` : ''}${hidden.has(key) ? ' · masqué' : ''}</button>`).join('')}</div>`).join('');
-    const custom = (settings.custom || []).map((test) => `<tr><td><strong>${html(test.label)}</strong>${test.unit ? ` (${html(test.unit)})` : ''}</td><td>${html(test.cat)}</td><td>${test.lower ? 'Plus bas = meilleur' : 'Plus haut = meilleur'}</td><td><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="toggle-test" data-key="${test.key}">${hidden.has(test.key) ? 'Afficher' : 'Masquer'}</button><button class="btn button-secondary secure-small" data-action="delete-custom-test" data-key="${test.key}">Supprimer</button></div></td></tr>`).join('');
-    const cats = [...new Set([...window.SuiviCalc.TEST_CATALOG.map(([cat]) => cat), ...(settings.custom || []).map((test) => test.cat)])];
-    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Saison</p><h2>Tests prévus</h2><p>Touche un test pour le masquer s’il n’est pas fait cette saison (ses mesures sont gardées).</p></div></div>${builtIn}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Ajout</p><h2>Ajouter un test</h2><p>Pour un test qui n’est pas dans la liste (ex. Yo-Yo IR2, gainage, souplesse…).</p></div></div>${custom ? `<div class="tablewrap"><table class="secure-table"><thead><tr><th>Test</th><th>Catégorie</th><th>Meilleur score</th><th></th></tr></thead><tbody>${custom}</tbody></table></div>` : ''}<form id="custom-test-form" class="measure-fields"><label class="secure-field">Nom du test<input name="label" required maxlength="40" placeholder="Ex. Yo-Yo IR2"></label><label class="secure-field">Unité<input name="unit" maxlength="12" placeholder="Ex. m, s, cm"></label><label class="secure-field">Catégorie<input name="cat" required maxlength="30" list="test-cats" value="Endurance"><datalist id="test-cats">${cats.map((cat) => `<option value="${html(cat)}">`).join('')}</datalist></label><label class="secure-field">Meilleur score<select name="lower"><option value="0">Plus haut = meilleur</option><option value="1">Plus bas = meilleur (chrono)</option></select></label></form><div class="secure-actions"><button class="btn" data-action="add-custom-test">Ajouter le test</button></div></section>`;
-  }
-  async function saveTestSettings(settings) {
-    const { error } = await client.from('app_settings').upsert({ key: 'tests', value: settings, updated_at: new Date().toISOString() });
-    if (error) { toast('Enregistrement impossible.'); return false; }
-    admin.testSettings = settings;
-    renderAdmin();
-    return true;
-  }
-  function toggleTest(key) {
-    const settings = testSettings();
-    const hidden = new Set(settings.hidden || []);
-    if (hidden.has(key)) hidden.delete(key); else hidden.add(key);
-    saveTestSettings({ ...settings, hidden: [...hidden] });
-  }
-  async function addCustomTest() {
-    const form = one('#custom-test-form');
-    if (!form || !form.reportValidity()) return;
-    const settings = testSettings();
-    const label = form.elements.label.value.trim();
-    const existing = Object.keys(testInfo());
-    if (Object.values(testInfo()).some((test) => test.label.toLowerCase() === label.toLowerCase())) { toast('Ce test existe déjà.'); return; }
-    const test = { key: customTestKey(label, existing), label, unit: form.elements.unit.value.trim(), cat: form.elements.cat.value.trim(), lower: form.elements.lower.value === '1' };
-    if (await saveTestSettings({ ...settings, custom: [...(settings.custom || []), test] })) toast(`Test « ${label} » ajouté.`);
-  }
-  function deleteCustomTest(key) {
-    const settings = testSettings();
-    const test = (settings.custom || []).find((item) => item.key === key);
-    if (!test) return;
-    const count = (admin.tests || []).filter((row) => row.test_key === key).length;
-    confirmDialog(`Supprimer le test « ${html(test.label)} » ?`, count ? `${plural(count, 'mesure')} de ce test ser${count > 1 ? 'ont' : 'a'} aussi supprimée${count > 1 ? 's' : ''}. Pour garder les mesures, masque plutôt le test.` : 'Aucune mesure n’a été saisie pour ce test.', async () => {
-      if (count) {
-        const { error } = await client.from('player_tests').delete().eq('test_key', key);
-        if (error) return 'Suppression impossible.';
-      }
-      const next = { ...settings, custom: settings.custom.filter((item) => item.key !== key), hidden: (settings.hidden || []).filter((item) => item !== key) };
-      const { error } = await client.from('app_settings').upsert({ key: 'tests', value: next, updated_at: new Date().toISOString() });
-      return error ? 'Suppression impossible.' : '';
-    });
-  }
 
   function openTestValueDialog(playerId, key) {
     const player = admin.players.find((item) => item.id === playerId);
@@ -3569,7 +3385,7 @@
 
   function renderAccountsPage() {
     if (!admin.portalSchemaReady) return '<div class="secure-title"><div><p class="eyebrow page-label">Comptes</p><h1>Staff, joueurs et parents</h1></div></div><section class="secure-panel"><p class="secure-muted">Disponible après l’exécution du script Supabase « 2026-12-01_espace_joueurs.sql ».</p></section>';
-    return `<div class="secure-title"><div><p class="eyebrow page-label">Comptes</p><h1>Staff, joueurs et parents</h1><p class="help-text">Valide les demandes : niveau d’accès pour le staff, fiche joueur pour les joueurs et les parents (un parent peut suivre plusieurs enfants).</p></div></div>${renderStaffPanel()}${renderAccountsPanel()}`;
+    return `<div class="secure-title"><div><p class="eyebrow page-label">Comptes</p><h1>Staff, joueurs et parents</h1><p class="help-text">Valide les demandes : niveau d’accès pour le staff, fiche joueur pour les joueurs et les parents (un parent peut suivre plusieurs enfants).</p></div></div><section class="secure-panel"><div class="secure-title"><div><h2>Guide pour les joueurs et les parents</h2><p>Une page courte : installer l’appli, créer son compte, activer les notifications, répondre.</p></div><div class="secure-actions"><a class="btn button-secondary" href="${APP_ROOT}guide.html">Voir</a><button class="btn" type="button" data-action="copy-guide">Copier le lien</button></div></div></section>${renderStaffPanel()}${renderAccountsPanel()}`;
   }
 
   // Comptes staff : accès « Administrateur » (toutes les autorisations) ou « Staff » (lecture seule).
@@ -3725,7 +3541,7 @@
     const form = account.schemaReady
       ? `<form id="account-form" class="account-form"><label class="secure-field">Nom et prénom<input name="full_name" maxlength="80" autocomplete="name" value="${html(name)}" placeholder="Ex. Prénom NOM"></label><label class="secure-field">Statut<select name="role">${ACCOUNT_ROLES.map(([value, label]) => `<option value="${value}" ${value === (profile.role || 'entraineur') ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label class="secure-field">Adresse e-mail<input type="email" value="${html(contactText(account.email))}" readonly aria-readonly="true"></label><p class="secure-error" id="account-error" role="alert"></p><div class="secure-actions"><button class="btn" type="submit">Enregistrer le profil</button></div></form>`
       : '<p class="secure-muted">Le nom et le statut seront disponibles après l’exécution du script Supabase « 2026-12-01_profils.sql ».</p>';
-    return `<div class="secure-title"><div><p class="eyebrow page-label">Mon profil</p><h1>${html(name || 'Profil administrateur')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(avatar)}</span><div><strong>${html(name || 'Nom non renseigné')}</strong><span class="account-role">${html(account.schemaReady ? roleLabel(profile.role || 'entraineur') : '—')}</span><span class="secure-muted">${html(contactText(account.email))}</span></div><span class="secure-tag account-access">${baseReadOnly ? 'Accès staff · lecture seule' : admin.isOwner ? 'Administrateur principal' : 'Accès administrateur'}</span></div>${form}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Sécurité</p><h2>Connexion</h2>${lastSignIn ? `<p>Dernière connexion : ${html(lastSignIn)}</p>` : ''}</div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div></section>${notifSettings()}${isPortal() ? "" : renderSeasonSettings()}${isPortal() || baseReadOnly ? '' : '<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Sauvegarde</p><h2>Sauvegarde complète</h2><p>Télécharge toutes les données de l’équipe dans un fichier Excel (une feuille par tableau) : effectif, séances, présences, wellness, charge, matchs, convocations, blessures, mesures, comptes. À faire une fois par mois et à garder en lieu sûr : il contient des données personnelles de mineurs.</p></div><button class="btn" type="button" data-backup="full">Télécharger la sauvegarde</button></div><div id="auto-backups" class="auto-backups"></div></section><section class="secure-panel" id="error-log" hidden></section></section>'}<section class="secure-panel account-logout"><button class="btn" type="button" data-action="logout">Déconnexion</button></section>`;
+    return `<div class="secure-title"><div><p class="eyebrow page-label">Mon profil</p><h1>${html(name || 'Profil administrateur')}</h1></div></div><section class="secure-panel account-card"><div class="account-head"><span class="account-avatar">${html(avatar)}</span><div><strong>${html(name || 'Nom non renseigné')}</strong><span class="account-role">${html(account.schemaReady ? roleLabel(profile.role || 'entraineur') : '—')}</span><span class="secure-muted">${html(contactText(account.email))}</span></div><span class="secure-tag account-access">${baseReadOnly ? 'Accès staff · lecture seule' : admin.isOwner ? 'Administrateur principal' : 'Accès administrateur'}</span></div>${form}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Sécurité</p><h2>Connexion</h2>${lastSignIn ? `<p>Dernière connexion : ${html(lastSignIn)}</p>` : ''}</div></div><div class="secure-actions"><button class="btn button-secondary" type="button" data-action="change-password">Changer le mot de passe</button></div><p class="secure-muted">Par sécurité, la connexion se ferme après ${STAFF_IDLE_DAYS} jours sans utiliser l’appli sur cet appareil.</p></section>${notifSettings()}${isPortal() ? "" : renderSeasonSettings()}${isPortal() || baseReadOnly ? '' : '<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Sauvegarde</p><h2>Sauvegarde complète</h2><p>Télécharge toutes les données de l’équipe dans un fichier Excel (une feuille par tableau) : effectif, séances, présences, wellness, charge, matchs, convocations, blessures, mesures, comptes. À faire une fois par mois et à garder en lieu sûr : il contient des données personnelles de mineurs.</p></div><button class="btn" type="button" data-backup="full">Télécharger la sauvegarde</button></div><div id="auto-backups" class="auto-backups"></div></section><section class="secure-panel" id="error-log" hidden></section></section>'}<section class="secure-panel account-logout"><button class="btn" type="button" data-action="logout">Déconnexion</button></section>`;
   }
 
   // Mon profil (administrateurs) : sauvegardes automatiques (chaque dimanche, 8 dernières gardées) et journal des erreurs.
@@ -3805,7 +3621,6 @@
         sheetFromObjects('Questions charge', admin.workloadQuestions),
         sheetFromObjects('Comptes', (admin.accounts || []).map((account) => ({ ...account, email: contactText(account.email) }))),
         sheetFromObjects('Liens comptes-joueurs', (admin.accountLinks || []).map((link) => ({ ...link, joueur: players.get(link.player_id) || '' }))),
-        sheetFromObjects('Documents', (admin.documents || []).map(({ file_path, ...document }) => document)),
       ];
       const bytes = buildXlsx(sheets);
       const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
@@ -3908,7 +3723,7 @@
       admin = {
         players: snapshot.players || [], questions: [], workloadQuestions: [], sessions: snapshot.sessions, responses: [], workloadResponses: [],
         attendance: snapshot.attendance || [], measurements: [], matches: [], matchPlayers: [], convocations: [], accounts: [], accountLinks: [],
-        injuries: [], availability: [], documents: [], seasons: [], account: snapshot.account || {}, offlineSavedAt: snapshot.savedAt,
+        injuries: [], availability: [], seasons: [], account: snapshot.account || {}, offlineSavedAt: snapshot.savedAt,
       };
       readQueue().forEach(applyAttendanceLocally);
       selectedSessionId = latestSession()?.id || '';
@@ -4572,16 +4387,7 @@
     else if (action === 'edit-player-profile') openPlayerProfileDialog(id);
     else if (action === 'print-profile') printPlayerProfile(id);
     else if (action === 'delete-photo') deletePlayerPhoto(id);
-    else if (action === 'tests-view') { testsView = button.dataset.view; renderAdmin(); }
-    else if (action === 'tests-cat') { testsCat = button.dataset.cat; renderAdmin(); }
-    else if (action === 'tests-rank') { testsRankKey = button.dataset.key; renderAdmin(); }
     else if (action === 'profile-test-cat') { profileTestCat = button.dataset.cat; renderAdmin(); }
-    else if (action === 'save-test-entry') await saveTestEntry();
-    else if (action === 'run-test-import') { button.disabled = true; await runTestImport(); }
-    else if (action === 'cancel-test-import') { importState = { ...importState, file: '', headers: [], rows: [], mapping: {} }; renderAdmin(); }
-    else if (action === 'toggle-test') toggleTest(button.dataset.key);
-    else if (action === 'add-custom-test') await addCustomTest();
-    else if (action === 'delete-custom-test') deleteCustomTest(button.dataset.key);
     else if (action === 'new-test-value') openTestValueDialog(id, button.dataset.key);
     else if (action === 'delete-test-value') deleteTestValue(id);
     else if (action === 'new-fms') openFmsDialog(id);
@@ -4666,8 +4472,6 @@
     else if (action === 'match-team-filter') { matchTeamFilter = button.dataset.team || ''; renderAdmin(); }
     else if (action === 'new-measurement') openMeasurementDialog(id);
     else if (action === 'new-injury') openInjuryDialog(id);
-    else if (action === 'upload-document') openDocumentDialog();
-    else if (action === 'delete-document') { const item = (admin.documents || []).find((doc) => doc.id === id); if (item) openDeleteDocumentDialog(item); }
     else if (action === 'edit-injury') { const injury = admin.injuries.find((item) => item.id === id); if (injury) openInjuryDialog(injury.player_id, injury); }
     else if (action === 'delete-injury') { const injury = admin.injuries.find((item) => item.id === id); if (injury) openDeleteInjuryDialog(injury); }
     else if (action === 'edit-measurement' || action === 'delete-measurement') {
@@ -4731,70 +4535,17 @@
       if (error) toast('Impossible de modifier l’effectif.');
       else { await loadAdmin(); renderAdmin(); }
     } else if (action === 'show-active') { showArchivedPlayers = false; renderAdmin(); }
+    else if (action === 'sort-archived') { showArchivedPlayers = true; goTab('players'); }
+    else if (action === 'season-later') { try { localStorage.setItem(SEASON_REMINDER_KEY, String(Date.now() + 30 * 864e5)); } catch { /* stockage indisponible */ } renderAdmin(); }
+    else if (action === 'copy-guide') {
+      try { await navigator.clipboard.writeText(`${APP_ROOT}guide.html`); toast('Lien du guide copié : colle-le dans le groupe WhatsApp.'); } catch { toast(`Lien du guide : ${APP_ROOT}guide.html`, 8000); }
+    }
     else if (action === 'show-archived') { showArchivedPlayers = true; renderAdmin(); }
     else if (action === 'close-dialog') one('#secure-dialog')?.close();
   }
 
-  const DOCUMENT_TYPES = 'application/pdf,image/jpeg,image/png,image/webp,image/heic,text/plain,.doc,.docx,.xls,.xlsx,.pptx';
-  const slug = (text) => String(text).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9.]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase().slice(0, 80) || 'document';
 
-  function openDocumentDialog() {
-    const dialog = openDialog(`<form id="document-form"><h2>Ajouter un document</h2><label class="secure-field">Fichier <span class="secure-muted">(PDF, image, Word, Excel… 10 Mo maximum)</span><input name="file" type="file" required accept="${DOCUMENT_TYPES}"></label><label class="secure-field">Titre<input name="title" required maxlength="120" placeholder="Ex. Calendrier des matchs – phase 2"></label><div class="measure-fields"><label class="secure-field">Catégorie<select name="category">${DOCUMENT_CATEGORIES.map((category) => `<option>${category}</option>`).join('')}</select></label><label class="secure-field">Visible par<select name="audience"><option value="all">Toute l’équipe (joueurs, parents, staff)</option><option value="staff">Staff uniquement</option></select></label></div><label class="secure-field">Description <span class="secure-muted">(facultatif)</span><textarea name="description" rows="2" maxlength="500"></textarea></label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Envoyer</button></div></form>`);
-    const form = one('#document-form', dialog);
-    form.elements.file.addEventListener('change', () => {
-      const file = form.elements.file.files[0];
-      if (file && !form.elements.title.value) form.elements.title.value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 120);
-    });
-    form.onsubmit = async (event) => {
-      event.preventDefault();
-      const error = one('#dialog-error', dialog);
-      const file = form.elements.file.files[0];
-      if (!file) { error.textContent = 'Choisis un fichier.'; return; }
-      if (file.size > 10485760) { error.textContent = 'Fichier trop lourd (10 Mo maximum).'; return; }
-      const submit = one('button[type="submit"]', form);
-      submit.disabled = true;
-      submit.textContent = 'Envoi…';
-      const category = form.elements.category.value;
-      const path = `${slug(category)}/${Date.now()}-${slug(file.name)}`;
-      const { error: uploadError } = await client.storage.from('documents').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
-      if (uploadError) {
-        submit.disabled = false;
-        submit.textContent = 'Envoyer';
-        error.textContent = /mime|type/i.test(uploadError.message || '') ? 'Type de fichier non accepté (PDF, image, Word, Excel, PowerPoint ou texte).' : /size|large/i.test(uploadError.message || '') ? 'Fichier trop lourd (10 Mo maximum).' : 'Envoi impossible. Réessaie.';
-        return;
-      }
-      const { data: userData } = await client.auth.getUser();
-      const { error: insertError } = await client.from('team_documents').insert({
-        title: form.elements.title.value.trim(), category, description: form.elements.description.value.trim(), file_path: path,
-        file_name: file.name.slice(0, 200), mime_type: (file.type || '').slice(0, 120), size_bytes: file.size, audience: form.elements.audience.value, created_by: userData?.user?.id || null,
-      });
-      if (insertError) {
-        await client.storage.from('documents').remove([path]);
-        submit.disabled = false;
-        submit.textContent = 'Envoyer';
-        error.textContent = 'Enregistrement impossible. Réessaie.';
-        return;
-      }
-      dialog.close();
-      await loadAdmin();
-      renderAdmin();
-      toast('Document ajouté.');
-    };
-  }
 
-  function openDeleteDocumentDialog(item) {
-    const dialog = openDialog(`<form id="delete-document-form"><h2>Supprimer ce document ?</h2><p>« ${html(item.title)} » ne sera plus visible. Cette suppression est définitive.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Supprimer</button></div></form>`);
-    one('#delete-document-form', dialog).onsubmit = async (event) => {
-      event.preventDefault();
-      const { error } = await client.from('team_documents').delete().eq('id', item.id);
-      if (error) { one('#dialog-error', dialog).textContent = 'Suppression impossible.'; return; }
-      await client.storage.from('documents').remove([item.file_path]);
-      dialog.close();
-      await loadAdmin();
-      renderAdmin();
-      toast('Document supprimé.');
-    };
-  }
 
   // ——— Programme montré aux joueurs, travail à la maison et charges de musculation ———
   // Après « 2026-12-22_travail_joueurs.sql ». Sans ce script, rien ne s’affiche (admin.workReady reste faux).

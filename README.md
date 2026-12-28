@@ -7,9 +7,10 @@ Frontend statique de suivi wellness. Les donnees et les secrets restent dans Sup
 
 | Fichier | Contenu |
 | --- | --- |
-| `index.html` | Page d'accueil, connexion, configuration Supabase (clé publique uniquement). |
+| `index.html` | Page de départ : styles de base et chargement des scripts (la clé publique Supabase est dans `base.js`). |
 | `demarrage.js`, `base.js`, `maj.js` | Scripts de la page (journal des erreurs, connexion, mises à jour). Aucun script dans `index.html` : la règle Content-Security-Policy les refuse. |
 | `confidentialite.html` | Confidentialité et mentions légales. À mettre à jour dès qu'une donnée, un accès ou une durée change. |
+| `guide.html` | Guide de démarrage pour les joueurs et les parents (lien à copier dans Mon profil → Comptes). |
 | `excel.js` | Fabrication du fichier Excel de la sauvegarde complète (sans bibliothèque externe). |
 | `calculs.js` | Règles de calcul sans affichage : seuils de couleur, score wellness, charge aiguë/chronique, monotonie, blessures, numéros de téléphone, réponses des questionnaires. |
 | `secure-app.js` | Connexion, questionnaires, espace joueurs/parents et fonctions communes (utilise `calculs.js`). |
@@ -33,6 +34,9 @@ Les deux séries doivent être entièrement vertes avant la mise en ligne :
   identifiants par téléphone, phrases des questionnaires…
 - **Parcours** (`tests/parcours.html`) : (`?partie=Staff1`, `Staff2`, `Joueur` ou `Lien` : une partie seulement, à lancer en parallèle) ouvre l'appli sur des données fictives (`tests/maquettes/`, sans
   connexion à Supabase) et vérifie les écrans principaux du staff et d'un joueur.
+
+Ces tests se lancent aussi tout seuls à chaque envoi sur GitHub (`.github/workflows/tests.yml`, script `tests/lancer.mjs`) :
+résultat dans l’onglet « Actions », e-mail en cas d’échec. Les pages sont publiées même si un test échoue.
 
 Une règle de calcul se modifie dans `calculs.js` ; si elle change volontairement, mettre à jour le test correspondant.
 

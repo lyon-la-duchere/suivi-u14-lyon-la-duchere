@@ -427,6 +427,33 @@
     eq([of([]), of([10]), of([10, 11]), of([2, 1.9], true), of([10, 12, 11]), of([100, 100.5]), of([1.9, 2], true), of([0, 0])], [null, 'first', 'better+record', 'better+record', 'lower', 'stable+record', 'lower', 'stable']);
   });
 
+  test('Taux de réponse : par semaine, sans la séance du jour ni les semaines vides', () => {
+    const { weeklyResponseRates } = window.SuiviCalc;
+    const rows = [
+      { date: '2026-12-28', expected: 10, wellness: 1, rpe: 0 },
+      { date: '2026-12-22', expected: 10, wellness: 5, rpe: null }, { date: '2026-12-24', expected: 20, wellness: 25, rpe: 10 },
+      { date: '2026-12-08', expected: 4, wellness: 0, rpe: 0 }, { date: '2026-12-09', expected: 0, wellness: 0, rpe: 0 },
+    ];
+    eq(weeklyResponseRates(rows, '2026-12-28'), [{ start: '2026-12-21', sessions: 2, wellness: 83, rpe: 50, done: 35 }, { start: '2026-12-07', sessions: 1, wellness: 0, rpe: 0, done: 0 }]);
+    eq(weeklyResponseRates(rows, '2026-12-28', 1).length, 1);
+  });
+  test('Rappel de fin de saison : de juin à septembre seulement', () => {
+    const { seasonReminder } = window.SuiviCalc;
+    const old = { starts_on: '2026-07-01' };
+    eq([seasonReminder('2026-12-28', old, 3), seasonReminder('2027-05-31', old, 3), seasonReminder('2027-06-01', old, 0), seasonReminder('2027-08-10', { starts_on: '2027-07-01' }, 3), seasonReminder('2027-08-10', { starts_on: '2027-07-01' }, 0), seasonReminder('2027-10-01', old, 3)], ['', '', 'saison', 'tri', '', '']);
+  });
+  test('Réponses anciennes : ajoutées sans doublon ni séance inconnue', () => {
+    const { mergeHistory } = window.SuiviCalc;
+    const recent = [{ id: 'a', session_id: 's1' }];
+    const merged = mergeHistory(recent, [{ id: 'a', session_id: 's1' }, { id: 'b', session_id: 's2' }, { id: 'c', session_id: 'effacée' }], new Set(['s1', 's2']));
+    eq([merged.map((row) => row.id).join(), merged[0] !== recent[0], mergeHistory(recent, recent, new Set(['s1'])) === recent], ['a,b', true, true]);
+  });
+  test('Déconnexion du staff : seulement après 7 jours sans utilisation', () => {
+    const { isIdle } = window.SuiviCalc;
+    const now = 1e12;
+    eq([isIdle(0, now, 7), isIdle(now - 6.9 * 864e5, now, 7), isIdle(now - 7.1 * 864e5, now, 7)], [false, false, true]);
+  });
+
   // ——— Affichage ———
   const failed = results.filter((result) => !result.ok);
   document.getElementById('results').innerHTML = results.map((result) => `<tr class="${result.ok ? 'ok' : 'ko'}"><td>${result.ok ? '✓ OK' : '✗ ÉCHEC'}</td><td>${result.name}</td><td>${result.detail || ''}</td></tr>`).join('');

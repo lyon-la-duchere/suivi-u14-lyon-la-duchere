@@ -1,5 +1,5 @@
 # Empêche la mise en pause du projet Supabase gratuit (pause après ~7 jours sans activité, ex. vacances).
-# Tous les 2 jours, interroge la base via la clé publique (la même que dans index.html) et la fonction « push ».
+# Tous les 2 jours, interroge la base via la clé publique (la même que dans base.js) et la fonction « push ».
 # Lancement manuel possible : onglet « Actions » du dépôt GitHub → « Garder Supabase actif » → « Run workflow ».
 name: Garder Supabase actif
 
@@ -18,7 +18,7 @@ jobs:
           SUPABASE_URL: https://jymrilwfymkzqyfllaef.supabase.co
         run: |
           set -e
-          key=$(curl -fsS https://lyon-la-duchere.github.io/suivi-u14-lyon-la-duchere/index.html | grep -o 'sb_publishable_[A-Za-z0-9_-]*' | head -1)
+          key=$(curl -fsS https://lyon-la-duchere.github.io/suivi-u14-lyon-la-duchere/base.js | grep -o 'sb_publishable_[A-Za-z0-9_-]*' | head -1)
           test -n "$key"
           status=$(curl -s -o /dev/null -w '%{http_code}' "$SUPABASE_URL/rest/v1/rpc/keepalive" -X POST -H "apikey: $key" -H "Content-Type: application/json" -d '{}')
           echo "Base de données : HTTP $status"
