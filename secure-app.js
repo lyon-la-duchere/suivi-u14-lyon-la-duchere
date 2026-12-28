@@ -1,3 +1,147 @@
+// ——— Mode sombre : de vraies couleurs sombres, tirées des styles clairs de l'appli ———
+// Règle : plus un élément est proche, plus il est clair (fond < cartes < zones dans les cartes < fenêtres).
+// Chaque couleur est traduite selon son rôle (fond, texte, bordure). Le résultat ne vaut que pour l'écran :
+// les impressions restent en clair, et un nouvel écran suit le thème sans rien écrire de plus.
+(function () {
+  const BASE = `@media screen{html.theme-dark{color-scheme:dark;--d0:#0e0e10;--d1:#1b1b1e;--d2:#27272b;--d3:#47474e;--dl:#38383e;--dtx:#f2f2f4;--dtx2:#d2d2d8;--dmut:#a9a9b1;--dred:#ff98a2;--dacc:#a81a30}
+    html.theme-dark dialog,html.theme-dark .bottom-nav,html.theme-dark #portal-app .secure-nav{--d0:#232327;--d1:#2a2a2f;--d2:#37373d;--d3:#55555d;--dl:#4b4b53}
+    html.theme-dark:root{--t-ink:var(--dtx);--t-ink2:var(--dtx2);--t-mut:var(--dmut);--t-line:var(--dl);--t-soft:var(--d2);--t-bg:var(--d0);--t-accsoft:#3a1a20;--t-acc:var(--dred);--t-acc2:var(--dred)}
+    html.theme-dark dialog,html.theme-dark .bottom-nav,html.theme-dark #portal-app .secure-nav{--t-line:var(--dl);--t-soft:var(--d2);--t-bg:var(--d0)}
+    html.theme-dark,html.theme-dark body{background:var(--d0);color:var(--dtx)}html.theme-dark dialog{background:var(--d1);color:var(--dtx)}html.theme-dark dialog::backdrop{background:#000a}
+    html.theme-dark.theme-dark .pp-level:is(.l-light,.l-adapted,.l-indiv){color:#1c1c1e}html.theme-dark.theme-dark .fx .fx-ink{color:var(--c2)}html.theme-dark.theme-dark body .planif .pl-strip .is-active,html.theme-dark.theme-dark body .planif .pl-strip .is-active *{color:var(--bg)}}`;
+  // Variables du thème clair → équivalent sombre quand elles servent de fond.
+  const BACK = { 't-ink': 'd3', 't-ink2': 'd3', 't-mut': 'd3', 't-acc': 'dacc', 't-acc2': 'dacc', green: 'dacc', green2: 'dacc', coral: 'dacc', 't-soft': 'd2', paper: 'd0', 't-bg': 'd0' };
+  const NAMED = { white: [255, 255, 255, 1], black: [0, 0, 0, 1] };
+  const COLOR = /rgba?\([^)]*\)|#[0-9a-f]{3,8}\b|\b(?:white|black)\b/gi;
+  const parse = (text) => {
+    const low = text.toLowerCase();
+    if (NAMED[low]) return NAMED[low];
+    if (low[0] === '#') {
+      const hex = low.length < 6 ? [...low.slice(1)].map((c) => c + c).join('') : low.slice(1);
+      return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).concat(hex.length > 6 ? parseInt(hex.slice(6), 16) / 255 : 1);
+    }
+    const parts = low.match(/[\d.]+%?/g).map((part) => (part.endsWith('%') ? parseFloat(part) / 100 : Number(part)));
+    return [parts[0], parts[1], parts[2], parts[3] ?? 1];
+  };
+  const toHsl = ([r, g, b]) => {
+    const [x, y, z] = [r / 255, g / 255, b / 255];
+    const max = Math.max(x, y, z), min = Math.min(x, y, z), d = max - min, l = (max + min) / 2;
+    const h = !d ? 0 : max === x ? ((y - z) / d + 6) % 6 : max === y ? (z - x) / d + 2 : (x - y) / d + 4;
+    return { h: Math.round(h * 60), s: d ? d / (1 - Math.abs(2 * l - 1)) : 0, l, d };
+  };
+  const hsl = (h, s, l) => `hsl(${h} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)`;
+  // Les gris (même légèrement teintés) passent par les niveaux du thème ; les vraies couleurs gardent leur teinte.
+  const back = (text) => {
+    const rgb = parse(text);
+    if (rgb[3] < 0.6) return text;
+    const { h, s, l, d } = toHsl(rgb);
+    if (l > 0.985) return 'var(--d1)';
+    if (d < 0.05) return l > 0.85 ? 'var(--d2)' : l > 0.6 ? 'var(--d3)' : l < 0.3 ? 'var(--d3)' : text;
+    if (l > 0.82) return hsl(h, Math.min(s, 0.42), 0.17);
+    return l < 0.2 && d < 0.12 ? 'var(--d3)' : text;
+  };
+  const ink = (text) => {
+    const rgb = parse(text);
+    if (rgb[3] < 0.35) return text;
+    const { h, s, l, d } = toHsl(rgb);
+    if (l > 0.72) return text;
+    if (d < (l < 0.2 ? 0.2 : 0.14)) return l < 0.2 ? 'var(--dtx)' : l < 0.36 ? 'var(--dtx2)' : 'var(--dmut)';
+    return hsl(h, Math.min(s, 0.85), 0.75);
+  };
+  const line = (text) => {
+    const rgb = parse(text);
+    if (rgb[3] < 0.6) return text;
+    const { h, s, l, d } = toHsl(rgb);
+    if (l > 0.985) return 'var(--d1)';
+    if (d < 0.08) return l > 0.6 ? 'var(--dl)' : 'var(--dmut)';
+    return l > 0.8 ? hsl(h, Math.min(s, 0.4), 0.32) : l < 0.4 ? hsl(h, Math.min(s, 0.7), 0.6) : text;
+  };
+  const swap = (value, fn) => value.split(/(url\((?:"[^"]*"|[^)]*)\))/).map((part, i) => (i % 2 ? part : part.replace(COLOR, fn))).join('');
+  const backVars = (value) => value.replace(/var\(\s*--([\w-]+)\s*(?=[,)])/g, (all, name) => (BACK[name] ? `var(--${BACK[name]}` : all));
+  // Couleur vive gardée en fond (étiquette du planning, note…) : son texte sombre doit rester sombre.
+  const vivid = (value) => {
+    if (/color-mix/.test(value)) return false;
+    if (/var\(--c\)|var\(--dot\)/.test(value)) return true;
+    const found = value.match(COLOR);
+    if (!found || /url\(/.test(value)) return false;
+    const rgb = parse(found[0]);
+    const { l, d } = toHsl(rgb);
+    return rgb[3] > 0.6 && d >= 0.12 && l > 0.45 && l <= 0.82;
+  };
+  const split = (text, mark) => {
+    const parts = [];
+    let depth = 0, quote = '', from = 0;
+    for (let i = 0; i < text.length; i += 1) {
+      const c = text[i];
+      if (quote) { if (c === '\\') i += 1; else if (c === quote) quote = ''; } else if (c === '"' || c === "'") quote = c;
+      else if (c === '(' || c === '[') depth += 1;
+      else if (c === ')' || c === ']') depth -= 1;
+      else if (c === mark && !depth) { parts.push(text.slice(from, i)); from = i + 1; }
+    }
+    return [...parts, text.slice(from)].map((part) => part.trim()).filter(Boolean);
+  };
+  const declarations = (text) => {
+    const list = split(text, ';').map((item) => { const at = item.indexOf(':'); return [item.slice(0, at).trim(), item.slice(at + 1).trim()]; });
+    const ground = list.find(([name]) => name === 'background' || name === 'background-color')?.[1] || '';
+    const dark = vivid(ground);
+    // Fond foncé sans texte propre (barre de progression, trait) : il devient clair pour rester visible.
+    const bar = /height: 100%|position: absolute/.test(text) && !list.some(([name]) => name === 'color') && /^(var\(--t-ink2?\)|#1c1c1e|rgb\(28, 28, 30\))$/.test(ground);
+    return list.map(([name, value]) => {
+      if (/^--(d\d|dl|dtx|dred|dacc|dmut|t-)/.test(name)) return '';
+      if (/^--(fb|fh|bg|panel|paper|coralbg|softgreen)$/.test(name)) return `${name}:${swap(backVars(value), back)}`;
+      if (/^--(ink|muted|warm|fi|soft|fx|line|green|green2|coral|accent)$/.test(name)) return `${name}:${swap(value, name === '--line' || name === '--fx' ? line : ink)}`;
+      if (bar && /^background/.test(name)) return `${name}:var(--dtx2)`;
+      if (/^background(-color|-image)?$/.test(name)) return `${name}:${swap(backVars(value), back)}`;
+      if (/^(color|-webkit-text-fill-color|fill|caret-color)$/.test(name)) return `${name}:${dark ? value.replace(/var\(--(t-ink2?|ink)\)/g, '#1c1c1e') : swap(value, ink)}`;
+      if (/^(border|outline|stroke|column-rule|text-decoration-color)/.test(name) && !/radius|width$|offset|collapse|spacing|linecap|linejoin|dash/.test(name)) return `${name}:${swap(value, line)}`;
+      if (name === 'box-shadow' && /inset|0(px)? 0(px)? 0(px)? /.test(value)) return `${name}:${swap(value, line)}`;
+      return '';
+    }).filter(Boolean).join(';');
+  };
+  const scope = (selector) => split(selector, ',').map((one) => (
+    /^html\.theme-dark/.test(one) ? one.replace('html.theme-dark', 'html.theme-dark.theme-dark')
+      : /^html/.test(one) ? one.replace(/^html/, 'html.theme-dark')
+        : /^:root/.test(one) ? one.replace(/^:root/, ':root.theme-dark') : `.theme-dark ${one}`)).join(',');
+  const translate = (rules) => [...rules].map((rule) => {
+    if (rule.selectorText !== undefined && rule.style) {
+      const body = /^html\.theme-dark/.test(rule.selectorText) ? rule.style.cssText : declarations(rule.style.cssText);
+      return body ? `${scope(rule.selectorText)}{${body}}` : '';
+    }
+    if (!rule.cssRules || /^@(-webkit-)?keyframes/.test(rule.cssText) || /^@media print/.test(rule.cssText)) return '';
+    const inner = translate(rule.cssRules);
+    return inner ? `${rule.cssText.slice(0, rule.cssText.indexOf('{'))}{${inner}}` : '';
+  }).join('');
+  // Graphiques dessinés dans la page (pas les terrains ni les schémas, qui gardent leurs couleurs).
+  const INKS = ['#7d8981', '#58665d', '#1d2c26', '#17231e', '#6b7a72', '#8e1b2c', '#b5641b', '#c0392b'];
+  const LINES = ['#e2e8e1', '#e3e8e2', '#6b7a72', '#58665d', '#1d2c26', '#17231e', '#8e1b2c'];
+  const zone = ':is(#secure-admin,#portal-app,dialog) svg:not(.tb-field,.xi-board svg)';
+  const CHARTS = [
+    ...INKS.map((color) => `.theme-dark ${zone} [fill="${color}"]{fill:${ink(color)}}`),
+    ...LINES.map((color) => `.theme-dark ${zone} [stroke="${color}"]{stroke:${color === '#e2e8e1' || color === '#e3e8e2' ? 'var(--dl)' : ink(color)}}`),
+    `.theme-dark ${zone} [fill="#ffffffe6"]{fill:var(--d1)}`,
+  ].join('');
+  const cache = new WeakMap();
+  let sheet = null;
+  function build() {
+    if (!document.documentElement.classList.contains('theme-dark')) return;
+    const parts = [...document.querySelectorAll('style')].filter((style) => style !== sheet && style.sheet).map((style) => {
+      const known = cache.get(style);
+      if (known && known.size === style.textContent.length) return known.css;
+      const css = translate(style.sheet.cssRules);
+      cache.set(style, { size: style.textContent.length, css });
+      return css;
+    });
+    if (!sheet) { sheet = document.createElement('style'); sheet.id = 'dark-style'; }
+    const css = `@media screen{${parts.join('')}${CHARTS}}${BASE}`;
+    if (sheet.textContent !== css) sheet.textContent = css;
+    if (document.head.lastElementChild !== sheet) document.head.append(sheet);
+  }
+  // Un écran ajoute ses styles à son ouverture : le thème est complété avant l'affichage.
+  new MutationObserver((changes) => {
+    if (changes.some((change) => change.target !== sheet && change.target.parentNode !== sheet && ![...change.addedNodes].includes(sheet))) build();
+  }).observe(document.head, { childList: true, subtree: true, characterData: true });
+  window.SuiviDark = { build };
+})();
 (function () {
   // Thème de l’appli : couleurs, police et arrondis, utilisés par tous les styles.
   const theme = document.createElement('style');
@@ -12,12 +156,14 @@
     if (!document.getElementById('display-style')) {
       const style = document.createElement('style');
       style.id = 'display-style';
-      style.textContent = 'html.theme-dark{filter:invert(.92) hue-rotate(180deg);background:#fff}html.theme-dark img,html.theme-dark video,html.theme-dark canvas{filter:invert(1) hue-rotate(180deg)}html.text-large body{zoom:1.15}.display-settings{display:flex;flex-wrap:wrap;gap:12px}.display-settings .secure-field{min-width:200px}';
+      style.textContent = 'html.text-large body{zoom:1.15}.legal-link{margin:16px 0;font-size:14px;text-align:center}.legal-link a{color:var(--t-mut);text-underline-offset:3px}.display-settings{display:flex;flex-wrap:wrap;gap:12px}.display-settings .secure-field{min-width:200px}';
       document.head.append(style);
     }
     const { theme = 'light', text = 'normal' } = read();
     document.documentElement.classList.toggle('theme-dark', theme === 'dark' || (theme === 'auto' && !!darkQuery?.matches));
     document.documentElement.classList.toggle('text-large', text === 'large');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', document.documentElement.classList.contains('theme-dark') ? '#0e0e10' : '#f9f9fb');
+    window.SuiviDark.build();
   }
   darkQuery?.addEventListener?.('change', apply);
   document.addEventListener('change', (event) => {
@@ -32,7 +178,7 @@
     panel() {
       const { theme = 'light', text = 'normal' } = read();
       const option = (value, label, current) => `<option value="${value}" ${value === current ? 'selected' : ''}>${label}</option>`;
-      return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Affichage</p><h2>Affichage sur cet appareil</h2><p>Mode sombre et grand texte, pratiques au bord du terrain.</p></div></div><div class="display-settings"><label class="secure-field">Thème<select data-display="theme">${option('light', 'Clair', theme)}${option('dark', 'Sombre', theme)}${option('auto', 'Comme le téléphone', theme)}</select></label><label class="secure-field">Taille du texte<select data-display="text">${option('normal', 'Normale', text)}${option('large', 'Grande', text)}</select></label></div></section>`;
+      return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Affichage</p><h2>Affichage sur cet appareil</h2><p>Mode sombre et grand texte, pratiques au bord du terrain.</p></div></div><div class="display-settings"><label class="secure-field">Thème<select data-display="theme">${option('light', 'Clair', theme)}${option('dark', 'Sombre', theme)}${option('auto', 'Comme le téléphone', theme)}</select></label><label class="secure-field">Taille du texte<select data-display="text">${option('normal', 'Normale', text)}${option('large', 'Grande', text)}</select></label></div></section><p class="legal-link"><a href="${new URL('confidentialite.html', document.querySelector('script[src*="secure-app.js"]').src).href}">Confidentialité et mentions légales</a></p>`;
     },
   };
   apply();
@@ -107,6 +253,7 @@
   // Un écran = un geste : prénom, une question à la fois, vérification, envoi. Le bon questionnaire s’ouvre selon l’heure.
   function startQuestionnaire() {
     const card = one('.player-card');
+    if (card && !one('.legal-link')) card.insertAdjacentHTML('afterend', '<p class="legal-link"><a href="confidentialite.html">Confidentialité et mentions légales</a></p>');
     const playerCss = document.createElement('style');
     playerCss.textContent = `${SCALE_CSS}.player-card h1{overflow-wrap:anywhere}.pq-done .pq-advice{margin:12px 0;padding:14px 16px;border-radius:12px;background:#eef6ef;color:var(--t-ink);font-size:17px;font-weight:600;line-height:1.4}.pq-names{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:9px;margin-top:16px}.pq-names button{min-height:54px;padding:6px 10px;border:1.5px solid var(--t-line);border-radius:14px;background:#fff;color:var(--t-ink);font:700 16px var(--f),system-ui,sans-serif;overflow-wrap:anywhere;cursor:pointer}.pq-names button:hover,.pq-names button:focus-visible{border-color:var(--t-acc)}.pq-names small{display:block;margin-top:2px;color:var(--t-ink);font-size:13px;font-weight:600}.pq-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.pq-top strong{font-size:16px}.pq-link{min-height:44px;padding:0 4px;border:0;background:none;color:var(--t-acc);font:600 14px var(--f),system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.pq-bar{height:6px;margin:4px 0 14px;border-radius:3px;background:var(--t-line);overflow:hidden}.pq-bar i{display:block;height:100%;border-radius:3px;background:var(--t-acc)}.player-card h2{margin:0 0 6px;font-size:21px;line-height:1.25;outline:0}.player-card .pq-help{margin:0 0 12px;color:var(--t-ink2);font-size:14px}.pq-field{box-sizing:border-box;width:100%;min-height:48px;margin-top:6px;padding:10px 12px;border:1px solid var(--t-line);border-radius:10px;background:#fff;color:var(--t-ink);font:16px var(--f),system-ui,sans-serif}.pq-label{display:block;margin-top:14px;color:var(--t-ink);font-size:14px;font-weight:600}.pq-recap{margin:12px 0 0;padding:0;list-style:none}.pq-recap button{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 0;border:0;border-top:1px solid var(--t-line);background:none;color:var(--t-ink);font:14px var(--f),system-ui,sans-serif;text-align:left;cursor:pointer}.pq-recap span:nth-child(2){flex:1}.pq-recap small{color:var(--t-ink2);font-size:14px}.pq-main{box-sizing:border-box;width:100%;min-height:54px;margin-top:16px;border:0;border-radius:14px;background:var(--t-acc);color:#fff;font:700 17px var(--f),system-ui,sans-serif;cursor:pointer}.pq-main:disabled{opacity:.6}.pq-main.is-second{border:1px solid var(--t-line);background:#fff;color:var(--t-acc)}.pq-error{margin:12px 0 0;color:#a32a1c!important;font-size:14px!important;font-weight:600}.pq-ok{display:grid;place-items:center;width:64px;height:64px;margin:6px auto 12px;border-radius:50%;background:var(--t-ink);color:#fff;font-size:34px}.pq-done{text-align:center}`;
     document.head.append(playerCss);
@@ -3762,6 +3909,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       loginError.insertAdjacentHTML('beforebegin', `<label class="signup-consent remember-me"><input type="checkbox" id="remember-me"${remember ? ' checked' : ''}> Rester connecté sur cet appareil</label>`);
     }
     card.insertAdjacentHTML('beforeend', `<form id="signup-form" class="signup-form" hidden><label>Nom et prénom<input name="full_name" required maxlength="80" autocomplete="name" placeholder="Ex. NOM Prénom"></label><label>Je suis<select name="role"><option value="joueur">Joueur</option><option value="parent">Parent</option><option value="entraineur">Entraîneur</option><option value="preparateur_physique">Préparateur physique</option><option value="adjoint">Entraîneur adjoint</option></select></label><label id="signup-players-field"><span id="signup-players-label">Nom de mon ou mes enfants</span><input name="requested_players" maxlength="200" placeholder="Ex. NOM Prénom, NOM Prénom"></label><div class="signup-method" role="radiogroup" aria-label="Identifiant du compte"><label><input type="radio" name="method" value="email" checked><span>Avec mon e-mail</span></label><label><input type="radio" name="method" value="phone"><span>Avec mon téléphone</span></label></div><label id="signup-email-field">Adresse e-mail<input name="email" type="email" autocomplete="email" autocapitalize="none" placeholder="nom@exemple.fr"></label><label id="signup-phone-field" hidden>Numéro de téléphone<input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="06 12 34 56 78"></label><label>Mot de passe<input name="password" type="password" minlength="10" required autocomplete="new-password"></label><label>Confirmer le mot de passe<input name="confirm" type="password" minlength="10" required autocomplete="new-password"></label><label class="signup-consent" id="signup-consent-field" hidden><input name="consent" type="checkbox"><span id="signup-consent-text">Je suis le parent ou le responsable légal du ou des joueurs indiqués.</span></label><p class="signup-note" id="signup-note">Ton compte sera validé par le staff avant de donner accès à ta fiche.</p><p class="access-error" id="signup-error" role="alert"></p><button class="btn" type="submit">Créer mon compte</button></form><p class="access-switch"><button type="button" id="auth-switch">Créer un compte</button></p>`);
+    card.insertAdjacentHTML('beforeend', '<p class="legal-link"><a href="confidentialite.html">Confidentialité et mentions légales</a></p>');
     const signup = one('#signup-form', card);
     const toggle = one('#auth-switch', card);
     toggle.onclick = () => {

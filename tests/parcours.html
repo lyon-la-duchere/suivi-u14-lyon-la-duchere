@@ -36,6 +36,7 @@
   async function check(name, fn) {
     if (partie && !name.startsWith(partie.replace(/\d/, ''))) return;
     if (/\d/.test(partie || '') && Number(partie.slice(-1)) !== half) return;
+    current = name;
     const before = errors.length;
     try {
       const detail = await fn();
@@ -44,6 +45,18 @@
     } catch (error) {
       record(name, false, error.message);
     }
+  }
+  // ?contraste=1 : rejoue les parcours en thème sombre et relève les textes peu lisibles (toutes les 300 ms, fenêtres comprises).
+  const lowContrast = new Map();
+  let current = '';
+  if (new URLSearchParams(window.location.search).has('contraste')) {
+    localStorage.setItem('suivi-affichage', '{"theme":"dark"}');
+    await new Promise((resolve) => { const tag = document.createElement('script'); tag.src = 'contraste.js'; tag.onload = resolve; document.head.append(tag); });
+    setInterval(() => {
+      if (!frame.contentDocument?.documentElement?.classList?.contains('theme-dark')) return;
+      window.contrastes(frame.contentWindow).forEach((line) => { const key = line.replace(/^[\d.]+ /, '').split(' «')[0]; if (!lowContrast.has(key)) lowContrast.set(key, `${current} → ${line}`); });
+      window.lowContrast = [...lowContrast.values()];
+    }, 300);
   }
   const must = (condition, message) => { if (!condition) throw new Error(message); };
   // Menu du staff : page → rubrique. « go » passe par la rubrique, puis par le sous-menu, comme un utilisateur.
@@ -412,6 +425,18 @@
     must(color() === 'rgb(255, 255, 255)', `fond clair attendu : ${color()}`);
     root.classList.add('theme-dark');
     must(color() !== 'rgb(255, 255, 255)', 'fond sombre attendu');
+    // Plus un élément est proche, plus il est clair : fond < carte < fenêtre.
+    frame.contentWindow.SuiviDark.build();
+    const level = (node) => frame.contentWindow.getComputedStyle(node).backgroundColor.match(/\d+/g).slice(0, 3).reduce((sum, value) => sum + Number(value), 0);
+    const probe = doc.createElement('dialog');
+    probe.className = 'secure-dialog';
+    const card = doc.createElement('section');
+    card.className = 'secure-panel';
+    doc.querySelector('#secure-admin').append(probe, card);
+    const [ground, near, nearest] = [level(doc.body), level(card), level(probe)];
+    probe.remove();
+    card.remove();
+    must(ground < near && near < nearest, `niveaux incorrects : ${ground} / ${near} / ${nearest}`);
     root.classList.toggle('theme-dark', dark);
     frame.style.width = '';
   });
@@ -1572,6 +1597,16 @@
     await check('Lien : affiche scannée un jour sans séance', async () => { must(/Pas de séance aujourd’hui/.test(text(doc, '.player-card')), 'message absent'); });
     clearName();
   }
+
+  if (!partie || partie === 'Lien') await check('Lien : page protégée et page de confidentialité', async () => {
+    const read = async (url) => new DOMParser().parseFromString(await (await fetch(url)).text(), 'text/html');
+    for (const url of ['../index.html', '../confidentialite.html']) {
+      const page = await read(url);
+      const policy = page.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content || '';
+      must(/script-src 'self';/.test(policy) && ![...page.scripts].some((script) => !script.src) && !page.querySelector('[onclick],[onerror],[onload]'), `${url} : script dans la page ou protection absente`);
+    }
+    must(/Combien de temps[\s\S]*Mentions légales/.test((await read('../confidentialite.html')).body.textContent), 'page de confidentialité incomplète');
+  });
 
   const failed = results.filter((result) => !result.ok);
   const summary = document.getElementById('summary');

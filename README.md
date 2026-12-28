@@ -8,6 +8,8 @@ Frontend statique de suivi wellness. Les donnees et les secrets restent dans Sup
 | Fichier | Contenu |
 | --- | --- |
 | `index.html` | Page d'accueil, connexion, configuration Supabase (clé publique uniquement). |
+| `demarrage.js`, `base.js`, `maj.js` | Scripts de la page (journal des erreurs, connexion, mises à jour). Aucun script dans `index.html` : la règle Content-Security-Policy les refuse. |
+| `confidentialite.html` | Confidentialité et mentions légales. À mettre à jour dès qu'une donnée, un accès ou une durée change. |
 | `excel.js` | Fabrication du fichier Excel de la sauvegarde complète (sans bibliothèque externe). |
 | `calculs.js` | Règles de calcul sans affichage : seuils de couleur, score wellness, charge aiguë/chronique, monotonie, blessures, numéros de téléphone, réponses des questionnaires. |
 | `secure-app.js` | Connexion, questionnaires, espace joueurs/parents et fonctions communes (utilise `calculs.js`). |
@@ -151,6 +153,8 @@ L'espace joueurs et parents ne change pas : le profil détaillé n'y est jamais 
 - **Erreurs** : tout échec inattendu affiche « rien n'a été enregistré » au lieu d'échouer en silence. Les tests de parcours vérifient aussi la mise en page à 375 px.
 
 - **Motif d'absence et relance** (script `supabase/2026-12-24_motif_absence_relance.sql`) : après « Absent », le joueur peut donner un motif (facultatif), vu par le staff dans la séance, Présences et la fiche. « Relancer par notification » dans Relances : envoi aux seuls joueurs sans réponse au questionnaire ouvert (fonction `push`, type `relance`, 30 min entre deux envois).
+- **Mode sombre** (`SuiviDark`, début de `secure-app.js`) : les couleurs sombres sont calculées à partir des styles clairs, selon leur rôle (fond < cartes < fenêtres) ; impressions toujours en clair. Contrôle : `tests/parcours.html?partie=Staff1&contraste=1`, puis `lowContrast` dans la console.
+- **Sécurité** (script `supabase/2026-12-28_securite.sql`) : séances fermées 2 jours après leur date (tâche `fermeture-seances`, chaque nuit) ; journal des erreurs limité à 60 lignes par heure et 300 par jour.
 - **Voir l'espace d'un compte** (script `supabase/2026-12-24_voir_comme.sql`) : page Comptes, « Voir son espace » (administrateurs). Le serveur renvoie ce que ce compte reçoit ; lecture seule, messages privés non affichés, aucun mot de passe utilisé.
 - **Espace joueurs** : messagerie en haut à côté du profil, « Mes progrès » (tests comparés à ses propres résultats, `ownProgress`), une phrase après chaque questionnaire (`wellnessAdvice`, `effortAdvice`).
 
