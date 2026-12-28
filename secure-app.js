@@ -175,6 +175,7 @@
   });
   window.SuiviDisplay = {
     settings: read,
+    apply,
     panel() {
       const { theme = 'light', text = 'normal' } = read();
       const option = (value, label, current) => `<option value="${value}" ${value === current ? 'selected' : ''}>${label}</option>`;
@@ -182,6 +183,27 @@
     },
   };
   apply();
+})();
+// Présentation sur ordinateur (bureau.css et bureau.js) : chargée seulement sur un grand écran, jamais sur un téléphone,
+// même couché. Si le chargement échoue, la présentation simple reste en place.
+(function () {
+  if (window.WellnessRuntime?.token) return;
+  const media = window.matchMedia('(min-width:701px) and (min-height:501px),(min-width:1000px)');
+  const { src } = document.currentScript;
+  const file = (name) => new URL(name + (/\?.*$/.exec(src)?.[0] || ''), src).href;
+  window.SuiviBureau = { media, pret: false, mesure: 'wellness', series: null, staff: null };
+  let asked = false;
+  const load = () => {
+    if (asked || !media.matches) return;
+    asked = true;
+    const style = document.createElement('link');
+    style.rel = 'stylesheet';
+    style.href = file('bureau.css');
+    style.onload = () => { const script = document.createElement('script'); script.src = file('bureau.js'); document.head.append(script); };
+    document.head.append(style);
+  };
+  media.addEventListener('change', load);
+  load();
 })();
 // ——— Appli : partie commune (connexion, espace joueurs, fiche). Les écrans du staff sont dans staff.js, ———
 // ——— téléchargé seulement après la connexion d’un compte staff. Les deux fichiers partagent les mêmes noms. ———
@@ -762,7 +784,10 @@
     const x = (index) => (measured.length === 1 ? (left + width - right) / 2 : left + index * (width - left - right) / (measured.length - 1));
     const guides = [...new Set([yMin + padding, yMax - padding])].map((value) => `<line x1="${left}" y1="${y(value)}" x2="${width - right}" y2="${y(value)}" stroke="#e3e8e2" stroke-dasharray="3 4"/><text x="${left - 6}" y="${y(value) + 4}" text-anchor="end" fill="#6b7a72" font-size="10">${fr(value, decimals)}</text>`).join('');
     const path = measured.map((point, index) => `${index ? 'L' : 'M'}${x(index).toFixed(1)},${y(point.value).toFixed(1)}`).join('');
-    const marks = measured.map((point, index) => `<g><title>${html(`${dateText(point.date)} · ${fr(point.value, decimals)} ${unit}`)}</title><circle cx="${x(index)}" cy="${y(point.value)}" r="12" fill="transparent"/><circle cx="${x(index)}" cy="${y(point.value)}" r="5" fill="#8e1b2c" stroke="#fff" stroke-width="2"/>${index === measured.length - 1 ? `<text x="${x(index)}" y="${y(point.value) - 10}" text-anchor="${measured.length === 1 ? 'middle' : 'end'}" fill="#17231e" font-size="11" font-weight="700">${fr(point.value, decimals)}</text>` : ''}<text x="${x(index)}" y="${bottom + 18}" text-anchor="middle" fill="#6b7a72" font-size="10">${shortDate(point.date)}</text></g>`).join('');
+    // Sur ordinateur, une date sur deux ou trois : elles ne se chevauchent plus.
+    const every = window.SuiviBureau?.pret ? Math.ceil(measured.length / 6) : 1;
+    const dated = (index) => index === measured.length - 1 || (index % every === 0 && (every === 1 || index < measured.length - every / 2));
+    const marks = measured.map((point, index) => `<g><title>${html(`${dateText(point.date)} · ${fr(point.value, decimals)} ${unit}`)}</title><circle cx="${x(index)}" cy="${y(point.value)}" r="12" fill="transparent"/><circle cx="${x(index)}" cy="${y(point.value)}" r="5" fill="#8e1b2c" stroke="#fff" stroke-width="2"/>${index === measured.length - 1 ? `<text x="${x(index)}" y="${y(point.value) - 10}" text-anchor="${measured.length === 1 ? 'middle' : 'end'}" fill="#17231e" font-size="11" font-weight="700">${fr(point.value, decimals)}</text>` : ''}${dated(index) ? `<text x="${x(index)}" y="${bottom + 18}" text-anchor="middle" fill="#6b7a72" font-size="10">${shortDate(point.date)}</text>` : ''}</g>`).join('');
     return `<figure class="metric-chart"><figcaption>${html(title)}</figcaption><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${html(title)}"><title>${html(title)}</title>${guides}${measured.length > 1 ? `<path d="${path}" fill="none" stroke="#8e1b2c" stroke-width="2" stroke-linejoin="round"/>` : ''}${marks}</svg></figure>`;
   }
 
@@ -775,15 +800,18 @@
     { key: 'imc', label: 'IMC', title: 'Évolution de l’IMC', unit: '', digits: 1, get: (row) => bmi(numberOrNull(row.weight_kg), numberOrNull(row.height_cm)) },
   ];
   let metricChartKey = 'vmi';
+  let secondChartKey = 'height_cm'; // deuxième graphique, visible sur ordinateur
 
-  function renderMetricChartBlock(playerId) {
+  function renderMetricChartBlock(playerId, second = false) {
     const rows = latestMetrics(playerId).rows;
     const available = METRIC_CHARTS.filter((metric) => rows.some((row) => metric.get(row) !== null));
     if (!available.length) return '';
-    const metric = available.find((item) => item.key === metricChartKey) || available[0];
+    if (second && available.length < 2) return '';
+    const first = available.find((item) => item.key === metricChartKey) || available[0];
+    const metric = second ? available.find((item) => item.key === secondChartKey && item !== first) || available.find((item) => item !== first) : first;
     const points = rows.map((row) => ({ date: row.measured_on, value: metric.get(row) }));
     const options = available.map((item) => `<option value="${item.key}" ${item.key === metric.key ? 'selected' : ''}>${item.label}</option>`).join('');
-    return `<div class="metric-chart-block" data-metric-player="${html(playerId)}"><label class="metric-chart-toolbar">Graphique <select data-metric-chart aria-label="Indicateur affiché sur le graphique">${options}</select></label><div class="metric-chart-single">${renderMetricTrend(metric.title, points, metric.unit, metric.digits)}</div></div>`;
+    return `<div class="metric-chart-block${second ? ' is-second' : ''}" data-metric-player="${html(playerId)}"><label class="metric-chart-toolbar">Graphique <select data-metric-chart aria-label="Indicateur affiché sur le graphique">${options}</select></label><div class="metric-chart-single">${renderMetricTrend(metric.title, points, metric.unit, metric.digits)}</div></div>`;
   }
 
   function renderPlayerData(player) {
@@ -802,7 +830,7 @@
       const rowBmi = bmi(numberOrNull(row.weight_kg), numberOrNull(row.height_cm));
       return `<tr><td>${dateText(row.measured_on)}</td><td>${value('weight_kg')}</td><td>${value('height_cm', 0)}</td><td>${rowBmi === null ? '—' : fr(rowBmi)}</td><td>${value('vma')}</td><td><strong>${value('vmi')}</strong></td><td>${delta === null ? '—' : `<span class="${delta > 0 ? 'delta-up' : delta < 0 ? 'delta-down' : ''}">${signed(delta)}</span>`}</td><td class="cell-wrap">${html(row.note || '') || '<span class="secure-muted">—</span>'}</td>${isPortal() ? '' : `<td><div class="secure-actions"><button class="btn button-secondary secure-small" data-action="edit-measurement" data-id="${html(row.id)}">Modifier</button><button class="btn button-secondary secure-small" data-action="delete-measurement" data-id="${html(row.id)}">Supprimer</button></div></td>`}</tr>`;
     }).reverse().join('');
-    const charts = renderMetricChartBlock(player.id);
+    const charts = `<div class="metric-chart-duo">${renderMetricChartBlock(player.id)}${renderMetricChartBlock(player.id, true)}</div>`;
     return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Données individuelles</p><h2>Suivi anthropométrique et tests</h2></div>${isPortal() ? '' : `<button class="btn" data-action="new-measurement" data-id="${html(player.id)}">+ Ajouter une mesure</button>`}</div>${tiles}${charts}<div class="tablewrap"><table class="secure-table"><thead><tr><th>Date</th><th>Poids (kg)</th><th>Taille (cm)</th><th>IMC</th><th>VMA (km/h)</th><th>VMI (km/h)</th><th>Évol. VMI</th><th>Note</th>${isPortal() ? '' : '<th></th>'}</tr></thead><tbody>${rows || '<tr><td colspan="9" class="secure-muted">Aucune mesure enregistrée.</td></tr>'}</tbody></table></div></section>`;
   }
 
@@ -1620,9 +1648,12 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   }
 
   // Courbe du score wellness séance après séance, avec la moyenne habituelle du joueur en pointillés.
+  // Fiche sur ordinateur : graphiques deux par deux, donc dessinés plus étroits.
+  const compactCharts = () => !!window.SuiviBureau?.pret && window.innerWidth >= 1100;
   function renderWellnessTrend(points, mean) {
     if (points.length < 2) return '<p class="workload-chart-empty">Au moins 2 réponses wellness sont nécessaires pour tracer l’évolution.</p>';
-    const width = Math.max(640, points.length * 22 + 112);
+    const compact = compactCharts();
+    const width = compact ? 420 : Math.max(640, points.length * 22 + 112);
     const height = 240;
     const left = 42;
     const right = 70;
@@ -1638,14 +1669,14 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       ? `<line x1="${left}" y1="${y(mean)}" x2="${width - right}" y2="${y(mean)}" stroke="#58665d" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${width - right + 6}" y="${y(mean) + 4}" fill="#58665d" font-size="10">habituel ${fr(mean, 0)}</text>`
       : '';
     const path = points.map((point, index) => `${index ? 'L' : 'M'}${x(index).toFixed(1)},${y(point.score).toFixed(1)}`).join('');
-    const labelEvery = Math.ceil(points.length / 12);
+    const labelEvery = Math.ceil(points.length / (compact ? 6 : 12));
     const marks = points.map((point, index) => {
       const state = WELLNESS_STATES[point.state];
       const tip = `${dateText(point.date)} · ${point.title} · ${fr(point.score)} %${state ? ` · ${state.label}` : ''}`;
-      const label = index % labelEvery === 0 || index === points.length - 1
+      const label = (index % labelEvery === 0 && (!compact || index < points.length - labelEvery / 2)) || index === points.length - 1
         ? `<text x="${x(index)}" y="${bottom + 18}" text-anchor="middle" fill="#58665d" font-size="9">${shortDate(point.date)}</text>`
         : '';
-      return `<g><title>${html(tip)}</title><circle cx="${x(index)}" cy="${y(point.score)}" r="12" fill="transparent"/><circle cx="${x(index)}" cy="${y(point.score)}" r="5" fill="${TONES[wellnessTone(point.score)].bar}" stroke="#fff" stroke-width="2"/>${label}</g>`;
+      return `<g><title>${html(tip)}</title><circle cx="${x(index)}" cy="${y(point.score)}" r="12" fill="transparent"/><circle cx="${x(index)}" cy="${y(point.score)}" r="${compact ? 4 : 5}" fill="${TONES[wellnessTone(point.score)].bar}" stroke="#fff" stroke-width="${compact ? 1 : 2}"/>${label}</g>`;
     }).join('');
     return `<div class="workload-chart-wrap"><svg class="workload-chart" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Évolution du score wellness"><title>Évolution du score wellness</title>${guides}${meanLine}<path d="${path}" fill="none" stroke="#1d2c26" stroke-width="2" stroke-linejoin="round"/>${marks}</svg></div>`;
   }
@@ -1661,7 +1692,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       return { start, end, load };
     });
     if (!weeks.some((week) => week.load > 0)) return '<p class="workload-chart-empty">Aucune charge mesurée sur les 12 dernières semaines.</p>';
-    const width = 640;
+    const width = compactCharts() ? 420 : 640;
     const height = 250;
     const left = 46;
     const right = 16;
@@ -1850,7 +1881,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const tabList = isPortal() ? portalTabs() : PROFILE_TABS;
     if (!tabList.some(([key]) => key === profileTab)) profileTab = 'morpho';
     const sections = {
-      forme: () => `${renderWellnessDetail(player)}${parts.wellnessChart}${renderLoadDetail(player, parts.load)}${parts.loadChart}`,
+      forme: () => `<div class="forme-duo"><div>${renderWellnessDetail(player)}</div><div>${parts.wellnessChart}</div><div>${renderLoadDetail(player, parts.load)}</div><div>${parts.loadChart}</div></div>`,
       profil: () => `${renderProfileCard(player)}${renderFamilyHistory(player)}`,
       morpho: () => `${isPortal() ? '' : renderPlayerGrowth(player)}${renderPlayerData(player)}${admin.testsReady ? `<section class="secure-panel">${renderBodyCard(player)}</section>` : ''}`,
       tests: () => renderStrength(player) + renderPlayerTests(player) || '<section class="secure-panel"><p class="secure-muted">Aucun test physique enregistré.</p></section>',
@@ -2701,6 +2732,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const badge = one('.secure-account', root);
     badge.textContent = profile.full_name ? initials(profile.full_name) : (profile.email || '?').slice(0, 2).toUpperCase();
     badge.classList.toggle('active', portal.tab === 'account');
+    badge.title = `Mon profil${profile.full_name ? ` · ${profile.full_name}` : ''}`;
     one('#portal-child').innerHTML = players.length > 1
       ? `<select id="portal-player" class="portal-child-select" aria-label="Choisir l’enfant">${players.map((item) => `<option value="${html(item.id)}" ${item.id === portal.playerId ? 'selected' : ''}>${html(shortName(item.display_name))}</option>`).join('')}</select>`
       : '';
@@ -3624,7 +3656,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     .access-tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}.access-admin{background:#f6e3e6;color:var(--t-acc)}.access-staff{background:var(--t-line);color:#2d5a8c}.access-choice span{display:grid;gap:3px}.access-choice small{color:var(--t-mut);font-size:13px;line-height:1.4;font-weight:400}
     #secure-admin.read-only .secure-header-actions::before{content:"Lecture seule";padding:4px 10px;border-radius:999px;background:var(--t-line);color:#2d5a8c;font-size:13px;font-weight:700;align-self:center}
     .nav-count{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:5px;padding:0 5px;border-radius:999px;background:var(--t-acc);color:#fff;font-size:12px;font-weight:700;vertical-align:1px}.account-delete{color:#a84433!important}
-    .metric-chart-toolbar{display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-size:13px;color:var(--t-ink2)}.metric-chart-toolbar select{min-height:34px;border:1px solid var(--t-line);background:#fff;padding:0 10px;font:inherit;font-size:13px;font-weight:600}.metric-chart-single{max-width:560px}
+    .metric-chart-toolbar{display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-size:13px;color:var(--t-ink2)}.metric-chart-toolbar select{min-height:34px;border:1px solid var(--t-line);background:#fff;padding:0 10px;font:inherit;font-size:13px;font-weight:600}.metric-chart-single{max-width:560px}.metric-chart-block.is-second{display:none}
     .portal-match .match-columns{margin-top:0}.player-match-row{cursor:pointer}
     @media(max-width:700px){.account-banner{flex-wrap:wrap}.account-banner .btn{width:100%}}
     .shortage-box{margin-top:12px;padding:12px 14px;border-radius:12px;background:#fdf0d5;border-left:4px solid #e8892b}.shortage-none{background:#e6f0e5;border-left-color:var(--t-ink2)}.shortage-box p{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 8px}.shortage-box p strong{font-size:14px}.shortage-box p span{color:var(--t-mut);font-size:13px}.shortage-box>div{display:flex;flex-wrap:wrap;gap:6px}
@@ -3803,11 +3835,13 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
   // Changement d’indicateur : seul le graphique est redessiné (valable pour l’admin et l’espace joueurs).
   document.addEventListener('change', (event) => {
     if (!event.target.matches('select[data-metric-chart]')) return;
-    metricChartKey = event.target.value;
     const block = event.target.closest('.metric-chart-block');
     if (!block) return;
-    block.outerHTML = renderMetricChartBlock(block.dataset.metricPlayer);
-    one('.metric-chart-block select[data-metric-chart]')?.focus();
+    const second = block.classList.contains('is-second');
+    if (second) secondChartKey = event.target.value; else metricChartKey = event.target.value;
+    const duo = block.parentElement;
+    duo.innerHTML = renderMetricChartBlock(block.dataset.metricPlayer) + renderMetricChartBlock(block.dataset.metricPlayer, true);
+    one(`.metric-chart-block${second ? '.is-second' : ''} select[data-metric-chart]`, duo)?.focus();
   });
 
   document.addEventListener('click', (event) => {

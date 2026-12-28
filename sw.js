@@ -1,4 +1,4 @@
-const CACHE = 'wellness-u14-v59';
+const CACHE = 'wellness-u14-v60';
 // Fichiers de l'appli, tous servis depuis le site (y compris la bibliothèque Supabase, version figée).
 const SHELL = ['./', 'index.html', 'confidentialite.html', 'demarrage.js', 'base.js', 'maj.js', 'calculs.js', 'excel.js', 'secure-app.js', 'vendor/supabase-2.120.1.min.js', 'manifest.webmanifest', 'logo.svg', 'Logo_Lyon_La_Duchère_-_2021 (1).svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 const DEV = ['localhost', '127.0.0.1'].includes(self.location.hostname) && !self.location.search.includes('cache');
@@ -6,17 +6,23 @@ const DEV = ['localhost', '127.0.0.1'].includes(self.location.hostname) && !self
 // Installation : on télécharge toute la nouvelle version (sans le cache HTTP du navigateur).
 // Première installation : activée tout de suite. Mise à jour : elle attend que l'utilisateur touche le bandeau
 // « Nouvelle version disponible » (ou que l'appli soit complètement fermée).
-// Fichiers du staff : repris d'avance seulement sur un appareil qui s'en sert déjà (jamais chez les joueurs).
-const STAFF = ['staff.js', 'planif.js'];
-const usesStaff = async () => {
-  for (const key of await caches.keys()) if (key !== CACHE && await (await caches.open(key)).match('planif.js', { ignoreSearch: true })) return true;
-  return false;
+// Fichiers du staff et présentation sur ordinateur : repris d'avance seulement sur un appareil qui s'en sert déjà
+// (jamais les écrans du staff chez les joueurs, jamais la présentation d'ordinateur sur un téléphone).
+const EXTRAS = { 'planif.js': ['staff.js', 'planif.js'], 'bureau.js': ['bureau.css', 'bureau.js'] };
+const extras = async () => {
+  const files = new Set();
+  for (const key of await caches.keys()) {
+    if (key === CACHE) continue;
+    const cache = await caches.open(key);
+    for (const [name, list] of Object.entries(EXTRAS)) if (await cache.match(name, { ignoreSearch: true })) list.forEach(file => files.add(file));
+  }
+  return [...files];
 };
 
 self.addEventListener('install', event => {
   // Chaque fichier est demandé avec ?v=<version> pour passer outre les caches intermédiaires (CDN de GitHub Pages).
-  event.waitUntil(Promise.all([caches.open(CACHE), usesStaff().catch(() => false)])
-    .then(([cache, staff]) => Promise.all((staff ? [...SHELL, ...STAFF] : SHELL).map(url => fetch(`${url}?v=${CACHE}`, { cache: 'reload' }).then(response => {
+  event.waitUntil(Promise.all([caches.open(CACHE), extras().catch(() => [])])
+    .then(([cache, more]) => Promise.all([...SHELL, ...more].map(url => fetch(`${url}?v=${CACHE}`, { cache: 'reload' }).then(response => {
       if (!response.ok) throw new Error(`${url} : ${response.status}`);
       return cache.put(url, response);
     }))))

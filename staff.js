@@ -327,7 +327,15 @@
         const button = event.target.closest('.secure-nav [data-group], .bottom-nav [data-group], .sub-nav [data-tab], .secure-header [data-tab]');
         if (button) goTab(button.dataset.tab || navPages(button.dataset.group)[0][0]);
       });
-      one('#secure-search', root).addEventListener('click', openPlayerSearch);
+      one('#secure-search', root).addEventListener('click', () => (window.SuiviBureau?.pret ? window.SuiviBureau.chercher() : openPlayerSearch()));
+      if (window.SuiviBureau) window.SuiviBureau.staff = {
+        goTab, icon,
+        lecture: () => readOnly,
+        accueil: () => { if (activeTab === 'home' && !profilePlayerId && !one('dialog[open]')) renderAdmin(); },
+        pages: () => NAV_GROUPS.flatMap(([, glyph, group, pages]) => pages.map(([tab, label]) => [group === label ? '' : group, label, glyph, tab])),
+        joueurs: () => admin.players.filter((player) => player.active).map((player) => ({ id: player.id, nom: player.display_name, poste: player.position, ini: initials(player.display_name) })),
+        joueur: (id) => { goTab('players'); profilePlayerId = id; profileTab = 'morpho'; renderAdmin(); },
+      };
       one('#secure-account').onclick = () => {
         activeTab = 'account';
         detailSessionId = '';
@@ -818,7 +826,44 @@
     const when = dayInTitle(session) ? '' : ` · ${parisFormat(`${session.session_date}T12:00:00`, { day: 'numeric', month: 'long' })}`;
     return `<section class="secure-panel day-card ${today ? 'is-today' : ''}"><div class="day-head"><div><p class="eyebrow">${today ? 'Aujourd’hui' : upcoming ? 'Prochaine séance' : 'Dernière séance'}<span class="one-line">${html(when)}</span></p><h2${dayInTitle(session) ? ' class="date-title"' : ''}>${html(session.title)}</h2></div><button type="button" class="btn button-secondary secure-small" data-action="view-session" data-id="${id}">Tout voir</button></div><ul class="last-session-facts">${scheduleText(session) ? `<li>${icon('clock')}${html(scheduleText(session))}</li>` : ''}${session.location ? `<li>${icon('pin')}${html(session.location)}</li>` : ''}</ul><div class="last-session-attendance">${chips.map(([tone, label, value]) => `<span class="att-chip att-${tone}"><strong>${value}</strong> ${value > 1 || tone === 'pending' ? label : label.replace(/s$/, '')}</span>`).join('')}</div>${upcoming ? '' : `<div class="day-meters">${meter('Wellness', wellness)}${meter('RPE', load)}</div>`}<div class="day-actions">${action('quick-attendance', 'check', isMatch(session) ? 'Convocations' : 'Présences')}${upcoming ? '' : action('quick-rpe', 'chart', 'RPE')}${isMatch(session) || !planif ? '' : action('session-sheet', 'report', 'Fiche de séance')}${session.shared_token && session.status === 'open' ? action('show-link', 'qr', 'QR code') : ''}</div></section>`;
   }
+  // Accueil sur ordinateur (bureau.js) : bandeau de la séance, trois chiffres et leur courbe, puis les blocs habituels.
+  function bureauSeries() {
+    const jours = [...admin.sessions].filter((s) => s.session_date <= todayKey()).sort((a, b) => `${a.session_date}|${a.start_time || ''}`.localeCompare(`${b.session_date}|${b.start_time || ''}`));
+    const moy = (l) => l.reduce((a, b) => a + b, 0) / l.length;
+    const faire = (titre, unite, pas, max, lire) => ({ titre, unite, pas, max, points: jours.map((s) => ({ s, l: lire(s) })).filter((p) => p.l.length).slice(-14).map(({ s, l }) => ({ v: Math.round(moy(l)), court: parisFormat(`${s.session_date}T12:00:00`, { day: 'numeric', month: 'short' }), long: parisFormat(`${s.session_date}T12:00:00`, { weekday: 'long', day: 'numeric', month: 'long' }), titre: s.title })) });
+    return {
+      wellness: faire('Wellness moyen du groupe', '%', 5, 100, (s) => admin.responses.filter((r) => r.session_id === s.id).map((r) => wellnessFor(s, r).score).filter((n) => Number.isFinite(n))),
+      charge: faire('Charge moyenne par joueur', 'UA', 50, 0, (s) => admin.workloadResponses.filter((r) => r.session_id === s.id).map((r) => Number(r.training_load)).filter((n) => Number.isFinite(n))),
+      presence: faire('Joueurs présents', '%', 10, 100, (s) => admin.attendance.filter((r) => r.session_id === s.id && r.status !== 'not_called').map((r) => (r.status === 'present' ? 100 : 0))),
+    };
+  }
+  function renderBureauHome() {
+    const focus = focusSession();
+    const last = [...admin.sessions].filter((s) => s.session_date <= todayKey() && s !== focus).sort((a, b) => b.session_date.localeCompare(a.session_date))[0];
+    const prenom = (admin.account?.profile?.full_name || '').split(' ')[0];
+    const heure = new Date().getHours();
+    const bureau = window.SuiviBureau;
+    const series = bureauSeries();
+    bureau.series = series;
+    if (!(series[bureau.mesure].points.length > 1)) bureau.mesure = Object.keys(series).find((cle) => series[cle].points.length > 1) || 'wellness';
+    const mini = (l) => { const lo = Math.min(...l), hi = Math.max(...l); return `<svg viewBox="0 0 110 38" preserveAspectRatio="none" aria-hidden="true"><polyline points="${l.map((n, i) => `${(i * 110 / (l.length - 1)).toFixed(1)},${(35 - (n - lo) / (hi - lo || 1) * 32).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--t-acc)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`; };
+    const kpi = (cle, nom) => {
+      const { points, unite } = series[cle]; if (points.length < 2) return `<div class="halo-kpi is-vide"><span>${nom}</span><strong>—</strong><small>Courbe dès 2 séances avec des réponses</small></div>`;
+      const v = points.at(-1).v, avant = points.slice(-6, -1), ref = Math.round(avant.reduce((a, p) => a + p.v, 0) / avant.length), ecart = v - ref;
+      return `<button type="button" class="halo-kpi" data-kpi="${cle}" aria-pressed="${cle === bureau.mesure}"><span>${nom}</span><b>${ecart > 0 ? '+' : ecart < 0 ? '−' : '='}${ecart ? ` ${Math.abs(ecart)}` : ''}</b><strong>${v} <small>${unite}</small></strong>${mini(points.slice(-10).map((p) => p.v))}<small>${avant.length > 1 ? `${avant.length} séances d’avant` : 'Séance d’avant'} : ${ref} ${unite}</small></button>`;
+    };
+    let hero = focus ? '' : dayCard(null);
+    if (focus) {
+      const id = html(focus.id), presents = admin.attendance.filter((r) => r.session_id === focus.id && r.status !== 'not_called'), n = (t) => presents.filter((r) => r.status === t).length, attendus = expectedPlayers(focus);
+      const act = (a, g, l) => `<button type="button" data-action="${a}" data-id="${id}">${icon(g)}${l}</button>`;
+      const jour = focus.session_date === todayKey() ? 'Aujourd’hui' : focus.session_date > todayKey() ? 'Prochaine séance' : 'Dernière séance';
+      hero = `<section class="halo-bandeau"><svg class="halo-terrain" viewBox="0 0 400 400" fill="none" stroke="#fff" stroke-width="4" aria-hidden="true"><circle cx="250" cy="200" r="90"/><path d="M250-20v440M20 20h460v360H20zM20 110h90v180H20z"/></svg><p class="halo-quand"><span>${jour} · ${parisFormat(`${focus.session_date}T12:00:00`, { weekday: 'long', day: 'numeric', month: 'long' })}</span>${scheduleText(focus) ? `<span>${icon('clock')}${html(scheduleText(focus))}</span>` : ''}${focus.location ? `<span>${icon('pin')}${html(focus.location)}</span>` : ''}</p><h2>${html(focus.title)}</h2><ul class="halo-trio"><li><strong>${n('present')} <small>/ ${presents.length}</small></strong><span>${isMatch(focus) ? 'convoqués' : 'présents'}</span></li><li><strong>${admin.responses.filter((r) => r.session_id === focus.id).length} <small>/ ${attendus}</small></strong><span>wellness reçus</span></li><li><strong>${admin.workloadResponses.filter((r) => r.session_id === focus.id).length} <small>/ ${attendus}</small></strong><span>RPE reçus</span></li><li><strong>${n('injured')}</strong><span>blessé${n('injured') > 1 ? 's' : ''}</span></li></ul><div class="halo-actions">${act('quick-attendance', 'check', 'Faire les présences')}${act('quick-rpe', 'chart', 'RPE')}${act('session-sheet', 'report', 'Fiche de séance')}${act('show-link', 'qr', 'QR code')}${act('view-session', 'calendar', 'Tout voir')}</div></section>`;
+    }
+    const cote = [lastMatchCard(lastPlayedMatch(), 'view-match'), last ? lastSessionCard(last) : ''].filter(Boolean);
+    return `<div class="secure-title"><div><p class="eyebrow page-label">Tableau de bord</p><h1>${heure >= 18 ? 'Bonsoir' : 'Bonjour'}${prenom ? ` ${html(prenom)}` : ''}</h1></div><div class="secure-actions home-tools"><button class="btn button-secondary" data-action="new-session">+ Nouvelle séance</button><button class="btn button-secondary" type="button" data-action="open-weekly">${icon('report')} Bilan de la semaine</button></div></div>${notifBanner()}${hero}<div class="halo-kpis">${kpi('wellness', 'Wellness')}${kpi('charge', 'Charge')}${kpi('presence', 'Présence')}</div><div class="halo-duo"><section class="secure-panel"><h2 data-courbe-titre>${series[bureau.mesure].titre}</h2><div class="halo-courbe" data-courbe></div></section><div class="halo-cote-droit">${cote.join('')}</div></div>${renderWatchlist()}${renderInfirmary()}${staffConvocationCard() || ''}`;
+  }
   function renderHome() {
+    if (window.SuiviBureau?.pret) return renderBureauHome();
     const focus = focusSession();
     const last = [...admin.sessions].filter((session) => session.session_date <= todayKey()).sort((a, b) => `${b.session_date}|${b.start_time || ''}`.localeCompare(`${a.session_date}|${a.start_time || ''}`))[0];
     // Séance du jour, puis alertes, puis convocation envoyée, dernière séance et dernier résultat.

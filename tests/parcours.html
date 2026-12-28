@@ -1224,16 +1224,42 @@
     must(saved?.sets.length === 3 && saved.sets.every((set) => set.kg === 16 && set.reps === 10) && saved.source === 'staff', 'charge mal enregistrée');
   });
 
+  await check('Staff : présentation sur ordinateur, téléphone inchangé', async () => {
+    const win = doc.defaultView;
+    const root = doc.documentElement;
+    // L’affichage d’un onglet en arrière-plan est ralenti par le navigateur : on attend le changement de présentation.
+    const resize = async (width, large) => { frame.style.width = width; for (let i = 0; i < 100 && (!!root.dataset.halo !== large || !!doc.querySelector('.halo-cote') !== large); i += 1) await wait(100); await wait(200); };
+    await resize('1200px', true);
+    await go(doc, 'home', 500);
+    must(root.dataset.halo && doc.querySelector('.halo-cote .secure-nav') && doc.querySelector('.halo-bandeau'), 'présentation sur ordinateur absente');
+    must(!/au programme/i.test(text(doc, '.halo-bandeau')), 'seul le nom de la séance est attendu');
+    for (let i = 0; i < 100 && !doc.querySelector('[data-courbe] svg'); i += 1) await wait(100);
+    must(doc.querySelectorAll('.halo-kpi').length === 3 && doc.querySelector('[data-courbe] svg'), 'chiffres clés ou courbe absents');
+    win.SuiviBureau.staff.joueur(win.admin?.players?.[0]?.id || 'p1'); await wait(500);
+    const shown = () => [...doc.querySelectorAll('.metric-chart-block')].filter((block) => block.offsetParent);
+    const [a, b] = shown();
+    must(b && Math.abs(a.getBoundingClientRect().top - b.getBoundingClientRect().top) < 2, 'deux graphiques côte à côte attendus');
+    const select = b.querySelector('select');
+    const first = a.querySelector('select').value;
+    const other = [...select.options].map((option) => option.value).find((value) => value !== select.value && value !== first);
+    if (other) { select.value = other; select.dispatchEvent(new win.Event('change', { bubbles: true })); await wait(200); must(shown()[1].querySelector('select').value === other && shown()[0].querySelector('select').value === first, 'choix du deuxième graphique'); }
+    await resize('375px', false);
+    must(!root.dataset.halo && !doc.querySelector('.halo-cote,#decor') && shown().length === 1, 'le téléphone doit garder sa présentation');
+    await go(doc, 'home', 500);
+    must(doc.querySelector('.day-card') && !doc.querySelector('.halo-bandeau'), 'accueil du téléphone modifié');
+    must(root.scrollWidth <= 376, 'débordement sur téléphone');
+    await resize('1000px', true);
+  });
   await check('Staff : accueil centré sur la séance du jour', async () => {
     const win = doc.defaultView;
     await go(doc, 'home', 400);
-    const card = doc.querySelector('.day-card');
+    const card = doc.querySelector('.day-card,.halo-bandeau');
     const watch = doc.querySelector('.watch-panel');
     must(card && watch && card.compareDocumentPosition(watch) & 4, 'la séance du jour doit passer avant les alertes');
-    await click(doc, '.day-action[data-action="quick-attendance"]', 300);
+    await click(doc, ':is(.day-action,.halo-bandeau *)[data-action="quick-attendance"]', 300);
     must(doc.querySelector('dialog[open] .quick-form'), 'présences rapides non ouvertes');
     doc.querySelector('dialog[open]').close();
-    await click(doc, '.day-action[data-action="session-sheet"]', 700);
+    await click(doc, ':is(.day-action,.halo-bandeau *)[data-action="session-sheet"]', 700);
     must(doc.querySelector('dialog[open].is-fiche, .fx'), 'fiche de séance non ouverte');
     doc.querySelector('dialog[open]')?.close();
     win.SuiviPlanif && await go(doc, 'home', 300);
