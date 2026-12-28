@@ -23,6 +23,15 @@ function reply(status: number, body: Record<string, unknown>) {
   });
 }
 
+// Échec d'enregistrement : doublon identique = réponse déjà bien reçue (envoi répété après une coupure) ;
+// doublon différent = déjà rempli ; toute autre erreur = à réessayer, jamais « déjà rempli ».
+const sorted = (value: Record<string, unknown> | null) => JSON.stringify(Object.entries(value || {}).map(([key, item]) => [key, String(item)]).sort());
+function failure(code: string | undefined, saved: Record<string, unknown> | null, sent: Record<string, unknown>, message: string) {
+  if (code !== '23505') return reply(503, { error: 'Enregistrement impossible pour le moment. Tes réponses restent à l’écran, réessaie.' });
+  if (saved && sorted(saved) === sorted(sent)) return reply(200, { ok: true, already: true, message: 'Réponse déjà enregistrée.' });
+  return reply(409, { error: message });
+}
+
 async function hashToken(token: string) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -154,7 +163,10 @@ Deno.serve(async (request) => {
       duration_minutes: session.duration_minutes,
       rpe,
     });
-    if (responseError) return reply(409, { error: 'Le questionnaire charge a déjà été rempli pour cette séance.' });
+    if (responseError) {
+      const { data: saved } = await adminClient.from('workload_responses').select('answers').eq('session_id', invite.session_id).eq('player_id', invite.player_id).maybeSingle();
+      return failure(responseError.code, saved?.answers ?? null, responseAnswers, 'Le questionnaire charge a déjà été rempli pour cette séance.');
+    }
   } else {
     const { error: responseError } = await adminClient.from('wellness_responses').insert({
       session_id: invite.session_id,
@@ -162,7 +174,10 @@ Deno.serve(async (request) => {
       answers,
       note,
     });
-    if (responseError) return reply(409, { error: 'Une réponse wellness a déjà été enregistrée pour cette séance.' });
+    if (responseError) {
+      const { data: saved } = await adminClient.from('wellness_responses').select('answers').eq('session_id', invite.session_id).eq('player_id', invite.player_id).maybeSingle();
+      return failure(responseError.code, saved?.answers ?? null, answers, 'Une réponse wellness a déjà été enregistrée pour cette séance.');
+    }
   }
 
   if (invite.id) {

@@ -156,7 +156,7 @@
     if (!document.getElementById('display-style')) {
       const style = document.createElement('style');
       style.id = 'display-style';
-      style.textContent = 'html.text-large body{zoom:1.15}.legal-link{margin:16px 0;font-size:14px;text-align:center}.legal-link a{color:var(--t-mut);text-underline-offset:3px}.display-settings{display:flex;flex-wrap:wrap;gap:12px}.display-settings .secure-field{min-width:200px}';
+      style.textContent = 'html.text-large body{zoom:1.15}.player-data{margin-top:20px;padding-top:16px;border-top:1px solid var(--t-line)}.player-data h3{margin:0 0 4px;font-size:16px}.player-data .is-danger{color:var(--t-acc)}#player-erase-form .btn:disabled{opacity:.4;cursor:default}.legal-link{margin:16px 0;font-size:14px;text-align:center}.legal-link a{color:var(--t-mut);text-underline-offset:3px}.display-settings{display:flex;flex-wrap:wrap;gap:12px}.display-settings .secure-field{min-width:200px}';
       document.head.append(style);
     }
     const { theme = 'light', text = 'normal' } = read();
@@ -250,6 +250,20 @@
   const SCALE_CSS = `.scale-list{display:grid;gap:7px}.scale-choice{box-sizing:border-box;position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:50px;margin:0;padding:8px 12px;border:1.5px solid var(--t-line);border-radius:14px;background:#fff;color:var(--t-ink);text-align:left;font:inherit;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}.scale-choice:hover{border-color:var(--t-line);background:var(--t-soft)}.scale-choice input{position:absolute;opacity:0;pointer-events:none}.scale-dot{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--dot);color:#fff;font-weight:700;font-size:14px;text-shadow:0 1px 1px #0004;box-shadow:inset 0 -2px 0 #0002}.scale-text{flex:1;display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}.scale-text strong{font-size:14px;font-weight:700;line-height:1.25}.scale-text small{color:var(--t-mut);font-size:13px;line-height:1.3}.scale-choice[aria-pressed=true],.scale-choice:has(input:checked){border-color:var(--t-acc);background:var(--t-accsoft);box-shadow:0 0 0 2px #8e1b2c22}.scale-choice[aria-pressed=true]::after,.scale-choice:has(input:checked)::after{content:'✓';margin-left:auto;color:var(--t-acc);font-weight:700}.scale-choice:has(input:focus-visible),.scale-choice:focus-visible{outline:3px solid #8e1b2c55;outline-offset:2px}.scale-choice:disabled{opacity:.55;cursor:not-allowed}`;
 
   // ——— Questionnaire sans compte (lien d’une séance, QR code du vestiaire, ancien lien personnel) ———
+  // Réseau faible ou serveur occupé : l’appel est refait tout seul (après 1 s, puis 3 s) avant de déranger le joueur.
+  // Un refus du serveur (déjà rempli, séance fermée…) n’est jamais répété.
+  async function withRetry(call, onRetry = () => {}) {
+    let result;
+    for (const [index, delay] of [0, 1000, 3000].entries()) {
+      if (delay) { onRetry(index); await new Promise((resolve) => setTimeout(resolve, delay)); }
+      try { result = await call(); } catch (error) { result = { data: null, error: error || {} }; }
+      const status = Number(result.status ?? result.error?.context?.status) || 0;
+      if (!result.error) return { ...result, tries: index + 1 };
+      if (result.data?.error || (result.error.code && status < 500) || (status >= 400 && status < 500 && status !== 429)) return { ...result, tries: index + 1 };
+    }
+    return { ...result, tries: 3 };
+  }
+
   // Un écran = un geste : prénom, une question à la fois, vérification, envoi. Le bon questionnaire s’ouvre selon l’heure.
   function startQuestionnaire() {
     const card = one('.player-card');
@@ -276,14 +290,14 @@
       const minutes = (text) => (text ? Number(text.slice(0, 2)) * 60 + Number(text.slice(3, 5)) : null);
       // Affiche permanente du vestiaire : le serveur donne la séance du jour.
       if (token?.startsWith('v-')) {
-        const found = await client.rpc('vestiaire_session', { p_code: token.slice(2) });
+        const found = await withRetry(() => client.rpc('vestiaire_session', { p_code: token.slice(2) }));
         if (found.error) { stop('Pas de connexion', 'Vérifie ta connexion internet, puis réessaie.', true); return; }
         if (found.data?.invalid) { stop('QR code périmé', 'Cette affiche n’est plus valable. Préviens le staff.'); return; }
         if (!found.data?.token) { stop('Pas de séance aujourd’hui', 'Rescanne ce QR code le jour de la prochaine séance.'); return; }
         shared = found.data.token;
         if (found.data.start && found.data.end) hours = [minutes(found.data.start), minutes(found.data.end)];
       }
-      const loaded = await client.functions.invoke('get-questionnaire', { body: shared ? { sharedToken: shared } : { token } });
+      const loaded = await withRetry(() => client.functions.invoke('get-questionnaire', { body: shared ? { sharedToken: shared } : { token } }));
       const { data } = loaded;
       if (loaded.error || !Array.isArray(data?.questions) || !data.questions.length) {
         const text = await reason(loaded, '');
@@ -365,13 +379,17 @@
         button.textContent = 'Envoi…';
         error.textContent = '';
         const filled = Object.fromEntries(Object.entries(answers).filter(([, value]) => value !== ''));
-        let result;
-        try { result = await client.functions.invoke('submit-wellness', { body: shared ? { sharedToken: shared, playerId: player.id, questionnaire: kind, answers: filled } : { token, questionnaire: kind, answers: filled } }); } catch { result = { error: {} }; }
+        const result = await withRetry(() => client.functions.invoke('submit-wellness', { body: shared ? { sharedToken: shared, playerId: player.id, questionnaire: kind, answers: filled } : { token, questionnaire: kind, answers: filled } }), () => { button.textContent = 'Connexion lente, nouvel essai…'; });
         if (result.error) {
           const text = await reason(result, '');
+          if (/déjà (été )?(rempli|enregistr)/i.test(text)) {
+            button.textContent = 'Déjà rempli';
+            error.textContent = 'Une réponse est déjà enregistrée pour cette séance : celle-ci n’a pas été ajoutée. Si ce n’est pas toi qui as répondu, préviens le staff.';
+            return;
+          }
           button.disabled = false;
           button.textContent = 'Réessayer';
-          error.textContent = text || 'Pas de connexion : rien n’est envoyé. Tes réponses restent à l’écran, réessaie.';
+          error.textContent = text || 'L’envoi n’a pas pu être confirmé. Tes réponses restent à l’écran, réessaie.';
           return;
         }
         if (player) player[kind === 'wellness' ? 'wellnessDone' : 'workloadDone'] = true;
@@ -3107,10 +3125,15 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       const submit = one('button[type="submit"]', form);
       submit.disabled = true;
       const params = { p_session_id: session.id, p_player_id: portal.playerId, p_answers: answers };
-      const { error } = kind === 'wellness'
-        ? await client.rpc('player_submit_wellness', { ...params, p_note: form.elements.note?.value || '' })
-        : await client.rpc('player_submit_workload', params);
+      const label = submit.textContent;
+      submit.textContent = 'Envoi…';
+      const { error: failed, tries } = await withRetry(() => (kind === 'wellness'
+        ? client.rpc('player_submit_wellness', { ...params, p_note: form.elements.note?.value || '' })
+        : client.rpc('player_submit_workload', params)), () => { submit.textContent = 'Connexion lente, nouvel essai…'; });
+      // « Déjà rempli » au deuxième essai : le premier était bien arrivé, seule sa confirmation s’est perdue.
+      const error = tries > 1 && /already_answered/.test(String(failed?.message || '')) ? null : failed;
       submit.disabled = false;
+      submit.textContent = label;
       if (error) { one('#dialog-error', dialog).textContent = rpcMessage(error, PORTAL_ERRORS, 'Envoi impossible. Réessaie dans un instant.'); return; }
       dialog.close();
       const playerId = params.p_player_id;

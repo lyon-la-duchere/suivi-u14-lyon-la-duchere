@@ -4368,9 +4368,104 @@
     };
   }
 
+  // ——— Droits des familles : copie complète et effacement d’un joueur ———
+  const EXPORT_LABELS = {
+    date: 'Date', seance: 'Séance', match: 'Match', status: 'Statut', absence_reason: 'Motif d’absence', minutes_played: 'Minutes jouées', source: 'Origine', updated_at: 'Modifié le', created_at: 'Créé le', submitted_at: 'Envoyé le',
+    rpe: 'Effort ressenti (RPE)', duration_minutes: 'Durée (min)', training_load: 'Charge', note: 'Note', notes: 'Notes', measured_on: 'Date de mesure', weight_kg: 'Poids (kg)', height_cm: 'Taille (cm)', sitting_height_cm: 'Taille assise (cm)', vma: 'VMA', vmi: 'VMI',
+    test_key: 'Test', value: 'Valeur', text_value: 'Remarque', injury_date: 'Date de blessure', injury_type: 'Type', body_area: 'Zone', context: 'Contexte', mechanism: 'Mécanisme', severity: 'Gravité', expected_return: 'Retour prévu', progressive_from: 'Reprise progressive', return_date: 'Date de retour', reported_by: 'Déclarée par',
+    position: 'Poste', slot: 'Place sur le terrain', periods: 'Périodes jouées', minutes: 'Minutes', goals: 'Buts', assists: 'Passes décisives', yellow_cards: 'Cartons jaunes', red_cards: 'Cartons rouges', observation: 'Observation', video_stats: 'Statistiques vidéo', seen_at: 'Vu le', comment: 'Commentaire',
+    performed_on: 'Date', exercise: 'Exercice', sets: 'Séries', item_key: 'Travail', done_at: 'Fait le', changed_at: 'Date', changed_by_name: 'Par', role: 'Rôle', kind: 'Type', summary: 'Changement',
+  };
+  const EXPORT_TABLES = [
+    ['Présences', 'session_attendance'], ['Wellness', 'wellness_responses'], ['Charge', 'workload_responses'], ['Mesures', 'player_measurements'], ['Tests', 'player_tests'], ['Blessures', 'player_injuries'],
+    ['Matchs', 'match_players'], ['Convocations', 'match_convocations'], ['Disponibilités', 'match_availability'], ['Musculation', 'player_strength'], ['Travail fait', 'player_work_done'], ['Historique', 'player_change_log'], ['Photo', 'player_photos'],
+  ];
+  // Lu directement en base : toutes les saisons, y compris un joueur archivé.
+  async function exportPlayerData(player, button) {
+    if (!window.SuiviExcel) { toast('Module Excel indisponible : recharge la page.'); return; }
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Préparation…';
+    try {
+      const [sessionList, matchList, ...tables] = await Promise.all([
+        client.from('sessions').select('id, title, session_date, form_snapshot, workload_snapshot'),
+        client.from('matches').select('id, team, opponent, match_date'),
+        ...EXPORT_TABLES.map(([, table]) => client.from(table).select('*').eq('player_id', player.id)),
+      ]);
+      if ([sessionList, matchList, ...tables].some((result) => result.error)) throw new Error('lecture');
+      const sessions = new Map(sessionList.data.map((row) => [row.id, row]));
+      const matches = new Map(matchList.data.map((row) => [row.id, row]));
+      const line = (row, table) => {
+        const session = sessions.get(row.session_id);
+        const match = matches.get(row.match_id);
+        const out = {};
+        const prompts = new Map((table === 'wellness_responses' ? session?.form_snapshot : table === 'workload_responses' ? session?.workload_snapshot : [])?.map((question) => [String(question.id), question.prompt]) || []);
+        if (row.session_id) { out[EXPORT_LABELS.date] = session?.session_date || ''; out[EXPORT_LABELS.seance] = session?.title || ''; }
+        if (row.match_id) { out[EXPORT_LABELS.date] = match?.match_date || ''; out[EXPORT_LABELS.match] = match ? `${match.team} · ${match.opponent || ''}` : ''; }
+        Object.entries(row).forEach(([key, value]) => {
+          if (key === 'id' || /_(id|by)$/.test(key) && key !== 'reported_by') return;
+          if (key === 'answers') Object.entries(value || {}).forEach(([id, answer]) => { out[prompts.get(id) || 'Autre réponse'] = answer; });
+          else if (key === 'sets') out[EXPORT_LABELS.sets] = Array.isArray(value) ? setsText(value) : '';
+          else if (key === 'test_key') out[EXPORT_LABELS.test_key] = testInfo()[value]?.label || value;
+          else out[EXPORT_LABELS[key] || key] = value;
+        });
+        return out;
+      };
+      const rows = tables.map((result) => (result.data || []).filter((row) => row.player_id === player.id));
+      const photo = rows[EXPORT_TABLES.findIndex(([, table]) => table === 'player_photos')][0]?.image || '';
+      const accounts = (admin.accountLinks || []).filter((link) => link.player_id === player.id).map((link) => (admin.accounts || []).find((account) => account.user_id === link.user_id)).filter(Boolean);
+      const { buildXlsx, sheetFromObjects } = window.SuiviExcel;
+      const identity = [['Nom et prénom', player.display_name], ['Date de naissance', player.birth_date || ''], ['Poste', player.position || ''], ...Object.entries(player.profile || {}).map(([key, value]) => [{ foot: 'Pied fort', second_position: 'Second poste', previous_club: 'Club précédent', playing_since: 'Joue depuis' }[key] || key, value]),
+        ...accounts.map((account) => ['Compte relié', `${account.full_name || ''} · ${roleLabel(account.role)} · ${contactText(account.email)}`]), ['Photo', photo ? 'Oui, dans un fichier séparé' : 'Non'], ['Copie faite le', dateText(todayKey())]];
+      const sheets = [{ name: 'Fiche', headers: ['Information', 'Valeur'], rows: identity },
+        ...EXPORT_TABLES.flatMap(([name, table], index) => (table === 'player_photos' || !rows[index].length ? [] : [sheetFromObjects(name, rows[index].map((row) => line(row, table)))]))];
+      const file = `donnees-${player.display_name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${todayKey()}`;
+      const save = (href, name) => { const link = document.createElement('a'); link.href = href; link.download = name; document.body.append(link); link.click(); link.remove(); };
+      const url = URL.createObjectURL(new Blob([buildXlsx(sheets)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      save(url, `${file}.xlsx`);
+      if (/^data:image\/jpeg;base64,/.test(photo)) save(photo, `${file}.jpg`);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast('Copie téléchargée. Remets-la seulement au joueur ou à son parent.');
+    } catch {
+      toast('Export impossible. Vérifie ta connexion et réessaie.');
+    } finally {
+      button.disabled = false;
+      button.textContent = label;
+    }
+  }
+
+  function openErasePlayerDialog(player) {
+    const linked = (admin.accountLinks || []).filter((link) => link.player_id === player.id).map((link) => (admin.accounts || []).find((account) => account.user_id === link.user_id)?.full_name).filter(Boolean);
+    const dialog = openDialog(`<form id="player-erase-form"><h2>Effacer ce joueur ?</h2><p><strong>${html(player.display_name)}</strong> et toutes ses données disparaissent : réponses, présences, blessures, mesures, tests, photo, matchs et historique, pour toutes les saisons.</p><p><strong>C’est définitif.</strong> Si le joueur quitte seulement le groupe, choisis plutôt « Archiver ».</p><p class="secure-muted">Les sauvegardes automatiques le gardent encore 8 semaines environ.${linked.length ? ` Compte relié à supprimer ensuite dans « Comptes » : ${html(linked.join(', '))}.` : ''} Pense aussi à son nom dans les compositions enregistrées et les notes.</p><label class="secure-field">Pour confirmer, écris son nom : ${html(player.display_name)}<input name="confirm" autocomplete="off" required></label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit" disabled>Effacer définitivement</button></div></form>`);
+    const form = one('#player-erase-form', dialog);
+    const submit = one('button[type="submit"]', form);
+    const same = () => form.elements.confirm.value.trim().toLowerCase() === player.display_name.trim().toLowerCase();
+    form.elements.confirm.oninput = () => { submit.disabled = !same(); };
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      if (!same()) return;
+      submit.disabled = true;
+      const { error } = await client.rpc('admin_delete_player', { p_player_id: player.id, p_name: form.elements.confirm.value });
+      if (error) {
+        submit.disabled = false;
+        one('#dialog-error', dialog).textContent = rpcMessage(error, { forbidden: 'Réservé aux administrateurs.', player_not_found: 'Ce joueur est déjà effacé.', name_mismatch: 'Le nom ne correspond pas.' }, 'Effacement impossible. Réessaie.');
+        return;
+      }
+      dialog.close();
+      profilePlayerId = '';
+      await loadAdmin();
+      renderAdmin();
+      toast('Joueur effacé définitivement.');
+    };
+  }
+
   function openPlayerDialog(player) {
     const editing = !!player;
-    const dialog = openDialog(`<form id="player-edit-form"><h2>${editing ? 'Modifier la fiche joueur' : 'Ajouter un joueur U14'}</h2><label class="secure-field">Nom et prénom<input name="display_name" required maxlength="80" value="${html(player?.display_name || '')}"></label><label class="secure-field">Poste<input name="position" maxlength="40" value="${html(player?.position || '')}" placeholder="Ex. Milieu"></label>${admin.growthReady ? `<label class="secure-field">Date de naissance <span class="secure-muted">(sert à estimer le pic de croissance ; visible du staff uniquement)</span><input name="birth_date" type="date" min="2005-01-01" max="${todayKey()}" value="${html(player?.birth_date || '')}"></label>` : ''}<p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    const dialog = openDialog(`<form id="player-edit-form"><h2>${editing ? 'Modifier la fiche joueur' : 'Ajouter un joueur U14'}</h2><label class="secure-field">Nom et prénom<input name="display_name" required maxlength="80" value="${html(player?.display_name || '')}"></label><label class="secure-field">Poste<input name="position" maxlength="40" value="${html(player?.position || '')}" placeholder="Ex. Milieu"></label>${admin.growthReady ? `<label class="secure-field">Date de naissance <span class="secure-muted">(sert à estimer le pic de croissance ; visible du staff uniquement)</span><input name="birth_date" type="date" min="2005-01-01" max="${todayKey()}" value="${html(player?.birth_date || '')}"></label>` : ''}<p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div>${editing ? `<div class="player-data"><h3>Données du joueur</h3><p class="secure-muted">Pour répondre à une famille qui demande une copie ou l’effacement.</p><div class="secure-actions"><button class="btn button-secondary" type="button" data-player-export>Exporter ses données</button><button class="btn button-secondary is-danger" type="button" data-player-erase>Effacer ce joueur</button></div></div>` : ''}</form>`);
+    if (editing) {
+      one('[data-player-export]', dialog).onclick = (event) => exportPlayerData(player, event.currentTarget);
+      one('[data-player-erase]', dialog).onclick = () => { dialog.close(); openErasePlayerDialog(player); };
+    }
     one('#player-edit-form', dialog).onsubmit = async (event) => {
       event.preventDefault();
       const form = event.currentTarget;

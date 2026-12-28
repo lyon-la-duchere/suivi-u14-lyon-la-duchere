@@ -14,13 +14,15 @@
   const workloadQuestions = [scale('rpe', 'Effort ressenti', { scaleMin: 0, scaleMax: 10, metricKey: 'rpe', minLabel: 'Repos', maxLabel: 'Maximal' })];
   const players = ['BENALI Adam', 'DUPONT Liam', 'MARTIN Lucas', 'PETIT Lucas', 'HADDAD Yanis'].map((display_name, index) => ({ id: `p${index}`, display_name, wellnessDone: index === 4, workloadDone: false }));
   if (q.has('court')) players.forEach((player, index) => { player.display_name = ['Adam', 'Liam', 'Lucas Ma.', 'Lucas Mi.', 'Yanis'][index]; });
-  let broken = q.has('panne');
+  // ?panne=3 : les 3 premiers envois échouent ; ?refus : réponse déjà enregistrée.
+  let broken = Number(q.get('panne')) || 0;
   window.__sent = [];
   window.WellnessRuntime = { configured: true, token: q.get('token') || 's-essai', client: {
     rpc: async (name, params) => { window.__rpc = [name, params]; return { data: q.has('vide') ? { token: null } : { token: 'essai', start: '00:01', end: '23:59' }, error: null }; },
     functions: { invoke: async (name, { body }) => {
       if (name === 'get-questionnaire') { window.__asked = body; return { data: { mode: 'shared', title: 'Entraînement collectif', sessionDate: new Date().toLocaleDateString('sv-SE'), questions, workloadQuestions, players, shortNames: q.has('court') }, error: null }; }
-      if (broken) { broken = false; return { data: null, error: { message: 'Failed to fetch' } }; }
+      if (q.has('refus')) return { data: null, error: { message: 'non-2xx', context: new Response(JSON.stringify({ error: 'Une réponse wellness a déjà été enregistrée pour cette séance.' }), { status: 409 }) } };
+      if (broken) { broken -= 1; return { data: null, error: { message: 'Failed to fetch' } }; }
       window.__sent.push(body);
       return { data: { ok: true }, error: null };
     } },

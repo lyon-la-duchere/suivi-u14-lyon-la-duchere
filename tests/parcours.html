@@ -538,6 +538,34 @@
     must(!doc.querySelector('[data-tab="documents"], [data-tab="tests"]'), 'Documents ou Tests encore dans le menu');
     must(doc.querySelectorAll('.secure-nav [data-group]').length === 6, 'le menu doit avoir 6 rubriques');
   });
+  await check('Staff : exporter puis effacer un joueur', async () => {
+    const win = doc.defaultView;
+    await go(doc, 'players');
+    await click(doc, '[data-action="edit-player"]', 200);
+    const files = [];
+    const { click: press } = win.HTMLAnchorElement.prototype;
+    win.HTMLAnchorElement.prototype.click = function () { if (this.download) files.push(this); else press.call(this); };
+    const { buildXlsx } = win.SuiviExcel;
+    let sheets = [];
+    win.SuiviExcel.buildXlsx = (list) => { sheets = list; return buildXlsx(list); };
+    try { await click(doc, '[data-player-export]', 500); } finally { win.HTMLAnchorElement.prototype.click = press; win.SuiviExcel.buildXlsx = buildXlsx; }
+    must(files.length === 1 && /^donnees-.*\.xlsx$/.test(files[0].download), 'aucun fichier téléchargé');
+    const wellness = sheets.find((sheet) => sheet.name === 'Wellness');
+    must(sheets[0].name === 'Fiche' && wellness?.rows.length && wellness.headers.every((header) => !/_id$|^answers$|^Autre/.test(header)), `copie illisible : ${wellness?.headers}`);
+    const name = doc.querySelector('#player-edit-form [name="display_name"]').value;
+    await click(doc, '[data-player-erase]', 200);
+    const form = doc.querySelector('#player-erase-form');
+    const send = form.querySelector('[type="submit"]');
+    const type = (value) => { form.elements.confirm.value = value; form.elements.confirm.dispatchEvent(new win.Event('input')); };
+    type('autre');
+    must(send.disabled, 'effacement possible sans le bon nom');
+    type(name.toLowerCase());
+    must(!send.disabled, 'effacement impossible avec le bon nom');
+    send.click();
+    await wait(500);
+    must(win.__rpc.some(([rpc, params]) => rpc === 'admin_delete_player' && params.p_name === name.toLowerCase()), 'effacement non demandé');
+    return `${sheets.length} feuilles`;
+  });
   await check('Staff : sauvegarde complète (fichier Excel)', async () => {
     let downloaded = null;
     const win = frame.contentWindow;
@@ -1573,16 +1601,27 @@
       await click(doc, '[data-id="p4"]', 100);
       must(/Reviens après la séance/.test(text(doc, '.pq-done')), 'wellness déjà fait mal indiqué');
     });
-    doc = await open('maquettes/questionnaire.html?token=v-0123456789abcdef0123456789abcdef&h=0000-0000&panne');
+    doc = await open('maquettes/questionnaire.html?token=v-0123456789abcdef0123456789abcdef&h=0000-0000&panne=4');
     await check('Lien : affiche du vestiaire, coupure de réseau pendant l’envoi', async () => {
       const win = doc.defaultView;
       must(win.__rpc?.[0] === 'vestiaire_session' && win.__asked?.sharedToken === 'essai', 'séance du jour non trouvée');
       await click(doc, '[data-id="p0"]', 100);
       await answerAll(doc, 5);
+      // 4 pannes : les 3 essais du premier appui échouent, puis le deuxième appui réussit au 2e essai, sans rien demander.
       await click(doc, '[data-pq="send"]', 200);
-      must(!win.__sent.length && /rien n’est envoyé/.test(text(doc, '.pq-error')), 'échec d’envoi non signalé');
-      await click(doc, '[data-pq="send"]', 200);
-      must(win.__sent.length === 1, 'nouvel essai impossible');
+      must(/nouvel essai/.test(text(doc, '[data-pq="send"]')), 'nouvel essai automatique absent');
+      await wait(4400);
+      must(!win.__sent.length && /pas pu être confirmé/.test(text(doc, '.pq-error')), 'échec d’envoi non signalé');
+      await click(doc, '[data-pq="send"]', 1500);
+      must(win.__sent.length === 1 && /Merci/.test(text(doc, '.pq-done')), 'nouvel essai automatique impossible');
+    });
+    clearName();
+    doc = await open('maquettes/questionnaire.html?token=v-0123456789abcdef0123456789abcdef&h=0000-0000&refus');
+    await check('Lien : réponse déjà enregistrée, message clair', async () => {
+      await click(doc, '[data-id="p0"]', 100);
+      await answerAll(doc, 5);
+      await click(doc, '[data-pq="send"]', 300);
+      must(/déjà enregistrée/.test(text(doc, '.pq-error')) && doc.querySelector('[data-pq="send"]').disabled, 'message « déjà enregistrée » absent');
     });
     clearName();
     doc = await open('maquettes/questionnaire.html?token=s-essai&h=0000-0001');
