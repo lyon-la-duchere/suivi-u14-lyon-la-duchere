@@ -193,8 +193,12 @@
     const [first] = [...doc.defaultView.document.querySelectorAll('.pp-table tbody th')].map((cell) => cell.textContent);
     must(form.querySelector('[type="submit"]').disabled, 'import possible sans fichier');
     const data = new win.DataTransfer();
-    data.items.add(new win.File([`Athlete;Date;5m;10m;Vmax (km/h);Commentaire\n${first};12/12/2026;1,12;1,95;27,4;ok\n${first};12/12/2026;1,08;1,99;27,1;ok\nInconnu Total;12/12/2026;1,2;2,1;25;ok`], 'sprint.csv', { type: 'text/csv' }));
+    const csv = `Athlete;Date;5m;10m;Vmax (km/h);Commentaire\n${first};12/12/2026;1,12;1,95;27,4;ok\n${first};12/12/2026;1,08;1,99;27,1;ok\nInconnu Total;12/12/2026;1,2;2,1;25;ok`;
+    data.items.add(new win.File([csv], 'sprint.csv', { type: 'text/csv' }));
     form.elements.file.files = data.files;
+    // Le contenu est donné tout de suite : lire un vrai fichier prend un temps réel, que l’horloge accélérée des tests n’attend pas.
+    const { arrayBuffer } = win.Blob.prototype;
+    win.Blob.prototype.arrayBuffer = async () => { win.Blob.prototype.arrayBuffer = arrayBuffer; return new win.TextEncoder().encode(csv).buffer; };
     form.elements.file.dispatchEvent(new win.Event('change', { bubbles: true }));
     for (let i = 0; i < 30 && !doc.querySelector('[data-sum]'); i += 1) await wait(100);
     must(form.querySelectorAll('[data-map]').length === 6 && /3 mesures pour 1 joueur/.test(text(doc, '[data-sum]')) && /Inconnu Total/.test(text(doc, '[data-sum]')), `aperçu : ${text(doc, '[data-sum]')} ${text(doc, '#dialog-error')}`);

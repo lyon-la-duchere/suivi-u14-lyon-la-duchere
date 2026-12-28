@@ -38,6 +38,8 @@ async function run(name, page) {
   const ok = /^✓ \d+ tests réussis/.test(summary) && !failures.length;
   console.log(`${ok ? 'OK    ' : 'ÉCHEC '} ${name} : ${summary}`);
   failures.forEach((failure) => console.log(`         ${failure}`));
+  // Sur GitHub : l’échec s’affiche aussi dans le résumé de l’envoi, sans ouvrir le journal.
+  if (!ok && process.env.GITHUB_ACTIONS) (failures.length ? failures : [summary]).forEach((failure) => console.log(`::error title=${name}::${failure.replace(/%/g, '%25').replace(/\r?\n/g, ' ')}`));
   return ok;
 }
 const results = await Promise.all([run('Calculs', 'calculs.html'), ...['Staff1', 'Staff2', 'Joueur', 'Lien'].map((part) => run(part, `parcours.html?partie=${part}`))]);
