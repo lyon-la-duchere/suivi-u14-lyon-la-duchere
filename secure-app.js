@@ -184,26 +184,20 @@
   };
   apply();
 })();
-// Présentation sur ordinateur (bureau.css et bureau.js) : chargée seulement sur un grand écran, jamais sur un téléphone,
-// même couché. Si le chargement échoue, la présentation simple reste en place.
+// Présentation de l’appli (bureau.css, telephone.css et bureau.js) : décor de stade, ambiances, menu flottant.
+// Si le chargement échoue, la présentation simple reste en place. Les liens de questionnaire (?token=) n’en ont pas besoin.
 (function () {
   if (window.WellnessRuntime?.token) return;
-  const media = window.matchMedia('(min-width:701px) and (min-height:501px),(min-width:1000px)');
   const { src } = document.currentScript;
   const file = (name) => new URL(name + (/\?.*$/.exec(src)?.[0] || ''), src).href;
-  window.SuiviBureau = { media, pret: false, mesure: 'wellness', series: null, staff: null };
-  let asked = false;
-  const load = () => {
-    if (asked || !media.matches) return;
-    asked = true;
-    const style = document.createElement('link');
-    style.rel = 'stylesheet';
-    style.href = file('bureau.css');
-    style.onload = () => { const script = document.createElement('script'); script.src = file('bureau.js'); document.head.append(script); };
-    document.head.append(style);
-  };
-  media.addEventListener('change', load);
-  load();
+  window.SuiviBureau = { pret: false, mesure: 'wellness', series: null, staff: null };
+  const style = (name) => new Promise((ok, no) => {
+    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: file(name), onload: ok, onerror: no });
+    document.head.append(link);
+  });
+  Promise.all(['bureau.css', 'telephone.css'].map(style))
+    .then(() => document.head.append(Object.assign(document.createElement('script'), { src: file('bureau.js') })))
+    .catch(() => { /* présentation simple */ });
 })();
 // ——— Appli : partie commune (connexion, espace joueurs, fiche). Les écrans du staff sont dans staff.js, ———
 // ——— téléchargé seulement après la connexion d’un compte staff. Les deux fichiers partagent les mêmes noms. ———

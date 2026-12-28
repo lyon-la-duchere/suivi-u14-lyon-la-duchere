@@ -1,5 +1,5 @@
 /* Présentation sur ordinateur : décor plein écran, menu flottant et panneaux en verre dépoli.
-   Chargé par secure-app.js (SuiviBureau), jamais sur un téléphone. Actif quand <html> porte data-halo. */
+   Chargé par secure-app.js (SuiviBureau) ; sur téléphone, telephone.css le complète. Actif quand <html> porte data-halo. */
 @media print{#decor,#ouverture{display:none!important}}
 @media screen{
 html[data-halo]:root{--t-acc:#a60f24;--t-acc2:#8a0c1d;--h1:#e2543f;--h2:#a30f2b;--h3:#5e0b24;--cote:rgba(64,14,26,.62);--vitre:rgba(255,246,240,.66);--carte:rgba(255,255,255,.82);--bord:rgba(255,255,255,.6);
@@ -147,6 +147,8 @@ html[data-halo]{scrollbar-gutter:stable;scrollbar-color:rgba(255,255,255,.45) tr
 @media(min-width:701px){html[data-halo] body #portal-app .session-hero .q-group .btn:not(.button-secondary){background:#fff;color:#7c0d22}}
 /* Grand texte (réglage « Affichage ») : la page est agrandie de 15 %. */
 html[data-halo].text-large body :is(#secure-admin,#portal-app){min-height:calc(100vh / 1.15)}html[data-halo].text-large body .halo-cote{height:calc(100vh / 1.15 - 32px)}
+/* Téléphone couché : le menu prend la hauteur de l'écran et défile */
+@media(min-width:701px) and (max-height:500px){.halo-cote{min-height:0}html[data-halo] body .halo-cote :is(.secure-nav,.secure-account){flex:none}}
 /* Connexion : fond habituel, sans décor */
 html:not([data-halo]) #decor{display:none}
 /* Graphiques et tableaux centrés ; deux graphiques côte à côte sur la fiche */
@@ -159,7 +161,7 @@ html[data-halo] body .secure-content .secure-table td :is(.secure-actions,.rate-
 html[data-halo] body .season-grid{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
 html[data-halo] body .tone-legend{justify-content:center}
 html[data-halo] body .metric-chart-duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 16px;margin-bottom:16px}
-html[data-halo] body .metric-chart-block.is-second{display:block}
+@media(min-width:701px){html[data-halo] body .metric-chart-block.is-second{display:block}}
 html[data-halo] body .metric-chart-single{max-width:640px;margin-inline:auto}html[data-halo] body .metric-chart-toolbar{justify-content:center}html[data-halo] body .metric-chart figcaption{text-align:center}
 @media(min-width:1100px){html[data-halo] body .forme-duo{display:grid;grid-auto-flow:column;grid-template:auto 1fr / repeat(2,minmax(0,1fr));gap:0 16px}html[data-halo] body .forme-duo>div{display:grid}html[data-halo] body .forme-duo .metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}html[data-halo] body .forme-duo .metric-charts{grid-template-columns:repeat(2,minmax(0,1fr))}html[data-halo] body .forme-duo .metric-charts:has(>:only-child){grid-template-columns:1fr}html[data-halo] body .forme-duo .workload-chart{width:100%;height:auto}html[data-halo] body .forme-duo>div>*{min-width:0}}
 }

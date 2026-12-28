@@ -104,7 +104,7 @@
   await check('Staff : tableau de bord complet', async () => {
     must(text(doc, '#secure-content').includes('Tableau de bord'), 'titre absent');
     must(doc.querySelector('.watch-panel'), '« Joueurs à surveiller » absent');
-    must(doc.querySelector('.day-card'), 'carte « Séance du jour » absente');
+    must(doc.querySelector('.halo-bandeau'), 'bandeau de la séance absent');
     must(doc.querySelector('.last-match'), 'carte « Dernier match » absente');
     must(doc.querySelector('.convoc-hero'), 'convocation envoyée absente');
     const later = doc.querySelector('.watch-later');
@@ -209,12 +209,12 @@
   });
   await check('Staff : recherche rapide d’un joueur', async () => {
     await click(doc, '#secure-search', 400);
-    const input = doc.querySelector('#player-search-form input');
+    const input = doc.querySelector('#halo-q');
     must(input, 'champ de recherche absent');
     input.value = 'luc';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     await wait(200);
-    const first = doc.querySelector('[data-open-player]');
+    const first = doc.querySelector('.halo-liste button');
     must(first && /Lucas/.test(first.innerText), 'joueur non trouvé (« luc »)');
     first.click();
     await wait(600);
@@ -423,12 +423,12 @@
   });
   await check('Staff : la planification suit le thème de l’appli', async () => {
     const root = doc.documentElement;
-    const color = () => frame.contentWindow.getComputedStyle(doc.querySelector('.planif')).backgroundColor;
+    const color = () => frame.contentWindow.getComputedStyle(doc.querySelector('.pl-space')).backgroundColor;
     const dark = root.classList.contains('theme-dark');
     root.classList.remove('theme-dark');
-    must(color() === 'rgb(255, 255, 255)', `fond clair attendu : ${color()}`);
+    must(color() === 'rgb(255, 250, 247)', `fond clair attendu : ${color()}`);
     root.classList.add('theme-dark');
-    must(color() !== 'rgb(255, 255, 255)', 'fond sombre attendu');
+    must(color() !== 'rgb(255, 250, 247)', 'fond sombre attendu');
     // Plus un élément est proche, plus il est clair : fond < carte < fenêtre.
     frame.contentWindow.SuiviDark.build();
     const level = (node) => frame.contentWindow.getComputedStyle(node).backgroundColor.match(/\d+/g).slice(0, 3).reduce((sum, value) => sum + Number(value), 0);
@@ -487,7 +487,7 @@
   });
   await check('Staff : « Prochaine séance » si la séance n’a pas encore eu lieu', async () => {
     await go(doc, 'home', 500);
-    const head = text(doc, '.day-card .eyebrow');
+    const head = text(doc, '.halo-quand');
     must(/AUJOURD’HUI|PROCHAINE|DERNIÈRE SÉANCE/i.test(head), `titre : ${head}`);
     return head.split('\n')[0];
   });
@@ -1228,11 +1228,11 @@
     must(saved?.sets.length === 3 && saved.sets.every((set) => set.kg === 16 && set.reps === 10) && saved.source === 'staff', 'charge mal enregistrée');
   });
 
-  await check('Staff : présentation sur ordinateur, téléphone inchangé', async () => {
+  await check('Staff : présentation sur ordinateur et sur téléphone', async () => {
     const win = doc.defaultView;
     const root = doc.documentElement;
     // L’affichage d’un onglet en arrière-plan est ralenti par le navigateur : on attend le changement de présentation.
-    const resize = async (width, large) => { frame.style.width = width; for (let i = 0; i < 100 && (!!root.dataset.halo !== large || !!doc.querySelector('.halo-cote') !== large); i += 1) await wait(100); await wait(200); };
+    const resize = async (width, large) => { frame.style.width = width; for (let i = 0; i < 100 && win.matchMedia('(min-width:701px)').matches !== large; i += 1) await wait(100); await wait(300); };
     await resize('1200px', true);
     await go(doc, 'home', 500);
     must(root.dataset.halo && doc.querySelector('.halo-cote .secure-nav') && doc.querySelector('.halo-bandeau'), 'présentation sur ordinateur absente');
@@ -1249,9 +1249,10 @@
     const other = [...select.options].map((option) => option.value).find((value) => value !== select.value && value !== first);
     if (other) { select.value = other; select.dispatchEvent(new win.Event('change', { bubbles: true })); await wait(200); must(shown()[1].querySelector('select').value === other && shown()[0].querySelector('select').value === first, 'choix du deuxième graphique'); }
     await resize('375px', false);
-    must(!root.dataset.halo && !doc.querySelector('.halo-cote,#decor') && shown().length === 1, 'le téléphone doit garder sa présentation');
+    must(root.dataset.halo && doc.querySelector('#decor') && shown().length === 1, 'téléphone : décor et un seul graphique attendus');
     await go(doc, 'home', 500);
-    must(doc.querySelector('.day-card') && !doc.querySelector('.halo-bandeau'), 'accueil du téléphone modifié');
+    must(doc.querySelector('.halo-bandeau') && doc.querySelectorAll('.halo-kpi').length === 3, 'accueil du téléphone incomplet');
+    must(win.getComputedStyle(doc.querySelector('.bottom-nav')).position === 'fixed' && !doc.querySelector('.secure-nav').offsetParent, 'menu du bas absent');
     must(root.scrollWidth <= 376, 'débordement sur téléphone');
     await resize('1000px', true);
   });

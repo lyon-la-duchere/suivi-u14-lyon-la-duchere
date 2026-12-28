@@ -1,11 +1,10 @@
-// Présentation sur ordinateur : menu flottant, ambiances, recherche rapide (Ctrl K), courbe de l’accueil et animations.
-// Chargé par secure-app.js (SuiviBureau) avec bureau.css, seulement sur un grand écran ; le téléphone garde sa présentation.
+// Présentation de l’appli : menu flottant, ambiances, recherche rapide (Ctrl K), courbe de l’accueil et animations.
+// Chargé par secure-app.js (SuiviBureau) avec bureau.css et telephone.css, sur ordinateur comme sur téléphone.
 (function () {
   const bureau = window.SuiviBureau;
   const root = document.documentElement, calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const $ = (s, b = document) => b.querySelector(s);
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  let actif = false;
   const TEINTES = [['crepuscule', 'Crépuscule', '#d8452f'], ['matin', 'Matin', '#5fa8e0'], ['pelouse', 'Pelouse', '#3f9d62'], ['nuit', 'Nuit', '#15162c']];
   const CLE = 'suivi-ambiance';
   const choisie = () => { let k = ''; try { k = localStorage.getItem(CLE); } catch { /* stockage indisponible */ } return TEINTES.some(([t]) => t === k) && k !== 'nuit' ? k : 'crepuscule'; };
@@ -18,10 +17,11 @@
 
   // « Nuit » est le mode sombre de l’appli (réglage « Affichage » du profil) ; les autres ambiances sont claires.
   const poser = () => {
-    if (!bureau.media.matches) return;
-    if (!$('#secure-admin,#portal-app')) { delete root.dataset.halo; return; } // connexion : présentation habituelle
+    const barre = $('meta[name="theme-color"]');
+    if (!$('#secure-admin,#portal-app')) { if (root.dataset.halo) { delete root.dataset.halo; barre?.setAttribute('content', root.classList.contains('theme-dark') ? '#0e0e10' : '#f9f9fb'); } return; } // connexion : présentation habituelle
     teinte = root.classList.contains('theme-dark') ? 'nuit' : choisie();
     if (root.dataset.halo !== teinte) root.dataset.halo = teinte;
+    barre?.setAttribute('content', getComputedStyle(root).getPropertyValue('--ciel1').trim()); // barre d’état du téléphone
     document.querySelectorAll('.halo-teintes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.teinte === teinte)));
   };
   const choisir = (k) => {
@@ -80,7 +80,6 @@
     [...page.children].slice(0, 8).forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateY(18px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: i * 60, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' }));
   };
   document.addEventListener('click', (e) => {
-    if (!actif) return;
     const t = e.target.closest('[data-teinte]');
     if (t) { const go = () => choisir(t.dataset.teinte); if (document.startViewTransition && !calme) document.startViewTransition(go).ready.catch(() => {}); else go(); return; }
     const k = e.target.closest('[data-kpi]');
@@ -138,29 +137,18 @@
     montrer(); boite.showModal(); q.focus();
     if (!calme) boite.animate([{ opacity: 0, transform: 'translateY(-14px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.3,1)' });
   };
-  window.addEventListener('keydown', (e) => { if (actif && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && $('#secure-admin')) { e.preventDefault(); bureau.chercher(); } }, true);
+  window.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && $('#secure-admin')) { e.preventDefault(); bureau.chercher(); } }, true);
 
-  // Mise en place, et retour à la présentation simple si la fenêtre devient aussi étroite qu’un téléphone.
+  // Mise en place.
   let prevu = 0;
   const suivi = new MutationObserver(() => {
-    if (actif && $('#secure-admin,#portal-app') && (!$('.halo-cote') || $('[data-ambiance]:empty'))) habiller();
-    if (!prevu) prevu = requestAnimationFrame(() => { prevu = 0; if (actif) habiller(); });
+    if ($('#secure-admin,#portal-app') && (!$('.halo-cote') || $('[data-ambiance]:empty'))) habiller();
+    if (!prevu) prevu = requestAnimationFrame(() => { prevu = 0; habiller(); });
   });
-  new MutationObserver(() => { if (actif) poser(); }).observe(root, { attributes: true, attributeFilter: ['class'] });
-  addEventListener('resize', () => { const a = $('#secure-admin') || $('#portal-app'); if (actif && a) glisser(a); });
-  const defaire = () => {
-    delete root.dataset.halo; $('#decor')?.remove(); $('.halo-cherche')?.close();
-    document.querySelectorAll('.halo-pastille,.halo-lab,.halo-k,.halo-teintes').forEach((e) => e.remove());
-    document.querySelectorAll('.halo-cote').forEach((e) => e.replaceWith(...e.childNodes));
-  };
-  const basculer = () => {
-    if (actif === bureau.media.matches) return;
-    actif = bureau.media.matches; bureau.pret = actif;
-    if (actif) { document.body.insertAdjacentHTML('afterbegin', DECOR); poser(); habiller(); suivi.observe(document.body, { childList: true, subtree: true }); }
-    else { suivi.disconnect(); defaire(); }
-    bureau.staff?.accueil();
-  };
-  bureau.media.addEventListener('change', basculer);
-  basculer();
+  new MutationObserver(poser).observe(root, { attributes: true, attributeFilter: ['class'] });
+  addEventListener('resize', () => { const a = $('#secure-admin') || $('#portal-app'); if (a) glisser(a); });
+  bureau.pret = true;
+  document.body.insertAdjacentHTML('afterbegin', DECOR); poser(); habiller(); suivi.observe(document.body, { childList: true, subtree: true });
+  bureau.staff?.accueil();
 
 })();

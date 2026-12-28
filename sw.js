@@ -1,14 +1,14 @@
-const CACHE = 'wellness-u14-v62';
+const CACHE = 'wellness-u14-v63';
 // Fichiers de l'appli, tous servis depuis le site (y compris la bibliothèque Supabase, version figée).
-const SHELL = ['./', 'index.html', 'confidentialite.html', 'demarrage.js', 'base.js', 'maj.js', 'calculs.js', 'excel.js', 'secure-app.js', 'vendor/supabase-2.120.1.min.js', 'manifest.webmanifest', 'logo.svg', 'Logo_Lyon_La_Duchère_-_2021 (1).svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
+const SHELL = ['./', 'index.html', 'confidentialite.html', 'demarrage.js', 'base.js', 'maj.js', 'calculs.js', 'excel.js', 'secure-app.js', 'bureau.css', 'telephone.css', 'bureau.js', 'vendor/supabase-2.120.1.min.js', 'manifest.webmanifest', 'logo.svg', 'Logo_Lyon_La_Duchère_-_2021 (1).svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 const DEV = ['localhost', '127.0.0.1'].includes(self.location.hostname) && !self.location.search.includes('cache');
 
 // Installation : on télécharge toute la nouvelle version (sans le cache HTTP du navigateur).
 // Première installation : activée tout de suite. Mise à jour : elle attend que l'utilisateur touche le bandeau
 // « Nouvelle version disponible » (ou que l'appli soit complètement fermée).
-// Fichiers du staff et présentation sur ordinateur : repris d'avance seulement sur un appareil qui s'en sert déjà
-// (jamais les écrans du staff chez les joueurs, jamais la présentation d'ordinateur sur un téléphone).
-const EXTRAS = { 'planif.js': ['staff.js', 'planif.js'], 'bureau.js': ['bureau.css', 'bureau.js'] };
+// Fichiers du staff : repris d'avance seulement sur un appareil qui s'en sert déjà
+// (jamais les écrans du staff chez les joueurs).
+const EXTRAS = { 'planif.js': ['staff.js', 'planif.js'] };
 const extras = async () => {
   const files = new Set();
   for (const key of await caches.keys()) {
