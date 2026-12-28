@@ -481,6 +481,11 @@
     eq([C.parseInjuryArea('Cheville gauche'), C.parseInjuryArea('Ischio droit'), C.parseInjuryArea(null)], [{ zone: 'cheville_g', spot: '' }, { zone: '', spot: '' }, { zone: '', spot: '' }]);
     eq([['muscle', 'Soléaire'], ['ligament', 'LCA'], ['tendon', 'x'], ['croissance', 'Sever'], ['autre', 'Fracture'], ['autre', 'Ménisque interne'], ['autre', 'Pubalgie']].map((item) => C.injuryTypeOf(...item)), ['Musculaire', 'Entorse / articulaire', 'Tendinite', 'Croissance', 'Fracture', 'Entorse / articulaire', 'Autre']);
   });
+  test('Blessure : endroit exact gardé dans les notes', () => {
+    eq(C.placeNote('juste sous la rotule', ' Depuis lundi '), 'Endroit : juste sous la rotule (à confirmer). Depuis lundi');
+    eq(C.parsePlace('Endroit : juste sous la rotule (à confirmer). Depuis lundi. Voilà'), { label: 'juste sous la rotule', sure: false, text: 'Depuis lundi. Voilà' });
+    eq([C.parsePlace(C.placeNote('le mollet', '', true)), C.parsePlace('IRM faite'), C.parsePlace(null)], [{ label: 'le mollet', sure: true, text: '' }, { label: '', sure: true, text: 'IRM faite' }, { label: '', sure: true, text: '' }]);
+  });
   test('Croissance, charge et douleurs : une seule alerte', () => {
     eq(['Douleur genou', 'J’ai mal au talon', 'Pas mal dormi', 'Plus de douleur', 'ça fait pas mal', '', null].map(C.mentionsPain), [true, true, false, false, false, false, false]);
     eq(C.growthAlert({ growth: { alert: true }, load: null, pain: 4, said: true, zones: [] }).urgent, true);

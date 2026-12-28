@@ -859,9 +859,9 @@
     ventre: { muscle: ['Grand droit (abdominaux)', 'Obliques', 'Psoas'], tendon: ['Bas des abdominaux (pubis)'], croissance: ['Crête iliaque'], autre: ['Contusion'] },
     aine: { muscle: ['Long adducteur', 'Grand adducteur', 'Psoas-iliaque', 'Pectiné'], ligament: ['Ligaments de la hanche'], tendon: ['Tendon des adducteurs', 'Tendon du psoas'], croissance: ['Épine iliaque haute (EIAS)', 'Épine iliaque basse (EIAI)', 'Petit trochanter (psoas)', 'Épiphysiolyse de la hanche', 'Legg-Calvé-Perthes'], autre: ['Pubalgie', 'Conflit de hanche', 'Contusion'] },
     cuisse: { muscle: ['Droit fémoral', 'Vaste médial', 'Vaste latéral', 'Vaste intermédiaire', 'Adducteurs', 'Couturier', 'Tenseur du fascia lata'], tendon: ['Haut du droit fémoral', 'Tendon du quadriceps'], croissance: ['Épine iliaque basse (EIAI)'], autre: ['Contusion (béquille)', 'Fracture'] },
-    genou: { muscle: ['Poplité'], ligament: ['LCA (croisé antérieur)', 'LCP (croisé postérieur)', 'LLI (latéral interne)', 'LLE (latéral externe)'], tendon: ['Tendon rotulien', 'Tendon du quadriceps', 'Patte d’oie', 'Bandelette ilio-tibiale'], croissance: ['Osgood-Schlatter', 'Sinding-Larsen-Johansson', 'Ostéochondrite'], autre: ['Ménisque interne', 'Ménisque externe', 'Luxation de la rotule', 'Syndrome rotulien', 'Contusion', 'Fracture'] },
+    genou: { muscle: ['Poplité'], ligament: ['LCA (croisé antérieur)', 'LCP (croisé postérieur)', 'LLI (latéral interne)', 'LLE (latéral externe)'], tendon: ['Tendon rotulien', 'Tendon du quadriceps', 'Patte d’oie', 'Bandelette ilio-tibiale', 'Bas des ischios'], croissance: ['Osgood-Schlatter', 'Sinding-Larsen-Johansson', 'Ostéochondrite'], autre: ['Ménisque interne', 'Ménisque externe', 'Luxation de la rotule', 'Syndrome rotulien', 'Contusion', 'Fracture'] },
     tibia: { muscle: ['Tibial antérieur', 'Fibulaires (péroniers)'], tendon: ['Tibial antérieur (tendon)'], croissance: ['Osgood-Schlatter'], autre: ['Périostite tibiale', 'Fracture de fatigue', 'Fracture', 'Contusion'] },
-    cheville: { ligament: ['Externe avant (LTFA)', 'Externe milieu (LCF)', 'Interne (deltoïde)', 'Entorse haute (syndesmose)'], tendon: ['Fibulaires (péroniers)', 'Tibial postérieur', 'Tibial antérieur', 'Tendon d’Achille'], croissance: ['Cartilage de la fibula', 'Ostéochondrite du talus'], autre: ['Fracture de la malléole', 'Contusion'] },
+    cheville: { ligament: ['Ligament externe avant (LTFA)', 'Ligament externe milieu (LCF)', 'Ligament interne (deltoïde)', 'Entorse haute (syndesmose)'], tendon: ['Fibulaires (péroniers)', 'Tibial postérieur', 'Tibial antérieur', 'Tendon d’Achille'], croissance: ['Cartilage de la fibula', 'Ostéochondrite du talus'], autre: ['Fracture de la malléole', 'Contusion'] },
     pied: { muscle: ['Muscles de la plante'], ligament: ['Milieu du pied (Lisfranc)', 'Gros orteil'], tendon: ['Extenseurs des orteils', 'Fibulaires (péroniers)', 'Aponévrose plantaire'], croissance: ['Iselin (5e métatarsien)', 'Freiberg (2e métatarsien)'], autre: ['Fracture de fatigue', 'Fracture d’un métatarsien', 'Fracture d’un orteil', 'Contusion'] },
     hautdos: { muscle: ['Trapèze', 'Rhomboïdes', 'Grand dorsal', 'Muscles du cou'], ligament: ['Entorse du cou'], croissance: ['Scheuermann'], autre: ['Fracture d’une côte', 'Contusion'] },
     basdos: { muscle: ['Muscles lombaires', 'Carré des lombes'], ligament: ['Entorse lombaire', 'Sacro-iliaque'], croissance: ['Scheuermann', 'Crête iliaque'], autre: ['Lombalgie', 'Fracture de fatigue (spondylolyse)', 'Contusion'] },
@@ -877,6 +877,13 @@
     const [name, ...rest] = String(text || '').split(' : ');
     const zone = [...ZONE_INDEX.values()].find((item) => item.label === name.trim().toLowerCase());
     return zone ? { zone: zone.id, spot: rest.join(' : ').trim() } : { zone: '', spot: '' };
+  }
+  // Endroit exact touché sur le schéma, gardé au début des notes : « Endroit : juste sous la rotule (à confirmer). ».
+  // « à confirmer » : l’origine vient de l’appli, personne ne l’a encore choisie.
+  const placeNote = (label, text = '', sure = false) => [label ? `Endroit : ${label}${sure ? '' : ' (à confirmer)'}.` : '', String(text || '').trim()].filter(Boolean).join(' ').slice(0, 1000);
+  function parsePlace(notes) {
+    const found = /^Endroit : ([^.]+?)( \(à confirmer\))?\.\s*/.exec(String(notes || ''));
+    return found ? { label: found[1], sure: !found[2], text: notes.slice(found[0].length).trim() } : { label: '', sure: true, text: String(notes || '').trim() };
   }
   // Type de blessure déduit de la structure choisie.
   function injuryTypeOf(group, spot) {
@@ -932,7 +939,7 @@
     fmsScore, bodyFat, squadScores, rankAmong, seasonProgress, itemTrend, vmiGroups,
     weeklyResponseRates, seasonReminder, mergeHistory, isIdle,
     birthdaysSoon, BODY_ZONES, MAX_ZONES, ZONE_INDEX, zonesText, zonesNote, parseZones, isPainQuestion, zoneCounts, mentionsPain, growthAlert,
-    INJURY_GROUPS, INJURY_SPOTS, INJURY_AREA_MAX, injuryArea, parseInjuryArea, injuryTypeOf,
+    INJURY_GROUPS, INJURY_SPOTS, INJURY_AREA_MAX, injuryArea, parseInjuryArea, injuryTypeOf, placeNote, parsePlace,
     normalizeText, nameKey, parseCsv, rowsToObjects, parseNumber, toIsoDate, jumpType, guessColumn, planImport,
     playerMatcher, videoSummary, videoRow, isPercentHeader,
   };

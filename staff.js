@@ -3099,7 +3099,7 @@
         set matchDetailId(value) { matchDetailId = value; },
       });
       // Planche et exports : gardés sur l’appareil du staff pour servir aussi sans réseau.
-      if (navigator.serviceWorker?.controller) setTimeout(() => ['tactique', 'fiche', 'qr', 'bilans'].forEach((name) => fetch(toolUrl(name)).catch(() => {})), 4000);
+      if (navigator.serviceWorker?.controller) setTimeout(() => ['tactique', 'fiche', 'qr', 'bilans', 'corps'].forEach((name) => fetch(toolUrl(name)).catch(() => {})), 4000);
     } catch (error) { console.error(error); }
   }
   const PLANIF_MISSING = '<section class="secure-panel"><h2>Page indisponible</h2><p>Vérifie ta connexion, puis réessaie.</p><button class="btn" type="button" data-planif-retry>Réessayer</button></section>';

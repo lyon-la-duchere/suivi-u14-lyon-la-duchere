@@ -17,6 +17,7 @@ Frontend statique de suivi wellness. Les donnees et les secrets restent dans Sup
 | `staff.js` | Écrans du staff. Téléchargé seulement après la connexion d'un compte staff (`loadStaff`) ; partage les noms de `secure-app.js` : ne jamais déclarer deux fois le même. |
 | `planif.js` | Planification et Composition. Téléchargé seulement par le staff (`loadPlanif`) ; `app` lui donne l'état commun. |
 | `bilans.js` | Page « Bilans » : semaine de l’équipe, bilan d’un joueur (fin de saison, mois, période) et bilan simple des familles. Téléchargé à la demande (`loadTool`). |
+| `corps.js` | Schémas agrandis du corps pour le formulaire de blessure. Téléchargé à la demande. |
 | `qr.js` | Générateur de QR codes (questionnaire de séance, affiche du vestiaire). Téléchargé à la première ouverture d'un QR code. |
 | `tactique.js` | Planche tactique (schémas) et dessin des compositions. Chargé à la demande par `secure-app.js` (`loadTool`). |
 | `fiche.js` | Export de la fiche de séance en PDF et en Excel, sans bibliothèque externe. Chargé à la demande. |
@@ -192,4 +193,4 @@ L'espace joueurs et parents ne change pas : le profil détaillé n'y est jamais 
 - **Silhouette des douleurs** : dès « légère gêne », le joueur peut toucher jusqu’à 5 zones. Elles sont écrites au début de la remarque (« Zones : genou droit, talon gauche. »), sans changement dans Supabase. Le staff les retrouve sur la fiche, onglet Forme (60 jours).
 - **Croissance, charge et douleurs** (`growthAlert`, calculs.js) : une seule alerte par joueur, avec une proposition et le bouton « Alléger » (décision préparée pour 7 jours, visible dans la planification).
 - **Itinéraire** : toucher un lieu propose Google Maps, Waze ou Plans (Apple). **Anniversaires** des 7 prochains jours sur l’accueil du staff. **Import MySprint / MyJump** : Planification → Tests et mesures → « Importer un fichier ».
-- **Blessures** (v67) : la zone se choisit sur la silhouette, puis le muscle, le ligament, le tendon ou la maladie de croissance (`INJURY_SPOTS`, calculs.js). Le type et la zone (« Genou droit : Osgood-Schlatter », 60 caractères au plus) se remplissent seuls, dans les colonnes existantes.
+- **Blessures** (v69) : silhouette, puis schéma agrandi de la zone (`corps.js`) où l’on touche l’endroit exact. L’appli en déduit l’origine probable (`VIEWS` dans corps.js, noms dans `INJURY_SPOTS`, calculs.js), modifiable ensuite. Le type et la zone (« Genou droit : Osgood-Schlatter ») se remplissent seuls ; l’endroit est gardé au début des notes (« Endroit : juste sous la rotule (à confirmer). »). Aucun changement dans Supabase.

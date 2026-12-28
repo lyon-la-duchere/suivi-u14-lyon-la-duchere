@@ -1679,13 +1679,26 @@
     const touch = (id) => injury.querySelector(`[data-zone="${id}"]`).dispatchEvent(new doc.defaultView.MouseEvent('click', { bubbles: true }));
     const press = (name) => [...injury.querySelectorAll('[data-spot]')].find((button) => button.textContent === name).click();
     touch('genou_g');
-    press('LCA (croisé antérieur)');
-    must(injury.elements.body_area.value === 'Genou gauche : LCA (croisé antérieur)' && injury.elements.injury_type.value === 'Entorse / articulaire', 'ligament mal repris');
-    press('Osgood-Schlatter');
-    must(injury.elements.injury_type.value === 'Croissance' && injury.querySelectorAll('[data-spot][aria-pressed="true"]').length === 1, 'maladie de croissance mal reprise');
+    for (let i = 0; i < 40 && !injury.querySelector('.cp-views'); i += 1) await wait(100);
+    // Tous les schémas : chaque zone a le sien, chaque origine proposée existe dans la liste, chaque endroit a un nom unique.
+    const { SuiviCorps: maps, SuiviCalc: calc } = doc.defaultView;
+    const wrong = [...calc.ZONE_INDEX.values()].flatMap(({ id, key }) => {
+      const spots = maps.spotsOf(key);
+      const names = Object.values(calc.INJURY_SPOTS[key]).flat();
+      const missing = names.filter((name) => !spots.some((item) => item.from.includes(name)));
+      return [...(spots.length && maps.render(id).includes('<svg') ? [] : [`${key} sans schéma`]), ...spots.flatMap((item) => item.from.filter((name) => !names.includes(name)).map((name) => `${key} : ${name}`)), ...(new Set(spots.map((item) => item.label)).size === spots.length ? [] : [`${key} : doublon`]), ...spots.filter((item) => /[.]/.test(item.label)).map((item) => item.label), ...missing.map((name) => `${key} : « ${name} » sans endroit`)];
+    });
+    must(!wrong.length, `schémas : ${wrong.join(' | ')}`);
+    const show = (label) => [...injury.querySelectorAll('[data-spot-id]')].find((item) => (item.getAttribute('aria-label') || item.textContent).includes(label)).dispatchEvent(new doc.defaultView.MouseEvent('click', { bubbles: true }));
+    show('la bosse de l’os');
+    must(injury.elements.body_area.value === 'Genou gauche : Osgood-Schlatter' && injury.elements.injury_type.value === 'Croissance', 'origine mal déduite');
+    show('juste sous la rotule');
+    must(injury.elements.body_area.value === 'Genou gauche : Tendon rotulien' && injury.elements.injury_type.value === 'Tendinite' && injury.querySelectorAll('[data-spot-id][aria-pressed="true"]').length === 1, 'un seul endroit attendu');
+    press('Sinding-Larsen-Johansson');
+    must(injury.elements.injury_type.value === 'Croissance' && /Origine choisie/.test(injury.textContent), 'origine non modifiable');
     touch('talon_d');
     must(injury.elements.body_area.value === 'Talon droit' && injury.querySelectorAll('[data-zone="genou_g"][aria-pressed="true"]').length === 0, 'une seule zone attendue');
-    press('Sever');
+    show('l’arrière du talon');
     const sheet = injury.closest('dialog');
     const root = doc.documentElement;
     const wide = [...doc.querySelectorAll('body *')].filter((item) => item.getBoundingClientRect().right > root.clientWidth + 1 && !item.closest('#decor')).slice(0, 8).map((item) => `${item.tagName}.${item.className.baseVal ?? item.className} « ${item.textContent.trim().slice(0, 25)} » ${Math.round(item.getBoundingClientRect().right)}`).join(' | ');
@@ -1693,6 +1706,11 @@
     injury.requestSubmit();
     await wait(700);
     must(/Croissance · Talon droit : Sever/.test(text(doc, '.profile-tab-body')), 'zone précise non enregistrée');
+    must(/Endroit : l’arrière du talon \(à confirmer\)/.test(text(doc, '.profile-tab-body')), 'endroit exact non gardé');
+    // Rouvrir : l’endroit est retrouvé, et le texte libre reste propre.
+    await click(doc, '.profile-tab-body [data-action="portal-edit-injury"]', 400);
+    must(doc.querySelector('#injury-form [data-spot-id][aria-pressed="true"]')?.getAttribute('aria-label') === 'l’arrière du talon' && !/Endroit/.test(doc.querySelector('#injury-form [name="notes"]').value), 'endroit non retrouvé en modifiant');
+    doc.querySelector('dialog[open]').close();
     must(/Déclarée par le joueur/.test(text(doc, '.profile-tab-body')) && doc.querySelector('.profile-tab-body [data-action="portal-delete-injury"]'), 'blessure déclarée absente');
     must((win.__portalWrites || []).map((item) => item[0]).join(',') === 'portal_update_player,portal_save_injury', 'appels inattendus');
     await click(doc, '[data-tab-key="morpho"]', 250);
