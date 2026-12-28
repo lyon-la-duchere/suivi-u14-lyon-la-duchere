@@ -1274,6 +1274,13 @@
       doc.querySelector('.rpe-all [data-rpe="6"]').click(); doc.querySelector('.rpe-all [data-rpe="7"]').click();
       must(value(rows[0]) === '0' && rows.slice(1).every((row) => value(row) === '7'), 'même RPE pour tous');
     }
+    const { width } = frame.style;
+    frame.style.width = '375px'; await wait(600);
+    const sizes = [...rows[0].querySelectorAll('[data-rpe]')].map((button) => button.getBoundingClientRect());
+    must(sizes.every((box) => box.width >= 24 && box.height >= 44 && box.right <= 375 && Math.abs(box.top - sizes[0].top) < 2), `échelle trop petite sur téléphone : ${Math.round(sizes[0].width)} px`);
+    const box = doc.querySelector('dialog[open]');
+    must(box.scrollWidth <= box.clientWidth, 'la fenêtre RPE déborde sur téléphone');
+    frame.style.width = width; await wait(600);
     doc.querySelector('dialog[open]')?.close();
     must(!doc.querySelector('.halo-cote .halo-teintes'), 'ambiance encore dans le menu');
     await click(doc, '.secure-account', 600);
@@ -1622,6 +1629,11 @@
   await check('Lien : la vraie page de connexion s’ouvre', async () => {
     const page = await open('../index.html');
     must(page.querySelector('.access-card h1')?.textContent === 'Connexion' && page.querySelector('#signup-form'), 'secure-app.js ne s’est pas lancé');
+    const { width } = frame.style;
+    frame.style.width = '1200px'; await wait(1500);
+    const decor = page.querySelector('#decor');
+    must(!page.documentElement.dataset.halo && (!decor || page.defaultView.getComputedStyle(decor).display === 'none'), 'la connexion doit garder son fond habituel');
+    frame.style.width = width;
     // staff.js et planif.js partagent ses noms : ils doivent aussi se charger.
     for (const name of ['staff', 'planif']) {
       const failed = await new Promise((resolve) => {

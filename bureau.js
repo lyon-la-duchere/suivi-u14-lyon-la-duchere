@@ -19,6 +19,7 @@
   // « Nuit » est le mode sombre de l’appli (réglage « Affichage » du profil) ; les autres ambiances sont claires.
   const poser = () => {
     if (!bureau.media.matches) return;
+    if (!$('#secure-admin,#portal-app')) { delete root.dataset.halo; return; } // connexion : présentation habituelle
     teinte = root.classList.contains('theme-dark') ? 'nuit' : choisie();
     if (root.dataset.halo !== teinte) root.dataset.halo = teinte;
     document.querySelectorAll('.halo-teintes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.teinte === teinte)));
@@ -32,6 +33,16 @@
     const champ = $('select[data-display="theme"]'); if (champ) champ.value = k === 'nuit' ? 'dark' : 'light';
   };
 
+  // Le stade s’allume : à l’entrée dans l’appli, une fois par ouverture du navigateur.
+  const allumer = () => {
+    let vu = calme; try { vu = vu || !!sessionStorage.getItem('suivi-ouverture'); sessionStorage.setItem('suivi-ouverture', '1'); } catch { vu = true; }
+    if (vu) return;
+    const o = document.createElement('div'); o.id = 'ouverture'; o.setAttribute('aria-hidden', 'true'); o.innerHTML = '<img src="logo.svg" alt="">Suivi U14'; document.body.append(o);
+    $('img', o).animate([{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 400, easing: 'ease-out' });
+    o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: 500, fill: 'forwards' }); setTimeout(() => o.remove(), 1100);
+    $('#decor').animate([{ filter: 'brightness(.15)', transform: 'scale(1.12)' }, { filter: 'none', transform: 'none' }], { duration: 1600, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  };
+
   // Menu : l'en-tête et le menu de l'appli sont rangés dans un même panneau flottant.
   const LABELS = { home: 'Terrain', players: 'Équipe', dashboard: 'Mon espace' };
   const habiller = () => {
@@ -43,7 +54,7 @@
       nav.insertAdjacentHTML('afterbegin', '<span class="halo-pastille" aria-hidden="true"></span>');
       [...nav.querySelectorAll('button')].forEach((b) => { const l = LABELS[b.dataset.group || b.dataset.portalTab]; if (l) b.insertAdjacentHTML('beforebegin', `<p class="halo-lab">${l}</p>`); });
       $('#secure-search', cote)?.insertAdjacentHTML('beforeend', '<span class="halo-k">Ctrl K</span>');
-      poser();
+      poser(); allumer();
     }
     // Choix de l’ambiance : page Mon profil, « Affichage sur cet appareil ».
     const choix = $('[data-ambiance]', app);
@@ -152,12 +163,4 @@
   bureau.media.addEventListener('change', basculer);
   basculer();
 
-  // Le stade s’allume : une fois par ouverture du navigateur.
-  let vu = calme || !actif; try { vu = vu || !!sessionStorage.getItem('suivi-ouverture'); sessionStorage.setItem('suivi-ouverture', '1'); } catch { vu = true; }
-  if (!vu) {
-    const o = document.createElement('div'); o.id = 'ouverture'; o.setAttribute('aria-hidden', 'true'); o.innerHTML = '<img src="logo.svg" alt="">Suivi U14'; document.body.append(o);
-    $('img', o).animate([{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 400, easing: 'ease-out' });
-    o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: 500, fill: 'forwards' }); setTimeout(() => o.remove(), 1100);
-    $('#decor').animate([{ filter: 'brightness(.15)', transform: 'scale(1.12)' }, { filter: 'none', transform: 'none' }], { duration: 1600, easing: 'cubic-bezier(.2,.7,.2,1)' });
-  }
 })();
