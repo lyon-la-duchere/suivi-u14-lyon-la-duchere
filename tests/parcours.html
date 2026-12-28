@@ -1686,7 +1686,10 @@
     touch('talon_d');
     must(injury.elements.body_area.value === 'Talon droit' && injury.querySelectorAll('[data-zone="genou_g"][aria-pressed="true"]').length === 0, 'une seule zone attendue');
     press('Sever');
-    must(doc.documentElement.scrollWidth <= doc.documentElement.clientWidth, 'le formulaire déborde');
+    const sheet = injury.closest('dialog');
+    const root = doc.documentElement;
+    const wide = [...doc.querySelectorAll('body *')].filter((item) => item.getBoundingClientRect().right > root.clientWidth + 1 && !item.closest('#decor')).slice(0, 8).map((item) => `${item.tagName}.${item.className.baseVal ?? item.className} « ${item.textContent.trim().slice(0, 25)} » ${Math.round(item.getBoundingClientRect().right)}`).join(' | ');
+    must(root.scrollWidth <= root.clientWidth && sheet.scrollWidth <= sheet.clientWidth, `débordement : page ${root.scrollWidth}/${root.clientWidth}, fenêtre ${sheet.scrollWidth}/${sheet.clientWidth} ${wide}`);
     injury.requestSubmit();
     await wait(700);
     must(/Croissance · Talon droit : Sever/.test(text(doc, '.profile-tab-body')), 'zone précise non enregistrée');
