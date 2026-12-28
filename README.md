@@ -16,6 +16,7 @@ Frontend statique de suivi wellness. Les donnees et les secrets restent dans Sup
 | `secure-app.js` | Connexion, questionnaires, espace joueurs/parents et fonctions communes (utilise `calculs.js`). |
 | `staff.js` | Écrans du staff. Téléchargé seulement après la connexion d'un compte staff (`loadStaff`) ; partage les noms de `secure-app.js` : ne jamais déclarer deux fois le même. |
 | `planif.js` | Planification et Composition. Téléchargé seulement par le staff (`loadPlanif`) ; `app` lui donne l'état commun. |
+| `bilans.js` | Page « Bilans » : semaine de l’équipe, bilan d’un joueur (fin de saison, mois, période) et bilan simple des familles. Téléchargé à la demande (`loadTool`). |
 | `qr.js` | Générateur de QR codes (questionnaire de séance, affiche du vestiaire). Téléchargé à la première ouverture d'un QR code. |
 | `tactique.js` | Planche tactique (schémas) et dessin des compositions. Chargé à la demande par `secure-app.js` (`loadTool`). |
 | `fiche.js` | Export de la fiche de séance en PDF et en Excel, sans bibliothèque externe. Chargé à la demande. |
@@ -128,7 +129,7 @@ L'espace joueurs et parents ne change pas : le profil détaillé n'y est jamais 
 ### Photo de profil et bilan sur une période au choix
 
 - Script `supabase/2026-12-10_photos.sql`. Bouton 📷 sur la photo de la fiche : l'image est recadrée et allégée (320 × 400, ~20 Ko) avant l'envoi. Visible du staff uniquement, jamais envoyée à l'espace joueurs/parents.
-- « 📄 Bilan » : période au choix (du … au …), avec raccourcis ce mois-ci, mois dernier, 30 derniers jours, depuis le début de la saison. Un mois entier reste un « bilan mensuel » comparé au mois précédent ; sinon, la comparaison se fait avec la période précédente de même durée.
+- « 📄 Bilan » : voir « Bilans, douleurs et croissance (v66) » plus bas.
 
 ## Lisibilité
 
@@ -184,3 +185,10 @@ L'espace joueurs et parents ne change pas : le profil détaillé n'y est jamais 
 - **Programme montré aux joueurs** (script `supabase/2026-12-22_travail_joueurs.sql`) : page d'une séance, « Montrer le programme » : thème, matériel, travail à la maison (équipe ou joueurs choisis) avec case « fait ». Lignes `pub_` de `app_settings` ; les joueurs passent par la fonction `player_work`, qui ne renvoie que ce qui les concerne.
 - **Musculation** (même script, table `player_strength`) : charges et répétitions notées par le joueur, sa famille ou le staff, progression par exercice dans l'onglet Tests de la fiche. La famille ne modifie pas les lignes du staff. Sans le script, ces écrans restent cachés.
 - **Menu du staff en 6 rubriques** (`NAV_GROUPS` dans `secure-app.js`) : Accueil, Planification, Séances (+ Présences), Matchs (+ Composition, Temps de jeu), Joueurs (Effectif, Comptes des familles), Suivi (Charge, Wellness, Questionnaires). Messagerie : icône en haut à droite. Sur téléphone : boutons de 44 px et textes d'au moins 12 px, sauf dans les graphiques et les calendriers.
+
+### Bilans, douleurs et croissance (v66)
+
+- **Bilans** (menu Accueil → Bilans, ou bouton « Bilan » d’une fiche joueur) : semaine de l’équipe, ou un joueur à la fois. Fin de saison, un mois ou une autre période ; parties au choix ; PDF d’un joueur ou de tous. Le bilan compare le joueur à lui-même, jamais aux autres. Le mot du coach, les points forts, l’axe de travail et l’objectif s’enregistrent tout seuls dans `app_settings` (`plan_bilan_<période>_<joueur>`, lignes lues par le staff seulement) ; ils sont dans la copie des données du joueur et partent avec lui. Dans l’espace famille, le bilan reste sans temps de jeu, sans blessures et sans texte du staff.
+- **Silhouette des douleurs** : dès « légère gêne », le joueur peut toucher jusqu’à 5 zones. Elles sont écrites au début de la remarque (« Zones : genou droit, talon gauche. »), sans changement dans Supabase. Le staff les retrouve sur la fiche, onglet Forme (60 jours).
+- **Croissance, charge et douleurs** (`growthAlert`, calculs.js) : une seule alerte par joueur, avec une proposition et le bouton « Alléger » (décision préparée pour 7 jours, visible dans la planification).
+- **Itinéraire** : toucher un lieu propose Google Maps, Waze ou Plans (Apple). **Anniversaires** des 7 prochains jours sur l’accueil du staff. **Import MySprint / MyJump** : Planification → Tests et mesures → « Importer un fichier ».

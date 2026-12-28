@@ -208,7 +208,7 @@
     scaleOptions, phoneDigits, phoneLogin, loginIdentifier, contactText, stableJson,
     teamStats, ageOn, maturityOffset, heightVelocity, growthStatus, currentSeason, inSeason, nextSeasonLabel,
     FMS_TESTS, FMS_CLEARING, FMS_KEYS, SKINFOLDS, BODY_KEYS, testCatalog, testIndex, customTestKey, fmsScore, bodyFat, squadScores, rankAmong, seasonProgress, itemTrend, vmiGroups,
-    parseCsv, rowsToObjects, weeklyResponseRates, seasonReminder, mergeHistory, isIdle, parseNumber, guessColumn, planImport, videoSummary, videoRow, isPercentHeader, nameKey,
+    parseCsv, rowsToObjects, weeklyResponseRates, seasonReminder, mergeHistory, isIdle, birthdaysSoon, MAX_ZONES, ZONE_INDEX, zonesText, zonesNote, parseZones, isPainQuestion, zoneCounts, mentionsPain, growthAlert, parseNumber, guessColumn, planImport, videoSummary, videoRow, isPercentHeader, nameKey,
   } = window.SuiviCalc;
 
   const client = runtime.client;
@@ -263,6 +263,7 @@
     .format(new Date(`${value}T12:00:00`));
 
   const scaleChoiceInner = (option) => `<span class="scale-dot" style="--dot:${option.color}">${option.value}</span><span class="scale-text"><strong>${html(option.label || `Note ${option.value}`)}</strong>${option.detail ? `<small>${html(option.detail)}</small>` : ''}</span>`;
+  const BODY_CSS = `.bz-map{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:420px;margin:8px auto 0}.bz-map figure{margin:0;text-align:center}.bz-map svg{display:block;width:100%;height:auto;touch-action:manipulation}.bz-map svg text{fill:var(--t-ink2);font:600 11px var(--f),system-ui,sans-serif}.bz-map figcaption{margin-top:3px;color:var(--t-ink2);font-size:14px;font-weight:600}.bz{fill:#e4dcd6;stroke:#fff;stroke-width:1.5}.bz-off{fill:#efe9e4}.bz[data-zone]{cursor:pointer;-webkit-tap-highlight-color:transparent;outline:0}.bz[data-zone]:hover{fill:#d6cac2}.bz[aria-pressed="true"],.bz[aria-pressed="true"]:hover{fill:#c0291f}.bz:focus-visible{stroke:var(--t-ink);stroke-width:3}.bz-n1{fill:#f0a35e}.bz-n2{fill:#e06b3c}.bz-n3{fill:#b3261e}.bz-list{min-height:24px;margin:8px 0 0!important;text-align:center;font-size:16px;font-weight:700}.bz-list::first-letter{text-transform:uppercase}.pain-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:21px;align-items:center}.pain-list{margin:0;padding:0;list-style:none}.pain-list li{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;padding:8px 0;border-top:1px solid var(--t-line)}.pain-list li:first-child{border-top:0}.pain-list i{width:13px;height:13px;border-radius:5px}.pain-list i.bz-n1{background:#f0a35e}.pain-list i.bz-n2{background:#e06b3c}.pain-list i.bz-n3{background:#b3261e}.pain-list strong::first-letter{text-transform:uppercase}.pain-list strong{display:inline-block}.pain-list span{margin-left:auto;color:var(--t-ink2);font-size:14px}.bz-ask{margin-top:13px;padding:13px;border-radius:14px;background:var(--t-soft)}.bz-ask[hidden]{display:none}.bz-ask>p{margin:0}`;
   const SCALE_CSS = `.scale-list{display:grid;gap:7px}.scale-choice{box-sizing:border-box;position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:50px;margin:0;padding:8px 12px;border:1.5px solid var(--t-line);border-radius:14px;background:#fff;color:var(--t-ink);text-align:left;font:inherit;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}.scale-choice:hover{border-color:var(--t-line);background:var(--t-soft)}.scale-choice input{position:absolute;opacity:0;pointer-events:none}.scale-dot{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--dot);color:#fff;font-weight:700;font-size:14px;text-shadow:0 1px 1px #0004;box-shadow:inset 0 -2px 0 #0002}.scale-text{flex:1;display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}.scale-text strong{font-size:14px;font-weight:700;line-height:1.25}.scale-text small{color:var(--t-mut);font-size:13px;line-height:1.3}.scale-choice[aria-pressed=true],.scale-choice:has(input:checked){border-color:var(--t-acc);background:var(--t-accsoft);box-shadow:0 0 0 2px #8e1b2c22}.scale-choice[aria-pressed=true]::after,.scale-choice:has(input:checked)::after{content:'✓';margin-left:auto;color:var(--t-acc);font-weight:700}.scale-choice:has(input:focus-visible),.scale-choice:focus-visible{outline:3px solid #8e1b2c55;outline-offset:2px}.scale-choice:disabled{opacity:.55;cursor:not-allowed}`;
 
   // ——— Questionnaire sans compte (lien d’une séance, QR code du vestiaire, ancien lien personnel) ———
@@ -285,7 +286,7 @@
     const card = one('.player-card');
     if (card && !one('.legal-link')) card.insertAdjacentHTML('afterend', '<p class="legal-link"><a href="confidentialite.html">Confidentialité et mentions légales</a></p>');
     const playerCss = document.createElement('style');
-    playerCss.textContent = `${SCALE_CSS}.player-card h1{overflow-wrap:anywhere}.pq-done .pq-advice{margin:13px 0;padding:13px 21px;border-radius:12px;background:#eef6ef;color:var(--t-ink);font-size:16px;font-weight:600;line-height:1.4}.pq-names{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:13px}.pq-names button{min-height:54px;padding:5px 13px;border:1.5px solid var(--t-line);border-radius:14px;background:#fff;color:var(--t-ink);font:700 16px var(--f),system-ui,sans-serif;overflow-wrap:anywhere;cursor:pointer}.pq-names button:hover,.pq-names button:focus-visible{border-color:var(--t-acc)}.pq-names small{display:block;margin-top:2px;color:var(--t-ink);font-size:14px;font-weight:600}.pq-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}.pq-top strong{font-size:16px}.pq-link{min-height:44px;padding:0 5px;border:0;background:none;color:var(--t-acc);font:600 14px var(--f),system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.pq-bar{height:6px;margin:5px 0 13px;border-radius:3px;background:var(--t-line);overflow:hidden}.pq-bar i{display:block;height:100%;border-radius:3px;background:var(--t-acc)}.player-card h2{margin:0 0 5px;font-size:20px;line-height:1.25;outline:0}.player-card .pq-help{margin:0 0 13px;color:var(--t-ink2);font-size:14px}.pq-field{box-sizing:border-box;width:100%;min-height:48px;margin-top:5px;padding:8px 13px;border:1px solid var(--t-line);border-radius:10px;background:#fff;color:var(--t-ink);font:16px var(--f),system-ui,sans-serif}.pq-label{display:block;margin-top:13px;color:var(--t-ink);font-size:14px;font-weight:600}.pq-recap{margin:13px 0 0;padding:0;list-style:none}.pq-recap button{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:5px 0;border:0;border-top:1px solid var(--t-line);background:none;color:var(--t-ink);font:14px var(--f),system-ui,sans-serif;text-align:left;cursor:pointer}.pq-recap span:nth-child(2){flex:1}.pq-recap small{color:var(--t-ink2);font-size:14px}.pq-main{box-sizing:border-box;width:100%;min-height:54px;margin-top:13px;border:0;border-radius:14px;background:var(--t-acc);color:#fff;font:700 16px var(--f),system-ui,sans-serif;cursor:pointer}.pq-main:disabled{opacity:.6}.pq-main.is-second{border:1px solid var(--t-line);background:#fff;color:var(--t-acc)}.pq-error{margin:13px 0 0;color:#a32a1c!important;font-size:14px!important;font-weight:600}.pq-ok{display:grid;place-items:center;width:64px;height:64px;margin:5px auto 13px;border-radius:50%;background:var(--t-ink);color:#fff;font-size:34px}.pq-done{text-align:center}`;
+    playerCss.textContent = `${SCALE_CSS}${BODY_CSS}.player-card h1{overflow-wrap:anywhere}.pq-done .pq-advice{margin:13px 0;padding:13px 21px;border-radius:12px;background:#eef6ef;color:var(--t-ink);font-size:16px;font-weight:600;line-height:1.4}.pq-names{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:13px}.pq-names button{min-height:54px;padding:5px 13px;border:1.5px solid var(--t-line);border-radius:14px;background:#fff;color:var(--t-ink);font:700 16px var(--f),system-ui,sans-serif;overflow-wrap:anywhere;cursor:pointer}.pq-names button:hover,.pq-names button:focus-visible{border-color:var(--t-acc)}.pq-names small{display:block;margin-top:2px;color:var(--t-ink);font-size:14px;font-weight:600}.pq-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}.pq-top strong{font-size:16px}.pq-link{min-height:44px;padding:0 5px;border:0;background:none;color:var(--t-acc);font:600 14px var(--f),system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.pq-bar{height:6px;margin:5px 0 13px;border-radius:3px;background:var(--t-line);overflow:hidden}.pq-bar i{display:block;height:100%;border-radius:3px;background:var(--t-acc)}.player-card h2{margin:0 0 5px;font-size:20px;line-height:1.25;outline:0}.player-card .pq-help{margin:0 0 13px;color:var(--t-ink2);font-size:14px}.pq-field{box-sizing:border-box;width:100%;min-height:48px;margin-top:5px;padding:8px 13px;border:1px solid var(--t-line);border-radius:10px;background:#fff;color:var(--t-ink);font:16px var(--f),system-ui,sans-serif}.pq-label{display:block;margin-top:13px;color:var(--t-ink);font-size:14px;font-weight:600}.pq-recap{margin:13px 0 0;padding:0;list-style:none}.pq-recap button{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:5px 0;border:0;border-top:1px solid var(--t-line);background:none;color:var(--t-ink);font:14px var(--f),system-ui,sans-serif;text-align:left;cursor:pointer}.pq-recap span:nth-child(2){flex:1}.pq-recap small{color:var(--t-ink2);font-size:14px}.pq-main{box-sizing:border-box;width:100%;min-height:54px;margin-top:13px;border:0;border-radius:14px;background:var(--t-acc);color:#fff;font:700 16px var(--f),system-ui,sans-serif;cursor:pointer}.pq-main:disabled{opacity:.6}.pq-main.is-second{border:1px solid var(--t-line);background:#fff;color:var(--t-acc)}.pq-error{margin:13px 0 0;color:#a32a1c!important;font-size:14px!important;font-weight:600}.pq-ok{display:grid;place-items:center;width:64px;height:64px;margin:5px auto 13px;border-radius:50%;background:var(--t-ink);color:#fff;font-size:34px}.pq-done{text-align:center}`;
     document.head.append(playerCss);
     const waiting = one('#player-message');
     one('.player-submit').disabled = true;
@@ -335,6 +336,8 @@
       let kind = 'wellness';
       let answers = {};
       let step = 0;
+      let zones = []; // zones douloureuses touchées sur la silhouette
+      let afterZones = 0; // étape suivante, une fois la silhouette passée
       let passing = false; // téléphone ou tablette passé de main en main : aucun prénom n’est retenu
       const now = () => { const date = new Date(); return date.getHours() * 60 + date.getMinutes(); };
       const isDone = (key) => (key === 'wellness' ? player?.wellnessDone : player?.workloadDone);
@@ -350,6 +353,7 @@
       }
       function begin(wanted) {
         answers = {};
+        zones = [];
         step = 0;
         kind = wanted || (hasLoad && !isDone('workload') && (isDone('wellness') || after()) ? 'workload' : 'wellness');
         if (isDone(kind)) { finished(''); return; }
@@ -376,9 +380,16 @@
           : `${field(item)}<p class="pq-error" role="alert"></p><button type="button" class="pq-main" data-pq="next">Suivant</button>`;
         show(`${top()}<div class="pq-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${list.length}" aria-valuenow="${step}" aria-label="Avancement"><i style="width:${Math.round(((step + 1) / (list.length + 1)) * 100)}%"></i></div><p class="eyebrow">${kind === 'wellness' ? 'Avant la séance' : 'Après la séance'} · ${step + 1} sur ${list.length}</p><h2 tabindex="-1">${html(item.prompt)}</h2>${item.helpText ? `<p class="pq-help">${html(item.helpText)}</p>` : ''}${control}<div class="pq-top">${step ? '<button type="button" class="pq-link" data-pq="back">‹ Question précédente</button>' : swap}</div>`);
       }
+      // Dès une « légère gêne » : le joueur montre où il a mal (facultatif).
+      const hurts = () => kind === 'wellness' && steps().some((item) => isPainQuestion(item) && item.type === 'scale' && Number(answers[item.id]) < Number(item.scaleMax ?? 5));
+      function where(next) {
+        afterZones = next;
+        show(`${top()}<p class="eyebrow">Avant la séance · douleurs</p><h2 tabindex="-1">Où as-tu mal ?</h2><p class="pq-help">Touche la zone sur le dessin. Tu peux en choisir plusieurs.</p>${bodyMap(zones)}<button type="button" class="pq-main" data-pq="zones-next">${zones.length ? 'Continuer' : 'Nulle part en particulier'}</button>`);
+        bindBodyMap(card, zones, (list) => { zones = list; one('[data-pq="zones-next"]', card).textContent = zones.length ? 'Continuer' : 'Nulle part en particulier'; });
+      }
       function review() {
         const line = (item, index) => { const option = item.type === 'scale' ? scaleOptions(item).find((entry) => entry.value === answers[item.id]) : null; return `<li><button type="button" data-pq="edit" data-step="${index}">${option ? `<span class="scale-dot" style="--dot:${option.color}">${option.value}</span>` : '<span></span>'}<span>${html(item.prompt)}</span><small>${html(option ? option.label || '' : answers[item.id])} · Modifier</small></button></li>`; };
-        show(`${top()}<h2 tabindex="-1">C’est bon pour toi ?</h2><ul class="pq-recap">${steps().map(line).join('')}</ul>${extras().map((item) => `<label class="pq-label">${html(item.prompt)} (facultatif)${field(item)}</label>`).join('')}<p class="pq-error" role="alert"></p><button type="button" class="pq-main" data-pq="send">Envoyer mes réponses</button>`);
+        show(`${top()}<h2 tabindex="-1">C’est bon pour toi ?</h2><ul class="pq-recap">${steps().map(line).join('')}${hurts() ? `<li><button type="button" data-pq="zones"><span></span><span>Où ?</span><small>${html(zonesText(zones) || 'Pas précisé')} · Modifier</small></button></li>` : ''}</ul>${extras().map((item) => `<label class="pq-label">${html(item.prompt)} (facultatif)${field(item)}</label>`).join('')}<p class="pq-error" role="alert"></p><button type="button" class="pq-main" data-pq="send">Envoyer mes réponses</button>`);
       }
       // sent : questionnaire qui vient d’être envoyé, « early » (revenu trop tôt) ou vide (déjà rempli).
       function finished(sent) {
@@ -395,7 +406,8 @@
         button.textContent = 'Envoi…';
         error.textContent = '';
         const filled = Object.fromEntries(Object.entries(answers).filter(([, value]) => value !== ''));
-        const result = await withRetry(() => client.functions.invoke('submit-wellness', { body: shared ? { sharedToken: shared, playerId: player.id, questionnaire: kind, answers: filled } : { token, questionnaire: kind, answers: filled } }), () => { button.textContent = 'Connexion lente, nouvel essai…'; });
+        const place = hurts() && zones.length ? { note: zonesNote(zones) } : {};
+        const result = await withRetry(() => client.functions.invoke('submit-wellness', { body: shared ? { sharedToken: shared, playerId: player.id, questionnaire: kind, answers: filled, ...place } : { token, questionnaire: kind, answers: filled, ...place } }), () => { button.textContent = 'Connexion lente, nouvel essai…'; });
         if (result.error) {
           const text = await reason(result, '');
           if (/déjà (été )?(rempli|enregistr)/i.test(text)) {
@@ -432,18 +444,23 @@
         else if (pq === 'load') begin('workload');
         else if (pq === 'back') { step -= 1; question(); }
         else if (pq === 'edit') { step = Number(button.dataset.step); question(); }
+        else if (pq === 'zones') where(steps().length);
+        else if (pq === 'zones-next') { step = afterZones; question(); }
         else if (pq === 'next') {
           const value = answers[steps()[step].id];
           if (value === undefined || String(value).trim() === '') { one('.pq-error', card).textContent = 'Réponds avant de continuer.'; return; }
           step += 1;
           question();
         } else if (pq === 'rate') {
-          answers[steps()[step].id] = Number(button.dataset.value);
+          const rated = steps()[step];
+          answers[rated.id] = Number(button.dataset.value);
+          const painful = isPainQuestion(rated) && hurts();
+          if (isPainQuestion(rated) && !painful) zones = [];
           many('[data-pq="rate"]', card).forEach((item) => { item.setAttribute('aria-pressed', String(item === button)); item.setAttribute('aria-checked', String(item === button)); });
           // Le choix reste visible un instant, puis la question suivante arrive. Après une correction : retour à la vérification.
           const complete = steps().every((item) => answers[item.id] !== undefined);
           moving = true;
-          setTimeout(() => { moving = false; step = complete ? steps().length : step + 1; question(); }, 220);
+          setTimeout(() => { moving = false; const next = complete ? steps().length : step + 1; if (painful) { where(next); return; } step = next; question(); }, 220);
         } else if (pq === 'send') send(button);
       });
       if (!shared) { begin('wellness'); return; }
@@ -963,141 +980,6 @@
     return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Saison</p><h2>${isPortal() ? 'Présences' : 'Présences et temps de jeu'}</h2></div></div><div class="season-grid"><div class="season-block"><h3>Entraînements</h3>${item('Présences', stats.trainingPresent)}${item('Absences', stats.trainingAbsent)}${item('Blessures', stats.trainingInjured)}${item('Taux de présence', percent(stats.trainingRate))}</div><div class="season-block"><h3>Matchs</h3>${item('Convoqué', stats.matchCalled)}${item('Non convoqué', stats.matchNotCalled)}${item('dont U15D2', stats.matchU15)}${item('dont blessé', stats.matchInjured)}</div>${admin.matchesSchemaReady || isPortal() ? '' : `<div class="season-block"><h3>Temps de jeu</h3>${item('U14R1', `${stats.u14Minutes} min`)}${item('U15D2', `${stats.u15Minutes} min`)}${item('Total', `${stats.totalMinutes} min`)}${item('Ratio', percent(stats.playRatio))}</div>`}</div></section>`;
   }
 
-  // ——— Bilan d’un joueur sur une période au choix (impression ou « Enregistrer en PDF » du téléphone / ordinateur) ———
-  // `month` est soit un mois « AAAA-MM », soit une période { start, end } (dates « AAAA-MM-JJ »).
-  const reportRange = (month) => (typeof month === 'string'
-    ? { start: `${month}-01`, end: shiftDays(`${new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 1).toLocaleDateString('sv-SE').slice(0, 7)}-01`, -1) }
-    : month);
-  function reportTitle(month) {
-    const range = reportRange(month);
-    const long = (date) => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${date}T12:00:00`));
-    const monthStart = range.start.slice(0, 7);
-    // Un mois entier : « Bilan mensuel · Novembre 2026 » ; sinon « Bilan du 1er septembre au 9 décembre 2026 ».
-    if (range.start === `${monthStart}-01` && range.end === reportRange(monthStart).end) {
-      const label = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(new Date(`${monthStart}-15T12:00:00`));
-      return `Bilan mensuel · ${label.charAt(0).toUpperCase()}${label.slice(1)}`;
-    }
-    const first = long(range.start).replace(/^1 /, '1er ');
-    if (range.start === range.end) return `Bilan du ${first}`;
-    // Même année : « du 1er septembre au 15 novembre 2026 ».
-    return `Bilan du ${range.start.slice(0, 4) === range.end.slice(0, 4) ? first.replace(/ \d{4}$/, '') : first} au ${long(range.end).replace(/^1 /, '1er ')}`;
-  }
-  function playerMonthReport(player, month) {
-    const range = reportRange(month);
-    const inMonth = (date) => Boolean(date) && String(date).slice(0, 10) >= range.start && String(date).slice(0, 10) <= range.end;
-    const sessionById = new Map(admin.sessions.map((session) => [session.id, session]));
-    const monthSessions = admin.sessions.filter((session) => inMonth(session.session_date) && session.session_date <= todayKey());
-    const records = admin.attendance.filter((item) => item.player_id === player.id && sessionById.has(item.session_id) && inMonth(sessionById.get(item.session_id).session_date) && sessionById.get(item.session_id).session_date <= todayKey());
-    const trainingRecords = records.filter((item) => !isMatch(sessionById.get(item.session_id)) && countsInTotal(item.status));
-    const attendance = {
-      total: trainingRecords.length,
-      present: trainingRecords.filter((item) => isPresentStatus(item.status)).length,
-      absent: trainingRecords.filter((item) => item.status === 'absent').length,
-      injured: trainingRecords.filter((item) => item.status === 'injured').length,
-      u15: trainingRecords.filter((item) => item.status === 'called_u15' || item.status === 'called_u15r1').length,
-    };
-    const matchById = new Map((admin.matches || []).map((match) => [match.id, match]));
-    const games = (admin.matchPlayers || []).filter((row) => row.player_id === player.id && matchById.has(row.match_id) && inMonth(matchById.get(row.match_id).match_date))
-      .filter((row) => row.status === 'Titulaire' || rowPlayed(row))
-      .map((row) => ({ row, match: matchById.get(row.match_id) }))
-      .sort((a, b) => a.match.match_date.localeCompare(b.match.match_date));
-    const loads = admin.workloadResponses.filter((response) => response.player_id === player.id && inMonth(sessionById.get(response.session_id)?.session_date))
-      .map((response) => ({ response, session: sessionById.get(response.session_id) }))
-      .sort((a, b) => a.session.session_date.localeCompare(b.session.session_date));
-    const loadValues = loads.map(({ response }) => Number(response.training_load)).filter(Number.isFinite);
-    const rpes = loads.map(({ response }) => Number(response.rpe)).filter(Number.isFinite);
-    const wellness = admin.responses.filter((response) => response.player_id === player.id && inMonth(sessionById.get(response.session_id)?.session_date))
-      .map((response) => wellnessScore(sessionById.get(response.session_id), response)).filter((value) => value !== null);
-    // Période précédente de même durée (le mois précédent pour un bilan mensuel).
-    const previousRange = typeof month === 'string'
-      ? reportRange(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 2, 15).toLocaleDateString('sv-SE').slice(0, 7))
-      : { start: shiftDays(range.start, -(dayDiff(range.start, range.end) + 1)), end: shiftDays(range.start, -1) };
-    const inPrevious = (date) => Boolean(date) && date >= previousRange.start && date <= previousRange.end;
-    const previousWellness = admin.responses.filter((response) => response.player_id === player.id && inPrevious(sessionById.get(response.session_id)?.session_date))
-      .map((response) => wellnessScore(sessionById.get(response.session_id), response)).filter((value) => value !== null);
-    const mean = (values) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null);
-    // Charge par semaine (lundi) du mois.
-    const weeks = new Map();
-    loads.forEach(({ response, session }) => {
-      const monday = shiftDays(session.session_date, -((new Date(`${session.session_date}T12:00:00`).getDay() + 6) % 7));
-      weeks.set(monday, (weeks.get(monday) || 0) + (Number(response.training_load) || 0));
-    });
-    const injuries = (admin.injuries || []).filter((injury) => injury.player_id === player.id
-      && injury.injury_date <= range.end && (!injury.return_date || injury.return_date >= range.start));
-    return {
-      monthSessions: monthSessions.length, attendance, games, loadTotal: loadValues.reduce((sum, value) => sum + value, 0),
-      loadCount: loadValues.length, rpe: mean(rpes), weeks: [...weeks].sort((a, b) => a[0].localeCompare(b[0])),
-      wellness: mean(wellness), wellnessMin: wellness.length ? Math.min(...wellness) : null, wellnessCount: wellness.length, previousWellness: mean(previousWellness), injuries,
-    };
-  }
-
-  function renderMonthReport(player, month, comment) {
-    const data = playerMonthReport(player, month);
-    const title = reportTitle(month);
-    const rate = data.attendance.total ? Math.round(data.attendance.present / data.attendance.total * 100) : null;
-    // Le bilan est destiné à la famille : pas de temps de jeu.
-    const goals = data.games.reduce((sum, { row }) => sum + (Number(row.goals) || 0), 0);
-    const assists = data.games.reduce((sum, { row }) => sum + (Number(row.assists) || 0), 0);
-    const tile = (label, value, sub = '') => `<div class="rp-tile"><span>${label}</span><strong>${value}</strong>${sub ? `<small>${sub}</small>` : ''}</div>`;
-    const trend = data.wellness !== null && data.previousWellness !== null ? `${data.wellness >= data.previousWellness ? '▲' : '▼'} ${fr(Math.abs(data.wellness - data.previousWellness), 0)} pts vs ${typeof month === 'string' ? 'mois précédent' : 'période précédente'}` : '';
-    const maxWeek = Math.max(1, ...data.weeks.map(([, value]) => value));
-    const weekBars = data.weeks.length
-      ? `<div class="rp-weeks">${data.weeks.map(([monday, value]) => `<div class="rp-week"><span>Sem. du ${shortDate(monday)}</span><div class="rp-bar"><i style="width:${Math.round(value / maxWeek * 100)}%;background:${TONES[weekLoadTone(value)].bar}"></i></div><strong>${fr(value, 0)} UA</strong></div>`).join('')}</div>`
-      : '<p class="rp-muted">Aucune charge saisie sur la période.</p>';
-    const gameRows = data.games.length
-      ? `<table class="rp-table"><thead><tr><th>Date</th><th>Match</th><th>Statut</th><th>Buts</th><th>Passes</th></tr></thead><tbody>${data.games.map(({ row, match }) => `<tr><td>${shortDate(match.match_date)}</td><td>${html(match.team)} · ${html(matchTitle(match))}${matchResult(match) ? ` (${scoreText(match)})` : ''}</td><td>${html(row.status)}</td><td>${Number(row.goals) || 0}</td><td>${Number(row.assists) || 0}</td></tr>`).join('')}</tbody></table>`
-      : '<p class="rp-muted">Aucun match joué sur la période.</p>';
-    const injuryBlock = data.injuries.length && !isPortal()
-      ? `<section><h3>Blessures</h3><ul class="rp-list">${data.injuries.map((injury) => `<li>${dateText(injury.injury_date)} · ${html(injuryLabel(injury))} · ${INJURY_STATUS[injuryStatus(injury)][0]}${injury.return_date ? ` (retour le ${dateText(injury.return_date)})` : ''}</li>`).join('')}</ul></section>`
-      : '';
-    return `<article class="month-report"><header class="rp-head"><img src="logo.svg" alt=""><div><p>LYON-LA DUCHÈRE · U14</p><h1>${html(title)}</h1><h2>${html(player.display_name)}${player.position ? ` · ${html(player.position)}` : ''}</h2></div></header>
-<section><h3>Présences aux entraînements</h3><div class="rp-tiles">${tile('Taux de présence', rate === null ? '—' : `${rate} %`, `${data.attendance.present} / ${data.attendance.total} séances`)}${tile('Absences', data.attendance.absent)}${tile('Blessé', data.attendance.injured)}${tile('Avec les U15', data.attendance.u15)}</div></section>
-<section><h3>Matchs</h3><div class="rp-tiles">${tile('Matchs joués', data.games.length)}${tile('Buts', goals)}${tile('Passes décisives', assists)}</div>${gameRows}</section>
-<section><h3>Charge d’entraînement</h3><div class="rp-tiles">${tile('Charge totale', `${fr(data.loadTotal, 0)} UA`, `${data.loadCount} séance${data.loadCount > 1 ? 's' : ''} saisie${data.loadCount > 1 ? 's' : ''}`)}${tile('RPE moyen', data.rpe === null ? '—' : `${fr(data.rpe, 1)} / 10`)}${tile('Moyenne / semaine', data.weeks.length ? `${fr(data.loadTotal / data.weeks.length, 0)} UA` : '—')}</div>${weekBars}</section>
-<section><h3>Wellness (forme ressentie)</h3><div class="rp-tiles">${tile('Score moyen', data.wellness === null ? '—' : `${fr(data.wellness, 0)} %`, trend)}${tile('Score le plus bas', data.wellnessMin === null ? '—' : `${fr(data.wellnessMin, 0)} %`)}${tile('Questionnaires remplis', data.wellnessCount)}</div></section>
-${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment">${html(comment)}</p></section>` : ''}
-<footer class="rp-foot">Document généré le ${dateText(todayKey())} · Suivi U14 Lyon-La Duchère · Données personnelles : usage réservé au joueur et à sa famille.</footer></article>`;
-  }
-
-  function openMonthReportDialog(playerId) {
-    const player = admin.players.find((item) => item.id === playerId);
-    if (!player) return;
-    const today = todayKey();
-    const previous = new Date(); previous.setDate(1); previous.setMonth(previous.getMonth() - 1);
-    const lastMonth = reportRange(previous.toLocaleDateString('sv-SE').slice(0, 7));
-    const thisMonth = { start: `${today.slice(0, 7)}-01`, end: today };
-    const seasonStart = activeSeason()?.starts_on && activeSeason().starts_on <= today ? activeSeason().starts_on : shiftDays(today, -90);
-    const presets = { month: thisMonth, last: lastMonth, days30: { start: shiftDays(today, -29), end: today }, season: { start: seasonStart, end: today } };
-    const initial = new Date().getDate() <= 7 ? lastMonth : thisMonth;
-    const chip = (key, label) => `<button type="button" class="test-chip report-preset" data-report-preset="${key}">${label}</button>`;
-    const dialog = openDialog(`<form id="report-form"><h2>Bilan</h2><p>${html(player.display_name)} · choisis la période (n’importe quelles dates).</p><div class="report-presets">${chip('month', 'Ce mois-ci')}${chip('last', 'Mois dernier')}${chip('days30', '30 derniers jours')}${chip('season', 'Depuis le début de la saison')}</div><div class="measure-fields"><label class="secure-field">Du<input type="date" name="start" required value="${initial.start}" max="${today}"></label><label class="secure-field">Au<input type="date" name="end" required value="${initial.end}" max="${today}"></label></div>${isPortal() ? '' : '<label class="secure-field">Le mot du staff <span class="secure-muted">(facultatif, imprimé dans le bilan)</span><textarea name="comment" rows="3" maxlength="800" placeholder="Ex. Très bonne période, investissement remarquable aux entraînements."></textarea></label>'}<p class="secure-error" id="dialog-error" role="alert"></p><p class="secure-muted">Le bilan s’ouvre en mode impression : choisis « Enregistrer en PDF » pour l’envoyer à la famille (par WhatsApp, e-mail…).</p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Créer le PDF</button></div></form>`);
-    dialog.querySelectorAll('[data-report-preset]').forEach((button) => {
-      button.onclick = () => {
-        const range = presets[button.dataset.reportPreset];
-        const form = one('#report-form', dialog);
-        form.elements.start.value = range.start;
-        form.elements.end.value = range.end;
-      };
-    });
-    one('#report-form', dialog).onsubmit = (event) => {
-      event.preventDefault();
-      const form = event.currentTarget;
-      const range = { start: form.elements.start.value, end: form.elements.end.value };
-      if (!range.start || !range.end || range.start > range.end) { one('#dialog-error', dialog).textContent = 'La date de début doit précéder la date de fin.'; return; }
-      // Un mois entier reste un « bilan mensuel » (comparaison avec le mois précédent).
-      const month = range.start.endsWith('-01') && range.end === reportRange(range.start.slice(0, 7)).end ? range.start.slice(0, 7) : range;
-      const markup = renderMonthReport(player, month, form.elements.comment?.value.trim() || '');
-      dialog.close();
-      one('#print-report')?.remove();
-      document.body.insertAdjacentHTML('beforeend', `<div id="print-report">${markup}</div>`);
-      document.body.classList.add('printing-report');
-      const done = () => { document.body.classList.remove('printing-report'); one('#print-report')?.remove(); window.removeEventListener('afterprint', done); };
-      window.addEventListener('afterprint', done);
-      const previousTitle = document.title;
-      document.title = `${reportTitle(month)} - ${player.display_name}`.replace(/ · /, ' ');
-      setTimeout(() => { window.print(); document.title = previousTitle; }, 150);
-    };
-  }
   // ——— Blessures ———
   const INJURY_TYPES = ['Musculaire', 'Entorse / articulaire', 'Contusion', 'Tendinite', 'Fracture', 'Croissance', 'Commotion', 'Autre'];
   const INJURY_CONTEXTS = ['Entraînement', 'Match', 'Hors football'];
@@ -1736,6 +1618,15 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       .sort((a, b) => `${a.session.session_date}|${a.session.created_at}`.localeCompare(`${b.session.session_date}|${b.session.created_at}`));
     return list;
   }
+  // Zones touchées sur la silhouette ces 60 derniers jours : plus la couleur est foncée, plus la zone revient souvent.
+  function renderPainMap(player, list) {
+    const since = shiftDays(todayKey(), -60);
+    const recent = list.filter(({ session }) => session.session_date >= since);
+    const counts = zoneCounts(recent.map(({ response }) => response.note));
+    if (!counts.length) return '';
+    const lastDay = (id) => recent.filter(({ response }) => parseZones(response.note).zones.includes(id)).at(-1).session.session_date;
+    return `<section class="secure-panel pain-panel"><div class="secure-title"><div><p class="eyebrow">60 derniers jours</p><h2>Douleurs signalées</h2></div></div><div class="pain-body">${bodyMap([], new Map(counts.map((zone) => [zone.id, zone.count])))}<ul class="pain-list">${counts.map((zone) => `<li><i class="bz-n${Math.min(3, zone.count)}" aria-hidden="true"></i><strong>${html(zone.label)}</strong><span>${zone.count} fois · dernière le ${shortDate(lastDay(zone.id))}</span></li>`).join('')}</ul></div>${isPortal() ? '' : '<p class="growth-note">Zones touchées par le joueur dans son questionnaire wellness. Genou, talon, tibia, pied, aine et bas du dos sont les zones sensibles pendant la croissance.</p>'}</section>`;
+  }
   function renderWellnessDetail(player) {
     const list = wellnessItems(player);
     const last = list.at(-1);
@@ -1756,7 +1647,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       const points = recent.map(({ session, response }) => ({ date: session.session_date, value: Number.isFinite(Number(response.answers?.[question.id])) ? Number(response.answers[question.id]) : null }));
       return points.filter((point) => point.value !== null).length > 1 ? renderMetricTrend(question.prompt.length > 40 ? `${question.prompt.slice(0, 39)}…` : question.prompt, points, '/ 5', 0) : '';
     }).filter(Boolean).join('');
-    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Wellness · ${html(dateText(last.session.session_date))}</p><h2>Dernier questionnaire, item par item</h2></div></div><div class="item-grid">${items}</div>${note}${charts ? `<h3 class="item-title">Évolution de chaque item (14 dernières réponses)</h3><div class="metric-charts">${charts}</div>` : ''}</section>`;
+    return `${renderPainMap(player, list)}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Wellness · ${html(dateText(last.session.session_date))}</p><h2>Dernier questionnaire, item par item</h2></div></div><div class="item-grid">${items}</div>${note}${charts ? `<h3 class="item-title">Évolution de chaque item (14 dernières réponses)</h3><div class="metric-charts">${charts}</div>` : ''}</section>`;
   }
 
   // Charge de la semaine (monotonie, contrainte, fitness) et ratio aigu / chronique semaine par semaine.
@@ -2125,6 +2016,65 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       }
     };
   }
+
+  // ——— Silhouette des douleurs ———
+  // Corps de face et de dos : chaque zone est un bouton. De face, la droite du joueur est à gauche du dessin.
+  const BODY_SHAPES = (() => {
+    const pair = (key, x, y, w, h, r) => [[key, 0, x, y, w, h, r], [key, 1, 150 - x - w, y, w, h, r]];
+    const both = [['tete', null, 58, 6, 34, 36, 17], ...pair('epaule', 29, 50, 21, 23, 10), ...pair('bras', 24, 75, 18, 62, 9), ...pair('main', 21, 139, 18, 23, 9), ...pair('genou', 45, 211, 28, 25, 12), ...pair('cheville', 49, 287, 21, 14, 7)];
+    return {
+      face: [...both, ['ventre', null, 50, 96, 50, 35, 11], ...pair('aine', 45, 133, 29, 21, 9), ...pair('cuisse', 43, 156, 31, 53, 12), ...pair('tibia', 46, 238, 26, 47, 10), ...pair('pied', 41, 303, 30, 18, 8)],
+      dos: [...both, ['hautdos', null, 48, 47, 54, 45, 15], ['basdos', null, 50, 94, 50, 34, 11], ...pair('fesse', 45, 130, 29, 25, 11), ...pair('ischio', 43, 157, 31, 52, 12), ...pair('mollet', 45, 238, 28, 47, 12), ...pair('talon', 48, 303, 23, 18, 8)],
+    };
+  })();
+  // selected : zones choisies. counts (lecture seule, fiche du staff) : Map zone → nombre de fois.
+  function bodyMap(selected, counts = null) {
+    const view = (name, title, sides) => `<figure><svg viewBox="0 0 150 326" ${counts ? `role="img" aria-label="${title}"` : `role="group" aria-label="${title}"`}><text x="8" y="16">${sides[0] === 'd' ? 'Droite' : 'Gauche'}</text><text x="142" y="16" text-anchor="end">${sides[1] === 'd' ? 'Droite' : 'Gauche'}</text><rect class="bz-off" x="67" y="40" width="16" height="12" rx="4"/>${name === 'face' ? '<rect class="bz-off" x="48" y="47" width="54" height="47" rx="15"/>' : ''}${BODY_SHAPES[name].map(([key, side, x, y, w, h, r]) => {
+      const id = side === null ? key : `${key}_${sides[side]}`;
+      const { label } = ZONE_INDEX.get(id);
+      const count = counts?.get(id) || 0;
+      const shape = `x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"`;
+      return counts ? `<rect class="bz ${count ? `bz-n${Math.min(3, count)}` : ''}" ${shape}>${count ? `<title>${label} : ${count} fois</title>` : ''}</rect>` : `<rect class="bz" ${shape} data-zone="${id}" role="button" tabindex="0" aria-label="${label}" aria-pressed="${selected.includes(id)}"/>`;
+    }).join('')}</svg><figcaption>${title}</figcaption></figure>`;
+    return `<div class="bz-map ${counts ? 'is-read' : ''}">${view('face', 'Devant', ['d', 'g'])}${view('dos', 'Derrière', ['g', 'd'])}</div>${counts ? '' : `<p class="bz-list" aria-live="polite">${html(zonesText(selected))}</p>`}`;
+  }
+  function bindBodyMap(root, start, onChange) {
+    let zones = [...start];
+    const toggle = (id) => {
+      const full = !zones.includes(id) && zones.length >= MAX_ZONES;
+      if (!full) zones = zones.includes(id) ? zones.filter((item) => item !== id) : [...zones, id];
+      many('[data-zone]', root).forEach((shape) => shape.setAttribute('aria-pressed', String(zones.includes(shape.dataset.zone))));
+      one('.bz-list', root).textContent = `${zonesText(zones)}${full ? ` (${MAX_ZONES} zones au plus)` : ''}`;
+      onChange(zones);
+    };
+    const map = one('.bz-map', root);
+    map.addEventListener('click', (event) => { const shape = event.target.closest('[data-zone]'); if (shape) toggle(shape.dataset.zone); });
+    map.addEventListener('keydown', (event) => { const shape = event.target.closest('[data-zone]'); if (shape && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggle(shape.dataset.zone); } });
+  }
+
+  // ——— Itinéraire : toucher un lieu propose Google Maps, Waze ou Plans ———
+  // « Vestiaires » ou « Parking » seuls ne sont pas une adresse : pas de lien.
+  function placeLink(place, club = '') {
+    const text = String(place || '').trim();
+    if (!text) return '';
+    if (/^(les |le |au |aux )?(vestiaires?|parking|bus|club-?house|terrain \w+)\b/i.test(text)) return html(text);
+    // Nom trop vague (« Stade municipal ») : le club adverse est ajouté à la recherche.
+    const vague = /^(stade|terrain|complexe|gymnase|parc des sports)( municipal| synth[ée]tique| sportif)?$/i.test(text);
+    const query = /duch[eè]re/i.test(text) && !/lyon/i.test(text) ? `${text}, Lyon` : vague && club ? `${text} ${club}` : text;
+    return `<button type="button" class="place-link" data-place="${html(query)}" title="Voir l’itinéraire">${html(text)}</button>`;
+  }
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest?.('[data-place]');
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const goal = encodeURIComponent(button.dataset.place);
+    const apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+    const links = [...(apple ? [['Plans', `https://maps.apple.com/?daddr=${goal}`]] : []), ['Google Maps', `https://www.google.com/maps/dir/?api=1&destination=${goal}`], ['Waze', `https://waze.com/ul?q=${goal}&navigate=yes`]];
+    const dialog = openDialog(`<h2>Itinéraire</h2><p>${html(button.textContent)}</p><div class="place-choices">${links.map(([name, url]) => `<a class="btn button-secondary" href="${url}" target="_blank" rel="noopener noreferrer">${name}</a>`).join('')}</div>`);
+    many('a', dialog).forEach((link) => { link.onclick = () => dialog.close(); });
+  }, true);
+  document.addEventListener('keydown', (event) => { if (event.target.closest?.('[data-place]')) event.stopPropagation(); }, true);
 
   function openDialog(markup) {
     const old = one('#secure-dialog');
@@ -2823,7 +2773,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       scheduleText(session) ? ['clock', scheduleText(session)] : null,
       session.location ? ['pin', session.location] : null,
     ].filter(Boolean);
-    return `<article class="session-hero" data-action="portal-session" data-id="${html(session.id)}" tabindex="0" role="button" aria-label="Ouvrir la séance ${html(session.title)}"><div class="convoc-hero-top"><span class="convoc-hero-kicker">${icon('bell')} Nouvelle séance · ${isMatch(session) ? 'Match' : 'Entraînement'}</span><span class="convoc-hero-new">À confirmer</span></div><h3>${html(session.title)}</h3><ul class="convoc-hero-facts">${facts.map(([glyph, text]) => `<li>${icon(glyph)}${html(text)}</li>`).join('')}</ul>${session.details ? `<p class="session-hero-details">${icon('info')} ${html(session.details.length > 140 ? `${session.details.slice(0, 140)}…` : session.details)}</p>` : ''}<p class="session-hero-ask">Tu viens ?</p>${portalActions(session, playerId, true)}</article>`;
+    return `<article class="session-hero" data-action="portal-session" data-id="${html(session.id)}" tabindex="0" role="button" aria-label="Ouvrir la séance ${html(session.title)}"><div class="convoc-hero-top"><span class="convoc-hero-kicker">${icon('bell')} Nouvelle séance · ${isMatch(session) ? 'Match' : 'Entraînement'}</span><span class="convoc-hero-new">À confirmer</span></div><h3>${html(session.title)}</h3><ul class="convoc-hero-facts">${facts.map(([glyph, text]) => `<li>${icon(glyph)}${glyph === 'pin' ? placeLink(text) : html(text)}</li>`).join('')}</ul>${session.details ? `<p class="session-hero-details">${icon('info')} ${html(session.details.length > 140 ? `${session.details.slice(0, 140)}…` : session.details)}</p>` : ''}<p class="session-hero-ask">Tu viens ?</p>${portalActions(session, playerId, true)}</article>`;
   }
 
   function portalSessionCard(session, playerId) {
@@ -3031,11 +2981,11 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const facts = [
       ['calendar', view.date ? fullDateText(view.date) : 'Date à confirmer par le staff'],
       view.kickoff ? ['ball', `Coup d’envoi ${timeText(view.kickoff)}`] : null,
-      meeting ? ['pin', `RDV ${meeting}`] : null,
+      meeting ? ['pin', `RDV ${meeting}`, view.meetingPlace] : null,
     ].filter(Boolean);
     const statusText = status === 'convoque' ? '✓ Convoqué' : status === 'non_convoque' ? 'Non convoqué' : `✓ Convoqué en ${u15Team(status)}`;
     const kicker = u15 ? `${icon('megaphone')} Convocation ${u15Team(status)}` : `${icon('megaphone')} Convocation · ${[...new Set([convocation.team, convocation.competition])].map(html).join(' · ')}`;
-    return `<article class="convoc-hero ${called ? 'is-called' : 'is-not-called'} ${u15 ? 'is-u15' : ''} ${fresh ? 'is-new' : ''}" data-action="portal-convocation" data-id="${html(convocation.id)}" tabindex="0" role="button" aria-label="Ouvrir la convocation ${html(view.title)}"><div class="convoc-hero-top"><span class="convoc-hero-kicker">${kicker}</span>${fresh ? '<span class="convoc-hero-new">Nouveau</span>' : ''}</div>${u15 ? `<p class="convoc-u15-banner">Convoqué avec les ${u15Team(status)} (pas avec les U14)</p>` : ''}${matchLogos(view.opponent, view.homeAway)}<h3>${html(view.title)}</h3>${!u15 && convocation.label ? `<p class="convoc-hero-label">${html(convocation.label)}</p>` : ''}<ul class="convoc-hero-facts">${facts.map(([glyph, text]) => `<li>${icon(glyph)}${html(text)}</li>`).join('')}</ul>${u15 && view.missing ? '<p class="convoc-hero-label">Les détails du match U15 seront précisés par le staff.</p>' : ''}<div class="convoc-hero-bottom"><span class="convoc-hero-status">${html(statusText)}</span><span class="convoc-hero-open">Voir la convocation →</span></div></article>`;
+    return `<article class="convoc-hero ${called ? 'is-called' : 'is-not-called'} ${u15 ? 'is-u15' : ''} ${fresh ? 'is-new' : ''}" data-action="portal-convocation" data-id="${html(convocation.id)}" tabindex="0" role="button" aria-label="Ouvrir la convocation ${html(view.title)}"><div class="convoc-hero-top"><span class="convoc-hero-kicker">${kicker}</span>${fresh ? '<span class="convoc-hero-new">Nouveau</span>' : ''}</div>${u15 ? `<p class="convoc-u15-banner">Convoqué avec les ${u15Team(status)} (pas avec les U14)</p>` : ''}${matchLogos(view.opponent, view.homeAway)}<h3>${html(view.title)}</h3>${!u15 && convocation.label ? `<p class="convoc-hero-label">${html(convocation.label)}</p>` : ''}<ul class="convoc-hero-facts">${facts.map(([glyph, text, place]) => `<li>${icon(glyph)}${place ? html(text).replace(html(place), () => placeLink(place, view.homeAway === 'EXT' ? view.opponent : '')) : html(text)}</li>`).join('')}</ul>${u15 && view.missing ? '<p class="convoc-hero-label">Les détails du match U15 seront précisés par le staff.</p>' : ''}<div class="convoc-hero-bottom"><span class="convoc-hero-status">${html(statusText)}</span><span class="convoc-hero-open">Voir la convocation →</span></div></article>`;
   }
 
   function renderPortalConvocations(playerId) {
@@ -3060,7 +3010,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const message = status === 'non_convoque'
       ? `${name} n’est pas convoqué pour ce match.`
       : status === 'convoque' ? `${name} est convoqué pour ce match.` : `${name} est convoqué en ${u15Team(status)}, pas avec les U14.`;
-    const details = `<div class="portal-info">${info('Date', html(view.date ? fullDateText(view.date) : 'À confirmer'))}${info('Coup d’envoi', html(timeText(view.kickoff) || 'À venir'))}${info('Rendez-vous', html([timeText(view.meetingTime), view.meetingPlace].filter(Boolean).join(' · ') || 'À venir'))}${info('Match', html([HOME_AWAY[view.homeAway], view.venue].filter(Boolean).join(' · ') || 'À venir'))}</div>${view.note ? `<div class="portal-details"><span>Infos du staff</span><p>${html(view.note)}</p></div>` : ''}`;
+    const details = `<div class="portal-info">${info('Date', html(view.date ? fullDateText(view.date) : 'À confirmer'))}${info('Coup d’envoi', html(timeText(view.kickoff) || 'À venir'))}${info('Rendez-vous', [html(timeText(view.meetingTime)), placeLink(view.meetingPlace)].filter(Boolean).join(' · ') || 'À venir')}${info('Match', [html(HOME_AWAY[view.homeAway]), placeLink(view.venue, view.homeAway === 'EXT' ? view.opponent : '')].filter(Boolean).join(' · ') || 'À venir')}</div>${view.note ? `<div class="portal-details"><span>Infos du staff</span><p>${html(view.note)}</p></div>` : ''}`;
     const head = u15
       ? `<section class="u15-hero"><p class="u15-hero-kicker">${icon('megaphone')} Convocation ${u15Team(status)}</p><h2>${name} est convoqué en ${u15Team(status)}</h2><p class="u15-hero-match">${html(view.title)}</p>${view.missing ? '<p>Les détails du match U15 seront précisés par le staff.</p>' : ''}</section><section class="secure-panel u15-panel"><div class="secure-title"><div><p class="eyebrow">Match ${u15Team(status)}</p><h2>Infos de la convocation</h2></div></div>${details}</section>`
       : `<section class="secure-panel convoc-status-panel convoc-status-${html(status)}"><p class="convoc-message">${convocationStatusChip(status)} <span>${message}</span></p></section><section class="secure-panel">${details}</section>`;
@@ -3090,7 +3040,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     const workloadRecap = workload
       ? `<div class="recap-list">${workloadQuestions.map((question) => `<div><span>${html(question.metricKey === 'rpe' ? 'Effort ressenti (RPE)' : question.prompt)}</span><strong>${answerValue(question, workload.answers?.[question.id] ?? (question.metricKey === 'rpe' ? workload.rpe : undefined))}</strong></div>`).join('')}<div><span>Durée</span><strong>${workload.duration_minutes ? `${workload.duration_minutes} min` : '—'}</strong></div><div><span>Charge</span><strong>${workload.training_load == null ? '—' : toneBadge(sessionLoadTone(Number(workload.training_load), session), `${fr(workload.training_load, 0)} UA`)}</strong></div></div>`
       : '<p class="secure-muted">Pas encore de réponse.</p>';
-    return `<div class="secure-title"><div><p class="eyebrow">${isMatch(session) ? 'Match' : 'Entraînement'}</p><h1>${html(session.title)}</h1></div><button class="btn button-secondary" data-action="portal-tab" data-tab="dashboard">Retour</button></div><section class="secure-panel"><div class="portal-info">${info('Date', parisFormat(session.starts_at, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}${info('Horaires', html(scheduleText(session) || 'À venir'))}${info('Lieu', html(session.location || 'À venir'))}${info('Présence', `<span class="att-chip att-${state}">${label}</span>`)}</div>${session.details ? `<div class="portal-details"><span>Infos complémentaires</span><p>${html(session.details)}</p></div>` : ''}${portalActions(session, playerId)}</section>${renderPortalProgram(session, playerId)}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Avant la séance</p><h2>Questionnaire wellness</h2></div></div>${wellnessRecap}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Après la séance</p><h2>Questionnaire de charge</h2></div></div>${workloadRecap}</section>`;
+    return `<div class="secure-title"><div><p class="eyebrow">${isMatch(session) ? 'Match' : 'Entraînement'}</p><h1>${html(session.title)}</h1></div><button class="btn button-secondary" data-action="portal-tab" data-tab="dashboard">Retour</button></div><section class="secure-panel"><div class="portal-info">${info('Date', parisFormat(session.starts_at, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}${info('Horaires', html(scheduleText(session) || 'À venir'))}${info('Lieu', placeLink(session.location) || 'À venir')}${info('Présence', `<span class="att-chip att-${state}">${label}</span>`)}</div>${session.details ? `<div class="portal-details"><span>Infos complémentaires</span><p>${html(session.details)}</p></div>` : ''}${portalActions(session, playerId)}</section>${renderPortalProgram(session, playerId)}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Avant la séance</p><h2>Questionnaire wellness</h2></div></div>${wellnessRecap}</section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Après la séance</p><h2>Questionnaire de charge</h2></div></div>${workloadRecap}</section>`;
   }
 
   // « Mes progrès » : chaque test comparé aux mesures précédentes du joueur, jamais aux autres joueurs.
@@ -3143,13 +3093,23 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       if (question.type === 'single_choice') return `<select name="${html(name)}" ${required}><option value="">Choisir</option>${(question.options || []).map((option) => `<option value="${html(option)}">${html(option)}</option>`).join('')}</select>`;
       return `<textarea name="${html(name)}" maxlength="500" rows="2" ${required}></textarea>`;
     };
-    const fields = questions.map((question, index) => `<fieldset class="pq-question"><legend>${index + 1}. ${html(question.metricKey === 'rpe' ? 'Effort ressenti pendant la séance (RPE)' : question.prompt)}${question.required ? '' : ' <span class="secure-muted">(facultatif)</span>'}</legend>${question.helpText ? `<p class="secure-muted">${html(question.helpText)}</p>` : ''}${field(question)}</fieldset>`).join('');
+    const fields = questions.map((question, index) => `<fieldset class="pq-question"><legend>${index + 1}. ${html(question.metricKey === 'rpe' ? 'Effort ressenti pendant la séance (RPE)' : question.prompt)}${question.required ? '' : ' <span class="secure-muted">(facultatif)</span>'}</legend>${question.helpText ? `<p class="secure-muted">${html(question.helpText)}</p>` : ''}${field(question)}${kind === 'wellness' && question.type === 'scale' && isPainQuestion(question) ? `<div class="bz-ask" data-pain="${html(question.id)}" hidden><p><strong>Où as-tu mal ?</strong> Touche la zone (facultatif).</p>${bodyMap([])}</div>` : ''}</fieldset>`).join('');
     const title = kind === 'wellness' ? 'Questionnaire wellness' : 'Questionnaire de charge';
     const dialog = openDialog(`<form id="portal-questionnaire" class="portal-questionnaire"><h2>${title}</h2><p>${html(session.title)} · ${parisFormat(session.starts_at, { weekday: 'long', day: 'numeric', month: 'long' })}</p>${fields || '<p class="secure-muted">Aucune question.</p>'}${kind === 'wellness' ? '<label class="secure-field">Un mot pour le staff ? (facultatif)<textarea name="note" maxlength="240" rows="2"></textarea></label>' : ''}<p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Envoyer mes réponses</button></div></form>`);
     const form = one('#portal-questionnaire', dialog);
+    // Silhouette : visible dès que la réponse sur les douleurs n’est pas « aucune ».
+    let zones = [];
+    const ask = one('.bz-ask', form);
+    const pain = ask && questions.find((question) => String(question.id) === ask.dataset.pain);
+    if (ask) {
+      bindBodyMap(ask, zones, (list) => { zones = list; });
+      form.addEventListener('change', (event) => { if (event.target.name === `q-${pain.id}`) ask.hidden = Number(event.target.value) >= Number(pain.scaleMax ?? 5); });
+    }
     form.onsubmit = async (event) => {
       event.preventDefault();
       if (!form.reportValidity()) return;
+      const note = zonesNote(ask && !ask.hidden ? zones : [], form.elements.note?.value);
+      if (note.length > 240) { one('#dialog-error', dialog).textContent = `Ton mot est trop long : enlève ${note.length - 240} lettre${note.length > 241 ? 's' : ''}.`; return; }
       const answers = {};
       for (const question of questions) {
         const value = question.type === 'scale'
@@ -3163,7 +3123,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
       const label = submit.textContent;
       submit.textContent = 'Envoi…';
       const { error: failed, tries } = await withRetry(() => (kind === 'wellness'
-        ? client.rpc('player_submit_wellness', { ...params, p_note: form.elements.note?.value || '' })
+        ? client.rpc('player_submit_wellness', { ...params, p_note: note })
         : client.rpc('player_submit_workload', params)), () => { submit.textContent = 'Connexion lente, nouvel essai…'; });
       // « Déjà rempli » au deuxième essai : le premier était bien arrivé, seule sa confirmation s’est perdue.
       const error = tries > 1 && /already_answered/.test(String(failed?.message || '')) ? null : failed;
@@ -3601,7 +3561,7 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     .recap-list{display:grid;gap:0}.recap-list>div{display:flex;justify-content:space-between;align-items:baseline;gap:13px;padding:8px 0;border-top:1px solid var(--t-line)}.recap-list>div:first-child{border-top:0}.recap-list span{color:var(--t-ink2)}.recap-list strong{text-align:right;font-variant-numeric:tabular-nums}.recap-note{font-weight:500;white-space:pre-wrap}
     .response-rates h2{margin:0}.response-rates>p{margin:5px 0 8px}.rate{display:flex;align-items:center;gap:8px}.rate i{flex:1;min-width:44px;max-width:220px;height:8px;border-radius:8px;background:var(--t-line);overflow:hidden}.rate b{display:block;height:100%;border-radius:8px;background:var(--t-acc)}.rate strong{min-width:44px;text-align:right}
     .notif-banner{display:flex;align-items:center;gap:13px;margin:0 0 13px;padding:13px 13px;border-radius:16px;background:var(--t-soft);border:1px solid #c8d8f5}.notif-icon{font-size:28px}.notif-banner strong{display:block;font-size:16px}.notif-banner p{margin:3px 0 0;color:#3d4a63;font-size:14px}.notif-actions{display:flex;gap:5px;margin-left:auto;flex-wrap:wrap}@media(max-width:700px){.notif-banner{flex-wrap:wrap}.notif-actions{margin-left:0;width:100%}.notif-actions .btn{flex:1}}
-    #print-report{display:none}.month-report{max-width:780px;margin:0 auto;padding:24px;color:var(--t-ink);font:14px/1.45 var(--f),system-ui,sans-serif;background:#fff}.rp-head{display:flex;align-items:center;gap:16px;padding-bottom:14px;border-bottom:3px solid var(--t-acc);margin-bottom:14px}.rp-head img{width:64px;height:64px}.rp-head p{margin:0;color:var(--t-acc);font-size:13px;font-weight:700;letter-spacing:0}.rp-head h1{margin:2px 0;font-size:22px}.rp-head h2{margin:0;font-size:16px;color:var(--t-ink2)}.month-report section{margin:0 0 14px;break-inside:avoid}.month-report h3{margin:0 0 8px;padding-bottom:4px;border-bottom:1px solid var(--t-line);font-size:14px;color:var(--t-acc);text-transform:none;letter-spacing:0}.rp-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}.rp-tile{padding:8px 10px;border:1px solid var(--t-line);border-radius:10px;background:var(--t-soft)}.rp-tile span{display:block;color:var(--t-mut);font-size:12px;font-weight:700;text-transform:none}.rp-tile strong{display:block;font-size:18px}.rp-tile small{display:block;color:var(--t-mut);font-size:12px}.rp-table{width:100%;border-collapse:collapse;font-size:13px}.rp-table th,.rp-table td{padding:4px 6px;border-bottom:1px solid var(--t-line);text-align:left}.rp-weeks{display:grid;gap:4px}.rp-week{display:grid;grid-template-columns:120px 1fr 80px;align-items:center;gap:8px;font-size:13px}.rp-bar{height:10px;border-radius:5px;background:var(--t-line);overflow:hidden}.rp-bar i{display:block;height:100%;-webkit-print-color-adjust:exact;print-color-adjust:exact}.rp-week strong{text-align:right}.rp-muted{margin:0;color:var(--t-mut)}.rp-list{margin:0;padding-left:18px}.rp-comment{margin:0;padding:10px 12px;border-left:3px solid var(--t-acc);background:#fbf7f2;white-space:pre-wrap}.rp-foot{margin-top:16px;padding-top:8px;border-top:1px solid var(--t-line);color:var(--t-mut);font-size:12px}@media print{@page{size:A4;margin:12mm}body.printing-report>*:not(#print-report){display:none!important}body.printing-report #print-report{display:block!important}body.printing-report{background:#fff!important}.month-report{padding:0;max-width:none}.rp-tile,.rp-head{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+    #print-report{display:none}@media print{@page{size:A4;margin:12mm}body.printing-report>*:not(#print-report){display:none!important}body.printing-report #print-report{display:block!important}body.printing-report{background:#fff!important}}
 .doc-dl{flex:none;color:var(--t-acc);font-weight:700;font-size:14px}
     .avail-card{margin:0 0 8px;padding:13px 21px;border-radius:16px;background:#fff;border:1px solid var(--t-line)}.avail-card.avail-ask{border:2px solid var(--t-ink);background:var(--t-soft)}.avail-head{margin:0;color:var(--t-ink);font-size:14px;font-weight:700;text-transform:none;letter-spacing:0}.avail-card h3{margin:5px 0 2px;font-size:20px;font-weight:700}.avail-when{margin:0;color:var(--t-ink2);font-size:14px}.avail-btn-available.on{background:var(--t-ink);border-color:var(--t-ink);color:#fff}.avail-btn-unavailable.on{background:#c0392b;border-color:#c0392b;color:#fff}.avail-btn-uncertain.on{background:#d9822b;border-color:#d9822b;color:#fff}.avail-comment{box-sizing:border-box;width:100%;min-height:38px;margin-top:8px;border:1px solid var(--t-line);border-radius:10px;padding:5px 13px;font:inherit;font-size:14px}.avail-chip{margin-left:5px;padding:2px 8px;font-size:14px;vertical-align:1px}.avail-group{margin-top:8px}.avail-group p{margin:3px 0 0;color:var(--t-ink2)}.avail-group em{color:var(--t-mut)}.avail-unavailable strong{color:#a1281a}.avail-available strong{color:var(--t-ink)}.avail-uncertain strong{color:#9a5200}.avail-none strong{color:var(--t-mut)}
     .team-form{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:5px 0 13px}.team-form>span:first-child{margin-right:5px;color:var(--t-mut);font-size:14px;font-weight:700;text-transform:none}.form-chip{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;font-weight:700;font-size:14px}.form-V{background:#1f7a45}.form-N{background:var(--t-mut)}.form-D{background:#c0392b}.team-stats-tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.team-stats-tables h3{margin:5px 0;font-size:14px}@media(max-width:800px){.team-stats-tables{grid-template-columns:1fr}}
@@ -3638,6 +3598,8 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     .full-sheet{max-width:900px;margin:0 auto;padding:13px;background:#fff;color:var(--t-ink);font:14px/1.45 var(--f),system-ui,sans-serif}.full-sheet .print-part{margin:21px 0 5px;padding-bottom:5px;border-bottom:2px solid var(--t-ink);font-size:16px;break-after:avoid}.full-sheet .secure-panel{break-inside:avoid;box-shadow:none;border:1px solid var(--t-line)}.full-sheet button,.full-sheet .profile-tabs{display:none!important}
     .test-others{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:8px}.test-cats{margin:0 0 13px}.test-table td,.test-table th{text-align:center;white-space:nowrap}.test-table td:first-child,.test-table th:first-child{text-align:left}.test-mean td{background:var(--t-soft)}.test-rows{display:grid;gap:8px}.test-row{padding:13px 13px;border:1px solid var(--t-line);border-radius:14px;background:#fff}.test-row-head{display:flex;align-items:flex-start;justify-content:space-between;gap:13px}.test-last{color:var(--t-ink)}.test-history{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.test-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:999px;background:var(--t-soft);border:1px solid var(--t-line);font-size:14px}.test-chip small{color:var(--t-mut)}.test-chip button{border:0;background:none;color:#a32a1d;cursor:pointer;font-size:14px;padding:0 2px}.test-sub-title{margin-bottom:8px}.test-sub-title h3{margin:0}.radar-layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:13px;align-items:start}.radar-svg{width:100%;max-width:520px;display:block;margin:0 auto}.radar-legend{display:flex;justify-content:center;gap:13px;font-size:14px;color:var(--t-mut)}.radar-legend span{display:inline-flex;align-items:center;gap:5px}.radar-key{display:inline-block;width:18px;height:10px;border-radius:3px;background:#8e1b2c55;border:2px solid var(--t-acc)}.radar-key-team{background:none;border:2px dashed var(--t-mut)}.radar-picker{min-width:180px}.injury-splits{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:13px;margin:5px 0 13px}.injury-split h3{margin:0 0 5px;font-size:14px;color:var(--t-mut);text-transform:none}.injury-bar{display:grid;grid-template-columns:120px 1fr 28px;align-items:center;gap:8px;margin:5px 0;font-size:14px}.injury-bar i{display:block;height:10px;border-radius:6px;background:var(--t-acc)}.injury-bar strong{text-align:right}.injury-details summary{cursor:pointer;font-weight:700;margin:5px 0}@media(max-width:760px){.radar-layout{grid-template-columns:1fr}.test-row-head{flex-direction:column}}
     .equity-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:5px 0 13px}.equity-summary>div{padding:8px 13px;border-radius:12px;background:var(--t-soft);border:1px solid var(--t-line)}.equity-summary span{display:block;color:var(--t-mut);font-size:14px;font-weight:700;text-transform:none}.equity-summary strong{font-size:20px}.equity-alerts{margin-bottom:13px}.equity-bar{position:relative;min-width:120px;height:22px;border-radius:999px;background:var(--t-line);overflow:hidden}.equity-bar i{position:absolute;inset:0 auto 0 0;background:var(--t-ink2);border-radius:999px}.equity-low .equity-bar i{background:#e08a2c}.equity-bar span{position:relative;display:block;padding:0 8px;line-height:22px;font-size:14px;font-weight:700}.equity-low td{background:#fffaf0}.equity-recent{white-space:nowrap}.equity-dot{margin-right:3px;padding:2px 5px;font-size:14px}@media(max-width:700px){.equity-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    .watch-advice{box-sizing:border-box;max-width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 13px;flex:1 0 100%;margin-top:3px;padding:8px 13px;border-radius:10px;background:#fff;text-align:left}.watch-advice p{flex:1 1 240px;margin:0;font-size:14px;line-height:1.4}.watch-advice.is-done{background:#eef6ef}
+    .birthdays h2{margin:0 0 5px}.birthdays ul{margin:0;padding:0;list-style:none}.birthdays li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px 13px;padding:5px 0;border-top:1px solid var(--t-line)}.birthdays li:first-child{border-top:0}.birthdays li span{color:var(--t-ink2)}.birthdays .is-today span{color:var(--t-acc);font-weight:700}
     .watch-panel{border-top:4px solid #c0392b}.watch-count{display:inline-grid;place-items:center;min-width:26px;height:26px;margin-left:5px;padding:0 8px;border-radius:999px;background:#c0392b;color:#fff;font-size:14px;vertical-align:3px}.watch-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}.watch-row{display:grid;grid-template-columns:auto minmax(140px,200px) 1fr;align-items:center;gap:13px;padding:8px 13px;border-radius:12px;background:#fff7f5;border:1px solid #f3d6cf}.watch-row.watch-medium{background:#fffaf0;border-color:#f2e2b8}.watch-dot{width:12px;height:12px;border-radius:50%;background:#c0392b;box-shadow:0 0 0 4px #c0392b22}.watch-medium .watch-dot{background:#e08a2c;box-shadow:0 0 0 4px #e08a2c22}.watch-name{display:grid}.watch-name small{color:var(--t-mut);font-size:14px;font-weight:700;text-transform:none;letter-spacing:0}.watch-signals{display:flex;flex-wrap:wrap;gap:5px}.watch-chip{padding:5px 8px;border-radius:999px;font-size:14px;font-weight:700}.watch-chip-high{background:#f8d7d0;color:#a1281a}.watch-chip-medium{background:#fde9c8;color:#8a5200}.watch-ok{margin:0;padding:13px;border-radius:12px;background:var(--t-line);color:var(--t-ink);font-weight:700}.watch-help{margin:8px 0 0;font-size:14px}.watch-panel:has(.watch-ok){border-top-color:var(--t-ink)}@media(max-width:700px){.watch-row{grid-template-columns:auto 1fr}.watch-signals{grid-column:1/-1}}
     .last-match.last-session{border-left-color:var(--t-ink)}.last-session-title{margin:8px 0 5px;font-size:20px;font-weight:700}.last-session-facts{display:flex;flex-wrap:wrap;gap:5px 13px;margin:0 0 13px;padding:0;list-style:none;color:var(--t-ink2);font-size:14px;font-weight:600}.last-session-facts li{display:flex;align-items:center;gap:5px}.last-session-attendance{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:13px}.last-session-attendance .att-chip strong{font-size:16px}.att-u15{background:var(--t-line);color:#5d6b2a}
     .session-hero{position:relative;display:block;margin:0 0 13px;padding:21px;border-radius:18px;background:linear-gradient(135deg,var(--t-ink) 0%,#0f3f28 100%);color:#fff;cursor:pointer;box-shadow:0 10px 24px #1f6b4555;overflow:hidden;animation:session-glow 2.2s ease-in-out infinite}.session-hero::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:#ffffff14;pointer-events:none}.session-hero h3{position:relative;margin:8px 0 2px;font-size:20px;font-weight:700}.session-hero .convoc-hero-new{background:#ffd23f;color:#0f3f28}.session-hero-details{position:relative;margin:0 0 8px;font-size:14px;opacity:.9;white-space:pre-wrap}.session-hero-ask{position:relative;margin:5px 0 0;font-size:16px;font-weight:700}.session-hero .rsvp-group{position:relative}.session-hero .rsvp{background:#fff;border-color:#fff;color:#0f3f28;font-weight:700;min-height:42px;padding:0 21px}.session-hero .rsvp:hover{background:#ffd23f;border-color:#ffd23f}.session-hero .q-group{position:relative}.session-hero:focus-visible{outline:3px solid #ffd23f;outline-offset:3px}@keyframes session-glow{50%{box-shadow:0 10px 30px #1f6b4590,0 0 0 4px #ffd23f66}}@media(prefers-reduced-motion:reduce){.session-hero{animation:none}}
@@ -3650,7 +3612,8 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
     .question-cards{display:grid;gap:8px}.question-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:13px;align-items:start;padding:13px;border:1px solid var(--t-line);border-radius:14px;background:#fff}.question-order{display:grid;justify-items:center;gap:5px}.question-order span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--t-bg);font-weight:700}.question-order .btn{min-width:30px;padding:0 5px}.question-body h3{margin:2px 0 5px;font-size:16px}.question-body>p{margin:0 0 8px}.question-meta{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}.question-protected{background:#fcf1bf;color:#7f6400}.answers-preview{display:grid;gap:5px;margin:5px 0 0;padding:0;list-style:none}.answers-preview li{display:flex;align-items:center;gap:8px;font-size:14px}.answers-preview .scale-dot{width:22px;height:22px;font-size:14px}.answers-preview small{color:var(--t-mut)}.answers-chips{display:flex;flex-wrap:wrap;gap:5px}.answers-chips span{padding:5px 8px;border:1px solid var(--t-line);border-radius:999px;font-size:14px}.answers-free{margin:5px 0 0}.question-actions{flex-direction:column;align-items:stretch}.questions-banner{display:flex;align-items:center;justify-content:space-between;gap:13px;margin:0 0 13px;padding:13px 13px;border-radius:14px;background:#fff6d6;border:1px solid #f0d77b}.questions-banner span{display:block;margin-top:3px;color:#6b5a1a;font-size:14px}.questions-uptodate{margin:0 0 13px}.retired-questions{margin-top:13px;font-size:14px}.retired-questions summary{cursor:pointer;font-weight:700;color:var(--t-ink2)}.retired-question{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--t-line)}.answer-labels-field{grid-column:1/-1;margin-top:5px}.answer-labels-field>p{margin:2px 0 8px;font-size:14px}.answer-labels{display:grid;gap:5px}.answer-label-row{display:grid;grid-template-columns:32px minmax(0,1.3fr) minmax(0,1fr);gap:8px;align-items:center}.answer-label-row input{box-sizing:border-box;width:100%;min-height:38px;border:1px solid var(--t-line);border-radius:10px;padding:5px 8px;font:inherit}@media(max-width:700px){.question-card{grid-template-columns:auto minmax(0,1fr)}.question-actions{grid-column:1/-1;flex-direction:row}.questions-banner{flex-direction:column;align-items:stretch}.answer-label-row{grid-template-columns:32px minmax(0,1fr)}.answer-label-row input[data-answer-detail]{grid-column:2}}
     .acwr-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:5px;margin:5px 0 13px}.acwr-count{display:flex;align-items:center;gap:8px;padding:8px 13px;border-radius:10px;font-weight:600}.acwr-count strong{font-size:20px;line-height:1}.acwr-count span{font-size:14px}.acwr-cell{display:flex;align-items:center;gap:8px}.acwr-gauge{position:relative;flex:none;width:90px;height:8px;border-radius:999px;background:linear-gradient(90deg,#3b82c4 0 40%,var(--t-ink2) 40% 65%,#e08a2c 65% 75%,#c0392b 75% 100%);opacity:.85}.acwr-gauge i{position:absolute;top:50%;width:12px;height:12px;border:2px solid #fff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px var(--t-ink)}.load-risk{color:#fff;background:#c0392b}.load-warning{margin-top:3px;color:#a1570d;font-size:14px;font-weight:600;white-space:nowrap}.acwr-help{margin-top:13px;padding:8px 13px;border-radius:12px;background:var(--t-soft);font-size:14px}.acwr-help summary{cursor:pointer;font-weight:700}.acwr-help p{margin:8px 0 0;color:var(--t-ink2)}
     .weekly-load-table th,.weekly-load-table td{text-align:center;white-space:nowrap}.weekly-load-table th:first-child,.weekly-load-table td:first-child{text-align:left}.weekly-load-table .weekly-average td{background:var(--t-line);border-bottom:2px solid var(--t-line)}.weekly-load-table .weekly-average .sticky-col{background:var(--t-line)}
-    ${SCALE_CSS}.portal-questionnaire .pq-question{margin:21px 0 0;padding:0;border:0}.portal-questionnaire legend{margin-bottom:8px;font-size:14px;font-weight:700}.pq-scale{display:flex;flex-wrap:wrap;gap:5px}.pq-scale label{position:relative}.pq-scale input{position:absolute;opacity:0;inset:0}
+    ${SCALE_CSS}${BODY_CSS}.place-link{display:inline;min-height:0;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}.portal-info .place-link,.match-info .place-link{color:var(--t-acc);font-weight:700}.place-choices{display:grid;gap:8px;margin:13px 0 0}.place-choices .btn{display:flex;align-items:center;justify-content:center;min-height:48px;text-decoration:none}
+    .portal-questionnaire .pq-question{margin:21px 0 0;padding:0;border:0}.portal-questionnaire legend{margin-bottom:8px;font-size:14px;font-weight:700}.pq-scale{display:flex;flex-wrap:wrap;gap:5px}.pq-scale label{position:relative}.pq-scale input{position:absolute;opacity:0;inset:0}
     .pq-scale span{display:grid;place-items:center;min-width:40px;height:40px;border:1px solid var(--t-line);border-radius:10px;background:#fff;font-weight:700;cursor:pointer}.pq-scale input:checked+span{background:var(--t-acc);border-color:var(--t-acc);color:#fff}.pq-scale input:focus-visible+span{box-shadow:0 0 0 3px #8e1b2c33}
     .pq-labels{display:flex;justify-content:space-between;margin-top:5px;color:var(--t-mut);font-size:14px}.portal-questionnaire select,.portal-questionnaire textarea,.portal-questionnaire input[type="number"]{box-sizing:border-box;width:100%;min-height:40px;border:1px solid var(--t-line);border-radius:10px;padding:8px 13px;font:inherit}
     .session-where{color:var(--t-acc)!important;font-weight:600}
@@ -3854,7 +3817,9 @@ ${injuryBlock}${comment ? `<section><h3>Le mot du staff</h3><p class="rp-comment
 
   document.addEventListener('click', (event) => {
     const button = event.target.closest('[data-report-player]');
-    if (button) openMonthReportDialog(button.dataset.reportPlayer);
+    if (!button) return;
+    const playerId = button.dataset.reportPlayer;
+    loadTool('bilans').then(() => (isPortal() ? window.SuiviBilans.openPortalReport(playerId) : window.SuiviBilans.openStaffReport(playerId)), () => toast('Bilan indisponible. Vérifie ta connexion.'));
   });
 
   window.addEventListener('unhandledrejection', (event) => reportUnexpectedError(event.reason));

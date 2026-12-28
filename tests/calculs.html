@@ -454,6 +454,34 @@
     eq([isIdle(0, now, 7), isIdle(now - 6.9 * 864e5, now, 7), isIdle(now - 7.1 * 864e5, now, 7)], [false, false, true]);
   });
 
+  test('Anniversaires : 7 jours, passage d’année, 29 février', () => {
+    const list = [{ id: 'a', display_name: 'A', birth_date: '2012-12-28' }, { id: 'b', display_name: 'B', birth_date: '2013-01-02' }, { id: 'c', display_name: 'C', birth_date: '2013-01-20' }, { id: 'd', display_name: 'D', birth_date: null }];
+    eq(C.birthdaysSoon(list, '2026-12-28').map((row) => [row.id, row.left, row.age]), [['a', 0, 14], ['b', 5, 14]]);
+    eq(C.birthdaysSoon([{ id: 'e', display_name: 'E', birth_date: '2012-02-29' }], '2027-02-25').length, 1);
+  });
+  test('Douleurs : zones écrites puis relues dans la remarque', () => {
+    const note = C.zonesNote(['genou_d', 'talon_g'], 'Depuis hier. Ça va');
+    eq(note, 'Zones : genou droit, talon gauche. Depuis hier. Ça va');
+    eq(C.parseZones(note), { zones: ['genou_d', 'talon_g'], text: 'Depuis hier. Ça va' });
+    eq(C.parseZones('Mal au genou'), { zones: [], text: 'Mal au genou' });
+    eq(C.parseZones(null).zones, []);
+    eq(C.zonesNote([], ' ok '), 'ok');
+    eq([...C.ZONE_INDEX.keys()].every((id) => C.parseZones(C.zonesNote([id], '')).zones[0] === id), true);
+    eq(C.zoneCounts([note, 'Zones : genou droit.', 'rien']).map((zone) => [zone.id, zone.count]), [['genou_d', 2], ['talon_g', 1]]);
+  });
+  test('Croissance, charge et douleurs : une seule alerte', () => {
+    eq(['Douleur genou', 'J’ai mal au talon', 'Pas mal dormi', 'Plus de douleur', 'ça fait pas mal', '', null].map(C.mentionsPain), [true, true, false, false, false, false, false]);
+    eq(C.growthAlert({ growth: { alert: true }, load: null, pain: 4, said: true, zones: [] }).urgent, true);
+    const growth = { alert: true, label: 'Pic de croissance', tone: 'red' };
+    const knee = C.zoneCounts(['Zones : genou droit.', 'Zones : genou droit.', 'Zones : genou droit.']);
+    eq(C.growthAlert({ growth, load: { ratio: 1 }, pain: 5, zones: [] }), null);
+    eq(C.growthAlert({ growth: null, load: { ratio: 2 }, pain: 1, zones: knee }), null);
+    const loaded = C.growthAlert({ growth, load: { ratio: 1.4 }, pain: null, zones: [] });
+    eq([loaded.loaded, !!loaded.sore, !!loaded.urgent], [true, false, false]);
+    const sore = C.growthAlert({ growth, load: { ratio: 1 }, pain: 2, zones: knee });
+    eq([sore.level, !!sore.sore, !!sore.urgent, sore.advice.length > 0], ['adapted', true, true, true]);
+  });
+
   // ——— Affichage ———
   const failed = results.filter((result) => !result.ok);
   document.getElementById('results').innerHTML = results.map((result) => `<tr class="${result.ok ? 'ok' : 'ko'}"><td>${result.ok ? '✓ OK' : '✗ ÉCHEC'}</td><td>${result.name}</td><td>${result.detail || ''}</td></tr>`).join('');

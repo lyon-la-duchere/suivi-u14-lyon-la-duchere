@@ -753,7 +753,7 @@
     return { start, end, delta, better: delta === 0 ? null : lower ? delta < 0 : delta > 0 };
   }
   // Adaptation proposée pour un joueur (le staff décide).
-  function adaptAdvice({ injury = '', growth = '', loadState = '', weekTone = '' }) {
+  function adaptAdvice({ injury = '', growth = '', loadState = '', weekTone = '', pain = false }) {
     if (injury === 'out') return { level: 'indiv', reasons: ['Blessure en cours'] };
     const reasons = [];
     let level = 'normal';
@@ -799,6 +799,85 @@
   }
   const isIdle = (last, now, days) => last > 0 && now - last > days * 864e5;
 
+  // ——— Anniversaires ———
+  // Joueurs dont l’anniversaire tombe entre aujourd’hui et dans 6 jours. Né un 29 février : fêté le 28 les autres années.
+  function birthdaysSoon(players, today, days = 7) {
+    const leap = (year) => new Date(year, 1, 29).getMonth() === 1;
+    return (players || []).flatMap((player) => {
+      const [birthYear, month, day] = String(player.birth_date || '').split('-').map(Number);
+      if (!birthYear || !month || !day) return [];
+      const year = Number(today.slice(0, 4));
+      const dates = [year, year + 1].map((value) => `${value}-${String(month).padStart(2, '0')}-${String(month === 2 && day === 29 && !leap(value) ? 28 : day).padStart(2, '0')}`);
+      const date = dates.find((value) => value >= today);
+      const left = dayDiff(today, date);
+      return left < days ? [{ id: player.id, name: player.display_name, date, left, age: Number(date.slice(0, 4)) - birthYear }] : [];
+    }).sort((a, b) => a.left - b.left || a.name.localeCompare(b.name, 'fr'));
+  }
+
+  // ——— Zones douloureuses ———
+  // Choisies par le joueur sur la silhouette et enregistrées au début de sa remarque (240 caractères au plus) :
+  // « Zones : genou droit, talon gauche. ». [clé, nom, féminin, un seul côté, sensible pendant la croissance].
+  const BODY_ZONES = [
+    ['tete', 'tête', true, true], ['epaule', 'épaule', true], ['bras', 'bras', false], ['main', 'main', true], ['ventre', 'ventre', false, true],
+    ['aine', 'aine', true, false, true], ['cuisse', 'cuisse', true], ['genou', 'genou', false, false, true], ['tibia', 'tibia', false, false, true],
+    ['cheville', 'cheville', true], ['pied', 'pied', false, false, true], ['hautdos', 'haut du dos', false, true], ['basdos', 'bas du dos', false, true, true],
+    ['fesse', 'fesse', true], ['ischio', 'arrière cuisse', true], ['mollet', 'mollet', false], ['talon', 'talon', false, false, true],
+  ];
+  const MAX_ZONES = 5;
+  const ZONE_INDEX = new Map(BODY_ZONES.flatMap(([key, name, feminine, single, growth]) => (single
+    ? [[key, { id: key, key, label: name, growth: !!growth }]]
+    : [['g', 'gauche'], ['d', feminine ? 'droite' : 'droit']].map(([side, word]) => [`${key}_${side}`, { id: `${key}_${side}`, key, label: `${name} ${word}`, growth: !!growth }]))));
+  const zonesText = (ids) => (ids || []).filter((id) => ZONE_INDEX.has(id)).map((id) => ZONE_INDEX.get(id).label).join(', ');
+  const zonesNote = (ids, text = '') => { const zones = zonesText((ids || []).slice(0, MAX_ZONES)); return [zones ? `Zones : ${zones}.` : '', String(text || '').trim()].filter(Boolean).join(' '); };
+  // Remarque enregistrée → zones reconnues et texte libre du joueur.
+  function parseZones(note) {
+    const text = String(note || '');
+    const found = /^Zones : ([^.]+)\.\s*/.exec(text);
+    if (!found) return { zones: [], text: text.trim() };
+    const byLabel = new Map([...ZONE_INDEX.values()].map((zone) => [zone.label, zone.id]));
+    const zones = found[1].split(',').map((name) => byLabel.get(name.trim())).filter(Boolean);
+    return zones.length ? { zones, text: text.slice(found[0].length).trim() } : { zones: [], text: text.trim() };
+  }
+  // Question sur les douleurs d’un questionnaire wellness.
+  const isPainQuestion = (question) => !!question && (String(question.id).endsWith('a4') || /douleur|courbature/i.test(question.prompt || ''));
+  // Combien de fois chaque zone a été signalée. notes : remarques des réponses ; renvoie [{ id, label, growth, count }].
+  function zoneCounts(notes) {
+    const counts = new Map();
+    notes.forEach((note) => new Set(parseZones(note).zones).forEach((id) => counts.set(id, (counts.get(id) || 0) + 1)));
+    return [...counts].map(([id, count]) => ({ ...ZONE_INDEX.get(id), count })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'fr'));
+  }
+
+  // ——— Croissance, charge et douleurs réunies ———
+  // Une seule alerte pour un joueur autour de son pic de croissance dont la charge monte, ou qui a mal.
+  //   growth : growthStatus ; load : loadIndicators ; pain : dernière note de douleur (1 = très mal, 5 = rien) ;
+  //   zones : zones signalées récemment ([{ label, growth, count }]).
+  // Zone sensible pendant la croissance (genou, talon, tibia, pied, aine, bas du dos) : compte dès la première fois.
+  // Une remarque écrite parle-t-elle d’une douleur ? (« Douleur genou », « j’ai mal au talon » ; pas « pas mal dormi ».)
+  const mentionsPain = (text) => {
+    const written = String(text || '').replace(/(plus|pas|aucune|sans)( du tout)?( de)? (mal|douleurs?)(?=\W|$)/gi, '');
+    return /douleur|douloureu|\bmal (au|aux|à|derri[èe]re)(?=\s)|\bg[êe]ne/i.test(written);
+  };
+  function growthAlert({ growth = null, load = null, pain = null, said = false, zones = [] }) {
+    if (!growth?.alert) return null;
+    const heavy = !!load && (['load-over', 'load-risk'].includes(load.loadState) || ['orange', 'red'].includes(weekLoadTone(load.weeklyLoad)));
+    const rising = !!load && Number.isFinite(load.ratio) && load.ratio !== null && load.ratio > 1.3;
+    const spots = zones.filter((zone) => zone.growth || zone.count >= 2);
+    const sore = (pain !== null && pain <= 2) || spots.length > 0 || said;
+    const loaded = heavy || rising;
+    if (!sore && !loaded) return null;
+    const reasons = [growth.fast ? 'pleine poussée de croissance' : 'autour du pic de croissance'];
+    if (loaded) reasons.push(rising ? 'charge en hausse' : 'charge élevée');
+    if (sore) reasons.push(spots.length ? `a mal : ${spots.slice(0, 3).map((zone) => `${zone.label}${zone.count > 1 ? ` (${zone.count} fois)` : ''}`).join(', ')}` : 'douleur signalée');
+    const severe = pain === 1 || spots.some((zone) => zone.count >= 3);
+    const level = sore || growth.fast ? 'adapted' : 'light';
+    const advice = [];
+    if (sore) advice.push('Pas de sauts, de sprints ni de frappes répétées tant que ça fait mal. Garder la technique, la mobilité et le gainage.');
+    if (loaded) advice.push(sore ? 'Séances raccourcies d’environ un quart pendant 7 jours.' : level === 'adapted' ? 'Moins de sauts et de sprints, séances raccourcies d’environ un quart pendant 7 jours.' : 'Environ 20 % de répétitions en moins pendant 7 jours.');
+    if (severe) advice.push('Conseiller à la famille de voir un médecin ou un kiné.');
+    return { level, sore, loaded, severe, urgent: sore, reasons, advice, note: sore ? 'Pas de sauts, sprints ni frappes répétées' : level === 'adapted' ? 'Séance raccourcie, moins de sauts et de sprints' : '20 % de répétitions en moins' };
+  }
+
+
   window.SuiviCalc = {
 
     todayKey, shiftDays, dayDiff, mondayOf, timeToMinutes, minutesToTime, layoutEvents,
@@ -815,6 +894,7 @@
     TEST_CATALOG, FMS_TESTS, FMS_CLEARING, FMS_KEYS, SKINFOLDS, BODY_KEYS, testCatalog, testIndex, customTestKey,
     fmsScore, bodyFat, squadScores, rankAmong, seasonProgress, itemTrend, vmiGroups,
     weeklyResponseRates, seasonReminder, mergeHistory, isIdle,
+    birthdaysSoon, BODY_ZONES, MAX_ZONES, ZONE_INDEX, zonesText, zonesNote, parseZones, isPainQuestion, zoneCounts, mentionsPain, growthAlert,
     normalizeText, nameKey, parseCsv, rowsToObjects, parseNumber, toIsoDate, jumpType, guessColumn, planImport,
     playerMatcher, videoSummary, videoRow, isPercentHeader,
   };

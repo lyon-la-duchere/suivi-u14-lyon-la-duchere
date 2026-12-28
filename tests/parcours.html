@@ -145,23 +145,105 @@
     await go(doc, 'players');
     await click(doc, '[data-action="view-player"]', 500);
     must(/Blessures/.test(text(doc, '#secure-content')), 'section Blessures absente');
-    await click(doc, '[data-report-player]');
-    const form = doc.querySelector('#report-form');
-    must(form && form.elements.start && form.elements.end, 'fenêtre du bilan absente');
-    await click(doc, '[data-report-preset="last"]', 100);
+    const player = text(doc, '#secure-content h1');
+    await click(doc, '[data-report-player]', 900);
+    const paper = () => text(doc, '.bl-paper .rp-sheet');
+    must(paper().includes(player) && /Bilan de fin de saison/.test(paper()), 'bilan de fin de saison du joueur non ouvert');
+    must(/Temps de jeu/.test(paper()) && /Croissance/.test(paper()) && /Progrès aux tests/.test(paper()) && /Notes de l’entretien/.test(paper()), 'parties du bilan manquantes');
+    must(!/moyenne de l’équipe|\d+ ?e sur/i.test(paper()), 'comparaison avec les autres joueurs');
+    must(doc.documentElement.scrollWidth <= doc.documentElement.clientWidth, 'la page déborde');
+    // Le mot du coach : enregistré tout seul, repris dans le bilan, marqué dans la liste.
+    const win = doc.defaultView;
+    const { client } = win.WellnessRuntime;
+    const from = client.from;
+    const saved = [];
+    client.from = (table) => (table === 'app_settings' ? { upsert: async (row) => { saved.push(row); return { error: null }; }, delete: () => ({ eq: async (column, key) => { saved.push({ key, deleted: true }); return { error: null }; } }) } : from(table));
+    const write = async (value) => { const area = doc.querySelector('[data-bilan-mot="word"]'); area.value = value; area.dispatchEvent(new win.Event('input', { bubbles: true })); area.dispatchEvent(new win.Event('change', { bubbles: true })); await wait(200); };
+    await write('Belle saison <b>!</b>');
+    must(saved.length === 1 && /^plan_bilan_s/.test(saved[0].key) && saved[0].value.word === 'Belle saison <b>!</b>', 'mot du coach non enregistré');
+    must(paper().includes('Belle saison <b>!</b>') && /Enregistré/.test(text(doc, '[data-bilan-etat]')), 'mot du coach absent du bilan');
+    await click(doc, '[data-bilan-step="1"]', 300);
+    must(!paper().includes('Belle saison'), 'mot du coach repris chez un autre joueur');
+    await click(doc, '[data-bilan-step="-1"]', 300);
+    must(paper().includes('Belle saison') && doc.querySelector('[data-bilan="playerId"]').selectedOptions[0].text.includes('✓'), 'mot du coach perdu');
+    await write('');
+    must(saved.at(-1).deleted, 'mot vidé non effacé');
+    client.from = from;
+    await click(doc, '[data-bilan-part="temps"]', 200);
+    must(!/Temps de jeu/.test(paper()), 'partie décochée encore affichée');
+    await click(doc, '[data-bilan-print="all"]', 500);
+    must(doc.querySelectorAll('#print-report .rp-sheet').length === doc.querySelectorAll('[data-bilan="playerId"] option').length, 'un bilan par joueur attendu');
+    win.dispatchEvent(new win.Event('afterprint'));
+    await click(doc, '[data-bilan-kind="mois"]', 300);
+    must(/Bilan mensuel/.test(paper()) && !/Temps de jeu/.test(paper()), 'bilan mensuel incorrect');
+    await click(doc, '[data-bilan-kind="periode"]', 300);
+    for (const [name, value] of [['start', '2026-09-01'], ['end', '2026-11-15']]) { const input = doc.querySelector(`[data-bilan="${name}"]`); input.value = value; input.dispatchEvent(new win.Event('change', { bubbles: true })); await wait(200); }
+    must(/Bilan du 1er septembre au 15 novembre 2026/.test(paper()), 'bilan sur une période au choix incorrect');
+    await click(doc, '[data-bilan-print="one"]', 500);
+    must(/15 novembre 2026/.test(doc.querySelector('#print-report')?.innerText || ''), 'PDF non créé');
+    win.dispatchEvent(new win.Event('afterprint'));
+    must(!doc.querySelector('#print-report'), 'impression non refermée');
+  });
+  await check('Staff : import MySprint dans « Tests et mesures »', async () => {
+    const win = doc.defaultView;
+    await go(doc, 'planning', 500);
+    await click(doc, '[data-prep="module"][data-id="tests"]', 400);
+    await click(doc, '[data-prep="test-import"]', 300);
+    const form = doc.querySelector('#test-import');
+    const [first] = [...doc.defaultView.document.querySelectorAll('.pp-table tbody th')].map((cell) => cell.textContent);
+    must(form.querySelector('[type="submit"]').disabled, 'import possible sans fichier');
+    const data = new win.DataTransfer();
+    data.items.add(new win.File([`Athlete;Date;5m;10m;Vmax (km/h);Commentaire\n${first};12/12/2026;1,12;1,95;27,4;ok\n${first};12/12/2026;1,08;1,99;27,1;ok\nInconnu Total;12/12/2026;1,2;2,1;25;ok`], 'sprint.csv', { type: 'text/csv' }));
+    form.elements.file.files = data.files;
+    form.elements.file.dispatchEvent(new win.Event('change', { bubbles: true }));
+    for (let i = 0; i < 30 && !doc.querySelector('[data-sum]'); i += 1) await wait(100);
+    must(form.querySelectorAll('[data-map]').length === 6 && /3 mesures pour 1 joueur/.test(text(doc, '[data-sum]')) && /Inconnu Total/.test(text(doc, '[data-sum]')), `aperçu : ${text(doc, '[data-sum]')} ${text(doc, '#dialog-error')}`);
+    const { client } = win.WellnessRuntime;
+    const from = client.from;
+    let sent = null;
+    client.from = (table) => (table === 'player_tests' ? { ...from(table), upsert: async (rows) => { sent = rows; client.from = from; return { error: null }; } } : from(table));
     form.requestSubmit();
+    await wait(900);
+    must(sent?.length === 3 && sent.every((row) => row.source === 'MySprint' && row.measured_on === '2026-12-12'), 'mesures mal envoyées');
+    must(sent.map((row) => `${row.test_key}=${row.value}`).sort().join() === 't10=1.95,t5=1.08,vmax=27.4', 'meilleur essai non gardé');
+    must(!doc.querySelector('dialog[open]'), 'fenêtre restée ouverte');
+  });
+  await check('Staff : anniversaires, alerte croissance réunie, douleurs et itinéraire', async () => {
+    const win = doc.defaultView;
+    const run = (code) => win.eval(code);
+    const today = win.SuiviCalc.todayKey();
+    // Un joueur en pleine croissance qui touche deux fois son genou, et dont c’est l’anniversaire demain.
+    win.__test = { birth: win.SuiviCalc.shiftDays(today, 1) };
+    run(`{ const player = admin.players[1]; const birth = __test.birth; player.birth_date = String(Number(birth.slice(0, 4)) - 14) + birth.slice(4);
+      admin.measurements = admin.measurements.filter((row) => row.player_id !== player.id).concat([[200, 158, 80, 45], [10, 163, 83, 50]].map(([days, height_cm, sitting_height_cm, weight_kg], i) => ({ id: 'x' + i, player_id: player.id, measured_on: shiftDays(todayKey(), -days), height_cm, sitting_height_cm, weight_kg, created_at: '' })));
+      const dates = new Map(admin.sessions.map((session) => [session.id, session.session_date]));
+      admin.responses.filter((row) => row.player_id === player.id && dates.get(row.session_id) <= todayKey()).sort((a, b) => dates.get(b.session_id).localeCompare(dates.get(a.session_id))).slice(0, 2).forEach((row) => { row.note = zonesNote(['genou_d', 'talon_g'], 'depuis hier'); });
+      activeTab = 'home'; renderAdmin(); }`);
+    await wait(200);
+    must(/14 ans demain/.test(text(doc, '.birthdays')), `anniversaire : ${text(doc, '.birthdays')}`);
+    const row = [...doc.querySelectorAll('.watch-row')].find((item) => /genou droit/.test(item.textContent));
+    must(row && !row.closest('.watch-later'), 'alerte absente de « À voir aujourd’hui »');
+    must(row.querySelectorAll('.watch-chip').length <= 3 && [...row.querySelectorAll('.watch-chip')].filter((chip) => /genou|croissance|poussée/i.test(chip.textContent)).length === 1, `alertes non réunies : ${row.innerText}`);
+    must(/Proposition/.test(row.textContent) && /Pas de sauts/.test(row.textContent), 'proposition absente');
+    row.querySelector('[data-action="growth-decide"]').click();
+    await wait(200);
+    const form = doc.querySelector('#plan-decide');
+    must(form.elements.level.value === 'adapted' && /Pas de sauts/.test(form.elements.note.value) && form.elements.until.value === win.SuiviCalc.shiftDays(today, 7), 'décision mal préparée');
+    doc.querySelector('dialog[open]').close();
+    run('profileTab = "forme"');
+    row.querySelector('[data-action="view-player"]').click();
     await wait(400);
-    must(/Bilan mensuel/.test(doc.querySelector('#print-report')?.innerText || ''), 'bilan mensuel non généré');
-    frame.contentWindow.dispatchEvent(new frame.contentWindow.Event('afterprint'));
-    await click(doc, '[data-report-player]');
-    const custom = doc.querySelector('#report-form');
-    custom.elements.start.value = '2026-09-01';
-    custom.elements.end.value = '2026-11-15';
-    custom.requestSubmit();
-    await wait(400);
-    must(/Bilan du 1er septembre au 15 novembre 2026/.test(doc.querySelector('#print-report')?.innerText || ''), 'bilan sur une période au choix non généré');
-    doc.querySelector('#print-report')?.remove();
-    doc.body.classList.remove('printing-report');
+    must(/Douleurs signalées/.test(text(doc, '.pain-panel')) && /genou droit/i.test(text(doc, '.pain-list')) && doc.querySelectorAll('.pain-panel .bz-n2').length >= 3, 'silhouette absente de la fiche');
+    run('profileTab = "morpho"');
+    // Itinéraire : rien ne part tant qu’on ne choisit pas une appli.
+    doc.body.insertAdjacentHTML('beforeend', `<div id="lieu">${run('placeLink("Stade municipal", "FC Test") + placeLink("Vestiaires")')}</div>`);
+    must(doc.querySelectorAll('#lieu .place-link').length === 1, '« Vestiaires » ne doit pas être un lien');
+    await click(doc, '#lieu .place-link', 200);
+    const links = [...doc.querySelectorAll('.place-choices a')].map((link) => link.href);
+    must(links.some((href) => /google\.com\/maps\/dir\/.*Stade%20municipal%20FC%20Test/.test(href)) && links.some((href) => /waze/.test(href)), `liens : ${links}`);
+    doc.querySelector('dialog[open]').close();
+    doc.querySelector('#lieu').remove();
+    await go(doc, 'home', 400);
   });
   await check('Staff : création de séance (fenêtre et champs)', async () => {
     await go(doc, 'home');
@@ -595,8 +677,15 @@
     must(send.disabled, 'effacement possible sans le bon nom');
     type(name.toLowerCase());
     must(!send.disabled, 'effacement impossible avec le bon nom');
+    // Les mots du coach des bilans partent aussi (la maquette ne sait pas effacer par motif).
+    const { client } = win.WellnessRuntime;
+    const { from } = client;
+    let pattern = '';
+    client.from = (table) => (table === 'app_settings' ? { ...from(table), delete: () => ({ like: async (column, value) => { pattern = value; return { error: null }; } }) } : from(table));
     send.click();
     await wait(500);
+    client.from = from;
+    must(/^plan_bilan_%_./.test(pattern), 'mots des bilans non effacés');
     must(win.__rpc.some(([rpc, params]) => rpc === 'admin_delete_player' && params.p_name === name.toLowerCase()), 'effacement non demandé');
     return `${sheets.length} feuilles`;
   });
@@ -1482,10 +1571,20 @@
     doc.querySelector('.rsvp-present').click(); await wait(700);
     must(!doc.querySelector('.reason-pick'), 'motif encore demandé après « Présent »');
   });
-  await check('Joueur : une phrase après le questionnaire', async () => {
+  await check('Joueur : une phrase après le questionnaire, zones douloureuses', async () => {
     await click(doc, '[data-action="portal-questionnaire"]', 400);
+    must(doc.querySelector('.bz-ask')?.hidden, 'silhouette absente ou visible avant la réponse');
     doc.querySelectorAll('#portal-questionnaire .scale-list').forEach((list, index) => list.querySelector(`input[value="${index === 1 ? 2 : 4}"]`).click());
+    must(!doc.querySelector('.bz-ask').hidden, 'silhouette non proposée');
+    doc.querySelector('[data-zone="talon_d"]').dispatchEvent(new doc.defaultView.MouseEvent('click', { bubbles: true }));
+    doc.querySelector('#portal-questionnaire').elements.note.value = 'Depuis lundi';
+    const { client } = doc.defaultView.WellnessRuntime;
+    const { rpc } = client;
+    let sent = '';
+    client.rpc = (name, params) => { if (name === 'player_submit_wellness') sent = params.p_note; return rpc.call(client, name, params); };
     await click(doc, '#portal-questionnaire [type="submit"]', 800);
+    client.rpc = rpc;
+    must(sent === 'Zones : talon droit. Depuis lundi', `remarque envoyée : ${sent}`);
     must(/dormi/.test(text(doc, '.advice-text')), `phrase : ${text(doc, '.advice-text')}`);
     await click(doc, '.answer-advice [data-action="close-dialog"]', 200);
     must(!doc.querySelector('dialog[open]'), 'fenêtre restée ouverte');
@@ -1671,7 +1770,7 @@
 
   // ——— Questionnaire sans compte ———
   const clearName = () => { try { localStorage.removeItem('wellness-u14-player-id'); } catch { /* rien */ } };
-  const answerAll = async (page, count) => { for (let i = 0; i < count; i += 1) await click(page, '[data-pq="rate"][data-value="4"]', 300); };
+  const answerAll = async (page, count) => { for (let i = 0; i < count; i += 1) await click(page, `[data-pq="rate"][data-value="${/douleur|courbature/i.test(page.querySelector('h2').textContent) ? 5 : 4}"]`, 300); };
   if (!partie || partie === 'Lien') {
   // La vraie page d’accueil (les autres tests ouvrent des maquettes) : un nom déclaré deux fois y bloquerait l’appli.
   await check('Lien : la vraie page de connexion s’ouvre', async () => {
@@ -1707,6 +1806,25 @@
     must(shown === 'Adam | Liam | Lucas Ma. | Lucas Mi. | Yanis', `affichage : ${shown}`);
     return result;
   });
+    clearName();
+    doc = await open('maquettes/questionnaire.html?token=s-essai&h=0001-2359');
+    await check('Lien : silhouette des douleurs, facultative', async () => {
+      const win = doc.defaultView;
+      await click(doc, '[data-id="p0"]', 100);
+      const rate = async (value) => click(doc, `[data-pq="rate"][data-value="${value}"]`, 300);
+      while (!/douleur|courbature/i.test(text(doc, 'h2'))) await rate(5);
+      await rate(3);
+      must(/Où as-tu mal/.test(text(doc, 'h2')), 'silhouette non proposée');
+      must(doc.documentElement.scrollWidth <= doc.documentElement.clientWidth, 'la page déborde');
+      for (const zone of ['genou_d', 'talon_g', 'ventre']) doc.querySelector(`[data-zone="${zone}"]`).dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+      doc.querySelector('[data-zone="ventre"]').dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+      must(text(doc, '.bz-list').toLowerCase() === 'genou droit, talon gauche', `zones : ${text(doc, '.bz-list')}`);
+      await click(doc, '[data-pq="zones-next"]', 100);
+      while (doc.querySelector('[data-pq="rate"]')) await rate(5);
+      must(/genou droit, talon gauche/.test(text(doc, '.pq-recap')), 'zones absentes de la vérification');
+      await click(doc, '[data-pq="send"]', 200);
+      must(win.__sent[0]?.note === 'Zones : genou droit, talon gauche.', `remarque envoyée : ${win.__sent[0]?.note}`);
+    });
     clearName();
     doc = await open('maquettes/questionnaire.html?token=s-essai&h=0001-2359');
     await check('Lien : wellness en 7 touches, prénom retenu', async () => {

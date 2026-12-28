@@ -10,7 +10,7 @@ window.SuiviPlanif = ((source) => (app) => {
     parseCsv, rowsToObjects, parseNumber, guessColumn, planImport, videoSummary, videoRow, isPercentHeader, nameKey,
   } = window.SuiviCalc;
   const {
-    client, icon, html, one, many, dateText, toast, timeText, activeSeason, loadAdmin, searchKey, renderAdmin, fr, playerLoadMetrics, shortDate, measurementsFor, signed, playerGrowth, PROG_EXERCISES, PROG_MAX_GAP, metres, programmingPlan, renderProgramming, tv, testSettings, testInfo, plural, testHistory, lastTest, currentInjury, injuryLabel, markInjuredInSession, TEAMS, matchResult, matchTitle, scoreText, matchRowFor, sheetPlayers, FORMATIONS, DEFAULT_FORMATION, formationOf, formationSlots, shortName, lineupFor, openMatchDialog, openDialog, openSessionDialog, openDeleteSessionDialog, loadTool,
+    client, icon, html, one, many, dateText, toast, timeText, activeSeason, loadAdmin, searchKey, renderAdmin, fr, playerLoadMetrics, shortDate, measurementsFor, signed, playerGrowth, PROG_EXERCISES, PROG_MAX_GAP, metres, programmingPlan, renderProgramming, tv, testSettings, testInfo, plural, testHistory, lastTest, currentInjury, injuryLabel, markInjuredInSession, TEAMS, matchResult, matchTitle, scoreText, matchRowFor, sheetPlayers, FORMATIONS, DEFAULT_FORMATION, formationOf, formationSlots, shortName, lineupFor, openMatchDialog, openDialog, openSessionDialog, openDeleteSessionDialog, loadTool, readTableFile, playerPain, playerGrowthAlert,
   } = app;
 
   // ═══════════════ Planification ═══════════════
@@ -2071,7 +2071,9 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
     const load = playerLoadMetrics(player);
     const injury = app.admin.injuriesReady ? currentInjury(player.id) : null;
     const growth = app.admin.growthReady ? playerGrowth(player).status : null;
-    const advice = adaptAdvice({ injury: injury ? injuryStatus(injury) : '', growth: growth?.tone || '', loadState: load.loadState, weekTone: weekLoadTone(load.weeklyLoad) });
+    const { pain } = playerPain(player);
+    const alert = playerGrowthAlert(player);
+    const advice = adaptAdvice({ injury: injury ? injuryStatus(injury) : '', growth: growth?.tone || '', loadState: load.loadState, weekTone: weekLoadTone(load.weeklyLoad), pain: (pain !== null && pain <= 2) || !!alert?.sore });
     const saved = planRow('plan_adapt')?.[player.id];
     const active = saved && saved.until >= todayKey() ? saved : null;
     return { level: active?.level || advice.level, note: active?.note || '', until: active?.until || '', decided: !!active, advice, injury, growth, load };
@@ -2090,9 +2092,12 @@ ${drafts.length ? `<p class="pp-info">${plural(drafts.length, 'séance')} à pub
 ${injured.length ? `<section class="pp-section"><h3>Retour de blessure</h3><p class="pl-empty">L’avis du médecin ou du kiné passe toujours avant. Valide une étape seulement si elle se passe sans douleur.</p><div class="pp-weeks">${injured.map(({ player, injury }) => { const stages = planRow(`plan_r_${planKey(injury.id)}`)?.stages || []; const current = stages.length; return `<article class="pp-week"><header><strong>${html(player.display_name)}</strong><span>${html(injuryLabel(injury))}</span></header>${current < PLAN_RETURN_STAGES.length ? `<p class="pp-stage"><small>Étape ${current + 1} sur ${PLAN_RETURN_STAGES.length}</small><strong>${PLAN_RETURN_STAGES[current][0]}</strong><span>${PLAN_RETURN_STAGES[current][1]}</span></p>` : ''}<details class="pp-details"><summary>Toutes les étapes</summary><ol class="pp-stages">${PLAN_RETURN_STAGES.map(([title, detail], index) => `<li class="${index < current ? 'is-done' : index === current ? 'is-now' : ''}"><strong>${title}</strong><small>${index < current ? `Validée le ${html(shortDay(stages[index]))}` : detail}</small></li>`).join('')}</ol></details>${returnTests(player, injury)}<div class="pp-actions">${current < PLAN_RETURN_STAGES.length ? `<button type="button" class="pp-btn is-main" data-prep="stage" data-id="${html(injury.id)}" data-w>Valider l’étape ${current + 1}</button>` : '<p class="pl-empty">Parcours terminé : pense à clôturer la blessure dans sa fiche.</p>'}${current ? `<button type="button" class="pp-btn" data-prep="stage-back" data-id="${html(injury.id)}" data-w>Revenir en arrière</button>` : ''}</div></article>`; }).join('')}</div></section>` : ''}
 ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section class="pp-section"><h3>${html(label)} <small>${plural(list.length, 'joueur')}</small></h3><div class="pp-players">${list.map((row) => `<article><div><strong>${html(row.player.display_name)}</strong><small>${html(facts(row))}</small></div><div><span class="pp-level l-${row.level}">${PLAN_LEVELS[row.level][0]}</span><small>${row.decided ? `Décidé jusqu’au ${html(shortDay(row.until))}${row.note ? ` · ${html(row.note)}` : ''}` : row.advice.reasons.length ? `Proposé : ${html(row.advice.reasons.join(', '))}` : 'Rien à signaler'}</small></div><button type="button" class="pp-btn" data-prep="decide" data-id="${html(row.player.id)}" data-w>Décider</button></article>`).join('')}</div></section>`).join('')}`;
   }
-  function openDecisionDialog(player) {
+  const levelLabel = (level) => PLAN_LEVELS[level]?.[0] || '';
+  // preset : proposition venue de l’alerte « croissance, charge et douleurs » de l’accueil ({ level, note, days, advice }).
+  function openDecisionDialog(player, preset = null) {
     const current = playerDecision(player);
-    const dialog = openDialog(`<form id="plan-decide"><h2>${html(player.display_name)}</h2><p>Proposition : ${PLAN_LEVELS[current.advice.level][0].toLowerCase()}${current.advice.reasons.length ? ` (${html(current.advice.reasons.join(', ').toLowerCase())})` : ''}.</p><fieldset class="pp-choices"><legend>Ta décision</legend>${Object.entries(PLAN_LEVELS).map(([key, [label, detail]]) => `<label><input type="radio" name="level" value="${key}" ${key === current.level ? 'checked' : ''}><span><strong>${label}</strong><small>${detail}</small></span></label>`).join('')}</fieldset><label class="secure-field">Jusqu’au<input type="date" name="until" required min="${todayKey()}" value="${html(current.until || shiftDays(todayKey(), 14))}"></label><label class="secure-field">Consigne (affichée sur la fiche terrain)<input name="note" maxlength="120" value="${html(current.note)}" placeholder="Ex. pas de sauts"></label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${current.decided ? '<button class="btn button-secondary" type="button" data-auto>Revenir à la proposition</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    if (preset && !current.decided) Object.assign(current, { level: current.level === 'indiv' ? 'indiv' : preset.level, note: preset.note, until: shiftDays(todayKey(), preset.days) });
+    const dialog = openDialog(`<form id="plan-decide"><h2>${html(player.display_name)}</h2><p>${preset ? preset.advice.map(html).join(' ') : `Proposition : ${PLAN_LEVELS[current.advice.level][0].toLowerCase()}${current.advice.reasons.length ? ` (${html(current.advice.reasons.join(', ').toLowerCase())})` : ''}.`}</p><fieldset class="pp-choices"><legend>Ta décision</legend>${Object.entries(PLAN_LEVELS).map(([key, [label, detail]]) => `<label><input type="radio" name="level" value="${key}" ${key === current.level ? 'checked' : ''}><span><strong>${label}</strong><small>${detail}</small></span></label>`).join('')}</fieldset><label class="secure-field">Jusqu’au<input type="date" name="until" required min="${todayKey()}" value="${html(current.until || shiftDays(todayKey(), 14))}"></label><label class="secure-field">Consigne (affichée sur la fiche terrain)<input name="note" maxlength="120" value="${html(current.note)}" placeholder="Ex. pas de sauts"></label><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions">${current.decided ? '<button class="btn button-secondary" type="button" data-auto>Revenir à la proposition</button>' : ''}<button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
     const form = one('#plan-decide', dialog);
     const save = async (value) => {
       const next = Object.fromEntries(Object.entries(planRow('plan_adapt') || {}).filter(([id, item]) => id !== player.id && item.until >= todayKey()));
@@ -2202,7 +2207,7 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
       return `<button type="button" class="pp-card ${item.id === day?.id ? 'is-open' : ''}" style="--c:${planColor('ciel')}" data-prep="testday" data-id="${html(item.id)}"><strong>${html(item.title)}</strong><span>${html(shortDay(item.from))}${item.to !== item.from ? ` – ${html(shortDay(item.to))}` : ''}${item.training ? ' · dans la séance' : ''}</span><span>${keys.length ? `${html(keys.map((key) => metricInfo(key).label).join(', '))} · ${filled} résultat${filled > 1 ? 's' : ''} sur ${keys.length * players.length}` : 'Tests à choisir'}</span></button>`;
     }).join('');
     const grid = day ? renderTestGrid(day, players) : '';
-    return `<div class="pp-head"><div><h2>Tests et mesures</h2><p>Saisis tout le groupe d’un coup. Les résultats vont aussi dans les fiches joueurs.</p></div><div class="pp-actions"><button type="button" class="pp-btn is-main" data-prep="testday-new" data-w>+ Programmer une journée</button></div></div>${cards ? `<div class="pp-cards">${cards}</div>` : '<p class="pl-empty">Aucune journée de tests programmée.</p><button type="button" class="pp-btn is-main" data-prep="testday-new" data-w>+ Programmer des tests</button>'}${grid}${renderTestTrend(players)}`;
+    return `<div class="pp-head"><div><h2>Tests et mesures</h2><p>Saisis tout le groupe d’un coup. Les résultats vont aussi dans les fiches joueurs.</p></div><div class="pp-actions"><button type="button" class="pp-btn" data-prep="test-import" data-w>Importer un fichier</button><button type="button" class="pp-btn is-main" data-prep="testday-new" data-w>+ Programmer une journée</button></div></div>${cards ? `<div class="pp-cards">${cards}</div>` : '<p class="pl-empty">Aucune journée de tests programmée.</p><button type="button" class="pp-btn is-main" data-prep="testday-new" data-w>+ Programmer des tests</button>'}${grid}${renderTestTrend(players)}`;
   }
   function renderTestGrid(day, players) {
     const keys = day.tests || [];
@@ -2314,6 +2319,68 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     renderAdmin();
     toast(failed ? 'Une partie n’a pas été enregistrée. Ta saisie est gardée : réessaie.' : 'Résultats enregistrés.', 5000);
   }
+  // ——— Import MySprint / MyJump / fichier CSV ou Excel ———
+  const IMPORT_SOURCES = [['sprint', 'MySprint', 'Sprint et profil force-vitesse'], ['jump', 'MyJump', 'Sauts : CMJ, SJ, DJ, broad jump'], ['autre', 'Autre fichier', 'CSV ou Excel (.xlsx)']];
+  const JUMP_TYPES = [['cmj', 'CMJ'], ['sj', 'Squat jump'], ['dj', 'Drop jump'], ['bj', 'Broad jump']];
+  const JUMP_FIELDS = [['J:h', 'Hauteur'], ['J:tv', 'Temps de vol'], ['J:tc', 'Temps de contact'], ['J:rsi', 'RSI'], ['J:pm', 'Puissance max'], ['J:dist', 'Distance']];
+  function openTestImport() {
+    const state = { source: 'sprint', date: todayKey(), jump: 'cmj', file: '', headers: [], rows: [], mapping: {} };
+    const dialog = openDialog(`<form id="test-import"><h2>Importer des résultats</h2><p>Exporte les données depuis MySprint ou MyJump (CSV ou Excel .xlsx), puis choisis le fichier. Les joueurs sont retrouvés par leur nom.</p><fieldset class="pp-choices"><legend>D’où vient le fichier ?</legend>${IMPORT_SOURCES.map(([key, label, detail]) => `<label><input type="radio" name="source" value="${key}" ${key === state.source ? 'checked' : ''}><span><strong>${label}</strong><small>${detail}</small></span></label>`).join('')}</fieldset><div class="measure-fields"><label class="secure-field">Fichier<input type="file" name="file" accept=".csv,.txt,.xlsx"></label><label class="secure-field">Date, si elle n’est pas dans le fichier<input type="date" name="date" required max="${todayKey()}" value="${state.date}"></label><label class="secure-field" data-jump hidden>Type de saut, s’il n’est pas dans le fichier<select name="jump">${JUMP_TYPES.map(([key, label]) => `<option value="${key}">${label}</option>`).join('')}</select></label></div><div data-check></div><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit" disabled>Importer</button></div></form>`);
+    dialog.classList.add('pp-wide');
+    const form = one('#test-import', dialog);
+    const submit = one('[type="submit"]', form);
+    const guess = () => { state.mapping = Object.fromEntries(state.headers.map((header) => [header, guessColumn(header, state.source, testInfo())])); };
+    const plan = () => planImport({ rows: state.rows, headers: state.headers, mapping: state.mapping, players: app.admin.players, defaultDate: state.date || todayKey(), defaultJump: state.jump, index: testInfo() });
+    const select = (header) => {
+      const opt = (key, label) => `<option value="${html(key)}" ${state.mapping[header] === key ? 'selected' : ''}>${html(label)}</option>`;
+      return `<select data-map="${html(header)}" aria-label="Donnée de la colonne ${html(header)}">${opt('ign', 'Ne pas importer')}<optgroup label="Joueur et date">${opt('name', 'Nom complet')}${opt('first', 'Prénom')}${opt('last', 'Nom')}${opt('date', 'Date')}${opt('type', 'Type de saut')}</optgroup><optgroup label="Saut (selon le type de la ligne)">${JUMP_FIELDS.map(([key, label]) => opt(key, label)).join('')}</optgroup>${opt('vmax@ms', 'V max en m/s (convertie en km/h)')}${testCatalog(testSettings()).map(([cat, tests]) => `<optgroup label="${html(cat)}">${tests.map(([key, label, unit]) => opt(key, `${label}${unit ? ` (${unit})` : ''}`)).join('')}</optgroup>`).join('')}</select>`;
+    };
+    const summary = () => {
+      const ready = plan();
+      submit.disabled = !ready.list.length;
+      submit.textContent = ready.list.length ? `Importer ${plural(ready.list.length, 'mesure')}` : 'Importer';
+      one('[data-sum]', dialog).innerHTML = `<strong>${plural(ready.list.length, 'mesure')} pour ${plural(ready.players, 'joueur')}.</strong>${ready.list.length ? ' Plusieurs essais le même jour : le meilleur est gardé.' : ' Vérifie les colonnes ci-dessus.'}${ready.unknown.length ? `<br><span class="delta-down">Noms non reconnus : ${html(ready.unknown.slice(0, 8).join(', '))}${ready.unknown.length > 8 ? '…' : ''}.</span> Écris-les comme dans l’effectif, puis recommence.` : ''}`;
+    };
+    const draw = () => {
+      const example = (header) => { const value = state.rows.find((row) => row[header] !== null && row[header] !== undefined && row[header] !== '')?.[header]; return value === undefined ? '' : String(value).slice(0, 20); };
+      one('[data-check]', dialog).innerHTML = state.headers.length ? `<h3>Vérifie les colonnes</h3><p>${html(state.file)} · ${plural(state.rows.length, 'ligne')}</p><div class="imp-cols">${state.headers.map((header) => `<label><span><strong>${html(header)}</strong><small>${html(example(header))}</small></span>${select(header)}</label>`).join('')}</div><p data-sum></p>` : '';
+      if (state.headers.length) summary(); else submit.disabled = true;
+    };
+    form.onchange = async (event) => {
+      const { target } = event;
+      planError(dialog, '');
+      if (target.dataset.map) { state.mapping[target.dataset.map] = target.value; summary(); return; }
+      if (target.name === 'source') { state.source = target.value; one('[data-jump]', form).hidden = state.source !== 'jump'; guess(); draw(); return; }
+      if (target.name === 'file') {
+        Object.assign(state, { file: '', headers: [], rows: [] });
+        const [file] = target.files;
+        if (file) {
+          try {
+            const { headers, rows } = await readTableFile(file);
+            if (!headers.length || !rows.length) throw new Error('vide');
+            Object.assign(state, { file: file.name, headers, rows });
+          } catch { planError(dialog, 'Fichier illisible. Enregistre-le en CSV ou en Excel (.xlsx).'); }
+        }
+        guess(); draw(); return;
+      }
+      if (target.name === 'date' || target.name === 'jump') { state[target.name] = target.value; if (state.headers.length) summary(); }
+    };
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const ready = plan();
+      if (!ready.list.length) return;
+      submit.disabled = true;
+      const source = { sprint: 'MySprint', jump: 'MyJump' }[state.source] || 'Import';
+      const { error } = await client.from('player_tests').upsert(ready.list.map((item) => ({ ...item, source })), { onConflict: 'player_id,test_key,measured_on' });
+      if (error) { submit.disabled = false; planError(dialog, 'Import impossible. Rien n’a été enregistré.'); return; }
+      dialog.close();
+      planState.testKey = ready.list[0].test_key;
+      try { await loadAdmin(); } catch { /* affichage actualisé au prochain chargement */ }
+      renderAdmin();
+      toast(`${plural(ready.list.length, 'mesure')} importée${ready.list.length > 1 ? 's' : ''} pour ${plural(ready.players, 'joueur')}.`, 5000);
+    };
+  }
+
   // Retest après blessure : dernier résultat avant l’arrêt et premier résultat depuis.
   function returnTests(player, injury) {
     const rows = ['vmi', 't10', 't30', 'cmj_h'].map((key) => {
@@ -2475,7 +2542,8 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     } else if (prep === 'testday') {
       const go = () => { Object.assign(planState, { testDay: planState.testDay === id ? '' : id, testInput: {} }); renderAdmin(); };
       if (inputDirty()) planConfirm('Quitter sans enregistrer ?', 'Les résultats saisis et non enregistrés seront perdus.', 'Quitter', go); else go();
-    } else if (prep === 'testday-new') openTestDayDialog(null, bloc ? { title: `Tests ${bloc.title}`.slice(0, 40), from: bloc.from, again: bloc.to, tests: [bloc.quality, ...bloc.secondary].flatMap((key) => PLAN_QUALITY_TESTS[key] || []) } : {});
+    } else if (prep === 'test-import') openTestImport();
+    else if (prep === 'testday-new') openTestDayDialog(null, bloc ? { title: `Tests ${bloc.title}`.slice(0, 40), from: bloc.from, again: bloc.to, tests: [bloc.quality, ...bloc.secondary].flatMap((key) => PLAN_QUALITY_TESTS[key] || []) } : {});
     else if (prep === 'testday-edit') {
       const day = testDays().find((item) => item.id === planState.testDay);
       if (day?.training) leaveBuilder(() => openBuilder(day.training)); else openTestDayDialog(day);
@@ -2647,6 +2715,7 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     .pp-build-info{display:flex;flex-wrap:wrap;align-items:end;gap:13px;margin-bottom:21px}.pp-build-info label{display:grid;gap:5px;font-size:14px;color:var(--soft)}#build-total{margin:0;padding:8px 13px;border-radius:8px;background:var(--panel);color:var(--ink);font-weight:650}#build-total.is-over{background:#a32338;color:#fff}.pp-builder{display:grid;grid-template-columns:300px minmax(0,1fr);gap:21px;align-items:start}.pp-side{position:sticky;top:0}.pp-side .pp-filters{margin-top:13px}.pp-pick{display:grid;gap:5px;max-height:55vh;overflow:auto}.planif .pp-pick button{padding:8px 13px;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:8px;background:var(--panel);text-align:left;font-size:14px}.planif .pp-pick button:hover{border-color:var(--c)}.pp-pick small{display:block;font-size:14px;color:var(--soft)}.pp-part{padding:13px;margin-bottom:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.pp-part-head{display:flex;justify-content:space-between;gap:8px;align-items:start}.pp-part-head span{display:flex}.planif .pp-part-head button{width:34px;height:34px;font-size:16px;color:var(--soft)}.pp-part-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.pp-part-fields label{display:grid;gap:3px;font-size:14px;color:var(--soft)}.pp-soft{font-size:14px;color:var(--soft)}
     .pp-players{display:grid;border-top:1px solid var(--line)}.pp-players article{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:13px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.pp-players small,.pp-stages small{display:block;font-size:14px;color:var(--soft)}.pp-level{display:inline-block;padding:3px 13px;border-radius:999px;color:var(--t-ink);font-size:14px;font-weight:600;background:var(--t-mut)}.l-light{background:#f3d362}.l-adapted{background:#f49a52}.l-indiv{background:#f07f7d}.pp-stages{display:grid;gap:8px;margin:0;padding-left:21px;font-size:14px}.pp-stages li{color:var(--soft)}.pp-stages .is-done strong{text-decoration:line-through}.pp-stages .is-now,.pp-stages .is-now strong{color:var(--ink)}
     html body dialog.pp-wide{width:min(900px,calc(100vw - 20px));max-width:none}.pp-rows{display:grid;gap:8px;margin:8px 0}.pp-rows h3{margin:8px 0 0;font-size:14px}.pp-row{display:grid;grid-template-columns:2fr 1.5fr 80px 70px 1.7fr 34px;gap:8px;align-items:end}.pp-row.is-fill{grid-template-columns:26px 2fr 1.2fr 100px 80px 70px}.pp-row .fill-line{display:none}.fill-edit{display:contents}.pp-row label,.pp-picks label{display:grid;gap:3px;min-width:0;font-size:14px;color:var(--t-ink2)}.pp-row input:not([type=checkbox]),.pp-row select,.pp-picks select,.pp-picks input{box-sizing:border-box;width:100%;min-width:0;min-height:36px;padding:5px 8px;border:1px solid var(--t-line);border-radius:7px;background:#fff;font-size:14px}.pp-row .pp-on{padding-bottom:8px}.pp-row .pp-on input{width:20px;height:20px}.pp-row>button{height:36px;border:0;background:none;font-size:20px;cursor:pointer}.pp-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+    #test-import [data-jump][hidden]{display:none}.imp-cols{display:grid;gap:8px}.imp-cols label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:13px;align-items:center;padding:5px 0;border-top:1px solid var(--t-line)}.imp-cols strong,.imp-cols small{display:block;overflow-wrap:anywhere}.imp-cols small{color:var(--t-ink2);font-size:14px}.imp-cols select{box-sizing:border-box;width:100%;min-height:44px;padding:5px 8px;border:1px solid var(--t-line);border-radius:10px;background:#fff;font:inherit;font-size:16px}
     .pp-checks,.pp-choices{display:flex;flex-wrap:wrap;gap:8px 13px;margin:13px 0;padding:0;border:0;font-size:14px}.pp-checks legend,.pp-choices legend{margin-bottom:5px;font-size:14px;color:var(--t-ink2)}.pp-checks label{display:flex;gap:5px;align-items:center}.pp-choices{display:grid}.pp-choices label{display:flex;gap:8px;align-items:flex-start}.pp-choices small{display:block;color:var(--t-ink2)}
     .field-sheet{font-size:16px;line-height:1.5;color:var(--t-ink)}.field-sheet h2{margin:0;font-size:20px}.secure-dialog .field-sheet p{margin:5px 0;font-size:16px;color:var(--t-ink)}.field-sheet h3{margin:13px 0 5px;padding-bottom:3px;border-bottom:2px solid var(--t-acc);font-size:16px}.fs-part{margin-bottom:8px;break-inside:avoid}.field-sheet table{width:100%;border-collapse:collapse;font-size:14px}.field-sheet th,.field-sheet td{padding:5px 8px;border:1px solid var(--t-line);text-align:left;vertical-align:top}.field-sheet ul{margin:0;padding-left:21px}
     .planif .pl-event.is-draft{background:color-mix(in srgb,var(--c) 28%,var(--bg));color:var(--ink);border:1px dashed var(--c)}.pl-event.is-draft small{color:var(--soft)}
@@ -2669,5 +2738,5 @@ ${groups.filter(([, list]) => list.length).map(([label, list]) => `<section clas
     }
   </style>`);
 
-  return { openMonthDialog, openSessionSheet, sharePanel, openShareDialog, planState, savePlanRow, planKey, sessionMeta, planRows, planExos, planTrainings, renderCompo, drawCompo, renderPlanSpace, setupPlanSpace };
+  return { playerDecision, openDecisionDialog, levelLabel, openMonthDialog, openSessionSheet, sharePanel, openShareDialog, planState, savePlanRow, planKey, sessionMeta, planRows, planExos, planTrainings, renderCompo, drawCompo, renderPlanSpace, setupPlanSpace };
 })(document.currentScript?.src);

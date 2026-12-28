@@ -5,7 +5,7 @@
     'new-question', 'edit-question', 'archive-question', 'restore-question', 'move-question', 'new-workload-question', 'edit-workload-question', 'archive-workload-question',
     'restore-workload-question', 'new-measurement', 'edit-measurement', 'delete-measurement', 'new-match', 'edit-match', 'delete-match', 'club-logo', 'pick-slot', 'remove-sub',
     'enter-wellness', 'enter-workload', 'quick-attendance', 'quick-rpe', 'copy-reminder', 'open-whatsapp', 'push-reminder', 'show-link', 'account-approve', 'account-reject', 'account-delete', 'open-accounts', 'apply-questions', 'edit-convocation', 'new-injury', 'edit-injury', 'delete-injury', 'account-password',
-    'new-test-value', 'delete-test-value', 'new-fms', 'delete-fms', 'new-skinfold', 'delete-skinfold', 'import-video', 'import-players'];
+    'new-test-value', 'delete-test-value', 'new-fms', 'delete-fms', 'new-skinfold', 'delete-skinfold', 'import-video', 'import-players', 'growth-decide'];
   // Champs modifiables directement dans les tableaux (désactivés en lecture seule).
   const EDIT_FIELDS = '.ms-input, select[data-attendance], .secure-answer-edit, .secure-session-duration, .secure-player-duration, .secure-u15-minutes, [data-formation], .sub-form input, .sub-form select, .sub-form button, #account-form input, #account-form select, #account-form button';
   let selectedSessionId = '';
@@ -268,13 +268,16 @@
       selectedSessionId = latestSession()?.id || '';
     }
     firstLoad = false;
+    // Vrai tant que les réponses de plus de 3 mois ne sont pas arrivées (un bilan de saison doit les attendre).
+    admin.historyLoading = !!recentFrom;
     if (recentFrom) loadHistory(loading, shiftDays(recentFrom, -1), wellnessQuery, workloadQuery);
   }
   async function loadHistory(loading, until, wellnessQuery, workloadQuery) {
     const read = (query) => selectAll(() => query().lte('sessions.session_date', until).order('submitted_at', { ascending: false }).order('id'));
     const [wellness, workload] = await Promise.all([read(wellnessQuery), read(workloadQuery)]).catch((error) => [{ error }, { error }]);
     if (loading !== loadNumber) return; // un chargement complet a eu lieu entre-temps
-    if (wellness.error || workload.error) { toast('Les réponses de plus de 3 mois n’ont pas pu être chargées. Recharge la page pour les voir.', 6000); return; }
+    admin.historyLoading = false;
+    if (wellness.error || workload.error) { admin.historyMissing = true; toast('Les réponses de plus de 3 mois n’ont pas pu être chargées. Recharge la page pour les voir.', 6000); return; }
     [wellness, workload].forEach((result) => (result.data || []).forEach((row) => { delete row.sessions; }));
     const ids = new Set(admin.sessions.map((session) => session.id));
     const responses = mergeHistory(admin.responses, wellness.data || [], ids);
@@ -366,7 +369,7 @@
 
   // Menu du staff : 6 rubriques, avec leurs pages. [clé, icône, nom, pages, nom court pour le téléphone].
   const NAV_GROUPS = [
-    ['home', 'home', 'Accueil', [['home', 'Tableau de bord'], ['weekly', 'Bilan de la semaine']]],
+    ['home', 'home', 'Accueil', [['home', 'Tableau de bord'], ['weekly', 'Bilans']]],
     ['planning', 'report', 'Planification', [['planning', 'Planification']], 'Planning'],
     ['sessions', 'calendar', 'Séances', [['sessions', 'Séances'], ['attendance', 'Présences']]],
     ['matches', 'ball', 'Matchs', [['matches', 'Matchs'], ['championnat', 'Championnat'], ['compo', 'Composition'], ['playtime', 'Temps de jeu']]],
@@ -449,7 +452,7 @@
     else if (activeTab === 'attendance') content.innerHTML = renderAttendance();
     else if (activeTab === 'wellness') content.innerHTML = renderWellness();
     else if (activeTab === 'workload') content.innerHTML = renderWorkload();
-    else if (activeTab === 'weekly') content.innerHTML = renderWeeklyReport();
+    else if (activeTab === 'weekly') content.innerHTML = renderBilans();
     else if (activeTab === 'home') content.innerHTML = renderHome();
     else if (activeTab === 'championnat') content.innerHTML = renderChampionnat(!readOnly);
     else if (activeTab === 'playtime') content.innerHTML = renderPlayingTime();
@@ -841,7 +844,7 @@
       hero = `<section class="halo-bandeau"><svg class="halo-terrain" viewBox="0 0 400 400" fill="none" stroke="#fff" stroke-width="4" aria-hidden="true"><circle cx="250" cy="200" r="90"/><path d="M250-20v440M20 20h460v360H20zM20 110h90v180H20z"/></svg><p class="halo-quand"><span>${jour} · ${parisFormat(`${focus.session_date}T12:00:00`, { weekday: 'long', day: 'numeric', month: 'long' })}</span>${scheduleText(focus) ? `<span>${icon('clock')}${html(scheduleText(focus))}</span>` : ''}${focus.location ? `<span>${icon('pin')}${html(focus.location)}</span>` : ''}</p><h2>${html(focus.title)}</h2><ul class="halo-trio"><li><strong>${n('present')} <small>/ ${presents.length}</small></strong><span>${isMatch(focus) ? 'convoqués' : 'présents'}</span></li><li><strong>${admin.responses.filter((r) => r.session_id === focus.id).length} <small>/ ${attendus}</small></strong><span>wellness reçus</span></li><li><strong>${admin.workloadResponses.filter((r) => r.session_id === focus.id).length} <small>/ ${attendus}</small></strong><span>RPE reçus</span></li><li><strong>${n('injured')}</strong><span>blessé${n('injured') > 1 ? 's' : ''}</span></li></ul><div class="halo-actions">${act('quick-attendance', 'check', 'Faire les présences')}${act('quick-rpe', 'chart', 'RPE')}${act('session-sheet', 'report', 'Fiche de séance')}${act('show-link', 'qr', 'QR code')}${act('view-session', 'calendar', 'Tout voir')}</div></section>`;
     }
     const cote = [lastMatchCard(lastPlayedMatch(), 'view-match'), last ? lastSessionCard(last) : ''].filter(Boolean);
-    return `<div class="secure-title halo-outils"><h1>Tableau de bord</h1><div class="secure-actions home-tools"><button class="btn button-secondary" data-action="new-session">+ Nouvelle séance</button><button class="btn button-secondary" type="button" data-action="open-weekly">${icon('report')} Bilan de la semaine</button></div></div>${notifBanner()}${renderSeasonReminder()}${hero}<div class="halo-kpis">${kpi('wellness', 'Wellness')}${kpi('charge', 'Charge')}${kpi('presence', 'Présence')}</div><div class="halo-duo"><section class="secure-panel"><h2 data-courbe-titre>${series[bureau.mesure].titre}</h2><div class="halo-courbe" data-courbe></div></section><div class="halo-cote-droit">${cote.join('')}</div></div>${renderWatchlist()}${renderInfirmary()}${staffConvocationCard() || ''}${renderResponseRates()}`;
+    return `<div class="secure-title halo-outils"><h1>Tableau de bord</h1><div class="secure-actions home-tools"><button class="btn button-secondary" data-action="new-session">+ Nouvelle séance</button><button class="btn button-secondary" type="button" data-action="open-weekly">${icon('report')} Bilan de la semaine</button></div></div>${notifBanner()}${renderSeasonReminder()}${hero}<div class="halo-kpis">${kpi('wellness', 'Wellness')}${kpi('charge', 'Charge')}${kpi('presence', 'Présence')}</div><div class="halo-duo"><section class="secure-panel"><h2 data-courbe-titre>${series[bureau.mesure].titre}</h2><div class="halo-courbe" data-courbe></div></section><div class="halo-cote-droit">${cote.join('')}</div></div>${renderBirthdays()}${renderWatchlist()}${renderInfirmary()}${staffConvocationCard() || ''}${renderResponseRates()}`;
   }
 
   // Taux de réponse des 4 dernières semaines avec séance : part des joueurs attendus qui ont répondu.
@@ -899,8 +902,29 @@
       const trend = itemTrend(values);
       if (!trend) return [];
       const last = values.slice(-3).join(' → ');
-      return [[trend === 'bas' ? item.level : 'medium', `${trend === 'bas' ? item.low : item.worse} (${last} sur 5)`, '', !!item.urgent]];
+      return [[trend === 'bas' ? item.level : 'medium', `${trend === 'bas' ? item.low : item.worse} (${last} sur 5)`, '', !!item.urgent, item.suffix === 'a4' ? 'pain' : '']];
     });
+  }
+  // Dernière note de douleur (7 derniers jours) et zones touchées sur la silhouette (comptées sur 14 jours).
+  function playerPain(player) {
+    const today = todayKey();
+    const sessionById = new Map(admin.sessions.map((session) => [session.id, session]));
+    const rows = admin.responses.filter((response) => response.player_id === player.id)
+      .map((response) => ({ response, session: sessionById.get(response.session_id) }))
+      .filter(({ session }) => session && session.session_date <= today && session.session_date >= shiftDays(today, -14))
+      .sort((a, b) => `${a.session.session_date}|${a.session.created_at}`.localeCompare(`${b.session.session_date}|${b.session.created_at}`));
+    const week = rows.filter(({ session }) => session.session_date >= shiftDays(today, -7));
+    const last = week.at(-1);
+    const question = last && (last.session.form_snapshot || []).find(isPainQuestion);
+    const value = question ? Number(last.response.answers?.[question.id]) : NaN;
+    const recent = new Set(week.flatMap(({ response }) => parseZones(response.note).zones));
+    return { pain: Number.isFinite(value) && value > 0 ? value : null, said: !!last && mentionsPain(parseZones(last.response.note).text), zones: zoneCounts(rows.map(({ response }) => response.note)).filter((zone) => recent.has(zone.id)) };
+  }
+  // Alerte réunie croissance + charge + douleurs d’un joueur (règle : growthAlert, dans calculs.js).
+  function playerGrowthAlert(player) {
+    if (!admin.growthReady) return null;
+    const growth = playerGrowth(player).status;
+    return growth?.alert ? growthAlert({ growth, load: playerLoadMetrics(player), ...playerPain(player) }) : null;
   }
   // Listes longues : seules les 3 premières lignes sont visibles, le bouton « Voir plus » affiche le reste.
   const limitRows = (rows, keep = 3) => rows.map((row, index) => (index < keep ? row : row.replace(/^<tr(?: class="([^"]*)")?/, (match, cls) => `<tr class="${cls ? `${cls} ` : ''}more-row"`))).join('');
@@ -926,13 +950,17 @@
       }
       const painQuestion = (latest.session.form_snapshot || []).find((question) => String(question.id).endsWith('a4') || /douleur|courbature/i.test(question.prompt || ''));
       const pain = painQuestion ? Number(latest.response.answers?.[painQuestion.id]) : NaN;
-      if (pain === 1) signals.push(['high', 'Douleurs fortes signalées']);
-      else if (pain === 2) signals.push(['medium', 'Douleurs signalées', '', true]);
-      if (latest.response.note && /douleur|mal |bless|genou|cheville|dos|cuisse|mollet|tendon|entorse/i.test(latest.response.note)) signals.push(['medium', `Note : « ${latest.response.note.slice(0, 60)}${latest.response.note.length > 60 ? '…' : ''} »`, '', true]);
+      if (pain === 1) signals.push(['high', 'Douleurs fortes signalées', '', false, 'pain']);
+      else if (pain === 2) signals.push(['medium', 'Douleurs signalées', '', true, 'pain']);
+      const { text: written } = parseZones(latest.response.note);
+      if (written && /douleur|mal |bless|genou|cheville|dos|cuisse|mollet|tendon|entorse/i.test(written)) signals.push(['medium', `Note : « ${written.slice(0, 60)}${written.length > 60 ? '…' : ''} »`, '', true]);
     }
+    // Zones touchées sur la silhouette : à voir aujourd’hui si la douleur est forte ou si la même zone revient 3 fois en 14 jours.
+    const { pain: painLevel, zones } = playerPain(player);
+    if (zones.length) signals.push(['medium', `Mal : ${zones.slice(0, 3).map((zone) => `${zone.label}${zone.count > 1 ? ` (${zone.count} fois)` : ''}`).join(', ')}`, '14 derniers jours', (painLevel !== null && painLevel <= 2) || zones.some((zone) => zone.count >= 3), 'pain']);
     trendSignals(player, sessionById).forEach((signal) => signals.push(signal));
     const load = playerLoadMetrics(player);
-    if (load.ratio !== null && load.ratio > 1.5) signals.push(['high', `Ratio aigu/chronique ${fr(load.ratio, 2)}`]);
+    if (load.ratio !== null && load.ratio > 1.5) signals.push(['high', `Ratio aigu/chronique ${fr(load.ratio, 2)}`, '', false, 'load']);
     if (load.monotony !== null && load.monotony > 2) signals.push(['medium', `Monotonie ${fr(load.monotony, 2)}`]);
     // Remarques libres du questionnaire de charge (ex. « Autres informations (douleur, blessure…) »).
     admin.workloadResponses
@@ -945,11 +973,33 @@
         });
       });
     // Pic de croissance : période sensible (vigilance sur la charge).
+    // Croissance + charge ou douleurs : une seule alerte, qui remplace les signaux séparés.
+    const alert = playerGrowthAlert(player);
+    if (alert) {
+      const rest = signals.filter((signal) => !['pain', 'load'].includes(signal[4]));
+      const high = alert.severe || signals.some((signal) => signal[0] === 'high' && ['pain', 'load'].includes(signal[4]));
+      return [[high ? 'high' : 'medium', alert.reasons.join(' · ').replace(/^./, (letter) => letter.toUpperCase()), '', alert.urgent, 'alert', alert], ...rest];
+    }
     if (admin.growthReady) {
       const growth = playerGrowth(player).status;
       if (growth?.alert) signals.push(['medium', growth.label, growth.speed !== null ? `Vitesse : ${fr(growth.speed, 1)} cm/an` : '', false, 'growth']);
     }
     return signals;
+  }
+
+  // Proposition d’allègement sous l’alerte réunie, ou décision déjà prise.
+  function growthProposal(player, alert) {
+    const decision = planif?.playerDecision(player);
+    const label = (level) => planif?.levelLabel(level) || '';
+    if (decision?.decided) return `<div class="watch-advice is-done"><p><strong>${icon('check')} ${html(label(decision.level))}</strong> jusqu’au ${shortDate(decision.until)}${decision.note ? ` · ${html(decision.note)}` : ''}</p>${planif ? `<button type="button" class="btn button-secondary secure-small" data-action="growth-decide" data-id="${html(player.id)}">Modifier</button>` : ''}</div>`;
+    return `<div class="watch-advice"><p><strong>Proposition${label(alert.level) ? ` : ${html(label(alert.level).toLowerCase())}` : ''}.</strong> ${alert.advice.map(html).join(' ')}</p>${planif ? `<button type="button" class="btn secure-small" data-action="growth-decide" data-id="${html(player.id)}">Alléger</button>` : ''}</div>`;
+  }
+  // Anniversaires des 7 prochains jours.
+  function renderBirthdays() {
+    const rows = birthdaysSoon(admin.players.filter((player) => player.active), todayKey());
+    if (!rows.length) return '';
+    const when = ({ left, date }) => (left === 0 ? 'aujourd’hui' : left === 1 ? 'demain' : parisFormat(`${date}T12:00:00`, { weekday: 'long', day: 'numeric', month: 'long' }));
+    return `<section class="secure-panel birthdays"><h2>Anniversaire${rows.length > 1 ? 's' : ''} de la semaine</h2><ul>${rows.map((row) => `<li${row.left ? '' : ' class="is-today"'}>${playerLink(admin.players.find((player) => player.id === row.id))}<span>${row.age} ans ${when(row)}</span></li>`).join('')}</ul></section>`;
   }
 
   // « À voir aujourd’hui » : alerte rouge, ou douleur signalée (4e valeur du signal). Le reste est listé dessous, dans « À garder en tête ».
@@ -965,12 +1015,12 @@
     const later = rows.filter((row) => !urgent.includes(row) && !growing.includes(row));
     const reminder = growthReminder();
     const laterCount = later.length + growing.length;
-    const list = (items) => `<ul class="watch-list">${items.map(({ player, signals, high }) => `<li class="watch-row ${high ? 'watch-high' : 'watch-medium'}"><span class="watch-dot" aria-hidden="true"></span><div class="watch-name">${playerLink(player)}</div><div class="watch-signals">${signals.map(([level, text, more = '']) => `<span class="watch-chip watch-chip-${level}"${more ? ` title="${html(more)}"` : ''}>${html(text)}</span>`).join('')}</div></li>`).join('')}</ul>`;
+    const list = (items) => `<ul class="watch-list">${items.map(({ player, signals, high }) => `<li class="watch-row ${high ? 'watch-high' : 'watch-medium'}"><span class="watch-dot" aria-hidden="true"></span><div class="watch-name">${playerLink(player)}</div><div class="watch-signals">${signals.map(([level, text, more = '']) => `<span class="watch-chip watch-chip-${level}"${more ? ` title="${html(more)}"` : ''}>${html(text)}</span>`).join('')}${signals[0][5] ? growthProposal(player, signals[0][5]) : ''}</div></li>`).join('')}</ul>`;
     const now = urgent.length
       ? `<h3 class="watch-group">À voir aujourd’hui</h3>${list(urgent)}`
       : `<p class="watch-ok">✓ ${laterCount ? 'Personne à voir en priorité aujourd’hui.' : 'Aucun signal d’alerte sur les 7 derniers jours.'}</p>`;
     const keep = later.length || reminder ? `<div class="watch-later"><h3 class="watch-group">À garder en tête${laterCount ? ` <span>${laterCount}</span>` : ''}</h3>${later.length ? list(later) : ''}${reminder}${growthNames()}</div>` : '';
-    return `<section class="secure-panel watch-panel"><div class="secure-title"><div><p class="eyebrow">7 derniers jours</p><h2>Joueurs à surveiller${urgent.length ? ` <span class="watch-count">${urgent.length}</span>` : ''}</h2></div></div>${now}${keep}<details class="help-tip watch-help"><summary>ⓘ Comment les joueurs sont-ils classés ?</summary><p><strong>À voir aujourd’hui</strong> : wellness très bas ou en forte baisse, ratio aigu/chronique &gt; 1,5, douleurs ou remarque signalées. <strong>À garder en tête</strong> : wellness un peu en baisse, sommeil, monotonie &gt; 2, reprise progressive, pic de croissance. Rouge : alerte forte. Orange : vigilance.</p></details></section>`;
+    return `<section class="secure-panel watch-panel"><div class="secure-title"><div><p class="eyebrow">7 derniers jours</p><h2>Joueurs à surveiller${urgent.length ? ` <span class="watch-count">${urgent.length}</span>` : ''}</h2></div></div>${now}${keep}<details class="help-tip watch-help"><summary>ⓘ Comment les joueurs sont-ils classés ?</summary><p><strong>À voir aujourd’hui</strong> : wellness très bas ou en forte baisse, ratio aigu/chronique &gt; 1,5, douleurs ou remarque signalées. <strong>À garder en tête</strong> : wellness un peu en baisse, sommeil, monotonie &gt; 2, reprise progressive, pic de croissance. <strong>Croissance, charge et douleurs</strong> sont réunies en une seule alerte quand un joueur autour de son pic a une charge élevée ou en hausse (ratio &gt; 1,3), ou mal au genou, au talon, au tibia, au pied, à l’aine ou au bas du dos. L’appli propose, tu décides : la décision vaut 7 jours et apparaît sur la fiche terrain. Rouge : alerte forte. Orange : vigilance.</p></details></section>`;
   }
 
   // Séance pas encore commencée (date future, ou aujourd’hui avant l’heure de début) : « Prochaine séance ».
@@ -2413,7 +2463,7 @@
     ].filter(Boolean);
     const openPart = matchPart.id === match.id ? matchPart.key : '';
     const partButtons = parts.length ? `<div class="match-parts">${parts.map(([key, label]) => `<button class="btn button-secondary" type="button" data-action="match-part" data-key="${key}" aria-expanded="${key === openPart}" aria-controls="match-part-${key}">${label}</button>`).join('')}</div>${parts.map(([key, , body]) => `<div id="match-part-${key}" ${key === openPart ? '' : 'hidden'}>${body}</div>`).join('')}` : '';
-    return `<div class="secure-title match-top"><div><p class="eyebrow">Feuille de match · ${html(match.team)}</p><h1 class="match-name" style="--n:${matchTitle(match).length}">${html(matchTitle(match))}</h1><dl class="match-info">${facts.map(([label, value]) => `<div><dt>${label}</dt><dd ${value.length > 44 ? 'class="is-long"' : ''} style="--n:${value.length}">${html(value)}</dd></div>`).join('')}</dl></div><div class="secure-actions match-tools">${admin.videoReady ? `<button class="btn button-secondary" data-action="import-video" data-id="${html(match.id)}">Statistiques vidéo</button>` : ''}<button class="btn button-secondary" data-action="edit-match" data-id="${html(match.id)}">Modifier le match</button><button class="btn button-secondary" data-action="delete-match" data-id="${html(match.id)}">Supprimer le match</button><button class="btn" data-action="back-matches">Retour aux matchs</button></div></div><div class="match-hero"><div class="hero-club">${homeLogo()}<span>La Duchère</span></div><div>${teamBadge(match.team)}<strong>${scoreText(match)}</strong>${resultBadge(match)}</div><div class="hero-club">${logoButton(match)}<span>${html(match.opponent)}</span></div></div>${partButtons}${match.video_url ? `<p class="match-link"><a href="${html(match.video_url)}" target="_blank" rel="noopener">Voir la vidéo du match</a></p>` : ''}${match.notes ? `<section class="secure-panel"><p class="eyebrow">Notes</p><p class="match-notes">${html(match.notes)}</p></section>` : ''}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">${about}</p><h2>Joueurs</h2></div></div><div class="ms-list"><div class="ms-head" aria-hidden="true"><span>Joueur</span><span>Statut</span><span>Min.</span><span>Buts</span><span>Passes déc.</span><span class="ms-yellow">Jaunes</span><span class="ms-red">Rouges</span></div>${rows}</div><p class="ms-total">${[['players', 'joueurs utilisés'], ['minutes', 'min'], ['goals', 'buts'], ['assists', 'passes'], ['yellow', 'jaunes'], ['red', 'rouges']].map(([key, label]) => `<span><b data-total="${key}">${totals[key]}</b> ${label}</span>`).join('')}</p></section><div class="match-columns"><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Composition</p><h2>Équipe alignée</h2></div></div><div id="match-composition">${renderComposition(match)}</div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Changements</p><h2>Entrées et sorties</h2></div></div><div id="match-substitutions">${renderSubstitutions(match)}</div></section></div>`;
+    return `<div class="secure-title match-top"><div><p class="eyebrow">Feuille de match · ${html(match.team)}</p><h1 class="match-name" style="--n:${matchTitle(match).length}">${html(matchTitle(match))}</h1><dl class="match-info">${facts.map(([label, value]) => `<div><dt>${label}</dt><dd ${value.length > 44 ? 'class="is-long"' : ''} style="--n:${value.length}">${label === 'Lieu' ? placeLink(value, match.home_away === 'EXT' ? match.opponent : '') : html(value)}</dd></div>`).join('')}</dl></div><div class="secure-actions match-tools">${admin.videoReady ? `<button class="btn button-secondary" data-action="import-video" data-id="${html(match.id)}">Statistiques vidéo</button>` : ''}<button class="btn button-secondary" data-action="edit-match" data-id="${html(match.id)}">Modifier le match</button><button class="btn button-secondary" data-action="delete-match" data-id="${html(match.id)}">Supprimer le match</button><button class="btn" data-action="back-matches">Retour aux matchs</button></div></div><div class="match-hero"><div class="hero-club">${homeLogo()}<span>La Duchère</span></div><div>${teamBadge(match.team)}<strong>${scoreText(match)}</strong>${resultBadge(match)}</div><div class="hero-club">${logoButton(match)}<span>${html(match.opponent)}</span></div></div>${partButtons}${match.video_url ? `<p class="match-link"><a href="${html(match.video_url)}" target="_blank" rel="noopener">Voir la vidéo du match</a></p>` : ''}${match.notes ? `<section class="secure-panel"><p class="eyebrow">Notes</p><p class="match-notes">${html(match.notes)}</p></section>` : ''}<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">${about}</p><h2>Joueurs</h2></div></div><div class="ms-list"><div class="ms-head" aria-hidden="true"><span>Joueur</span><span>Statut</span><span>Min.</span><span>Buts</span><span>Passes déc.</span><span class="ms-yellow">Jaunes</span><span class="ms-red">Rouges</span></div>${rows}</div><p class="ms-total">${[['players', 'joueurs utilisés'], ['minutes', 'min'], ['goals', 'buts'], ['assists', 'passes'], ['yellow', 'jaunes'], ['red', 'rouges']].map(([key, label]) => `<span><b data-total="${key}">${totals[key]}</b> ${label}</span>`).join('')}</p></section><div class="match-columns"><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Composition</p><h2>Équipe alignée</h2></div></div><div id="match-composition">${renderComposition(match)}</div></section><section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">Changements</p><h2>Entrées et sorties</h2></div></div><div id="match-substitutions">${renderSubstitutions(match)}</div></section></div>`;
   }
 
   // Met à jour les valeurs calculées sans re-rendre la feuille (le focus et la saisie au clavier sont préservés).
@@ -2712,6 +2762,12 @@
   // ——— Bilan de la semaine (lundi → dimanche) : charge, wellness, blessures, temps de jeu, présences ———
   let weeklyReportStart = '';
   const mondayOfKey = (key) => shiftDays(key, -((new Date(`${key}T12:00:00`).getDay() + 6) % 7));
+  // Page « Bilans » (bilans.js, téléchargé à la première ouverture).
+  function renderBilans() {
+    if (window.SuiviBilans) return window.SuiviBilans.renderPage();
+    loadTool('bilans').then(() => { if (activeTab === 'weekly') renderAdmin(); }, () => { const box = one('[data-bilans-attente]'); if (box) box.textContent = 'Page indisponible. Vérifie ta connexion, puis reviens sur cette page.'; });
+    return '<section class="secure-panel"><p class="secure-muted" data-bilans-attente>Chargement…</p></section>';
+  }
   function renderWeeklyReport() {
     const today = todayKey();
     // Par défaut : la semaine terminée (le lundi, on lit la semaine écoulée).
@@ -3028,7 +3084,7 @@
     try {
       await loadTool('planif');
       planif = window.SuiviPlanif({
-        client, icon, html, one, many, dateText, toast, timeText, activeSeason, loadAdmin, searchKey, renderAdmin, fr, playerLoadMetrics, shortDate, measurementsFor, signed, playerGrowth, PROG_EXERCISES, PROG_MAX_GAP, metres, programmingPlan, renderProgramming, tv, testSettings, testInfo, plural, testHistory, lastTest, currentInjury, injuryLabel, markInjuredInSession, TEAMS, matchResult, matchTitle, scoreText, matchRowFor, sheetPlayers, FORMATIONS, DEFAULT_FORMATION, formationOf, formationSlots, shortName, lineupFor, openMatchDialog, openDialog, openSessionDialog, openDeleteSessionDialog, loadTool,
+        client, icon, html, one, many, dateText, toast, timeText, activeSeason, loadAdmin, searchKey, renderAdmin, fr, playerLoadMetrics, shortDate, measurementsFor, signed, playerGrowth, PROG_EXERCISES, PROG_MAX_GAP, metres, programmingPlan, renderProgramming, tv, testSettings, testInfo, plural, testHistory, lastTest, currentInjury, injuryLabel, markInjuredInSession, TEAMS, matchResult, matchTitle, scoreText, matchRowFor, sheetPlayers, FORMATIONS, DEFAULT_FORMATION, formationOf, formationSlots, shortName, lineupFor, openMatchDialog, openDialog, openSessionDialog, openDeleteSessionDialog, loadTool, readTableFile, playerPain, playerGrowthAlert,
         get admin() { return admin; },
         set admin(value) { admin = value; },
         get activeTab() { return activeTab; },
@@ -3043,7 +3099,7 @@
         set matchDetailId(value) { matchDetailId = value; },
       });
       // Planche et exports : gardés sur l’appareil du staff pour servir aussi sans réseau.
-      if (navigator.serviceWorker?.controller) setTimeout(() => ['tactique', 'fiche', 'qr'].forEach((name) => fetch(toolUrl(name)).catch(() => {})), 4000);
+      if (navigator.serviceWorker?.controller) setTimeout(() => ['tactique', 'fiche', 'qr', 'bilans'].forEach((name) => fetch(toolUrl(name)).catch(() => {})), 4000);
     } catch (error) { console.error(error); }
   }
   const PLANIF_MISSING = '<section class="secure-panel"><h2>Page indisponible</h2><p>Vérifie ta connexion, puis réessaie.</p><button class="btn" type="button" data-planif-retry>Réessayer</button></section>';
@@ -4287,13 +4343,14 @@
         return out;
       };
       const rows = tables.map((result) => (result.data || []).filter((row) => row.player_id === player.id));
+      const reports = (admin.planRows || []).filter((row) => row.key.startsWith('plan_bilan_') && row.key.endsWith(`_${player.id}`)).map((row) => ({ Période: row.key.slice(11, -player.id.length - 1).replace(/^s/, 'Saison commencée le ').replace('_', ' au '), 'Points forts': row.value.strengths || '', 'À travailler': row.value.work || '', Objectif: row.value.goals || '', 'Mot du coach': row.value.word || '' }));
       const photo = rows[EXPORT_TABLES.findIndex(([, table]) => table === 'player_photos')][0]?.image || '';
       const accounts = (admin.accountLinks || []).filter((link) => link.player_id === player.id).map((link) => (admin.accounts || []).find((account) => account.user_id === link.user_id)).filter(Boolean);
       const { buildXlsx, sheetFromObjects } = window.SuiviExcel;
       const identity = [['Nom et prénom', player.display_name], ['Date de naissance', player.birth_date || ''], ['Poste', player.position || ''], ...Object.entries(player.profile || {}).map(([key, value]) => [{ foot: 'Pied fort', second_position: 'Second poste', previous_club: 'Club précédent', playing_since: 'Joue depuis' }[key] || key, value]),
         ...accounts.map((account) => ['Compte relié', `${account.full_name || ''} · ${roleLabel(account.role)} · ${contactText(account.email)}`]), ['Photo', photo ? 'Oui, dans un fichier séparé' : 'Non'], ['Copie faite le', dateText(todayKey())]];
       const sheets = [{ name: 'Fiche', headers: ['Information', 'Valeur'], rows: identity },
-        ...EXPORT_TABLES.flatMap(([name, table], index) => (table === 'player_photos' || !rows[index].length ? [] : [sheetFromObjects(name, rows[index].map((row) => line(row, table)))]))];
+        ...EXPORT_TABLES.flatMap(([name, table], index) => (table === 'player_photos' || !rows[index].length ? [] : [sheetFromObjects(name, rows[index].map((row) => line(row, table)))])), ...(reports.length ? [sheetFromObjects('Bilans', reports)] : [])];
       const file = `donnees-${player.display_name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${todayKey()}`;
       const save = (href, name) => { const link = document.createElement('a'); link.href = href; link.download = name; document.body.append(link); link.click(); link.remove(); };
       const url = URL.createObjectURL(new Blob([buildXlsx(sheets)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
@@ -4326,6 +4383,9 @@
         one('#dialog-error', dialog).textContent = rpcMessage(error, { forbidden: 'Réservé aux administrateurs.', player_not_found: 'Ce joueur est déjà effacé.', name_mismatch: 'Le nom ne correspond pas.' }, 'Effacement impossible. Réessaie.');
         return;
       }
+      // Les mots du coach des bilans sont rangés à part : ils partent avec le joueur.
+      const { error: wordsError } = await client.from('app_settings').delete().like('key', `plan_bilan_%_${player.id}`);
+      if (wordsError) toast('Joueur effacé, mais ses mots de bilan n’ont pas pu l’être. Préviens l’administrateur de l’appli.', 8000);
       dialog.close();
       profilePlayerId = '';
       await loadAdmin();
@@ -4438,9 +4498,10 @@
     else if (action === 'new-season') openSeasonDialog();
     else if (action === 'ranking-metric') { rankingMetric = button.dataset.metric; renderAdmin(); }
     else if (action === 'new-match') openMatchDialog();
+    else if (action === 'growth-decide') { const player = admin.players.find((item) => item.id === id); const alert = player && playerGrowthAlert(player); if (player) planif?.openDecisionDialog(player, alert ? { level: alert.level, note: alert.note, days: 7, advice: alert.advice } : null); }
     else if (action === 'week-shift') { weeklyReportStart = shiftDays(weeklyReportStart, Number(button.dataset.days)); renderAdmin(); }
     else if (action === 'print-week') printWeeklyReport();
-    else if (action === 'open-weekly') { weeklyReportStart = ''; goTab('weekly'); }
+    else if (action === 'open-weekly') { weeklyReportStart = ''; window.SuiviBilans?.openTeam(); goTab('weekly'); }
     else if (action === 'edit-match') openMatchDialog(admin.matches.find((item) => item.id === id));
     else if (action === 'club-logo') { const match = admin.matches.find((item) => item.id === id); if (match) openClubLogoDialog(match.opponent); }
     else if (action === 'delete-match') { const match = admin.matches.find((item) => item.id === id); if (match) openDeleteMatchDialog(match); }
