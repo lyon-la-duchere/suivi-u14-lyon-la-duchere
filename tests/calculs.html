@@ -469,6 +469,18 @@
     eq([...C.ZONE_INDEX.keys()].every((id) => C.parseZones(C.zonesNote([id], '')).zones[0] === id), true);
     eq(C.zoneCounts([note, 'Zones : genou droit.', 'rien']).map((zone) => [zone.id, zone.count]), [['genou_d', 2], ['talon_g', 1]]);
   });
+  test('Blessure : structures par zone, texte relu, type déduit', () => {
+    eq([...C.ZONE_INDEX.values()].filter((zone) => !C.INJURY_SPOTS[zone.key]), []);
+    const bad = [];
+    for (const zone of C.ZONE_INDEX.values()) for (const [group, spots] of Object.entries(C.INJURY_SPOTS[zone.key])) {
+      for (const spot of spots) { const text = `${zone.label} : ${spot}`; const back = C.parseInjuryArea(C.injuryArea(zone.id, spot)); if (text.length > C.INJURY_AREA_MAX || back.zone !== zone.id || back.spot !== spot || !C.injuryTypeOf(group, spot)) bad.push(text); }
+      const all = Object.values(C.INJURY_SPOTS[zone.key]).flat(); if (new Set(all).size !== all.length) bad.push(`doublon ${zone.key}`);
+    }
+    eq(bad, []);
+    eq(C.injuryArea('genou_d', 'Osgood-Schlatter'), 'Genou droit : Osgood-Schlatter');
+    eq([C.parseInjuryArea('Cheville gauche'), C.parseInjuryArea('Ischio droit'), C.parseInjuryArea(null)], [{ zone: 'cheville_g', spot: '' }, { zone: '', spot: '' }, { zone: '', spot: '' }]);
+    eq([['muscle', 'Soléaire'], ['ligament', 'LCA'], ['tendon', 'x'], ['croissance', 'Sever'], ['autre', 'Fracture'], ['autre', 'Ménisque interne'], ['autre', 'Pubalgie']].map((item) => C.injuryTypeOf(...item)), ['Musculaire', 'Entorse / articulaire', 'Tendinite', 'Croissance', 'Fracture', 'Entorse / articulaire', 'Autre']);
+  });
   test('Croissance, charge et douleurs : une seule alerte', () => {
     eq(['Douleur genou', 'J’ai mal au talon', 'Pas mal dormi', 'Plus de douleur', 'ça fait pas mal', '', null].map(C.mentionsPain), [true, true, false, false, false, false, false]);
     eq(C.growthAlert({ growth: { alert: true }, load: null, pain: 4, said: true, zones: [] }).urgent, true);

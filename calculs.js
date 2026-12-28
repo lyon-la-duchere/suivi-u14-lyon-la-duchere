@@ -818,7 +818,7 @@
   // Choisies par le joueur sur la silhouette et enregistrées au début de sa remarque (240 caractères au plus) :
   // « Zones : genou droit, talon gauche. ». [clé, nom, féminin, un seul côté, sensible pendant la croissance].
   const BODY_ZONES = [
-    ['tete', 'tête', true, true], ['epaule', 'épaule', true], ['bras', 'bras', false], ['main', 'main', true], ['ventre', 'ventre', false, true],
+    ['tete', 'tête', true, true], ['epaule', 'épaule', true], ['bras', 'bras', false], ['main', 'main', true], ['poitrine', 'poitrine', true, true], ['ventre', 'ventre', false, true],
     ['aine', 'aine', true, false, true], ['cuisse', 'cuisse', true], ['genou', 'genou', false, false, true], ['tibia', 'tibia', false, false, true],
     ['cheville', 'cheville', true], ['pied', 'pied', false, false, true], ['hautdos', 'haut du dos', false, true], ['basdos', 'bas du dos', false, true, true],
     ['fesse', 'fesse', true], ['ischio', 'arrière cuisse', true], ['mollet', 'mollet', false], ['talon', 'talon', false, false, true],
@@ -845,6 +845,43 @@
     const counts = new Map();
     notes.forEach((note) => new Set(parseZones(note).zones).forEach((id) => counts.set(id, (counts.get(id) || 0) + 1)));
     return [...counts].map(([id, count]) => ({ ...ZONE_INDEX.get(id), count })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'fr'));
+  }
+
+  // ——— Blessure : structure touchée, selon la zone choisie sur la silhouette ———
+  // Pour chaque zone : muscles, ligaments, tendons, zones de croissance, puis os / articulation / autre.
+  const INJURY_GROUPS = [['muscle', 'Muscle', 'Musculaire'], ['ligament', 'Ligament', 'Entorse / articulaire'], ['tendon', 'Tendon', 'Tendinite'], ['croissance', 'Maladie de croissance', 'Croissance'], ['autre', 'Os, articulation ou autre', 'Autre']];
+  const INJURY_SPOTS = {
+    tete: { autre: ['Commotion', 'Contusion', 'Fracture (nez, mâchoire)'] },
+    epaule: { muscle: ['Deltoïde', 'Trapèze', 'Coiffe des rotateurs'], ligament: ['Acromio-claviculaire', 'Gléno-huméral'], tendon: ['Sus-épineux', 'Long biceps'], croissance: ['Cartilage de l’humérus'], autre: ['Luxation', 'Fracture de la clavicule', 'Contusion'] },
+    bras: { muscle: ['Biceps', 'Triceps', 'Avant-bras'], ligament: ['Ligament interne du coude', 'Ligament externe du coude'], tendon: ['Coude, côté externe', 'Coude, côté interne'], croissance: ['Coude interne (épitrochlée)', 'Pointe du coude (olécrane)'], autre: ['Luxation du coude', 'Fracture', 'Contusion'] },
+    main: { ligament: ['Poignet', 'Pouce', 'Doigt'], tendon: ['Fléchisseurs', 'Extenseurs'], croissance: ['Cartilage du poignet'], autre: ['Luxation d’un doigt', 'Fracture du poignet', 'Fracture d’un doigt', 'Contusion'] },
+    poitrine: { muscle: ['Grand pectoral', 'Intercostaux'], ligament: ['Sterno-claviculaire'], tendon: ['Tendon du pectoral'], autre: ['Fracture d’une côte', 'Contusion'] },
+    ventre: { muscle: ['Grand droit (abdominaux)', 'Obliques', 'Psoas'], tendon: ['Bas des abdominaux (pubis)'], croissance: ['Crête iliaque'], autre: ['Contusion'] },
+    aine: { muscle: ['Long adducteur', 'Grand adducteur', 'Psoas-iliaque', 'Pectiné'], ligament: ['Ligaments de la hanche'], tendon: ['Tendon des adducteurs', 'Tendon du psoas'], croissance: ['Épine iliaque haute (EIAS)', 'Épine iliaque basse (EIAI)', 'Petit trochanter (psoas)', 'Épiphysiolyse de la hanche', 'Legg-Calvé-Perthes'], autre: ['Pubalgie', 'Conflit de hanche', 'Contusion'] },
+    cuisse: { muscle: ['Droit fémoral', 'Vaste médial', 'Vaste latéral', 'Vaste intermédiaire', 'Adducteurs', 'Couturier', 'Tenseur du fascia lata'], tendon: ['Haut du droit fémoral', 'Tendon du quadriceps'], croissance: ['Épine iliaque basse (EIAI)'], autre: ['Contusion (béquille)', 'Fracture'] },
+    genou: { muscle: ['Poplité'], ligament: ['LCA (croisé antérieur)', 'LCP (croisé postérieur)', 'LLI (latéral interne)', 'LLE (latéral externe)'], tendon: ['Tendon rotulien', 'Tendon du quadriceps', 'Patte d’oie', 'Bandelette ilio-tibiale'], croissance: ['Osgood-Schlatter', 'Sinding-Larsen-Johansson', 'Ostéochondrite'], autre: ['Ménisque interne', 'Ménisque externe', 'Luxation de la rotule', 'Syndrome rotulien', 'Contusion', 'Fracture'] },
+    tibia: { muscle: ['Tibial antérieur', 'Fibulaires (péroniers)'], tendon: ['Tibial antérieur (tendon)'], croissance: ['Osgood-Schlatter'], autre: ['Périostite tibiale', 'Fracture de fatigue', 'Fracture', 'Contusion'] },
+    cheville: { ligament: ['Externe avant (LTFA)', 'Externe milieu (LCF)', 'Interne (deltoïde)', 'Entorse haute (syndesmose)'], tendon: ['Fibulaires (péroniers)', 'Tibial postérieur', 'Tibial antérieur', 'Tendon d’Achille'], croissance: ['Cartilage de la fibula', 'Ostéochondrite du talus'], autre: ['Fracture de la malléole', 'Contusion'] },
+    pied: { muscle: ['Muscles de la plante'], ligament: ['Milieu du pied (Lisfranc)', 'Gros orteil'], tendon: ['Extenseurs des orteils', 'Fibulaires (péroniers)', 'Aponévrose plantaire'], croissance: ['Iselin (5e métatarsien)', 'Freiberg (2e métatarsien)'], autre: ['Fracture de fatigue', 'Fracture d’un métatarsien', 'Fracture d’un orteil', 'Contusion'] },
+    hautdos: { muscle: ['Trapèze', 'Rhomboïdes', 'Grand dorsal', 'Muscles du cou'], ligament: ['Entorse du cou'], croissance: ['Scheuermann'], autre: ['Fracture d’une côte', 'Contusion'] },
+    basdos: { muscle: ['Muscles lombaires', 'Carré des lombes'], ligament: ['Entorse lombaire', 'Sacro-iliaque'], croissance: ['Scheuermann', 'Crête iliaque'], autre: ['Lombalgie', 'Fracture de fatigue (spondylolyse)', 'Contusion'] },
+    fesse: { muscle: ['Grand fessier', 'Moyen fessier', 'Piriforme'], tendon: ['Haut des ischios', 'Moyen fessier (tendon)'], croissance: ['Ischion (attache des ischios)'], autre: ['Contusion'] },
+    ischio: { muscle: ['Biceps fémoral', 'Semi-tendineux', 'Semi-membraneux'], tendon: ['Haut des ischios', 'Bas des ischios'], croissance: ['Ischion (attache des ischios)'], autre: ['Contusion'] },
+    mollet: { muscle: ['Jumeau interne', 'Jumeau externe', 'Soléaire'], tendon: ['Tendon d’Achille'], autre: ['Contusion', 'Crampe'] },
+    talon: { tendon: ['Achille (attache au talon)', 'Aponévrose plantaire'], croissance: ['Sever'], autre: ['Contusion', 'Fracture de fatigue'] },
+  };
+  const INJURY_AREA_MAX = 60; // longueur acceptée par la base pour la zone d’une blessure
+  // « Genou droit : Osgood-Schlatter » ↔ { zone: 'genou_d', spot: 'Osgood-Schlatter' }. Un ancien texte libre renvoie zone: ''.
+  const injuryArea = (zone, spot = '') => { const label = ZONE_INDEX.get(zone)?.label || ''; return [label.replace(/^./, (letter) => letter.toUpperCase()), spot].filter(Boolean).join(' : ').slice(0, INJURY_AREA_MAX); };
+  function parseInjuryArea(text) {
+    const [name, ...rest] = String(text || '').split(' : ');
+    const zone = [...ZONE_INDEX.values()].find((item) => item.label === name.trim().toLowerCase());
+    return zone ? { zone: zone.id, spot: rest.join(' : ').trim() } : { zone: '', spot: '' };
+  }
+  // Type de blessure déduit de la structure choisie.
+  function injuryTypeOf(group, spot) {
+    const [, special] = [[/^Commotion/, 'Commotion'], [/^Fracture/, 'Fracture'], [/^Contusion/, 'Contusion'], [/^(Luxation|Ménisque|Conflit|Syndrome)/, 'Entorse / articulaire'], [/^Crampe/, 'Musculaire']].find(([pattern]) => group === 'autre' && pattern.test(spot)) || [];
+    return special || INJURY_GROUPS.find(([key]) => key === group)[2];
   }
 
   // ——— Croissance, charge et douleurs réunies ———
@@ -895,6 +932,7 @@
     fmsScore, bodyFat, squadScores, rankAmong, seasonProgress, itemTrend, vmiGroups,
     weeklyResponseRates, seasonReminder, mergeHistory, isIdle,
     birthdaysSoon, BODY_ZONES, MAX_ZONES, ZONE_INDEX, zonesText, zonesNote, parseZones, isPainQuestion, zoneCounts, mentionsPain, growthAlert,
+    INJURY_GROUPS, INJURY_SPOTS, INJURY_AREA_MAX, injuryArea, parseInjuryArea, injuryTypeOf,
     normalizeText, nameKey, parseCsv, rowsToObjects, parseNumber, toIsoDate, jumpType, guessColumn, planImport,
     playerMatcher, videoSummary, videoRow, isPercentHeader,
   };
