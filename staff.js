@@ -840,8 +840,6 @@
   function renderBureauHome() {
     const focus = focusSession();
     const last = [...admin.sessions].filter((s) => s.session_date <= todayKey() && s !== focus).sort((a, b) => b.session_date.localeCompare(a.session_date))[0];
-    const prenom = (admin.account?.profile?.full_name || '').split(' ')[0];
-    const heure = new Date().getHours();
     const bureau = window.SuiviBureau;
     const series = bureauSeries();
     bureau.series = series;
@@ -860,7 +858,7 @@
       hero = `<section class="halo-bandeau"><svg class="halo-terrain" viewBox="0 0 400 400" fill="none" stroke="#fff" stroke-width="4" aria-hidden="true"><circle cx="250" cy="200" r="90"/><path d="M250-20v440M20 20h460v360H20zM20 110h90v180H20z"/></svg><p class="halo-quand"><span>${jour} · ${parisFormat(`${focus.session_date}T12:00:00`, { weekday: 'long', day: 'numeric', month: 'long' })}</span>${scheduleText(focus) ? `<span>${icon('clock')}${html(scheduleText(focus))}</span>` : ''}${focus.location ? `<span>${icon('pin')}${html(focus.location)}</span>` : ''}</p><h2>${html(focus.title)}</h2><ul class="halo-trio"><li><strong>${n('present')} <small>/ ${presents.length}</small></strong><span>${isMatch(focus) ? 'convoqués' : 'présents'}</span></li><li><strong>${admin.responses.filter((r) => r.session_id === focus.id).length} <small>/ ${attendus}</small></strong><span>wellness reçus</span></li><li><strong>${admin.workloadResponses.filter((r) => r.session_id === focus.id).length} <small>/ ${attendus}</small></strong><span>RPE reçus</span></li><li><strong>${n('injured')}</strong><span>blessé${n('injured') > 1 ? 's' : ''}</span></li></ul><div class="halo-actions">${act('quick-attendance', 'check', 'Faire les présences')}${act('quick-rpe', 'chart', 'RPE')}${act('session-sheet', 'report', 'Fiche de séance')}${act('show-link', 'qr', 'QR code')}${act('view-session', 'calendar', 'Tout voir')}</div></section>`;
     }
     const cote = [lastMatchCard(lastPlayedMatch(), 'view-match'), last ? lastSessionCard(last) : ''].filter(Boolean);
-    return `<div class="secure-title"><div><p class="eyebrow page-label">Tableau de bord</p><h1>${heure >= 18 ? 'Bonsoir' : 'Bonjour'}${prenom ? ` ${html(prenom)}` : ''}</h1></div><div class="secure-actions home-tools"><button class="btn button-secondary" data-action="new-session">+ Nouvelle séance</button><button class="btn button-secondary" type="button" data-action="open-weekly">${icon('report')} Bilan de la semaine</button></div></div>${notifBanner()}${hero}<div class="halo-kpis">${kpi('wellness', 'Wellness')}${kpi('charge', 'Charge')}${kpi('presence', 'Présence')}</div><div class="halo-duo"><section class="secure-panel"><h2 data-courbe-titre>${series[bureau.mesure].titre}</h2><div class="halo-courbe" data-courbe></div></section><div class="halo-cote-droit">${cote.join('')}</div></div>${renderWatchlist()}${renderInfirmary()}${staffConvocationCard() || ''}`;
+    return `<div class="secure-title halo-outils"><h1>Tableau de bord</h1><div class="secure-actions home-tools"><button class="btn button-secondary" data-action="new-session">+ Nouvelle séance</button><button class="btn button-secondary" type="button" data-action="open-weekly">${icon('report')} Bilan de la semaine</button></div></div>${notifBanner()}${hero}<div class="halo-kpis">${kpi('wellness', 'Wellness')}${kpi('charge', 'Charge')}${kpi('presence', 'Présence')}</div><div class="halo-duo"><section class="secure-panel"><h2 data-courbe-titre>${series[bureau.mesure].titre}</h2><div class="halo-courbe" data-courbe></div></section><div class="halo-cote-droit">${cote.join('')}</div></div>${renderWatchlist()}${renderInfirmary()}${staffConvocationCard() || ''}`;
   }
   function renderHome() {
     if (window.SuiviBureau?.pret) return renderBureauHome();
@@ -2138,12 +2136,13 @@
     const [scopeLabel, scopeTeams] = LEADER_SCOPES[leaderScope] || LEADER_SCOPES.total;
     const activeStats = admin.players.filter((player) => player.active).map((player) => ({ player, stats: playerMatchStats(player.id, scopeTeams || '') }));
     const scopePicker = `<div class="team-filter" role="group" aria-label="Statistiques du classement">${Object.entries(LEADER_SCOPES).map(([key, [label]]) => `<button class="btn ${key === leaderScope ? '' : 'button-secondary'} secure-small" data-action="leader-scope" data-scope="${key}">${label}</button>`).join('')}</div>`;
-    const top = (key, direction = -1) => [...activeStats]
+    const top = (key, direction = -1, all = false) => [...activeStats]
       .filter(({ stats }) => direction > 0 || stats[key] > 0)
       .sort((a, b) => (direction < 0 ? b.stats[key] - a.stats[key] : a.stats[key] - b.stats[key]) || a.player.display_name.localeCompare(b.player.display_name, 'fr'))
-      .slice(0, 3);
-    const leader = (title, list, key, unit) => `<div class="leader-card"><h3>${title}</h3>${list.length ? `<ol>${list.map(({ player, stats }) => `<li>${playerLink(player)}<strong>${stats[key]}${unit}</strong></li>`).join('')}</ol>` : '<p class="secure-muted">—</p>'}</div>`;
-    const leaders = `<div class="leader-grid">${leader('Buteurs', top('goals'), 'goals', '')}${leader('Passeurs', top('assists'), 'assists', '')}${leader('Plus utilisés', top('minutes'), 'minutes', ' min')}${leader('Moins utilisés', top('minutes', 1), 'minutes', ' min')}</div>`;
+      .slice(0, all ? undefined : 3);
+    // Buteurs et passeurs : les 3 premiers, puis tous les autres avec « Voir plus ».
+    const leader = (title, list, key, unit) => `<div class="leader-card more-rows"><h3>${title}</h3>${list.length ? `<ol>${list.map(({ player, stats }, index) => `<li${index < 3 ? '' : ' class="more-row"'}>${playerLink(player)}<strong>${stats[key]}${unit}</strong></li>`).join('')}</ol>${moreButton(list.length)}` : '<p class="secure-muted">—</p>'}</div>`;
+    const leaders = `<div class="leader-grid">${leader('Buteurs', top('goals', -1, true), 'goals', '')}${leader('Passeurs', top('assists', -1, true), 'assists', '')}${leader('Plus utilisés', top('minutes'), 'minutes', ' min')}${leader('Moins utilisés', top('minutes', 1), 'minutes', ' min')}</div>`;
 
     // En haut de page : uniquement les matchs U14R1, quel que soit le filtre d’équipe de la liste.
     const own = admin.matches.filter((match) => match.team === 'U14R1')
@@ -3492,11 +3491,27 @@
     if (!players.length) { toast('Tous les joueurs attendus ont déjà une charge.'); return; }
     const match = isMatch(session);
     const rpeOptions = (selected = '') => `<option value="">—</option>${Array.from({ length: 11 }, (_, value) => `<option value="${value}" ${String(value) === selected ? 'selected' : ''}>${value}</option>`).join('')}`;
-    const rows = players.map((player) => `<div class="quick-row quick-rpe-row" data-player-id="${html(player.id)}"><span class="quick-name">${html(player.display_name)}</span><label class="quick-field">RPE<select data-quick-rpe>${rpeOptions()}</select></label>${match ? `<label class="quick-field">Minutes<input data-quick-minutes type="number" min="1" max="300" step="1" inputmode="numeric" value="${html(session.duration_minutes ?? '')}"></label>` : ''}</div>`).join('');
-    const dialog = openDialog(`<form id="quick-rpe-form" class="quick-form"><h2>RPE du groupe</h2><p class="secure-muted">${html(session.title)}, ${dateText(session.session_date)} · joueurs attendus sans réponse${match ? '' : ` · durée ${session.duration_minutes ? `${session.duration_minutes} min` : 'non renseignée'}`}</p><div class="quick-tools"><label class="quick-field">Même RPE pour tous<select data-quick-rpe-all>${rpeOptions()}</select></label><span class="secure-muted">(remplit les cases vides)</span></div><div class="quick-list">${rows}</div><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
+    // Ordinateur : échelle de 0 à 10 à toucher directement (bureau.css) ; téléphone : liste déroulante. La liste garde la valeur dans les deux cas.
+    const rpeScale = (label) => `<span class="rpe-scale" role="group" aria-label="${html(label)}">${Array.from({ length: 11 }, (_, value) => `<button type="button" data-rpe="${value}" aria-pressed="false">${value}</button>`).join('')}</span>`;
+    const rows = players.map((player) => `<div class="quick-row quick-rpe-row" data-player-id="${html(player.id)}"><span class="quick-name">${html(player.display_name)}</span><label class="quick-field rpe-list">RPE<select data-quick-rpe>${rpeOptions()}</select></label>${rpeScale(`RPE de ${player.display_name}`)}${match ? `<label class="quick-field">Minutes<input data-quick-minutes type="number" min="1" max="300" step="1" inputmode="numeric" value="${html(session.duration_minutes ?? '')}"></label>` : ''}</div>`).join('');
+    const dialog = openDialog(`<form id="quick-rpe-form" class="quick-form"><h2>RPE du groupe</h2><p class="secure-muted">${html(session.title)}, ${dateText(session.session_date)} · joueurs attendus sans réponse${match ? '' : ` · durée ${session.duration_minutes ? `${session.duration_minutes} min` : 'non renseignée'}`}</p><div class="quick-tools"><span class="rpe-all"><label class="quick-field">Même RPE pour tous<select data-quick-rpe-all>${rpeOptions()}</select></label>${rpeScale('Même RPE pour tous')}</span><span class="secure-muted">(remplit les cases vides)</span></div><div class="quick-list">${rows}</div><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer</button></div></form>`);
     one('[data-quick-rpe-all]', dialog).onchange = (event) => {
-      many('[data-quick-rpe]', dialog).forEach((select) => { if (select.value === '') select.value = event.target.value; });
+      // Seules les cases vides, ou déjà remplies par ce même choix, sont modifiées.
+      many('[data-quick-rpe]', dialog).forEach((select) => { if (select.value === '' || select.dataset.common) { select.value = event.target.value; select.dataset.common = '1'; } });
+      showScales();
     };
+    const showScales = () => many('.rpe-scale', dialog).forEach((scale) => {
+      const { value } = one('select', scale.parentElement);
+      many('button', scale).forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.rpe === value)));
+    });
+    many('[data-quick-rpe]', dialog).forEach((select) => { select.onchange = () => { delete select.dataset.common; showScales(); }; });
+    one('#quick-rpe-form', dialog).addEventListener('click', (event) => {
+      const button = event.target.closest('[data-rpe]');
+      if (!button) return;
+      const select = one('select', button.parentElement.parentElement);
+      select.value = select.value === button.dataset.rpe ? '' : button.dataset.rpe;
+      select.dispatchEvent(new Event('change'));
+    });
     one('#quick-rpe-form', dialog).onsubmit = async (event) => {
       event.preventDefault();
       const error = one('#dialog-error', dialog);

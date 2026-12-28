@@ -42,10 +42,12 @@
       const nav = $('.secure-nav', cote);
       nav.insertAdjacentHTML('afterbegin', '<span class="halo-pastille" aria-hidden="true"></span>');
       [...nav.querySelectorAll('button')].forEach((b) => { const l = LABELS[b.dataset.group || b.dataset.portalTab]; if (l) b.insertAdjacentHTML('beforebegin', `<p class="halo-lab">${l}</p>`); });
-      cote.insertAdjacentHTML('beforeend', `<div class="halo-teintes" role="group" aria-label="Ambiance"><span>Ambiance</span>${TEINTES.map(([k, nom, c]) => `<button type="button" data-teinte="${k}" title="${nom}" aria-label="Ambiance ${nom}"><i style="background:${c}"></i></button>`).join('')}</div>`);
       $('#secure-search', cote)?.insertAdjacentHTML('beforeend', '<span class="halo-k">Ctrl K</span>');
       poser();
     }
+    // Choix de l’ambiance : page Mon profil, « Affichage sur cet appareil ».
+    const choix = $('[data-ambiance]', app);
+    if (choix && !choix.firstChild) { choix.innerHTML = `<div class="halo-teintes" role="group" aria-label="Ambiance"><span>Ambiance</span>${TEINTES.map(([k, nom, c]) => `<button type="button" data-teinte="${k}"><i style="background:${c}"></i>${nom}</button>`).join('')}</div>`; poser(); }
     const compte = $('.secure-account', app);
     if (compte) {
       const ini = compte.firstChild?.nodeType === 3 ? compte.firstChild.data.trim() : '';
@@ -130,7 +132,7 @@
   // Mise en place, et retour à la présentation simple si la fenêtre devient aussi étroite qu’un téléphone.
   let prevu = 0;
   const suivi = new MutationObserver(() => {
-    if (actif && $('#secure-admin,#portal-app') && !$('.halo-cote')) habiller();
+    if (actif && $('#secure-admin,#portal-app') && (!$('.halo-cote') || $('[data-ambiance]:empty'))) habiller();
     if (!prevu) prevu = requestAnimationFrame(() => { prevu = 0; if (actif) habiller(); });
   });
   new MutationObserver(() => { if (actif) poser(); }).observe(root, { attributes: true, attributeFilter: ['class'] });

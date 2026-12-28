@@ -67,7 +67,7 @@ html[data-halo].theme-dark body dialog.halo-cherche{background:#2a2836}
   html[data-halo] body .sub-nav{grid-column:2;grid-row:2;z-index:1;justify-self:start;margin:22px 32px 0;padding:5px;border-radius:99px;background:var(--carte);gap:2px;border:0}
   html[data-halo] body .sub-nav button{min-height:40px;padding:0 18px;border-radius:99px;background:none;color:var(--t-ink)}
   html[data-halo] body .sub-nav button.active{background:var(--t-acc);color:#fff}html[data-halo=nuit] body .sub-nav button.active{background:#a81a30}
-  html[data-halo] body .secure-content{grid-column:2;grid-row:3;z-index:1;max-width:1320px;padding:26px 32px 40px;margin:0 auto}
+  html[data-halo] body .secure-content{grid-column:2;grid-row:3;z-index:1;max-width:1720px;padding:26px 32px 40px;margin:0 auto}
 
   /* Menu flottant */
   .halo-cote{grid-column:1;grid-row:1/-1;z-index:5;position:sticky;top:16px;align-self:start;display:flex;flex-direction:column;height:calc(100vh - 32px);min-height:560px;padding:18px 14px 14px;border:1px solid rgba(255,255,255,.2);border-radius:30px;background:var(--cote);box-shadow:0 24px 60px rgba(20,5,12,.35);color:#fff;overflow:auto;scrollbar-width:none}
@@ -86,10 +86,10 @@ html[data-halo].theme-dark body dialog.halo-cherche{background:#2a2836}
   html[data-halo] body .halo-cote :is([data-tab=messages],[data-portal-tab=messages]){order:4;margin-top:2px}
   .halo-cote :is([data-tab=messages],[data-portal-tab=messages])::after{content:"Messagerie";order:1}
   html[data-halo] body .halo-cote .nav-count{position:static;order:2;margin-left:auto;box-shadow:none;background:#ffd24a;color:#2a1a00}
-  .halo-teintes{order:5;display:flex;align-items:center;gap:2px;margin:auto 4px 8px;padding-top:14px}.halo-teintes span{margin-right:auto;padding-left:8px;font-size:14px;color:rgba(255,255,255,.85)}
-  .halo-teintes button{display:grid;place-items:center;width:34px;height:44px;padding:0;border:0;background:none;cursor:pointer}.halo-teintes i{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.55);transition:transform .2s}.halo-teintes button[aria-pressed=true] i{border-color:#fff;transform:scale(1.25)}
+  .halo-teintes{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}.halo-teintes span{width:100%;font-size:14px;color:var(--t-ink2)}
+  .halo-teintes button{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px 0 10px;border:2px solid var(--t-line);border-radius:999px;background:none;color:var(--t-ink);font:600 14px var(--f),system-ui,sans-serif;cursor:pointer}.halo-teintes i{width:24px;height:24px;border-radius:50%}.halo-teintes button[aria-pressed=true]{border-color:var(--t-acc)}
   html[data-halo] body .halo-cote #portal-child{order:2}html[data-halo] body .halo-cote #portal-child select{width:100%;margin:0}
-  html[data-halo] body .halo-cote .secure-account{order:6;position:relative;display:flex;align-items:center;justify-content:flex-start;gap:12px;flex:none;width:100%;height:60px;padding:0 12px 0 60px;border-radius:18px;background:rgba(255,255,255,.14)!important;color:#fff!important;font-size:0;text-align:left;box-shadow:none;transform:none}
+  html[data-halo] body .halo-cote .secure-account{order:6;margin-top:auto;position:relative;display:flex;align-items:center;justify-content:flex-start;gap:12px;flex:none;width:100%;height:60px;padding:0 12px 0 60px;border-radius:18px;background:rgba(255,255,255,.14)!important;color:#fff!important;font-size:0;text-align:left;box-shadow:none;transform:none}
   html[data-halo] body .halo-cote .secure-account:hover,html[data-halo] body .halo-cote .secure-account.active{background:rgba(255,255,255,.26)!important}
   .halo-cote .secure-account::before{content:attr(data-ini);position:absolute;left:10px;top:10px;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--h1),var(--h2));font-size:15px;font-weight:700}
   .halo-cote .secure-account::after{content:attr(data-nom);overflow:hidden;font-size:15px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
@@ -97,6 +97,7 @@ html[data-halo].theme-dark body dialog.halo-cherche{background:#2a2836}
 
   /* Cartes en verre */
   html[data-halo] body .secure-title h1{font-size:36px;letter-spacing:-1px}
+  html[data-halo] body .halo-outils{justify-content:flex-end;margin-bottom:14px}html[data-halo] body .halo-outils h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   html[data-halo] body :is(.secure-panel,.last-match,.convoc-card,.metric-tile,.secure-stat,.season-banner,.ch-card,.avail-card){border-radius:22px}
   html[data-halo]:not(.theme-dark) body .secure-panel,html[data-halo]:not(.theme-dark) body .last-match{border:1px solid var(--bord);background:var(--carte)}
   html[data-halo].theme-dark body .secure-panel{border:1px solid var(--bord)}
@@ -113,10 +114,9 @@ html[data-halo].theme-dark body dialog.halo-cherche{background:#2a2836}
 @media(min-width:701px) and (max-width:1099px){
   html[data-halo] body #secure-admin,html[data-halo] body #portal-app{grid-template-columns:76px minmax(0,1fr);gap:0 10px;padding:10px}
   .halo-cote{padding:14px 10px;border-radius:26px;top:10px}
-  html[data-halo] body .halo-cote .secure-brand{padding:0 0 10px;justify-content:center}html[data-halo] body .halo-cote .secure-brand strong,.halo-lab,.halo-k,.halo-teintes span,#secure-search::after,.halo-cote :is([data-tab=messages],[data-portal-tab=messages])::after,.halo-cote .secure-account::after{display:none!important}
+  html[data-halo] body .halo-cote .secure-brand{padding:0 0 10px;justify-content:center}html[data-halo] body .halo-cote .secure-brand strong,.halo-lab,.halo-k,#secure-search::after,.halo-cote :is([data-tab=messages],[data-portal-tab=messages])::after,.halo-cote .secure-account::after{display:none!important}
   html[data-halo] body .halo-cote .secure-nav button,html[data-halo] body .halo-cote .secure-search-btn{justify-content:center;padding:0;font-size:0;gap:0}
   html[data-halo] body .halo-cote :is(.secure-nav,.secure-header-actions) .nav-count{position:absolute;top:0;right:0;font-size:12px}
-  .halo-teintes{flex-direction:column;margin-inline:auto}.halo-teintes button{height:32px}
   html[data-halo] body .halo-cote .secure-account{height:54px;padding:0;background:none!important}.halo-cote .secure-account::before{left:7px;top:7px}
   html[data-halo] body .secure-content{padding:20px 18px 32px}html[data-halo] body .sub-nav{margin:16px 18px 0}
   .halo-duo{grid-template-columns:minmax(0,1fr)}.halo-kpi svg{width:70px}
@@ -130,7 +130,7 @@ html[data-halo].theme-dark body dialog.halo-cherche{background:#2a2836}
   html[data-halo] body .sub-nav{width:auto!important;max-width:calc(100% - 64px)}
   html[data-halo] body .secure-content:has(.planif){max-width:none;padding:14px;margin:0;width:100%}
   html[data-halo] body .secure-content .pl-space{margin:0;border-radius:20px;overflow:clip;background:#fffaf7}html[data-halo=matin] body .secure-content .pl-space{background:#f8fbff}html[data-halo=pelouse] body .secure-content .pl-space{background:#fafdf8}html[data-halo].theme-dark body .secure-content .pl-space{background:#1d1b27}
-  html[data-halo]:not(.theme-dark) body .secure-table :is(td,th):first-child{background-color:#f8f3f1}html[data-halo=matin] body .secure-table :is(td,th):first-child{background-color:#f2f6fa}html[data-halo=pelouse] body .secure-table :is(td,th):first-child{background-color:#f4f8f2}
+  html[data-halo]:not(.theme-dark) body .secure-table :is(td,th).sticky-col{background-color:#f8f3f1}html[data-halo=matin] body .secure-table :is(td,th).sticky-col{background-color:#f2f6fa}html[data-halo=pelouse] body .secure-table :is(td,th).sticky-col{background-color:#f4f8f2}
 }
 html[data-halo]{scrollbar-gutter:stable;scrollbar-color:rgba(255,255,255,.45) transparent}
 @media(min-width:701px){
@@ -151,9 +151,15 @@ html[data-halo].text-large body :is(#secure-admin,#portal-app){min-height:calc(1
 html[data-halo] body .access-screen{background:none}html[data-halo] body .access-card{border-radius:26px;box-shadow:0 30px 80px rgba(20,5,12,.4)}
 /* Graphiques et tableaux centrés ; deux graphiques côte à côte sur la fiche */
 html[data-halo] body .workload-chart{margin-inline:auto}
-html[data-halo] body .secure-content .secure-table{margin-inline:auto}
+/* Tableaux sur toute la largeur ; ils défilent seulement si leur contenu est plus large que la page. */
+html[data-halo] body :is(#secure-admin,#portal-app) .secure-content .secure-table{width:100%;min-width:max-content}
+html[data-halo] body #secure-admin .secure-content .secure-table :is(th,td){padding-inline:8px}
 html[data-halo] body .secure-content .secure-table :is(th,td):not(:first-child){text-align:center}
 html[data-halo] body .secure-content .secure-table td :is(.secure-actions,.rate-bar){justify-content:center;margin-inline:auto}
+/* RPE du groupe : échelle de 0 à 10 */
+html[data-halo] body .rpe-scale{display:grid;grid-template-columns:repeat(11,minmax(34px,1fr));gap:4px;flex:1;min-width:min(100%,414px)}
+html[data-halo] body .rpe-scale button{height:42px;padding:0;border:1px solid var(--t-line);border-radius:10px;background:none;color:var(--t-ink);font:600 15px var(--f),system-ui,sans-serif;cursor:pointer}html[data-halo] body .rpe-scale button:hover{border-color:var(--t-acc)}html[data-halo] body .rpe-scale button[aria-pressed=true]{background:#a50f26;border-color:#a50f26;color:#fff}
+html[data-halo] body :is(.rpe-list,.rpe-all select){display:none}html[data-halo] body .rpe-all{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;flex:1 1 100%}html[data-halo] body :is(.rpe-all .quick-field,.quick-rpe-row .quick-name){width:190px;font-weight:600}
 html[data-halo] body .season-grid{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
 html[data-halo] body .tone-legend{justify-content:center}
 html[data-halo] body .metric-chart-duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 16px;margin-bottom:16px}
