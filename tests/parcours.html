@@ -545,6 +545,25 @@
     must(rows.every((row) => [...row.querySelectorAll('.rate b')].every((bar) => parseFloat(bar.style.width) <= 100)), 'taux au-dessus de 100 %');
     return rows[1].textContent;
   });
+  await check('Staff : fenêtre de suppression claire, avec une croix', async () => {
+    await go(doc, 'players');
+    doc.querySelector('[data-action="view-player"]').click();
+    await wait(200);
+    doc.querySelector('[data-tab-key="morpho"]')?.click();
+    await wait(200);
+    doc.querySelector('[data-action="delete-measurement"]').click();
+    await wait(200);
+    const dialog = doc.querySelector('dialog[open]');
+    must(dialog.querySelector('[type="submit"]').textContent === 'Supprimer la mesure', 'bouton vague');
+    dialog.querySelector('.dialog-x').click();
+    must(!doc.querySelector('dialog[open]'), 'la croix ne ferme pas la fenêtre');
+  });
+  await check('Staff : chiffres des tableaux alignés à droite', async () => {
+    await go(doc, 'workload');
+    await wait(300);
+    const cells = [...doc.querySelectorAll('.weekly-load-table td.chiffre')];
+    must(cells.length > 10 && cells.every((cell) => doc.defaultView.getComputedStyle(cell).textAlign === 'right'), 'chiffres non alignés');
+  });
   await check('Staff : guide à envoyer aux familles', async () => {
     await go(doc, 'accounts');
     must(doc.querySelector('[data-action="copy-guide"]') && /guide\.html$/.test(doc.querySelector('.secure-panel a[href*="guide"]')?.href || ''), 'guide absent de la page Comptes');

@@ -139,16 +139,29 @@
   };
   window.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && $('#secure-admin')) { e.preventDefault(); bureau.chercher(); } }, true);
 
+  // Tableaux : une colonne qui ne contient que des nombres est alignée à droite, titre compris.
+  const NOMBRE = /^[+−–-]?\s?\d[\d\s.,]*\s?(%|min|kg|cm|UA|cm\/an|km\/h|s|m|pts)?$/;
+  const chiffres = () => document.querySelectorAll('.secure-table').forEach((table) => {
+    const corps = table.tBodies[0]; const titres = table.tHead?.rows[table.tHead.rows.length - 1]; if (!corps || !titres || table.querySelector('.pt-cell')) return;
+    const cle = `${corps.rows.length}/${titres.cells.length}/${corps.textContent.length}`; if (table.dataset.chiffres === cle) return; table.dataset.chiffres = cle;
+    const lignes = [...corps.rows].filter((r) => r.cells.length === titres.cells.length);
+    [...titres.cells].forEach((titre, i) => {
+      const textes = lignes.map((r) => r.cells[i].textContent.trim()).filter((x) => x && x !== '—');
+      const oui = i > 0 && textes.length > 0 && textes.every((x) => NOMBRE.test(x)) && !lignes.some((r) => r.cells[i].querySelector('button,input,select'));
+      titre.classList.toggle('chiffre', oui); lignes.forEach((r) => r.cells[i].classList.toggle('chiffre', oui));
+    });
+  });
+
   // Mise en place.
   let prevu = 0;
   const suivi = new MutationObserver(() => {
     if ($('#secure-admin,#portal-app') && (!$('.halo-cote') || $('[data-ambiance]:empty'))) habiller();
-    if (!prevu) prevu = requestAnimationFrame(() => { prevu = 0; habiller(); });
+    if (!prevu) prevu = requestAnimationFrame(() => { prevu = 0; habiller(); chiffres(); });
   });
   new MutationObserver(poser).observe(root, { attributes: true, attributeFilter: ['class'] });
   addEventListener('resize', () => { const a = $('#secure-admin') || $('#portal-app'); if (a) glisser(a); });
   bureau.pret = true;
-  document.body.insertAdjacentHTML('afterbegin', DECOR); poser(); habiller(); suivi.observe(document.body, { childList: true, subtree: true });
+  document.body.insertAdjacentHTML('afterbegin', DECOR); poser(); habiller(); chiffres(); suivi.observe(document.body, { childList: true, subtree: true });
   bureau.staff?.accueil();
 
 })();

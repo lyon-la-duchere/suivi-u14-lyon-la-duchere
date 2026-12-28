@@ -13,8 +13,8 @@ html[data-halo] body :is(#secure-admin,#portal-app){background:none;min-height:1
 .halo-cote{display:contents}.halo-lab,.halo-pastille,.halo-k{display:none!important}
 
 /* En-tête */
-html[data-halo] body .secure-header{top:8px;margin:8px 8px 0;padding:6px 8px 6px 12px;border:1px solid rgba(255,255,255,.18);border-radius:22px;background:var(--barre);box-shadow:0 10px 28px rgba(20,5,12,.28);color:#fff}
-html[data-halo] body .secure-header .secure-brand strong{color:#fff;font-size:17px!important}
+html[data-halo] body .secure-header{top:8px;margin:8px 8px 0;padding:5px 8px 5px 13px;border:1px solid rgba(255,255,255,.18);border-radius:22px;background:var(--barre);box-shadow:0 10px 28px rgba(20,5,12,.28);color:#fff}
+html[data-halo] body .secure-header .secure-brand strong{color:#fff;font-size:16px!important}
 html[data-halo] body .secure-header .secure-search-btn{border:0;background:none;color:#fff}html[data-halo] body .secure-header .secure-search-btn.active{background:#fff;color:#2a0d16}
 html[data-halo] body .secure-header .secure-account{border:0;background:linear-gradient(135deg,var(--h1),var(--h2))!important;color:#fff!important;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
 html[data-halo] body .secure-header .nav-count{top:-3px;right:-3px;background:#ffd24a;color:#2a1a00;box-shadow:none}
@@ -22,16 +22,16 @@ html[data-halo] body .view-bar{position:static;margin:8px 8px 0;border-radius:16
 
 /* Menu du bas, sous le pouce */
 html[data-halo] body #secure-admin .bottom-nav,html[data-halo] body #portal-app .secure-nav{left:8px;right:8px;bottom:var(--bas);gap:2px;padding:5px;border:1px solid rgba(255,255,255,.18);border-radius:24px;background:var(--barre);box-shadow:0 14px 34px rgba(20,5,12,.4)}
-html[data-halo] body #secure-admin .bottom-nav button,html[data-halo] body #portal-app .secure-nav button{min-height:54px;padding:6px 0 5px;border-radius:19px;background:none;color:#fff;font-size:12px;font-weight:600}
+html[data-halo] body #secure-admin .bottom-nav button,html[data-halo] body #portal-app .secure-nav button{min-height:54px;padding:5px 0 5px;border-radius:19px;background:none;color:#fff;font-size:12px;font-weight:600}
 html[data-halo] body #secure-admin .bottom-nav button.active,html[data-halo] body #portal-app .secure-nav button.active{background:#fff!important;color:#2a0d16;font-weight:700}
 html[data-halo] body :is(.bottom-nav,.secure-nav) button:active{transform:scale(.95)}
 html[data-halo] body :is(.bottom-nav,.secure-nav) .nav-count{background:#ffd24a;color:#2a1a00}
 html[data-halo] body .secure-toast{bottom:calc(84px + env(safe-area-inset-bottom))!important;border-radius:16px}
 
 /* Page */
-html[data-halo] body #secure-admin .secure-content,html[data-halo] body #portal-app .secure-content{padding:16px 12px calc(96px + env(safe-area-inset-bottom))}
-html[data-halo] body .sub-nav{padding:0;margin:10px 8px 0;width:auto;max-width:max-content;gap:2px;border-radius:99px;background:var(--carte);padding:4px}
-html[data-halo] body .sub-nav button{min-height:44px;padding:0 16px;border-radius:99px;background:none;color:var(--t-ink);font-size:15px}
+html[data-halo] body #secure-admin .secure-content,html[data-halo] body #portal-app .secure-content{padding:13px 13px calc(96px + env(safe-area-inset-bottom))}
+html[data-halo] body .sub-nav{padding:0;margin:8px 8px 0;width:auto;max-width:max-content;gap:2px;border-radius:99px;background:var(--carte);padding:5px}
+html[data-halo] body .sub-nav button{min-height:44px;padding:0 13px;border-radius:99px;background:none;color:var(--t-ink);font-size:16px}
 html[data-halo] body .sub-nav button.active{background:var(--t-acc);color:#fff}html[data-halo=nuit] body .sub-nav button.active{background:#a81a30}
 html[data-halo] body :is(.secure-panel,.last-match,.convoc-card,.season-banner,.ch-card,.avail-card){border-radius:22px}
 html[data-halo] body :is(.metric-tile,.secure-stat){border-radius:16px}
@@ -42,34 +42,34 @@ html[data-halo]:not(.theme-dark) body :is(.secure-panel,.last-match,dialog) .but
 html[data-halo]:not(.theme-dark) body .secure-table :is(td,th).sticky-col{background-color:#fbf6f4}html[data-halo=matin] body .secure-table :is(td,th).sticky-col{background-color:#f5f8fc}html[data-halo=pelouse] body .secure-table :is(td,th).sticky-col{background-color:#f6faf5}
 
 /* Accueil du staff */
-html[data-halo] body .secure-content:has(>.halo-kpis){display:flex;flex-direction:column;gap:12px}
+html[data-halo] body .secure-content:has(>.halo-kpis){display:flex;flex-direction:column;gap:13px}
 html[data-halo] body .secure-content:has(>.halo-kpis)>*{margin:0!important;order:6}
 .halo-duo,.halo-cote-droit{display:contents!important}.halo-duo>*,.halo-cote-droit>*{order:7;margin:0!important}
 html[data-halo] body .secure-content:has(>.halo-kpis)>[data-notif-block]{order:0}html[data-halo] body .secure-content>[data-notif-block]:empty{display:none}html[data-halo] body .secure-content>:is(.halo-bandeau,.day-card){order:1!important}html[data-halo] body .secure-content>.halo-outils{order:2}html[data-halo] body .secure-content>.halo-kpis{order:3}html[data-halo] body .halo-duo>.secure-panel{order:4}html[data-halo] body .secure-content>.watch-panel{order:5}
 .halo-outils h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-html[data-halo] body .halo-outils .secure-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}html[data-halo] body .halo-outils .btn{min-width:0;white-space:normal;line-height:1.2;min-height:46px;padding:0 8px;font-size:15px}
-.halo-bandeau{padding:20px 18px 18px;border-radius:26px;box-shadow:0 14px 34px rgba(40,8,20,.28)}.halo-bandeau .halo-terrain{width:78%;height:120%;right:-90px;top:-30px}
-.halo-quand{gap:4px 14px;font-size:15px}
-html[data-halo] body .halo-bandeau h2{margin:10px 0 16px;font-size:30px}
-.halo-trio{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:8px;margin:0 0 18px}.halo-trio strong{font-size:27px}.halo-trio strong small{font-size:16px}.halo-trio span{display:block;font-size:14px;line-height:1.25}
-.halo-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.halo-actions button{justify-content:center;min-height:48px;padding:0 8px}.halo-actions button:first-child{grid-column:1/-1;min-height:54px;font-size:17px}
-.halo-kpis{gap:8px}.halo-kpi{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 4px;padding:12px 11px;border-radius:18px;box-shadow:0 6px 20px rgba(40,10,20,.07)}
-.halo-kpi svg,.halo-kpi>small{display:none}.halo-kpi>span{width:100%;font-size:14px}.halo-kpi strong{order:1;font-size:25px}.halo-kpi strong small{font-size:14px}.halo-kpi b{order:2;padding:1px 7px;font-size:13px}
+html[data-halo] body .halo-outils .secure-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}html[data-halo] body .halo-outils .btn{min-width:0;white-space:normal;line-height:1.2;min-height:46px;padding:0 8px;font-size:16px}
+.halo-bandeau{padding:21px 21px 21px;border-radius:26px;box-shadow:0 14px 34px rgba(40,8,20,.28)}.halo-bandeau .halo-terrain{width:78%;height:120%;right:-90px;top:-30px}
+.halo-quand{gap:5px 13px;font-size:16px}
+html[data-halo] body .halo-bandeau h2{margin:8px 0 13px;font-size:28px}
+.halo-trio{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:8px;margin:0 0 21px}.halo-trio strong{font-size:28px}.halo-trio strong small{font-size:16px}.halo-trio span{display:block;font-size:14px;line-height:1.25}
+.halo-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.halo-actions button{justify-content:center;min-height:48px;padding:0 8px}.halo-actions button:first-child{grid-column:1/-1;min-height:54px;font-size:16px}
+.halo-kpis{gap:8px}.halo-kpi{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 5px;padding:13px 13px;border-radius:18px;box-shadow:0 6px 20px rgba(40,10,20,.07)}
+.halo-kpi svg,.halo-kpi>small{display:none}.halo-kpi>span{width:100%;font-size:14px}.halo-kpi strong{order:1;font-size:28px}.halo-kpi strong small{font-size:14px}.halo-kpi b{order:2;padding:1px 8px;font-size:14px}
 .halo-courbe{flex:none;height:170px;min-height:0;touch-action:pan-y}
 
 /* Fenêtres : elles montent du bas de l'écran */
 html[data-halo] body dialog.secure-dialog:not(.is-fiche){width:100%;max-width:none;max-height:90vh;max-height:90dvh;margin:auto 0 0;border-radius:28px 28px 0 0;box-shadow:0 -20px 60px rgba(20,5,12,.4);animation:monte .28s cubic-bezier(.2,.8,.3,1)}
-html[data-halo] body dialog.secure-dialog:not(.is-fiche)::before{content:"";position:sticky;top:0;z-index:5;display:block;width:44px;height:5px;margin:10px auto -6px;border-radius:9px;background:var(--t-mut);opacity:.45}
+html[data-halo] body dialog.secure-dialog:not(.is-fiche)::before{content:"";position:sticky;top:0;z-index:5;display:block;width:44px;height:5px;margin:8px auto -5px;border-radius:9px;background:var(--t-mut);opacity:.45}
 @keyframes monte{from{transform:translateY(60%);opacity:0}}
 html[data-halo] body dialog::backdrop{background:rgba(12,9,14,.55)!important}
 html[data-halo] body .quick-form{width:auto}html[data-halo] body .quick-list{max-height:none;overflow:visible}
-html[data-halo] body dialog :is(.quick-form) .secure-dialog-actions{position:sticky;bottom:0;margin-inline:-22px;padding:12px 22px calc(12px + env(safe-area-inset-bottom));background:var(--fond-fen,#fff);border-top:1px solid var(--t-line)}
+html[data-halo] body dialog :is(.quick-form) .secure-dialog-actions{position:sticky;bottom:0;margin-inline:-21px;padding:13px 21px calc(13px + env(safe-area-inset-bottom));background:var(--fond-fen,#fff);border-top:1px solid var(--t-line)}
 html[data-halo] body dialog .quick-form .secure-dialog-actions .btn[type=submit]{flex:1}
 html[data-halo].theme-dark{--fond-fen:#2a2836}
-html[data-halo] body dialog.halo-cherche{width:calc(100vw - 16px);margin:8px auto auto}.halo-cherche input{font-size:17px}
+html[data-halo] body dialog.halo-cherche{width:calc(100vw - 16px);margin:8px auto auto}.halo-cherche input{font-size:16px}
 /* Choix de l'ambiance (Mon profil) */
-.halo-teintes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}.halo-teintes span{grid-column:1/-1;font-size:14px;color:var(--t-ink2)}
-.halo-teintes button{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border:2px solid var(--t-line);border-radius:99px;background:none;color:var(--t-ink);font:600 15px var(--f),system-ui,sans-serif}.halo-teintes i{width:24px;height:24px;border-radius:50%}.halo-teintes button[aria-pressed=true]{border-color:var(--t-acc)}
+.halo-teintes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:13px}.halo-teintes span{grid-column:1/-1;font-size:14px;color:var(--t-ink2)}
+.halo-teintes button{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 13px;border:2px solid var(--t-line);border-radius:99px;background:none;color:var(--t-ink);font:600 16px var(--f),system-ui,sans-serif}.halo-teintes i{width:24px;height:24px;border-radius:50%}.halo-teintes button[aria-pressed=true]{border-color:var(--t-acc)}
 
 /* Espace joueur */
 html[data-halo] body #portal-app .session-hero{background:radial-gradient(120% 160% at 88% -20%,var(--h1),transparent 60%),linear-gradient(115deg,var(--h2),var(--h3))!important}
@@ -86,14 +86,14 @@ html[data-halo] body .planif{background:none}html[data-halo] body .secure-conten
 html[data-halo]{--voile:rgba(255,246,240,.8)}html[data-halo=matin]{--voile:rgba(240,247,255,.8)}html[data-halo=pelouse]{--voile:rgba(243,250,240,.8)}html[data-halo=nuit]{--voile:rgba(17,16,26,.72)}
 html[data-halo] body .secure-content .pl-space{overflow:clip}
 /* Joueurs à surveiller : prénom au-dessus, raisons à la suite (liste plus courte) */
-html[data-halo] body .watch-row{display:flex!important;flex-wrap:wrap;gap:6px 10px!important}html[data-halo] body .watch-row .watch-name{flex:1}
-html[data-halo] body .watch-row .watch-signals{flex:0 0 100%!important;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start!important}html[data-halo] body .watch-row .watch-chip{text-align:left!important}
+html[data-halo] body .watch-row{display:flex!important;flex-wrap:wrap;gap:5px 8px!important}html[data-halo] body .watch-row .watch-name{flex:1}
+html[data-halo] body .watch-row .watch-signals{flex:0 0 100%!important;display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-start!important}html[data-halo] body .watch-row .watch-chip{text-align:left!important}
 /* Présences : boutons à la taille du doigt */
-html[data-halo] body .quick-choices{gap:6px}html[data-halo] body .quick-choice{min-height:42px;padding-inline:12px;font-size:14px}html[data-halo] body .quick-choices{width:100%}
+html[data-halo] body .quick-choices{gap:5px}html[data-halo] body .quick-choice{min-height:42px;padding-inline:13px;font-size:14px}html[data-halo] body .quick-choices{width:100%}
 /* Nuit : menu et en-tête gardent les mêmes repères que les autres ambiances */
 html[data-halo].theme-dark body #secure-admin .bottom-nav button.active,html[data-halo].theme-dark body #portal-app .secure-nav button.active{background:#fff!important;color:#1a0d16!important}
 html[data-halo].theme-dark body :is(#secure-admin .bottom-nav,#portal-app .secure-nav) button:not(.active),html[data-halo].theme-dark body .secure-header .secure-search-btn:not(.active){color:#fff!important}
 html[data-halo].theme-dark body .sub-nav button.active{background:#a81a30!important;color:#fff!important}
-html[data-halo] body #quick-rpe-form .secure-dialog-actions{margin-inline:-12px;padding-inline:12px}
-@media(max-width:374px){.halo-actions button{gap:6px;font-size:14px}html[data-halo] body :is(#secure-admin .bottom-nav,#portal-app .secure-nav) button{letter-spacing:-.35px}html[data-halo] body .halo-outils .btn{font-size:14px}}
+html[data-halo] body #quick-rpe-form .secure-dialog-actions{margin-inline:-13px;padding-inline:13px}
+@media(max-width:374px){.halo-actions button{gap:5px;font-size:14px}html[data-halo] body :is(#secure-admin .bottom-nav,#portal-app .secure-nav) button{letter-spacing:-.35px}html[data-halo] body .halo-outils .btn{font-size:14px}}
 }
