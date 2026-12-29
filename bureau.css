@@ -192,3 +192,76 @@ html body #admin-login .btn,html body .access-card .btn:not(.button-secondary){m
 html body .halo-cote-droit .last-match-score>span{min-width:0;overflow-wrap:anywhere}
 @media(min-width:701px) and (max-width:1439px){html body .halo-cote-droit .last-match-score{gap:8px}html body .halo-cote-droit .last-match-score>span{flex-direction:column!important;align-items:center;gap:5px;font-size:14px;line-height:1.2;text-align:center}html body .halo-cote-droit .last-match-score>strong{padding-inline:13px}
 html body .planif .pl-content{max-width:100%;padding-inline:3px;overflow:hidden}html body .planif .pl-content.on-block .line-ico{display:none}}
+
+/* ——— Formulaires : style « Réglages » (blocs posés par dressForm, secure-app.js) ——— */
+dialog:is(.is-form,.is-ask){--f-page:#f4f1f1;--f-card:#fff;--f-line:#e6dfde;--f-soft:#f1eded;--f-red:#a60f24}
+html.theme-dark dialog:is(.is-form,.is-ask){--f-page:#211f2b;--f-card:#302e3d;--f-line:#4b4860;--f-soft:#454258;--f-red:#ff98a2}
+html[data-halo] body dialog.is-form,html body dialog.is-form{background:var(--f-page)!important}
+html body dialog.is-form .f-form{padding:0 16px 28px!important}
+html body dialog.is-form .f-bar{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 5px;margin:0 -16px 13px;padding:8px;border-bottom:1px solid var(--f-line);background:var(--f-card)}
+html body dialog.is-form .f-bar h2{grid-area:1/2;margin:0;padding:0;font-size:17px;line-height:1.15;text-align:center}
+html body dialog.is-form .f-bar.is-long h2{grid-area:2/1/auto/-1;padding:0 13px 8px;font-size:20px;text-align:left}
+html body dialog.is-form .f-bar.f-bar .btn.btn{font-family:inherit;grid-row:1;grid-column:3;min-height:44px;margin:0;padding:5px 10px;border:0;border-radius:10px;background:none;box-shadow:none;color:var(--f-red);font-size:16px;font-weight:700}
+html body dialog.is-form .f-bar.f-bar .btn.button-secondary{grid-column:1;font-weight:400}
+html body dialog.is-form .f-bar .btn:disabled{opacity:.4}
+html body dialog.is-form .f-bar .secure-error{grid-column:1/-1;min-height:0;margin:8px -8px -8px;padding:8px 21px;background:#fbe9eb;color:#8a0c1d!important;font-size:15px;font-weight:600}
+html.theme-dark body dialog.is-form .f-bar .secure-error{background:#4a1c2a;color:#ffc2c8!important}
+html body dialog.is-form .f-bar .secure-error:empty{display:none}
+html body dialog.is-form .f-bar .secure-error .btn.btn{color:inherit;text-decoration:underline}
+html body dialog.is-form .f-bar .secure-tag{grid-column:1/-1;margin:5px 8px}
+html body dialog.is-form .f-form>p{margin:0 13px 13px}html body dialog.is-form .f-form>p:empty{display:none}
+html body dialog.is-form .f-form>h3,html body dialog.is-form fieldset>legend,html body dialog.is-form .picker-title{margin:21px 13px 6px;padding:0;color:var(--t-mut);font-size:14px;font-weight:600}
+/* Bloc et lignes */
+html body dialog.is-form .f-group{margin:0 0 13px;border-radius:14px;background:var(--f-card);overflow:hidden}
+html body dialog.is-form .f-group :is(.measure-fields,.scale-fields){display:block;margin:0;padding:0;border:0}
+html body dialog.is-form .f-group :is(.secure-field,.secure-check,.share-check,.xi-check,.club-logo-check){display:flex;align-items:center;gap:13px;min-height:50px;margin:0;padding:3px 13px;color:var(--t-ink);font-size:16px;font-weight:400;box-shadow:0 -1px var(--f-line)}
+html body dialog.is-form [hidden]{display:none!important}
+html body dialog.is-form .f-name{flex:0 1 auto;max-width:56%;line-height:1.25}.is-form .f-name .secure-muted{display:block;font-size:14px}
+html body dialog.is-form .f-group .secure-field :is(input,select,textarea){flex:1 1 0;width:auto;min-width:0;min-height:44px;margin:0;padding:5px 0;border:0;border-radius:8px;background:none;box-shadow:none;color:var(--t-ink2);font-size:16px;text-align:right;text-overflow:ellipsis}
+html body dialog.is-form .f-group .secure-field select{padding-left:8px;color:var(--f-red);text-align-last:right;cursor:pointer}html body dialog.is-form .f-group .secure-field select option{color:initial;text-align:left}html.theme-dark body dialog.is-form .f-group .secure-field select option{color:#f4f2f7;background:#302e3d}
+html body dialog.is-form .f-group .secure-field :is(input[type=date],input[type=time]){flex:none;margin-left:auto;padding:3px 10px;min-height:38px;border-radius:10px;background:var(--f-soft)}
+html body dialog.is-form .f-group .secure-field :is(input,select,textarea):disabled{opacity:.55}
+html body dialog.is-form .f-group :is(input,select,textarea,button):focus-visible{outline:2px solid #0a66ff;outline-offset:-2px}
+html body dialog.is-form .f-group .is-tall{flex-wrap:wrap;gap:0 13px;padding:8px 13px}
+html body dialog.is-form .f-group .is-tall .f-name{max-width:none;color:var(--t-ink2);font-size:14px;font-weight:600}
+html body dialog.is-form .f-group .is-tall :is(input,textarea){flex:1 0 100%;text-align:left}
+html body dialog.is-form .f-group .is-tall input:not([type=range],[type=file]){color:var(--t-ink);font-size:18px;font-weight:600}
+html body dialog.is-form .f-group .is-tall textarea{min-height:66px;color:var(--t-ink);line-height:1.45}
+html body dialog.is-form .f-group .is-tall output{margin-left:auto;font-weight:600;text-align:right}
+html body dialog.is-form .f-group input[type=range]{accent-color:var(--t-acc)}
+html body dialog.is-form .f-group ::placeholder{color:var(--t-mut);font-weight:400;opacity:.8}
+html body dialog.is-form .f-group :is(.secure-check,.share-check,.xi-check,.club-logo-check) input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--t-acc)}
+.f-num{display:flex;align-items:center;gap:3px;margin-left:auto;flex:none}
+html body dialog.is-form .f-num>button{flex:none;width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:12px;background:var(--f-soft);color:var(--t-ink);font:400 22px/1 var(--f),system-ui,sans-serif;cursor:pointer}
+html body dialog.is-form .f-group .secure-field .f-num>input{flex:none;width:56px;padding:0;text-align:center;font-weight:600;color:var(--t-ink);appearance:textfield;-moz-appearance:textfield}
+.f-num>input::-webkit-inner-spin-button{appearance:none;margin:0}
+.f-seg{display:flex;flex:1 0 100%;gap:3px;margin-top:5px;padding:3px;border-radius:12px;background:var(--f-soft)}
+html body dialog.is-form .f-seg>button{flex:1 1 auto;min-height:42px;padding:3px 5px;border:0;border-radius:10px;background:none;color:var(--t-ink);font:400 15px var(--f),system-ui,sans-serif;cursor:pointer}
+html body dialog.is-form .f-seg>button[aria-pressed=true]{background:var(--f-card);color:var(--f-red);font-weight:650;box-shadow:0 1px 4px #0003}
+/* Actions secondaires (supprimer, retirer…) : en bas, loin d’Enregistrer */
+html body dialog.is-form .secure-dialog-actions{margin:21px 0 0;padding:0;border:0;background:none}
+html body dialog.is-form .secure-dialog-actions .btn{flex:1 1 auto;min-height:48px;margin:0}
+/* Simple question */
+html body dialog.is-ask{width:min(420px,calc(100vw - 28px));background:var(--f-card)!important}
+html body dialog.is-ask form{padding:34px 21px 21px;text-align:center}html body dialog.is-ask h2{padding:0 21px}html body dialog.is-ask .secure-field{text-align:left}
+html body dialog.is-ask .secure-dialog-actions .btn{flex:1 1 0;min-height:50px;margin:0}
+@media(max-width:700px){html[data-halo] body dialog.is-form.secure-dialog:not(.is-fiche)::before{margin-bottom:-13px}html body dialog.is-form .f-bar{padding-top:16px}html body dialog.is-ask form{padding-bottom:calc(21px + env(safe-area-inset-bottom))}html body dialog.is-form .f-form{padding-bottom:calc(28px + env(safe-area-inset-bottom))!important}}
+/* Listes de choix, tableaux et boîtes propres à un formulaire */
+html body dialog.is-form fieldset{max-height:none;margin:0 0 13px;padding:0;border:0;background:none}
+html body dialog.is-form .pp-choices{gap:0}
+html body dialog.is-form :is(.pp-choices label,.season-player){display:flex;align-items:center;gap:13px;min-height:50px;margin:0;padding:8px 13px;background:var(--f-card);box-shadow:0 1px var(--f-line);font-size:16px}
+html body dialog.is-form :is(.pp-choices legend+label,.season-players>p+.season-player,div.season-players>label:first-child){border-radius:14px 14px 0 0}html body dialog.is-form :is(.pp-choices,.season-players)>label:last-child{border-radius:0 0 14px 14px;box-shadow:none}
+html body dialog.is-form .pp-choices strong{font-weight:600}html body dialog.is-form .pp-choices small{font-size:14px}
+html body dialog.is-form :is(.pp-choices,.pp-checks,.season-player,.pp-rows) input:is([type=checkbox],[type=radio]){flex:none;width:22px;height:22px;margin:0;accent-color:var(--t-acc)}
+html body dialog.is-form .pp-checks{gap:6px}html body dialog.is-form .pp-checks label{gap:8px;min-height:44px;margin:0;padding:5px 13px 5px 10px;border-radius:12px;background:var(--f-card);font-size:15px}html body dialog.is-form .pp-checks legend{margin-left:13px}
+html body dialog.is-form .account-choice{min-height:50px;border-color:transparent;background:var(--f-card);font-size:16px}html body dialog.is-form .account-choice:has(input:checked){border-color:var(--t-acc)}
+html body dialog.is-form .f-form>:is(.tablewrap,.quick-list,.inj-where,.pp-rows,.pp-picks){margin:0 0 13px;padding:3px 13px;border:0;border-radius:14px;background:var(--f-card)}html body dialog.is-form .f-form>.inj-where{padding:13px}
+html body dialog.is-form .f-form>.quick-list{padding:3px 13px}html body dialog.is-form .f-form>.pp-picks{padding:13px}
+html body dialog.is-form .pl-colors{padding:0 13px}html body dialog.is-form .pl-colors legend{margin-left:0}
+html body dialog.is-form [data-pane]>ol{margin-left:8px}
+html body dialog.is-form .f-bar.is-long h2{text-wrap:wrap}
+html body dialog.is-form div.season-players{max-height:none;margin:0 0 13px;padding:0;border:0}
+html body dialog.is-form .f-form .secure-table{width:100%;min-width:0}html body dialog.is-form .f-form .secure-table :is(th,td){padding-inline:5px;white-space:normal}html body dialog.is-form .f-form .secure-table select{width:72px;min-width:0;height:44px}
+html body dialog.is-form .f-group .answer-labels-field{padding:13px;box-shadow:0 -1px var(--f-line)}
+html body dialog.is-form .f-group .pw-wrap{flex:1 1 0;display:flex;align-items:center;min-width:0;margin-left:auto}html body dialog.is-form .f-group .secure-field .pw-wrap input{padding-right:44px}
+html body dialog.is-form .account-choice input{flex:none;width:22px;height:22px;accent-color:var(--t-acc)}

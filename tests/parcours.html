@@ -1534,6 +1534,61 @@
     await go(doc, 'players', 300);
     must(!doc.querySelector('.sub-nav [data-tab="accounts"]'), 'comptes encore dans Joueurs');
   });
+  await check('Staff : tous les formulaires au style « Réglages » (en-tête visible, rien ne déborde)', async () => {
+    const doc = frame.contentDocument;
+    doc.querySelector('dialog[open]')?.close();
+    const { width } = frame.style;
+    const data = frame.contentWindow.eval('admin');
+    const seance = data.sessions.find((item) => item.form_snapshot?.length && item.workload_snapshot?.length)?.id || data.sessions[0].id;
+    const joueur = { sessionId: seance, playerId: 'p0' };
+    const list = [['new-session'], ['new-match'], ['edit-match', 'mt1'], ['delete-match', 'mt1'], ['edit-session', seance], ['delete-session', seance], ['new-player'], ['edit-player', 'p0'], ['new-measurement', 'p0'], ['new-injury', 'p0'], ['new-test-value', 'p0', { key: 'vma' }], ['new-fms', 'p0'], ['new-skinfold', 'p0'],
+      ['edit-player-profile', 'p0'], ['import-players'], ['import-video', 'mt1'], ['club-logo', 'mt1'], ['edit-convocation', 'mt3'], ['new-question'], ['new-workload-question'], ['quick-attendance', seance], ['quick-rpe', seance], ['enter-wellness', '', joueur], ['enter-workload', '', joueur],
+      ['change-password'], ['new-season'], ['month-sessions'], ['export-period'], ['preview-questionnaire', '', { kind: 'wellness' }], ...['u1', 'u2', 'u3', 'u4', 'u5', 'u6'].flatMap((id) => [['account-approve', id], ['account-delete', id], ['account-password', id]]), ['account-reject', 'u1']];
+    frame.style.width = '375px'; await wait(300);
+    const wrong = [];
+    let seen = 0;
+    for (const [action, id = '', more = {}] of list) {
+      const button = doc.createElement('button');
+      Object.assign(button.dataset, { action, id, ...more });
+      doc.querySelector('[data-action]').parentElement.append(button);
+      button.click(); button.remove();
+      for (let i = 0; i < 12 && !doc.querySelector('dialog[open]'); i += 1) await wait(25);
+      const dialog = doc.querySelector('dialog[open]');
+      if (!dialog) { if (!id.startsWith('u')) wrong.push(`${action} ne s’ouvre pas`); continue; }
+      await wait(150);
+      seen += 1;
+      const box = dialog.getBoundingClientRect();
+      const inside = (node) => { const place = node?.getBoundingClientRect(); return place && place.width > 0 && place.left >= box.left - 1 && place.right <= box.right + 1; };
+      const bar = dialog.querySelector('.f-bar');
+      const send = dialog.querySelector('[type="submit"],[data-save]');
+      if (!bar && !dialog.classList.contains('is-ask') && dialog.querySelector('form')) wrong.push(`${action} : ancienne présentation`);
+      if (dialog.scrollWidth > dialog.clientWidth) wrong.push(`${action} : déborde`);
+      if (send && !inside(send)) wrong.push(`${action} : bouton d’envoi caché`);
+      if (bar && [...dialog.querySelectorAll('.f-group input,.f-group select,.f-group textarea,.f-num button')].some((node) => node.offsetParent && !inside(node))) wrong.push(`${action} : champ hors de la fenêtre`);
+      dialog.scrollTop = 9999; await wait(30);
+      if (bar && Math.abs(bar.getBoundingClientRect().top - box.top) > 3) wrong.push(`${action} : l’en-tête ne reste pas en haut`);
+      (dialog.querySelector('[data-action="close-dialog"]') || dialog.querySelector('.dialog-x'))?.click(); await wait(30);
+      if (dialog.open) { wrong.push(`${action} : Annuler ne ferme pas`); dialog.close(); }
+    }
+    // Horaires de la séance reliés, plus et moins, lieu du match en boutons.
+    const press = async (action) => { const button = doc.createElement('button'); button.dataset.action = action; doc.querySelector('[data-action]').parentElement.append(button); button.click(); button.remove(); await wait(200); return doc.querySelector('dialog[open] form'); };
+    const set = (field, value) => { field.value = value; field.dispatchEvent(new Event('change', { bubbles: true })); };
+    let form = await press('new-session');
+    set(form.elements.start_time, '18:00'); set(form.elements.end_time, '19:30');
+    must(form.elements.duration_minutes.value === '90', 'la durée ne suit pas les horaires');
+    set(form.elements.start_time, '18:30');
+    must(form.elements.end_time.value === '20:00', 'la fin ne suit pas le début');
+    form.querySelector('[aria-label^="Plus"]').click();
+    must(form.elements.duration_minutes.value === '91', 'le bouton plus ne marche pas');
+    form.closest('dialog').close();
+    form = await press('new-match');
+    form.querySelector('.f-seg [data-value="EXT"]').click();
+    must(form.elements.home_away.value === 'EXT' && form.querySelector('.f-seg [aria-pressed="true"]').dataset.value === 'EXT', 'lieu du match non choisi');
+    form.closest('dialog').close();
+    frame.style.width = width; await wait(300);
+    must(!wrong.length, wrong.join(' ; '));
+    return `${seen} fenêtres`;
+  });
 
   // ——— Compte joueur ———
   frame.style.width = '';

@@ -2140,6 +2140,91 @@
   }, true);
   document.addEventListener('keydown', (event) => { if (event.target.closest?.('[data-place]')) event.stopPropagation(); }, true);
 
+  // ——— Mise en page de tous les formulaires (style « Réglages », bureau.css) ———
+  // Annuler, titre et Enregistrer restent en haut ; les champs deviennent des lignes regroupées en blocs.
+  // Les formulaires gardent leur code : seuls leurs éléments sont déplacés, avec les mêmes noms et les mêmes boutons.
+  const FORM_ROWS = '.secure-field,.measure-fields,.scale-fields,.secure-check,.share-check,.xi-check,.club-logo-check,datalist';
+  function dressForm(dialog) {
+    const form = one(':scope>form,:scope>.ch-update', dialog);
+    const title = form && one(':scope>h2', form);
+    const actions = form && one(':scope>.secure-dialog-actions', form);
+    if (!title || !actions) return;
+    // Simple question (supprimer, confirmer) : texte centré et deux grands boutons.
+    if (dialog.classList.contains('is-danger') || [...form.children].every((item) => item.matches('h2,p,.secure-dialog-actions'))) { dialog.classList.add('is-ask'); return; }
+    dialog.classList.add('is-form');
+    form.classList.add('f-form');
+    const bar = document.createElement('div');
+    bar.className = `f-bar${title.textContent.length > 34 ? ' is-long' : ''}`;
+    form.prepend(bar);
+    const cancel = one('[data-action="close-dialog"]', actions);
+    const submits = many('[type="submit"],[data-save]', actions);
+    const questions = form.classList.contains('portal-questionnaire');
+    bar.append(...[cancel, title].filter(Boolean));
+    // Questionnaire, ou bouton qui annonce un résultat (data-bottom) : l’envoi reste en bas.
+    if (submits.length === 1 && !questions && !('bottom' in submits[0].dataset)) {
+      const [submit] = submits;
+      const words = submit.textContent.trim();
+      if (words.length > 12) { submit.setAttribute('aria-label', words); submit.title = words; submit.textContent = words.split(' ')[0]; }
+      bar.append(submit);
+    }
+    // Le message d’erreur suit l’en-tête : il est toujours visible.
+    const error = one('.secure-error', form);
+    if (error) bar.append(error);
+    if (!actions.children.length) actions.hidden = true;
+    if (questions) return;
+    many('.secure-field', form).forEach(dressField);
+    many('[data-pane]', form).forEach((pane) => many(':scope>.secure-field', pane).forEach((field) => { const box = document.createElement('div'); box.className = 'f-group'; field.before(box); box.append(field); }));
+    let group = null;
+    [...form.children].forEach((item) => {
+      if (!item.matches(FORM_ROWS)) { group = null; return; }
+      if (!group) { group = document.createElement('div'); group.className = 'f-group'; item.before(group); }
+      group.append(item);
+    });
+  }
+  function dressField(label) {
+    const controls = many('input,select,textarea', label);
+    if (controls.length !== 1) return;
+    const [control] = controls;
+    const name = document.createElement('span');
+    name.className = 'f-name';
+    [...label.childNodes].filter((node) => (node.nodeType === Node.TEXT_NODE && node.data.trim()) || node.matches?.('.secure-muted')).forEach((node) => name.append(node));
+    label.prepend(name);
+    const kind = control.matches('textarea') ? 'textarea' : control.type;
+    // Case vide : on voit d’un coup d’œil si elle compte.
+    if (!control.placeholder && /^(text|number|url|password|email|textarea)$/.test(kind)) control.placeholder = control.required ? 'À remplir' : /facultatif/i.test(name.textContent) ? '–' : 'Facultatif';
+    if (kind === 'textarea' || kind === 'file' || kind === 'range' || (kind === 'text' && control.required)) label.classList.add('is-tall');
+    // Deux ou trois choix : des boutons côte à côte, reliés à la liste d’origine.
+    if (control.matches('select[data-seg]')) {
+      label.classList.add('is-tall');
+      const seg = document.createElement('span');
+      seg.className = 'f-seg';
+      seg.innerHTML = [...control.options].map((option) => `<button type="button" data-value="${html(option.value)}">${html(option.textContent)}</button>`).join('');
+      const mark = () => many('button', seg).forEach((button) => button.setAttribute('aria-pressed', button.dataset.value === control.value));
+      seg.onclick = (event) => { const button = event.target.closest('button'); if (!button) return; control.value = button.dataset.value; control.dispatchEvent(new Event('change', { bubbles: true })); };
+      control.addEventListener('change', mark);
+      control.hidden = true;
+      label.append(seg);
+      mark();
+    }
+    // Petits nombres : moins et plus, sans clavier. Case vide : « plus » part du minimum s’il vaut 0 ou 1, sinon ouvre la saisie.
+    if (kind === 'number' && control.max && Number(control.max) - Number(control.min) <= 300 && !(Number(control.step) < 0.5 && Number(control.step) > 0)) {
+      if (/^(À remplir|Facultatif)$/.test(control.placeholder)) control.placeholder = '–';
+      if (!control.getAttribute('aria-label')) control.setAttribute('aria-label', name.textContent.trim());
+      const box = document.createElement('span');
+      box.className = 'f-num';
+      control.before(box);
+      const button = (sign, words) => { const item = document.createElement('button'); item.type = 'button'; item.textContent = sign; item.setAttribute('aria-label', `${words} : ${name.textContent.trim()}`); return item; };
+      const [less, more] = [button('−', 'Moins'), button('+', 'Plus')];
+      box.append(less, control, more);
+      box.onclick = (event) => {
+        const pressed = event.target.closest('button');
+        if (!pressed || control.disabled) return;
+        if (control.value === '') { if (pressed === less || Number(control.min) > 1) { control.focus(); return; } control.value = control.min || 0; } else if (pressed === more) control.stepUp(); else control.stepDown();
+        ['input', 'change'].forEach((type) => control.dispatchEvent(new Event(type, { bubbles: true })));
+      };
+    }
+  }
+
   function openDialog(markup) {
     const old = one('#secure-dialog');
     old?.remove();
@@ -2147,7 +2232,8 @@
     const dialog = one('#secure-dialog');
     const danger = /^(Supprimer|Effacer)/.test(one('h2', dialog)?.textContent.trim() || '');
     dialog.classList.toggle('is-danger', danger);
-    if (one('h2', dialog) && !one('.dialog-x', dialog)) dialog.insertAdjacentHTML('beforeend', '<button type="button" class="dialog-x" data-action="close-dialog" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>');
+    dressForm(dialog);
+    if (one('h2', dialog) && !one('.f-bar [data-action="close-dialog"]', dialog) && !one('.dialog-x', dialog)) dialog.insertAdjacentHTML('beforeend', '<button type="button" class="dialog-x" data-action="close-dialog" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>');
     dialog.addEventListener('click', (event) => {
       if (event.target.closest('[data-action="close-dialog"]')) dialog.close();
     });
