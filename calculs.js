@@ -816,26 +816,29 @@
 
   // ——— Zones douloureuses ———
   // Choisies par le joueur sur la silhouette et enregistrées au début de sa remarque (240 caractères au plus) :
-  // « Zones : genou droit, talon gauche. ». [clé, nom, féminin, un seul côté, sensible pendant la croissance].
+  // « Zones : genou droit, talon gauche. ». [clé, nom, féminin, sans côté, sensible pendant la croissance].
   const BODY_ZONES = [
-    ['tete', 'tête', true, true], ['epaule', 'épaule', true], ['bras', 'bras', false], ['main', 'main', true], ['poitrine', 'poitrine', true, true], ['ventre', 'ventre', false, true],
+    ['tete', 'tête', true, true], ['epaule', 'épaule', true], ['bras', 'bras', false], ['main', 'main', true], ['poitrine', 'poitrine', true], ['ventre', 'ventre', false],
     ['aine', 'aine', true, false, true], ['cuisse', 'cuisse', true], ['genou', 'genou', false, false, true], ['tibia', 'tibia', false, false, true],
-    ['cheville', 'cheville', true], ['pied', 'pied', false, false, true], ['hautdos', 'haut du dos', false, true], ['basdos', 'bas du dos', false, true, true],
+    ['cheville', 'cheville', true], ['pied', 'pied', false, false, true], ['hautdos', 'haut du dos', false], ['basdos', 'bas du dos', false, false, true],
     ['fesse', 'fesse', true], ['ischio', 'arrière cuisse', true], ['mollet', 'mollet', false], ['talon', 'talon', false, false, true],
   ];
   const MAX_ZONES = 5;
   const ZONE_INDEX = new Map(BODY_ZONES.flatMap(([key, name, feminine, single, growth]) => (single
     ? [[key, { id: key, key, label: name, growth: !!growth }]]
     : [['g', 'gauche'], ['d', feminine ? 'droite' : 'droit']].map(([side, word]) => [`${key}_${side}`, { id: `${key}_${side}`, key, label: `${name} ${word}`, growth: !!growth }]))));
-  const zonesText = (ids) => (ids || []).filter((id) => ZONE_INDEX.has(id)).map((id) => ZONE_INDEX.get(id).label).join(', ');
+  // Jusqu’à la v69, le buste et le dos n’avaient pas de côté : ces réponses et blessures restent lisibles telles quelles.
+  const OLD_ZONES = new Map(BODY_ZONES.filter(([key]) => ['poitrine', 'ventre', 'hautdos', 'basdos'].includes(key)).map(([key, name, , , growth]) => [key, { id: key, key, label: name, growth: !!growth }]));
+  const zoneOf = (id) => ZONE_INDEX.get(id) || OLD_ZONES.get(id);
+  const ZONE_BY_LABEL = new Map([...ZONE_INDEX.values(), ...OLD_ZONES.values()].map((zone) => [zone.label, zone.id]));
+  const zonesText = (ids) => (ids || []).map(zoneOf).filter(Boolean).map((zone) => zone.label).join(', ');
   const zonesNote = (ids, text = '') => { const zones = zonesText((ids || []).slice(0, MAX_ZONES)); return [zones ? `Zones : ${zones}.` : '', String(text || '').trim()].filter(Boolean).join(' '); };
   // Remarque enregistrée → zones reconnues et texte libre du joueur.
   function parseZones(note) {
     const text = String(note || '');
     const found = /^Zones : ([^.]+)\.\s*/.exec(text);
     if (!found) return { zones: [], text: text.trim() };
-    const byLabel = new Map([...ZONE_INDEX.values()].map((zone) => [zone.label, zone.id]));
-    const zones = found[1].split(',').map((name) => byLabel.get(name.trim())).filter(Boolean);
+    const zones = found[1].split(',').map((name) => ZONE_BY_LABEL.get(name.trim())).filter(Boolean);
     return zones.length ? { zones, text: text.slice(found[0].length).trim() } : { zones: [], text: text.trim() };
   }
   // Question sur les douleurs d’un questionnaire wellness.
@@ -844,7 +847,7 @@
   function zoneCounts(notes) {
     const counts = new Map();
     notes.forEach((note) => new Set(parseZones(note).zones).forEach((id) => counts.set(id, (counts.get(id) || 0) + 1)));
-    return [...counts].map(([id, count]) => ({ ...ZONE_INDEX.get(id), count })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'fr'));
+    return [...counts].map(([id, count]) => ({ ...zoneOf(id), count })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'fr'));
   }
 
   // ——— Blessure : structure touchée, selon la zone choisie sur la silhouette ———
@@ -872,11 +875,11 @@
   };
   const INJURY_AREA_MAX = 60; // longueur acceptée par la base pour la zone d’une blessure
   // « Genou droit : Osgood-Schlatter » ↔ { zone: 'genou_d', spot: 'Osgood-Schlatter' }. Un ancien texte libre renvoie zone: ''.
-  const injuryArea = (zone, spot = '') => { const label = ZONE_INDEX.get(zone)?.label || ''; return [label.replace(/^./, (letter) => letter.toUpperCase()), spot].filter(Boolean).join(' : ').slice(0, INJURY_AREA_MAX); };
+  const injuryArea = (zone, spot = '') => { const label = zoneOf(zone)?.label || ''; return [label.replace(/^./, (letter) => letter.toUpperCase()), spot].filter(Boolean).join(' : ').slice(0, INJURY_AREA_MAX); };
   function parseInjuryArea(text) {
     const [name, ...rest] = String(text || '').split(' : ');
-    const zone = [...ZONE_INDEX.values()].find((item) => item.label === name.trim().toLowerCase());
-    return zone ? { zone: zone.id, spot: rest.join(' : ').trim() } : { zone: '', spot: '' };
+    const zone = ZONE_BY_LABEL.get(name.trim().toLowerCase());
+    return zone ? { zone, spot: rest.join(' : ').trim() } : { zone: '', spot: '' };
   }
   // Endroit exact touché sur le schéma, gardé au début des notes : « Endroit : juste sous la rotule (à confirmer). ».
   // « à confirmer » : l’origine vient de l’appli, personne ne l’a encore choisie.
@@ -938,7 +941,7 @@
     TEST_CATALOG, FMS_TESTS, FMS_CLEARING, FMS_KEYS, SKINFOLDS, BODY_KEYS, testCatalog, testIndex, customTestKey,
     fmsScore, bodyFat, squadScores, rankAmong, seasonProgress, itemTrend, vmiGroups,
     weeklyResponseRates, seasonReminder, mergeHistory, isIdle,
-    birthdaysSoon, BODY_ZONES, MAX_ZONES, ZONE_INDEX, zonesText, zonesNote, parseZones, isPainQuestion, zoneCounts, mentionsPain, growthAlert,
+    birthdaysSoon, BODY_ZONES, MAX_ZONES, ZONE_INDEX, zoneOf, zonesText, zonesNote, parseZones, isPainQuestion, zoneCounts, mentionsPain, growthAlert,
     INJURY_GROUPS, INJURY_SPOTS, INJURY_AREA_MAX, injuryArea, parseInjuryArea, injuryTypeOf, placeNote, parsePlace,
     normalizeText, nameKey, parseCsv, rowsToObjects, parseNumber, toIsoDate, jumpType, guessColumn, planImport,
     playerMatcher, videoSummary, videoRow, isPercentHeader,

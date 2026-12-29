@@ -1678,6 +1678,45 @@
     must(injury && !injury.elements.progressive_from, 'formulaire de blessure incorrect');
     const touch = (id) => injury.querySelector(`[data-zone="${id}"]`).dispatchEvent(new doc.defaultView.MouseEvent('click', { bubbles: true }));
     const press = (name) => [...injury.querySelectorAll('[data-spot]')].find((button) => button.textContent === name).click();
+    // Corps en 3D : toutes les zones existent, chacune du bon côté ; toucher le corps choisit la zone.
+    const page = doc.defaultView;
+    for (let i = 0; i < 60 && !page.SuiviCorps3D; i += 1) await wait(100);
+    const { points, owner } = page.SuiviCorps3D.build();
+    const sums = new Map();
+    for (let t = 0; t < owner.length; t += 1) { const id = page.SuiviCorps3D.ZONES[owner[t]]; const sum = sums.get(id) || [0, 0]; sum[0] += points[t * 9]; sum[1] += 1; sums.set(id, sum); }
+    must([...page.SuiviCalc.ZONE_INDEX.keys()].every((id) => sums.get(id)?.[1] > 100), 'zone absente du corps 3D');
+    must([...sums].every(([id, [x]]) => (/_g$/.test(id) ? x > 0 : /_d$/.test(id) ? x < 0 : true)), 'gauche et droite inversées sur le corps 3D');
+    const body = injury.querySelector('corps-3d');
+    if (doc.createElement('canvas').getContext('webgl')) {
+      await wait(900);
+      must(injury.querySelector('.bz-map.is-3d') && body.canvas, 'corps 3D non affiché');
+      // Toucher un point du dessin, en cm (x à l’écran, y depuis le sol).
+      const tapOn = (target, x, y, slide = 0) => {
+        const box = target.canvas.getBoundingClientRect(), { aim, half } = target.scale(), cm = box.height / 2 / half;
+        const at = (dx) => ({ bubbles: true, pointerId: 1, clientX: box.left + box.width / 2 + x * cm + dx, clientY: box.top + box.height / 2 - (y - aim[1]) * cm });
+        for (const [type, dx] of [['pointerdown', 0], ['pointermove', slide], ['pointerup', slide]]) target.canvas.dispatchEvent(new page.PointerEvent(type, at(dx)));
+      };
+      const tap = (...where) => tapOn(body, ...where);
+      const chosen = () => [...new Set([...injury.querySelectorAll('[data-zone][aria-pressed="true"]')].map((shape) => shape.dataset.zone))].join();
+      for (const [turn, x, y, id] of [[0, -14, 48, 'genou_d'], [0, 14, 48, 'genou_g'], [0, 0, 155, 'tete'], [0, 7, 125, 'poitrine_g'], [0, -7, 125, 'poitrine_d'], [0, -5, 106, 'ventre_d'], [Math.PI, 15, 35, 'mollet_d'], [Math.PI, -6, 125, 'hautdos_g'], [Math.PI, 5, 103, 'basdos_d']]) { body.yaw = turn; tap(x, y); must(chosen() === id, `corps 3D : ${id} attendu, ${chosen()} choisi`); }
+      tap(0, 103, 120);
+      must(chosen() === 'basdos_d' && Math.abs(body.yaw - Math.PI) > 1, 'glisser doit tourner sans choisir');
+      body.querySelector('[data-c3-flat]').click();
+      must(injury.querySelector('.bz-map.is-flat figure').getBoundingClientRect().height > 50, 'silhouette à plat inaccessible');
+      body.querySelector('[data-c3-flat]').click();
+      // Schéma agrandi en 3D : toucher un muscle choisit son endroit et son origine, du bon côté seulement.
+      body.yaw = 0; tap(7, 125);
+      for (let i = 0; i < 40 && !injury.querySelector('.cp-3d.is-3d'); i += 1) await wait(100);
+      await wait(900);
+      const zoom = injury.querySelector('.cp-3d corps-3d');
+      must(zoom?.canvas, 'schéma agrandi 3D non affiché');
+      tapOn(zoom, -7 - zoom.aim[0], 125);
+      must(injury.elements.body_area.value === 'Poitrine gauche', 'le pectoral droit ne doit pas répondre à gauche');
+      tapOn(zoom, 7 - zoom.aim[0], 125);
+      must(injury.elements.body_area.value === 'Poitrine gauche : Grand pectoral' && injury.querySelectorAll('[data-spot-id][aria-pressed="true"]').length === 1, `schéma 3D : ${injury.elements.body_area.value}`);
+      zoom.querySelector('[data-c3-flat]').click();
+      must(injury.querySelector('.cp-views').getBoundingClientRect().height > 50, 'dessins à plat inaccessibles');
+    }
     touch('genou_g');
     for (let i = 0; i < 40 && !injury.querySelector('.cp-views'); i += 1) await wait(100);
     // Tous les schémas : chaque zone a le sien, chaque origine proposée existe dans la liste, chaque endroit a un nom unique.
@@ -1689,6 +1728,26 @@
       return [...(spots.length && maps.render(id).includes('<svg') ? [] : [`${key} sans schéma`]), ...spots.flatMap((item) => item.from.filter((name) => !names.includes(name)).map((name) => `${key} : ${name}`)), ...(new Set(spots.map((item) => item.label)).size === spots.length ? [] : [`${key} : doublon`]), ...spots.filter((item) => /[.]/.test(item.label)).map((item) => item.label), ...missing.map((name) => `${key} : « ${name} » sans endroit`)];
     });
     must(!wrong.length, `schémas : ${wrong.join(' | ')}`);
+    // En 3D : chaque endroit (sauf « C’est profond ») a son muscle et une surface d’au moins 1,5 cm² qui répond au toucher.
+    const Body = page.customElements.get('corps-3d').prototype;
+    const unreachable = [...new Set([...calc.ZONE_INDEX.values()].map((zone) => zone.key))].flatMap((key) => {
+      const labels = maps.spotsOf(key).filter((item) => item.shape).map((item) => item.label);
+      const unknown = [...labels.filter((label) => !maps.SPOTS_3D[key][label]), ...Object.keys(maps.SPOTS_3D[key]).filter((label) => !labels.includes(label)), ...page.SuiviCorps3D.targets(key).filter((item) => item.ids.includes(-1)).map((item) => item.label)];
+      const view = { zone: calc.ZONE_INDEX.has(key) ? key : `${key}_g`, key };
+      Body.aimAt.call(view);
+      const area = new Map();
+      for (let t = 0; t < owner.length; t += 1) {
+        const at = (corner, axis) => points[t * 9 + corner * 3 + axis];
+        const p = [0, 1, 2].map((axis) => (at(0, axis) + at(1, axis) + at(2, axis)) / 3);
+        if (Math.abs(p[0] - view.aim[0]) > view.half || Math.abs(p[1] - view.aim[1]) > view.half || (view.foc && p[0] < 0)) continue;
+        const [a, b] = [1, 2].map((corner) => [0, 1, 2].map((axis) => at(corner, axis) - at(0, axis)));
+        const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], size = Math.hypot(...n) || 1;
+        const label = page.SuiviCorps3D.spotAt(key, p, n.map((value) => value / size))?.label;
+        area.set(label, (area.get(label) || 0) + size / 2);
+      }
+      return [...unknown, ...labels.filter((label) => !(area.get(label) > 1.5))].map((label) => `${key} : ${label}`);
+    });
+    must(!unreachable.length, `3D : ${unreachable.join(' | ')}`);
     const show = (label) => [...injury.querySelectorAll('[data-spot-id]')].find((item) => (item.getAttribute('aria-label') || item.textContent).includes(label)).dispatchEvent(new doc.defaultView.MouseEvent('click', { bubbles: true }));
     show('la bosse de l’os');
     must(injury.elements.body_area.value === 'Genou gauche : Osgood-Schlatter' && injury.elements.injury_type.value === 'Croissance', 'origine mal déduite');
@@ -1852,8 +1911,8 @@
       await rate(3);
       must(/Où as-tu mal/.test(text(doc, 'h2')), 'silhouette non proposée');
       must(doc.documentElement.scrollWidth <= doc.documentElement.clientWidth, 'la page déborde');
-      for (const zone of ['genou_d', 'talon_g', 'ventre']) doc.querySelector(`[data-zone="${zone}"]`).dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
-      doc.querySelector('[data-zone="ventre"]').dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+      for (const zone of ['genou_d', 'talon_g', 'ventre_g']) doc.querySelector(`[data-zone="${zone}"]`).dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+      doc.querySelector('[data-zone="ventre_g"]').dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
       must(text(doc, '.bz-list').toLowerCase() === 'genou droit, talon gauche', `zones : ${text(doc, '.bz-list')}`);
       await click(doc, '[data-pq="zones-next"]', 100);
       while (doc.querySelector('[data-pq="rate"]')) await rate(5);

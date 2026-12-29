@@ -208,7 +208,7 @@
     scaleOptions, phoneDigits, phoneLogin, loginIdentifier, contactText, stableJson,
     teamStats, ageOn, maturityOffset, heightVelocity, growthStatus, currentSeason, inSeason, nextSeasonLabel,
     FMS_TESTS, FMS_CLEARING, FMS_KEYS, SKINFOLDS, BODY_KEYS, testCatalog, testIndex, customTestKey, fmsScore, bodyFat, squadScores, rankAmong, seasonProgress, itemTrend, vmiGroups,
-    parseCsv, rowsToObjects, weeklyResponseRates, seasonReminder, mergeHistory, isIdle, birthdaysSoon, MAX_ZONES, ZONE_INDEX, zonesText, zonesNote, parseZones, isPainQuestion, zoneCounts, mentionsPain, growthAlert, INJURY_GROUPS, INJURY_SPOTS, injuryArea, parseInjuryArea, injuryTypeOf, placeNote, parsePlace, parseNumber, guessColumn, planImport, videoSummary, videoRow, isPercentHeader, nameKey,
+    parseCsv, rowsToObjects, weeklyResponseRates, seasonReminder, mergeHistory, isIdle, birthdaysSoon, MAX_ZONES, ZONE_INDEX, zoneOf, zonesText, zonesNote, parseZones, isPainQuestion, zoneCounts, mentionsPain, growthAlert, INJURY_GROUPS, INJURY_SPOTS, injuryArea, parseInjuryArea, injuryTypeOf, placeNote, parsePlace, parseNumber, guessColumn, planImport, videoSummary, videoRow, isPercentHeader, nameKey,
   } = window.SuiviCalc;
 
   const client = runtime.client;
@@ -384,7 +384,7 @@
       const hurts = () => kind === 'wellness' && steps().some((item) => isPainQuestion(item) && item.type === 'scale' && Number(answers[item.id]) < Number(item.scaleMax ?? 5));
       function where(next) {
         afterZones = next;
-        show(`${top()}<p class="eyebrow">Avant la séance · douleurs</p><h2 tabindex="-1">Où as-tu mal ?</h2><p class="pq-help">Touche la zone sur le dessin. Tu peux en choisir plusieurs.</p>${bodyMap(zones)}<button type="button" class="pq-main" data-pq="zones-next">${zones.length ? 'Continuer' : 'Nulle part en particulier'}</button>`);
+        show(`${top()}<p class="eyebrow">Avant la séance · douleurs</p><h2 tabindex="-1">Où as-tu mal ?</h2><p class="pq-help">Touche la zone sur le corps. Tu peux en choisir plusieurs.</p>${bodyMap(zones)}<button type="button" class="pq-main" data-pq="zones-next">${zones.length ? 'Continuer' : 'Nulle part en particulier'}</button>`);
         bindBodyMap(card, zones, (list) => { zones = list; one('[data-pq="zones-next"]', card).textContent = zones.length ? 'Continuer' : 'Nulle part en particulier'; });
       }
       function review() {
@@ -1018,7 +1018,7 @@
     const option = (list, current) => list.map((item) => `<option ${item === current ? 'selected' : ''}>${html(item)}</option>`).join('');
     const start = parseInjuryArea(injury?.body_area ?? defaults.body_area);
     const place = parsePlace(injury?.notes ?? defaults.notes);
-    const dialog = openDialog(`<form id="injury-form"><h2>${editing ? 'Modifier la blessure' : 'Déclarer une blessure'}</h2><p>${html(player.display_name)}</p><div class="inj-where"><h3 tabindex="-1">Où est la douleur ?</h3><p class="secure-muted">Touche la zone sur le dessin. Un schéma agrandi s’ouvre en dessous.</p>${bodyMap(start.zone ? [start.zone] : [])}<div data-spots></div></div><div class="measure-fields"><label class="secure-field">Date de la blessure<input name="injury_date" type="date" required value="${value('injury_date') || todayKey()}"></label><label class="secure-field">Contexte<select name="context">${option(INJURY_CONTEXTS, injury?.context || defaults.context || 'Entraînement')}</select></label><label class="secure-field">Type<select name="injury_type">${option(INJURY_TYPES, injury?.injury_type || 'Musculaire')}</select></label><label class="secure-field">Zone enregistrée<input name="body_area" maxlength="60" value="${value('body_area')}" placeholder="Remplie par le dessin"></label>${admin.injuryExtraReady ? `<label class="secure-field">Gravité<select name="severity"><option value="">Non précisée</option>${option(INJURY_SEVERITIES, injury?.severity || '')}</select></label><label class="secure-field">Mécanisme<select name="mechanism"><option value="">Non précisé</option>${option(INJURY_MECHANISMS, injury?.mechanism || '')}</select></label>` : ''}<label class="secure-field">Retour prévu<input name="expected_return" type="date" value="${value('expected_return')}"></label>${isPortal() ? '' : `<label class="secure-field">Reprise progressive dès le<input name="progressive_from" type="date" value="${value('progressive_from')}"></label>`}<label class="secure-field">Retour complet le<input name="return_date" type="date" value="${value('return_date')}"></label></div><label class="secure-field">${isPortal() ? 'Précisions pour le staff <span class="secure-muted">(comment c’est arrivé, avis du médecin…)</span>' : 'Notes <span class="secure-muted">(diagnostic, consignes, avis médical…)</span>'}<textarea name="notes" rows="3" maxlength="880">${html(place.text)}</textarea></label><p class="secure-muted">${isPortal() ? 'Le staff est prévenu : ' : ''}Tant que la blessure n’est pas rétablie, le joueur est noté « Blessé » dans les nouvelles séances et apparaît dans l’infirmerie du tableau de bord.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer la blessure</button></div></form>`);
+    const dialog = openDialog(`<form id="injury-form"><h2>${editing ? 'Modifier la blessure' : 'Déclarer une blessure'}</h2><p>${html(player.display_name)}</p><div class="inj-where"><h3 tabindex="-1">Où est la douleur ?</h3><p class="secure-muted">Touche la zone sur le corps. Un schéma agrandi s’ouvre en dessous.</p>${bodyMap(start.zone ? [start.zone] : [])}<div data-spots></div></div><div class="measure-fields"><label class="secure-field">Date de la blessure<input name="injury_date" type="date" required value="${value('injury_date') || todayKey()}"></label><label class="secure-field">Contexte<select name="context">${option(INJURY_CONTEXTS, injury?.context || defaults.context || 'Entraînement')}</select></label><label class="secure-field">Type<select name="injury_type">${option(INJURY_TYPES, injury?.injury_type || 'Musculaire')}</select></label><label class="secure-field">Zone enregistrée<input name="body_area" maxlength="60" value="${value('body_area')}" placeholder="Remplie par le dessin"></label>${admin.injuryExtraReady ? `<label class="secure-field">Gravité<select name="severity"><option value="">Non précisée</option>${option(INJURY_SEVERITIES, injury?.severity || '')}</select></label><label class="secure-field">Mécanisme<select name="mechanism"><option value="">Non précisé</option>${option(INJURY_MECHANISMS, injury?.mechanism || '')}</select></label>` : ''}<label class="secure-field">Retour prévu<input name="expected_return" type="date" value="${value('expected_return')}"></label>${isPortal() ? '' : `<label class="secure-field">Reprise progressive dès le<input name="progressive_from" type="date" value="${value('progressive_from')}"></label>`}<label class="secure-field">Retour complet le<input name="return_date" type="date" value="${value('return_date')}"></label></div><label class="secure-field">${isPortal() ? 'Précisions pour le staff <span class="secure-muted">(comment c’est arrivé, avis du médecin…)</span>' : 'Notes <span class="secure-muted">(diagnostic, consignes, avis médical…)</span>'}<textarea name="notes" rows="3" maxlength="880">${html(place.text)}</textarea></label><p class="secure-muted">${isPortal() ? 'Le staff est prévenu : ' : ''}Tant que la blessure n’est pas rétablie, le joueur est noté « Blessé » dans les nouvelles séances et apparaît dans l’infirmerie du tableau de bord.</p><p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Enregistrer la blessure</button></div></form>`);
     // Silhouette → zone → schéma agrandi (corps.js) → endroit exact. L’appli en déduit l’origine probable, modifiable ensuite.
     const injuryForm = one('#injury-form', dialog);
     let { zone, spot } = start;
@@ -1026,7 +1026,7 @@
     let sure = !!spot && place.sure; // origine choisie à la main (sinon « à confirmer »)
     one('.inj-where h3', dialog).focus({ preventScroll: true }); // sinon la première zone du dessin est entourée
     const schema = () => window.SuiviCorps;
-    const zoneKey = () => ZONE_INDEX.get(zone)?.key;
+    const zoneKey = () => zoneOf(zone)?.key;
     const placeOf = () => (zone && schema()?.spotsOf(zoneKey())[placeId]) || null;
     const placeLabel = () => placeOf()?.label || (zone === start.zone ? place.label : '');
     const chip = (name, group) => `<button type="button" data-spot="${html(name)}" data-group="${group}" aria-pressed="${name === spot}">${html(name)}</button>`;
@@ -1044,7 +1044,8 @@
       if (zone) drawGuess();
     };
     // Blessure déjà enregistrée : retrouve l’endroit par son nom.
-    const findPlace = () => { placeId = zone && zone === start.zone && place.label && schema() ? schema().spotsOf(zoneKey()).findIndex((item) => item.label === place.label) : -1; };
+    // Avant la v70, les endroits du buste portaient leur côté (« les côtes, à droite »).
+    const findPlace = () => { const plain = place.label.replace(/, à (droite|gauche)$/, ''); placeId = zone && zone === start.zone && place.label && schema() ? schema().spotsOf(zoneKey()).findIndex((item) => item.label === place.label || item.label === plain) : -1; };
     findPlace();
     drawZone();
     if (!schema()) loadTool('corps').then(() => { if (dialog.isConnected) { if (placeId < 0) findPlace(); drawZone(); } }, () => {}); // sans réseau : la liste des noms reste utilisable
@@ -2082,8 +2083,8 @@
     const pair = (key, x, y, w, h, r) => [[key, 0, x, y, w, h, r], [key, 1, 150 - x - w, y, w, h, r]];
     const both = [['tete', null, 58, 6, 34, 36, 17], ...pair('epaule', 29, 50, 21, 23, 10), ...pair('bras', 24, 75, 18, 62, 9), ...pair('main', 21, 139, 18, 23, 9), ...pair('genou', 45, 211, 28, 25, 12), ...pair('cheville', 49, 287, 21, 14, 7)];
     return {
-      face: [...both, ['poitrine', null, 48, 47, 54, 47, 15], ['ventre', null, 50, 96, 50, 35, 11], ...pair('aine', 45, 133, 29, 21, 9), ...pair('cuisse', 43, 156, 31, 53, 12), ...pair('tibia', 46, 238, 26, 47, 10), ...pair('pied', 41, 303, 30, 18, 8)],
-      dos: [...both, ['hautdos', null, 48, 47, 54, 45, 15], ['basdos', null, 50, 94, 50, 34, 11], ...pair('fesse', 45, 130, 29, 25, 11), ...pair('ischio', 43, 157, 31, 52, 12), ...pair('mollet', 45, 238, 28, 47, 12), ...pair('talon', 48, 303, 23, 18, 8)],
+      face: [...both, ...pair('poitrine', 48, 47, 26.3, 47, 13), ...pair('ventre', 50, 96, 24.3, 35, 9), ...pair('aine', 45, 133, 29, 21, 9), ...pair('cuisse', 43, 156, 31, 53, 12), ...pair('tibia', 46, 238, 26, 47, 10), ...pair('pied', 41, 303, 30, 18, 8)],
+      dos: [...both, ...pair('hautdos', 48, 47, 26.3, 45, 13), ...pair('basdos', 50, 94, 24.3, 34, 9), ...pair('fesse', 45, 130, 29, 25, 11), ...pair('ischio', 43, 157, 31, 52, 12), ...pair('mollet', 45, 238, 28, 47, 12), ...pair('talon', 48, 303, 23, 18, 8)],
     };
   })();
   // selected : zones choisies. counts (lecture seule, fiche du staff) : Map zone → nombre de fois.
@@ -2091,11 +2092,13 @@
     const view = (name, title, sides) => `<figure><svg viewBox="0 0 150 326" ${counts ? `role="img" aria-label="${title}"` : `role="group" aria-label="${title}"`}><text x="8" y="16">${sides[0] === 'd' ? 'Droite' : 'Gauche'}</text><text x="142" y="16" text-anchor="end">${sides[1] === 'd' ? 'Droite' : 'Gauche'}</text><rect class="bz-off" x="67" y="40" width="16" height="12" rx="4"/>${BODY_SHAPES[name].map(([key, side, x, y, w, h, r]) => {
       const id = side === null ? key : `${key}_${sides[side]}`;
       const { label } = ZONE_INDEX.get(id);
-      const count = counts?.get(id) || 0;
+      const count = (counts?.get(id) || 0) + (counts?.get(key) && key !== id ? counts.get(key) : 0); // réponses d’avant la v70 : buste sans côté
       const shape = `x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"`;
-      return counts ? `<rect class="bz ${count ? `bz-n${Math.min(3, count)}` : ''}" ${shape}>${count ? `<title>${label} : ${count} fois</title>` : ''}</rect>` : `<rect class="bz" ${shape} data-zone="${id}" role="button" tabindex="0" aria-label="${label}" aria-pressed="${selected.includes(id)}"/>`;
+      return counts ? `<rect class="bz ${count ? `bz-n${Math.min(3, count)}` : ''}" ${shape}>${count ? `<title>${label} : ${count} fois</title>` : ''}</rect>` : `<rect class="bz" ${shape} data-zone="${id}" role="button" tabindex="0" aria-label="${label}" aria-pressed="${selected.includes(id) || selected.includes(key)}"/>`;
     }).join('')}</svg><figcaption>${title}</figcaption></figure>`;
-    return `<div class="bz-map ${counts ? 'is-read' : ''}">${view('face', 'Devant', ['d', 'g'])}${view('dos', 'Derrière', ['g', 'd'])}</div>${counts ? '' : `<p class="bz-list" aria-live="polite">${html(zonesText(selected))}</p>`}`;
+    // Corps en 3D (corps3d.js) : prend la place des deux dessins à plat dès qu’il est prêt. Sinon, ils restent.
+    loadTool('corps3d-modele').then(() => loadTool('corps3d')).catch(() => {});
+    return `<div class="bz-map ${counts ? 'is-read' : ''}"><corps-3d${counts ? ` data-counts="${[...counts].map(([id, count]) => `${id}:${count}`).join()}"` : ''}></corps-3d>${view('face', 'Devant', ['d', 'g'])}${view('dos', 'Derrière', ['g', 'd'])}</div>${counts ? '' : `<p class="bz-list" aria-live="polite">${html(zonesText(selected))}</p>`}`;
   }
   // max = 1 : toucher une autre zone remplace la première.
   function bindBodyMap(root, start, onChange, max = MAX_ZONES) {

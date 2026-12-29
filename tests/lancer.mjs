@@ -24,7 +24,7 @@ const text = (value) => value.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').repl
 async function run(name, page) {
   const profile = await mkdtemp(join(tmpdir(), 'suivi-'));
   // Temps virtuel : les attentes des tests passent en accéléré.
-  const args = ['--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run', `--user-data-dir=${profile}`, '--window-size=1300,900', '--virtual-time-budget=900000', '--dump-dom', base + page];
+  const args = ['--headless=new', '--no-sandbox', '--disable-gpu', '--enable-unsafe-swiftshader', '--no-first-run', `--user-data-dir=${profile}`, '--window-size=1300,900', '--virtual-time-budget=900000', '--dump-dom', base + page];
   const html = await new Promise((done) => {
     const chrome = spawn(process.env.CHROME || 'google-chrome', args, { stdio: ['ignore', 'pipe', 'ignore'] });
     const chunks = [];

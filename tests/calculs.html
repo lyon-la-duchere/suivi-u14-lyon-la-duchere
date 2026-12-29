@@ -469,6 +469,15 @@
     eq([...C.ZONE_INDEX.keys()].every((id) => C.parseZones(C.zonesNote([id], '')).zones[0] === id), true);
     eq(C.zoneCounts([note, 'Zones : genou droit.', 'rien']).map((zone) => [zone.id, zone.count]), [['genou_d', 2], ['talon_g', 1]]);
   });
+  test('Buste et dos : un côté à la fois, anciennes réponses lisibles', () => {
+    eq(C.zonesNote(['poitrine_d', 'basdos_g'], ''), 'Zones : poitrine droite, bas du dos gauche.');
+    const old = 'Zones : poitrine, bas du dos, genou droit. Hier';
+    eq(C.parseZones(old), { zones: ['poitrine', 'basdos', 'genou_d'], text: 'Hier' });
+    eq(C.zonesNote(C.parseZones(old).zones, 'Hier'), old);
+    eq(C.zoneCounts([old]).map((zone) => zone.label).sort(), ['bas du dos', 'genou droit', 'poitrine']);
+    eq(C.parseInjuryArea('Ventre : Obliques'), { zone: 'ventre', spot: 'Obliques' });
+    eq(C.injuryArea('ventre', 'Obliques'), 'Ventre : Obliques');
+  });
   test('Blessure : structures par zone, texte relu, type déduit', () => {
     eq([...C.ZONE_INDEX.values()].filter((zone) => !C.INJURY_SPOTS[zone.key]), []);
     const bad = [];

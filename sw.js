@@ -1,6 +1,6 @@
-const CACHE = 'wellness-u14-v69';
+const CACHE = 'wellness-u14-v70';
 // Fichiers de l'appli, tous servis depuis le site (y compris la bibliothèque Supabase, version figée).
-const SHELL = ['./', 'index.html', 'confidentialite.html', 'guide.html', 'demarrage.js', 'base.js', 'maj.js', 'calculs.js', 'excel.js', 'secure-app.js', 'bureau.css', 'telephone.css', 'bureau.js', 'vendor/supabase-2.120.1.min.js', 'manifest.webmanifest', 'logo.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
+const SHELL = ['./', 'index.html', 'confidentialite.html', 'guide.html', 'demarrage.js', 'base.js', 'maj.js', 'calculs.js', 'excel.js', 'secure-app.js', 'corps3d.js', 'corps3d-modele.js', 'bureau.css', 'telephone.css', 'bureau.js', 'vendor/supabase-2.120.1.min.js', 'manifest.webmanifest', 'logo.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 const DEV = ['localhost', '127.0.0.1'].includes(self.location.hostname) && !self.location.search.includes('cache');
 
 // Installation : on télécharge toute la nouvelle version (sans le cache HTTP du navigateur).
