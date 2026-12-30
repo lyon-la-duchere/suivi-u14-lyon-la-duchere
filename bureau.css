@@ -265,3 +265,5 @@ html body dialog.is-form .f-form .secure-table{width:100%;min-width:0}html body 
 html body dialog.is-form .f-group .answer-labels-field{padding:13px;box-shadow:0 -1px var(--f-line)}
 html body dialog.is-form .f-group .pw-wrap{flex:1 1 0;display:flex;align-items:center;min-width:0;margin-left:auto}html body dialog.is-form .f-group .secure-field .pw-wrap input{padding-right:44px}
 html body dialog.is-form .account-choice input{flex:none;width:22px;height:22px;accent-color:var(--t-acc)}
+/* Ce qu’on fait défiler (schéma, champ à corriger) s’arrête sous l’en-tête, pas derrière */
+html body dialog.is-form{scroll-padding-top:84px}

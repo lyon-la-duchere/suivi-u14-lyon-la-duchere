@@ -1541,8 +1541,9 @@
     const data = frame.contentWindow.eval('admin');
     const seance = data.sessions.find((item) => item.form_snapshot?.length && item.workload_snapshot?.length)?.id || data.sessions[0].id;
     const joueur = { sessionId: seance, playerId: 'p0' };
+    const aRemplir = data.sessions.find((item) => item.workload_snapshot?.some((question) => question.metricKey === 'rpe') && data.players.some((player) => player.active && !data.workloadResponses.some((answer) => answer.session_id === item.id && answer.player_id === player.id) && !data.attendance.some((line) => line.session_id === item.id && line.player_id === player.id)))?.id;
     const list = [['new-session'], ['new-match'], ['edit-match', 'mt1'], ['delete-match', 'mt1'], ['edit-session', seance], ['delete-session', seance], ['new-player'], ['edit-player', 'p0'], ['new-measurement', 'p0'], ['new-injury', 'p0'], ['new-test-value', 'p0', { key: 'vma' }], ['new-fms', 'p0'], ['new-skinfold', 'p0'],
-      ['edit-player-profile', 'p0'], ['import-players'], ['import-video', 'mt1'], ['club-logo', 'mt1'], ['edit-convocation', 'mt3'], ['new-question'], ['new-workload-question'], ['quick-attendance', seance], ['quick-rpe', seance], ['enter-wellness', '', joueur], ['enter-workload', '', joueur],
+      ['edit-player-profile', 'p0'], ['import-players'], ['import-video', 'mt1'], ['club-logo', 'mt1'], ['edit-convocation', 'mt3'], ['new-question'], ['new-workload-question'], ['quick-attendance', seance], ['quick-rpe', aRemplir], ['enter-wellness', '', joueur], ['enter-workload', '', joueur],
       ['change-password'], ['new-season'], ['month-sessions'], ['export-period'], ['preview-questionnaire', '', { kind: 'wellness' }], ...['u1', 'u2', 'u3', 'u4', 'u5', 'u6'].flatMap((id) => [['account-approve', id], ['account-delete', id], ['account-password', id]]), ['account-reject', 'u1']];
     frame.style.width = '375px'; await wait(300);
     const wrong = [];
@@ -1749,11 +1750,32 @@
       const tapOn = (target, x, y, slide = 0) => {
         const box = target.canvas.getBoundingClientRect(), { aim, half } = target.scale(), cm = box.height / 2 / half;
         const at = (dx) => ({ bubbles: true, pointerId: 1, clientX: box.left + box.width / 2 + x * cm + dx, clientY: box.top + box.height / 2 - (y - aim[1]) * cm });
-        for (const [type, dx] of [['pointerdown', 0], ['pointermove', slide], ['pointerup', slide]]) target.canvas.dispatchEvent(new page.PointerEvent(type, at(dx)));
+        for (const [type, dx] of [['pointerdown', 0], ['pointermove', slide / 2], ['pointermove', slide], ['pointerup', slide]]) target.canvas.dispatchEvent(new page.PointerEvent(type, at(dx)));
       };
       const tap = (...where) => tapOn(body, ...where);
       const chosen = () => [...new Set([...injury.querySelectorAll('[data-zone][aria-pressed="true"]')].map((shape) => shape.dataset.zone))].join();
       for (const [turn, x, y, id] of [[0, -14, 48, 'genou_d'], [0, 14, 48, 'genou_g'], [0, 0, 155, 'tete'], [0, 7, 125, 'poitrine_g'], [0, -7, 125, 'poitrine_d'], [0, -5, 106, 'ventre_d'], [Math.PI, 15, 35, 'mollet_d'], [Math.PI, -6, 125, 'hautdos_g'], [Math.PI, 5, 103, 'basdos_d']]) { body.yaw = turn; tap(x, y); must(chosen() === id, `corps 3D : ${id} attendu, ${chosen()} choisi`); }
+      // Zones de dos : bouton « Derrière », deux appuis rapides sur la flèche, doigt qui bouge un peu, schéma ouvert de dos.
+      const until = async (test) => { for (let i = 0; i < 60 && !test(); i += 1) await wait(50); return test(); };
+      const media = page.matchMedia; // sans animation (plus rapide), sauf pour l’essai des flèches
+      const calm = (on) => { page.matchMedia = on ? (query) => (/reduced-motion/.test(query) ? { matches: true } : media.call(page, query)) : media; };
+      calm(true);
+      const views = body.querySelectorAll('[data-c3-view]');
+      views[0].click(); must(await until(() => Math.abs(Math.sin(body.yaw)) < 0.01 && Math.cos(body.yaw) > 0), 'bouton Devant');
+      views[1].click(); must(await until(() => Math.cos(body.yaw) < -0.999), 'bouton Derrière');
+      for (const [x, y, id] of [[-6, 125, 'hautdos_g'], [6, 125, 'hautdos_d'], [-5, 103, 'basdos_g'], [-8, 88, 'fesse_g'], [8, 88, 'fesse_d'], [-10, 65, 'ischio_g'], [10, 65, 'ischio_d'], [-15, 35, 'mollet_g'], [15, 35, 'mollet_d']]) { const box = body.canvas.getBoundingClientRect(), { aim, half } = body.scale(), cm = box.height / 2 / half, found = body.near(box.left + box.width / 2 + x * cm, box.top + box.height / 2 - (y - aim[1]) * cm)?.zone; must(found === id, `de dos : ${id} attendu, ${found} touché`); }
+      for (const [x, y, id] of [[-8, 88, 'fesse_g'], [14, 48, 'genou_d']]) { tap(x, y, 9); must(chosen() === id, `de dos : ${id} attendu, ${chosen()} choisi`); }
+      must(await until(() => injury.querySelector('.cp-3d corps-3d')?.canvas) && await until(() => Math.cos(injury.querySelector('.cp-3d corps-3d').yaw) < -0.999), 'genou touché de dos : schéma ouvert de face');
+      const sheet = injury.closest('dialog');
+      injury.querySelector('[data-spots]').scrollIntoView({ block: 'start' });
+      must(injury.querySelector('[data-spots]').getBoundingClientRect().top >= sheet.querySelector('.f-bar').getBoundingClientRect().bottom - 1, 'schéma caché sous l’en-tête');
+      sheet.scrollTop = 0;
+      views[0].click(); await until(() => Math.cos(body.yaw) > 0.999);
+      calm(false);
+      body.querySelector('[data-c3-turn="1"]').click(); await wait(60); body.querySelector('[data-c3-turn="1"]').click();
+      must(await until(() => Math.cos(body.yaw) < -0.999), 'deux appuis rapides sur la flèche : pas de dos');
+      calm(true);
+      tap(5, 103);
       tap(0, 103, 120);
       must(chosen() === 'basdos_d' && Math.abs(body.yaw - Math.PI) > 1, 'glisser doit tourner sans choisir');
       body.querySelector('[data-c3-flat]').click();
@@ -1771,6 +1793,7 @@
       must(injury.elements.body_area.value === 'Poitrine gauche : Grand pectoral' && injury.querySelectorAll('[data-spot-id][aria-pressed="true"]').length === 1, `schéma 3D : ${injury.elements.body_area.value}`);
       zoom.querySelector('[data-c3-flat]').click();
       must(injury.querySelector('.cp-views').getBoundingClientRect().height > 50, 'dessins à plat inaccessibles');
+      calm(false);
     }
     touch('genou_g');
     for (let i = 0; i < 40 && !injury.querySelector('.cp-views'); i += 1) await wait(100);

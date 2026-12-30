@@ -1052,7 +1052,12 @@
     bindBodyMap(one('.inj-where', dialog), zone ? [zone] : [], ([picked = '']) => {
       zone = picked; spot = ''; placeId = -1; sure = false;
       fill(); drawZone();
-      if (zone) one('[data-spots]', dialog).scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      if (!zone) return;
+      const box = one('[data-spots]', dialog);
+      const from = dialog.scrollTop;
+      box.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      // Défilement doux ignoré par certains téléphones : on y va directement.
+      setTimeout(() => { if (dialog.open && Math.abs(dialog.scrollTop - from) < 2) box.scrollIntoView({ block: 'start' }); }, 500);
     }, 1);
     const pickPlace = (id) => {
       placeId = id === placeId ? -1 : id;

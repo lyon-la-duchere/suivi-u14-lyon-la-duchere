@@ -141,6 +141,8 @@
   // Vues proposées sur un schéma agrandi : nom, rotation et inclinaison (côté gauche du joueur ; la rotation s’inverse à droite).
   const FRONT = ['Devant', 0, 0], BACK = ['Derrière', Math.PI, 0], OUT = ['Extérieur', -Math.PI / 2, 0], IN = ['Intérieur', Math.PI / 2, 0], UNDER = ['Dessous', 0, -1.35], ABOVE = ['Dessus', 0, 0.9];
   const VIEWS = { main: [['Paume', Math.PI / 2, -0.72], ['Dos de la main', -Math.PI / 2, 0.72]], pied: [ABOVE, UNDER, OUT, IN], talon: [OUT, BACK, IN, UNDER], cheville: [OUT, IN, FRONT, BACK], tete: [FRONT, ['De côté', -Math.PI / 2, 0], BACK], ...Object.fromEntries(['poitrine', 'ventre', 'hautdos', 'basdos'].map((key) => [key, [FRONT, OUT, BACK].map(([name, ...turn]) => [name === 'Extérieur' ? 'De côté' : name, ...turn])])) };
+  const TWO_SIDED = /^(tete|epaule|bras|genou|cheville)$/;
+  let behind = false; // zone touchée de dos : son schéma agrandi s’ouvre de dos
   const START = { hautdos: BACK, basdos: BACK, fesse: BACK, ischio: BACK, mollet: BACK };
 
   class Corps3D extends HTMLElement {
@@ -161,7 +163,8 @@
       try { this.start(); } catch { this.flat(); return; }
       const read = this.map.classList.contains('is-read');
       const bar = this.zone ? (VIEWS[this.key] || [FRONT, BACK, OUT, IN]).map(([name, yaw, pitch]) => `<button type="button" data-c3-view="${yaw * (this.zone.endsWith('_d') ? -1 : 1)},${pitch}">${name}</button>`).join('') : [['tout', 'Tout'], ['haut', 'Haut'], ['bas', 'Jambes']].map(([id, name]) => `<button type="button" data-c3-frame="${id}" aria-pressed="${id === 'tout'}">${name}</button>`).join('');
-      this.innerHTML = `<div class="c3-stage"><span class="c3-side is-left"></span><span class="c3-side is-right"></span><button type="button" class="c3-turn" data-c3-turn="-1" aria-label="Tourner vers la gauche">‹</button><button type="button" class="c3-turn is-right" data-c3-turn="1" aria-label="Tourner vers la droite">›</button></div><p class="c3-help">Fais glisser pour tourner${read ? '' : ', touche pour choisir'}.</p><div class="c3-bar" role="group" aria-label="${this.zone ? 'Côté affiché' : 'Partie affichée'}">${bar}<button type="button" data-c3-flat>À plat</button></div>`;
+      const sides = this.zone ? '' : `<div class="c3-bar is-sides" role="group" aria-label="Côté affiché">${[FRONT, BACK].map(([name, yaw]) => `<button type="button" data-c3-view="${yaw},0">${name}</button>`).join('')}</div>`;
+      this.innerHTML = `${sides}<div class="c3-stage"><span class="c3-side is-left"></span><span class="c3-side is-right"></span><button type="button" class="c3-turn" data-c3-turn="-1" aria-label="Tourner vers la gauche">‹</button><button type="button" class="c3-turn is-right" data-c3-turn="1" aria-label="Tourner vers la droite">›</button></div><p class="c3-help">Fais glisser pour tourner${read ? '' : ', touche pour choisir'}.</p><div class="c3-bar" role="group" aria-label="${this.zone ? 'Côté affiché' : 'Partie affichée'}">${bar}<button type="button" data-c3-flat>À plat</button></div>`;
       this.stage = this.querySelector('.c3-stage');
       canvas.setAttribute('role', 'img');
       canvas.setAttribute('aria-label', `${this.zone ? 'Schéma agrandi' : 'Corps'} en 3D. Bouton « À plat » pour choisir au clavier.`);
@@ -180,6 +183,7 @@
       if (this.zone) this.aimAt(); else {
         const chosen = Object.keys(this.marked())[0]; // ouvert du côté de la zone déjà choisie
         this.yaw = chosen && /^(hautdos|basdos|fesse|ischio|mollet|talon)/.test(chosen) ? Math.PI : 0;
+        behind = false;
       }
       // Petit mouvement à l’ouverture : on voit que ça tourne.
       const goal = this.yaw; this.yaw -= 0.6; this.glide(goal, this.pitch, 700);
@@ -221,7 +225,7 @@
       this.half = Math.max(...low.map((value, axis) => high[axis] - value)) / 2 * 1.55 + 4;
       const [, yaw, pitch] = START[key] || (VIEWS[key] || [FRONT])[0];
       // Pied, cheville et talon : un peu de biais, plus lisible qu’un profil strict.
-      this.yaw = (key === 'pied' ? -0.7 : /^(cheville|talon)$/.test(key) ? -1.35 : yaw) * (right ? -1 : 1);
+      this.yaw = (behind && TWO_SIDED.test(key) ? Math.PI : key === 'pied' ? -0.7 : /^(cheville|talon)$/.test(key) ? -1.35 : yaw) * (right ? -1 : 1);
       this.pitch = key === 'pied' ? 0.35 : pitch;
     }
     // Zones colorées du corps entier : 1 choisie ; 2 à 4 : signalée une, deux, trois fois ou plus (lecture seule).
@@ -268,6 +272,7 @@
       gl.uniform3fv(u.aim, aim); gl.uniform2f(u.view, h / w / half, 1 / half);
       Object.entries({ clip, top, arms: arms ? 1 : 0, side, foc: this.foc, px: 2 * half / h, whole: this.zone ? 0 : 1, grey: this.dataset.counts === undefined ? 0 : 1 }).forEach(([name, value]) => gl.uniform1f(u[name], value));
       gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+      if (!this.zone) this.querySelectorAll('[data-c3-view]').forEach((button, i) => { const on = String((i ? -cos : cos) > 0.7); if (button.getAttribute('aria-pressed') !== on) button.setAttribute('aria-pressed', on); });
       // Repères de part et d’autre.
       const sideways = Math.abs(cos) <= 0.6, limb = this.zone && /_/.test(this.zone) && !/^(poitrine|ventre|hautdos|basdos)$/.test(this.key);
       const names = limb ? (this.foc > 0 ? ['Intérieur', 'Extérieur'] : ['Extérieur', 'Intérieur']) : ['Droite', 'Gauche'];
@@ -307,13 +312,18 @@
       for (const radius of [0, 7, 14]) for (let i = 0; i < (radius ? 8 : 1); i += 1) { const found = this.hit(cx + radius * Math.cos(i * Math.PI / 4), cy + radius * Math.sin(i * Math.PI / 4)); if (found) return found; }
       return null;
     }
-    down(event) { cancelAnimationFrame(this.motion); this.hold = { x: event.clientX, y: event.clientY, yaw: this.yaw, moved: false }; try { this.canvas.setPointerCapture(event.pointerId); } catch { /* pointeur déjà levé */ } }
+    // Un appui pendant la rotation ne l’arrête pas ; un doigt qui bouge un peu reste un appui.
+    down(event) { this.hold = { x: event.clientX, y: event.clientY, yaw: this.yaw, moved: false }; try { this.canvas.setPointerCapture(event.pointerId); } catch { /* pointeur déjà levé */ } }
     move(event) {
       if (!this.hold) return;
       const dx = event.clientX - this.hold.x;
-      if (Math.abs(dx) > 6 || Math.abs(event.clientY - this.hold.y) > 10) this.hold.moved = true;
-      if (!this.hold.moved) return;
-      this.yaw = this.hold.yaw + dx * 0.012;
+      if (!this.hold.moved) {
+        if (Math.abs(dx) <= 12 && Math.abs(event.clientY - this.hold.y) <= 14) return;
+        cancelAnimationFrame(this.motion);
+        Object.assign(this.hold, { moved: true, x: event.clientX, yaw: this.yaw });
+        return;
+      }
+      this.goal = this.yaw = this.hold.yaw + dx * 0.012;
       if (!this.waiting) this.waiting = requestAnimationFrame(() => { this.waiting = 0; this.draw(); });
     }
     up(event) {
@@ -322,7 +332,7 @@
       if (!hold || hold.moved || this.map.classList.contains('is-read')) return;
       const found = this.near(event.clientX, event.clientY);
       if (!found) return;
-      if (!this.zone) { this.tap(`[data-zone="${found.zone}"]`); return; }
+      if (!this.zone) { behind = Math.cos(this.yaw) < 0; this.tap(`[data-zone="${found.zone}"]`); return; }
       if (this.foc && found.point[0] * this.foc < -1) return; // l’autre côté du corps
       const spot = spotAt(this.key, found.point, found.normal);
       if (spot) this.tap(`[data-spot-id="${spot.id}"]`);
@@ -330,6 +340,7 @@
     tap(selector) { this.map.querySelector(selector)?.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
     glide(yaw, pitch = this.pitch, time = 350) {
       cancelAnimationFrame(this.motion);
+      this.goal = yaw;
       if (still()) { this.yaw = yaw; this.pitch = pitch; this.draw(); return; }
       const [y0, p0, begin] = [this.yaw, this.pitch, performance.now()];
       const frame = (now) => { const t = Math.min(1, Math.max(0, (now - begin) / time)), k = 1 - (1 - t) ** 3; this.yaw = y0 + (yaw - y0) * k; this.pitch = p0 + (pitch - p0) * k; this.draw(); if (t < 1) this.motion = requestAnimationFrame(frame); };
@@ -341,7 +352,8 @@
       if (!button) return;
       const { c3Turn, c3Frame, c3View } = button.dataset;
       const unit = this.zone ? Math.PI / 4 : Math.PI / 2;
-      if (c3Turn) this.glide((Math.round(this.yaw / unit) + Number(c3Turn)) * unit);
+      // Compte depuis l’arrivée prévue : deux appuis rapides font bien deux quarts de tour.
+      if (c3Turn) this.glide((Math.round((this.goal ?? this.yaw) / unit) + Number(c3Turn)) * unit);
       if (c3View) { const [yaw, pitch] = c3View.split(',').map(Number), turn = 2 * Math.PI; this.glide(yaw + Math.round((this.yaw - yaw) / turn) * turn, pitch); }
       if (c3Frame) { this.frame = c3Frame; this.querySelectorAll('[data-c3-frame]').forEach((item) => item.setAttribute('aria-pressed', String(item === button))); this.draw(); }
       if ('c3Flat' in button.dataset) { const flat = this.map.classList.toggle('is-flat'); button.textContent = flat ? 'En 3D' : 'À plat'; this.draw(); }
@@ -354,7 +366,7 @@
     .c3-stage{position:relative;height:min(470px,62vh);border-radius:21px;background:radial-gradient(ellipse at 50% 35%,rgba(255,255,255,.9),rgba(200,188,180,.28));overflow:hidden}.cp-3d .c3-stage{height:min(420px,56vh);margin-top:8px}.c3-stage canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}.c3-stage canvas:active{cursor:grabbing}.is-read .c3-stage{height:380px}
     .c3-side{position:absolute;top:8px;left:8px;padding:3px 8px;border-radius:12px;background:rgba(255,255,255,.82);color:#4c4548;font-size:14px;font-weight:600;pointer-events:none}.c3-side:empty{display:none}.c3-side.is-right{left:auto;right:8px}
     .c3-stage .c3-turn{position:absolute;top:50%;left:5px;display:grid;place-items:center;width:44px;height:44px;min-height:0;margin:-22px 0 0;padding:0 0 3px;border:1px solid var(--t-line);border-radius:50%;background:#fff;color:var(--t-ink);font:600 28px/1 var(--f),system-ui,sans-serif;cursor:pointer}.c3-stage .c3-turn.is-right{left:auto;right:5px}
-    .c3-help{margin:8px 0 0!important;text-align:center;color:var(--t-ink2);font-size:14px}corps-3d .c3-bar{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:8px}corps-3d .c3-bar button{flex:0 1 auto;width:auto;min-height:44px;margin:0;padding:5px 13px;border:1px solid var(--t-line);border-radius:12px;background:#fff;color:var(--t-ink);font:600 14px var(--f),system-ui,sans-serif;cursor:pointer}corps-3d .c3-bar button[aria-pressed="true"]{border-color:var(--t-acc);background:var(--t-acc);color:#fff}
+    .c3-help{margin:8px 0 0!important;text-align:center;color:var(--t-ink2);font-size:14px}corps-3d .c3-bar{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:8px}corps-3d .is-sides{margin:0 0 8px}corps-3d .c3-bar.is-sides button{flex:1 1 0}.is-flat .is-sides{display:none}corps-3d .c3-bar button{flex:0 1 auto;width:auto;min-height:44px;margin:0;padding:5px 13px;border:1px solid var(--t-line);border-radius:12px;background:#fff;color:var(--t-ink);font:600 14px var(--f),system-ui,sans-serif;cursor:pointer}corps-3d .c3-bar button[aria-pressed="true"]{border-color:var(--t-acc);background:var(--t-acc);color:#fff}
     .cp-3d.is-3d:not(.is-flat)+.cp-key .cp-m{background:#c0453b}.cp-3d.is-3d:not(.is-flat)+.cp-key .cp-t{background:#ecebe4}.cp-3d.is-3d:not(.is-flat)+.cp-key .cp-o{background:#e6cf9f}
     html.theme-dark .cp-3d.is-3d:not(.is-flat)+.cp-key .cp-t{background:#ecebe4}
     html.theme-dark .c3-stage{background:radial-gradient(ellipse at 50% 35%,rgba(255,255,255,.16),rgba(255,255,255,.03))}
