@@ -15,12 +15,49 @@
 
   // ——— Forme : la moitié gauche est dans le fichier, la droite est son miroir. Lue une seule fois par page ———
   // points : 9 nombres par triangle (cm). gpu : 20 octets par sommet (position, bord de zone ; direction ; zone et 3 muscles proches ; ombre).
+  // Le fichier est rangé par tests/modele3d-ranger.js : de triangle en triangle, chaque point est deviné et seul l’écart est écrit.
+  function unfold(P, T, data) {
+    const pos = new Int16Array(P * 3), dir = new Int8Array(P * 3), shade = new Uint8Array(P), edge = new Uint8Array(P), tri = new Uint16Array(T * 3), zone = new Uint8Array(T), near = new Uint8Array(T * 3);
+    const reader = (text) => { let i = 0; return () => { const v = text.charCodeAt(i) - 35; i += 1; if (v < 20000) return v; i += 2; return (text.charCodeAt(i - 2) - 35) * 4096 + text.charCodeAt(i - 1) - 35; }; };
+    const { t: step, x, y, z, d, o, b, q, m } = Object.fromEntries(Object.entries(data).map(([name, text]) => [name, reader(text)]));
+    const gap = (next) => { const v = next(); return v & 1 ? -(v + 1) / 2 : v / 2; };
+    let [count, made] = [0, 0];
+    const point = (code, u, v, w) => {
+      if (code) return count + 1 - code;
+      const p = count;
+      count += 1;
+      [x, y, z].forEach((next, i) => { pos[p * 3 + i] = gap(next) + (u < 0 ? 0 : pos[u * 3 + i] + pos[v * 3 + i] - pos[w * 3 + i]); });
+      for (let i = 0; i < 3; i += 1) dir[p * 3 + i] = gap(d) + (u < 0 ? 0 : (dir[u * 3 + i] + dir[v * 3 + i]) >> 1);
+      shade[p] = gap(o) + (u < 0 ? 0 : (shade[u] + shade[v]) >> 1);
+      edge[p] = b();
+      return p;
+    };
+    const add = (u, v, w, from) => {
+      const t = made;
+      made += 1;
+      tri.set([u, v, w], t * 3);
+      zone[t] = (q() || zone[from] + 1) - 1;
+      for (let i = 0; i < 3; i += 1) near[t * 3 + i] = (m() || near[from * 3 + i] + 1) - 1;
+      return t;
+    };
+    const gates = [];
+    while (made < T) {
+      const u = point(step(), -1), v = point(step(), -1), w = point(step(), -1), first = add(u, v, w, -1);
+      gates.push([v, u, w, first], [w, v, u, first], [u, w, v, first]);
+      while (gates.length) {
+        const [a, c, e, from] = gates.pop(), code = step();
+        if (code === 1) continue;
+        const p = point(code, a, c, e), t = add(a, c, p, from);
+        gates.push([p, c, a, t], [a, p, c, t]);
+      }
+    }
+    return { pos, dir, shade, edge, tri, zone, near };
+  }
   let mesh = null;
   function build() {
     if (mesh) return mesh;
-    const { points: P, triangles: T, edge, zones, data: text } = window.SuiviCorpsModele;
-    const bytes = Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
-    const view = new DataView(bytes.buffer);
+    const { points: P, triangles: T, zones, data } = window.SuiviCorpsModele;
+    const { pos, dir, shade, edge, tri, zone: zoneOf, near } = unfold(P, T, data);
     const names = zones.split(' ');
     const left = names.map((id) => ZONE_ID.get(id) ?? 0);
     const right = names.map((id) => ZONE_ID.get(id.replace(/_g$/, '_d')) ?? 0);
@@ -29,21 +66,21 @@
     const gpu = new DataView(new ArrayBuffer(T * 6 * 20));
     let v = 0;
     for (const mirror of [1, -1]) for (let t = 0; t < T; t += 1) {
-      const zone = (mirror > 0 ? left : right)[view.getUint8(P * 10 + T * 6 + t)];
+      const zone = (mirror > 0 ? left : right)[zoneOf[t]];
       owner[v / 3] = zone;
       for (let corner = 0; corner < 3; corner += 1, v += 1) {
-        const p = view.getUint16(P * 10 + (t * 3 + corner) * 2, true);
+        const p = tri[t * 3 + corner];
         for (let axis = 0; axis < 3; axis += 1) {
           const sign = axis ? 1 : mirror;
-          const place = sign * view.getInt16(p * 6 + axis * 2, true);
+          const place = sign * pos[p * 3 + axis];
           points[v * 3 + axis] = place / 150;
           gpu.setInt16(v * 20 + axis * 2, place, true);
-          gpu.setInt8(v * 20 + 8 + axis, sign * view.getInt8(P * 6 + p * 3 + axis));
-          gpu.setUint8(v * 20 + 13 + axis, view.getUint8(P * 10 + T * 7 + t * 3 + axis));
+          gpu.setInt8(v * 20 + 8 + axis, sign * dir[p * 3 + axis]);
+          gpu.setUint8(v * 20 + 13 + axis, near[t * 3 + axis]);
         }
-        gpu.setInt16(v * 20 + 6, p >= edge ? 1 : 0, true);
+        gpu.setInt16(v * 20 + 6, edge[p], true);
         gpu.setUint8(v * 20 + 12, zone);
-        gpu.setUint8(v * 20 + 16, view.getUint8(P * 9 + p));
+        gpu.setUint8(v * 20 + 16, shade[p]);
       }
     }
     mesh = { points, owner, gpu: gpu.buffer, count: T * 6 };

@@ -2093,7 +2093,9 @@
     };
   })();
   // selected : zones choisies. counts (lecture seule, fiche du staff) : Map zone → nombre de fois.
-  function bodyMap(selected, counts = null) {
+  // later : ne télécharge pas encore la 3D (questionnaire : seulement si le joueur dit avoir mal).
+  const loadBody = () => { loadTool('corps3d-modele').then(() => loadTool('corps3d')).catch(() => {}); };
+  function bodyMap(selected, counts = null, later = false) {
     const view = (name, title, sides) => `<figure><svg viewBox="0 0 150 326" ${counts ? `role="img" aria-label="${title}"` : `role="group" aria-label="${title}"`}><text x="8" y="16">${sides[0] === 'd' ? 'Droite' : 'Gauche'}</text><text x="142" y="16" text-anchor="end">${sides[1] === 'd' ? 'Droite' : 'Gauche'}</text><rect class="bz-off" x="67" y="40" width="16" height="12" rx="4"/>${BODY_SHAPES[name].map(([key, side, x, y, w, h, r]) => {
       const id = side === null ? key : `${key}_${sides[side]}`;
       const { label } = ZONE_INDEX.get(id);
@@ -2102,7 +2104,7 @@
       return counts ? `<rect class="bz ${count ? `bz-n${Math.min(3, count)}` : ''}" ${shape}>${count ? `<title>${label} : ${count} fois</title>` : ''}</rect>` : `<rect class="bz" ${shape} data-zone="${id}" role="button" tabindex="0" aria-label="${label}" aria-pressed="${selected.includes(id) || selected.includes(key)}"/>`;
     }).join('')}</svg><figcaption>${title}</figcaption></figure>`;
     // Corps en 3D (corps3d.js) : prend la place des deux dessins à plat dès qu’il est prêt. Sinon, ils restent.
-    loadTool('corps3d-modele').then(() => loadTool('corps3d')).catch(() => {});
+    if (!later) loadBody();
     return `<div class="bz-map ${counts ? 'is-read' : ''}"><corps-3d${counts ? ` data-counts="${[...counts].map(([id, count]) => `${id}:${count}`).join()}"` : ''}></corps-3d>${view('face', 'Devant', ['d', 'g'])}${view('dos', 'Derrière', ['g', 'd'])}</div>${counts ? '' : `<p class="bz-list" aria-live="polite">${html(zonesText(selected))}</p>`}`;
   }
   // max = 1 : toucher une autre zone remplace la première.
@@ -3248,7 +3250,7 @@
       if (question.type === 'single_choice') return `<select name="${html(name)}" ${required}><option value="">Choisir</option>${(question.options || []).map((option) => `<option value="${html(option)}">${html(option)}</option>`).join('')}</select>`;
       return `<textarea name="${html(name)}" maxlength="500" rows="2" ${required}></textarea>`;
     };
-    const fields = questions.map((question, index) => `<fieldset class="pq-question"><legend>${index + 1}. ${html(question.metricKey === 'rpe' ? 'Effort ressenti pendant la séance (RPE)' : question.prompt)}${question.required ? '' : ' <span class="secure-muted">(facultatif)</span>'}</legend>${question.helpText ? `<p class="secure-muted">${html(question.helpText)}</p>` : ''}${field(question)}${kind === 'wellness' && question.type === 'scale' && isPainQuestion(question) ? `<div class="bz-ask" data-pain="${html(question.id)}" hidden><p><strong>Où as-tu mal ?</strong> Touche la zone (facultatif).</p>${bodyMap([])}</div>` : ''}</fieldset>`).join('');
+    const fields = questions.map((question, index) => `<fieldset class="pq-question"><legend>${index + 1}. ${html(question.metricKey === 'rpe' ? 'Effort ressenti pendant la séance (RPE)' : question.prompt)}${question.required ? '' : ' <span class="secure-muted">(facultatif)</span>'}</legend>${question.helpText ? `<p class="secure-muted">${html(question.helpText)}</p>` : ''}${field(question)}${kind === 'wellness' && question.type === 'scale' && isPainQuestion(question) ? `<div class="bz-ask" data-pain="${html(question.id)}" hidden><p><strong>Où as-tu mal ?</strong> Touche la zone (facultatif).</p>${bodyMap([], null, true)}</div>` : ''}</fieldset>`).join('');
     const title = kind === 'wellness' ? 'Questionnaire wellness' : 'Questionnaire de charge';
     const dialog = openDialog(`<form id="portal-questionnaire" class="portal-questionnaire"><h2>${title}</h2><p>${html(session.title)} · ${parisFormat(session.starts_at, { weekday: 'long', day: 'numeric', month: 'long' })}</p>${fields || '<p class="secure-muted">Aucune question.</p>'}${kind === 'wellness' ? '<label class="secure-field">Un mot pour le staff ? (facultatif)<textarea name="note" maxlength="240" rows="2"></textarea></label>' : ''}<p class="secure-error" id="dialog-error" role="alert"></p><div class="secure-dialog-actions"><button class="btn button-secondary" type="button" data-action="close-dialog">Annuler</button><button class="btn" type="submit">Envoyer mes réponses</button></div></form>`);
     const form = one('#portal-questionnaire', dialog);
@@ -3258,7 +3260,7 @@
     const pain = ask && questions.find((question) => String(question.id) === ask.dataset.pain);
     if (ask) {
       bindBodyMap(ask, zones, (list) => { zones = list; });
-      form.addEventListener('change', (event) => { if (event.target.name === `q-${pain.id}`) ask.hidden = Number(event.target.value) >= Number(pain.scaleMax ?? 5); });
+      form.addEventListener('change', (event) => { if (event.target.name === `q-${pain.id}`) { ask.hidden = Number(event.target.value) >= Number(pain.scaleMax ?? 5); if (!ask.hidden) loadBody(); } });
     }
     form.onsubmit = async (event) => {
       event.preventDefault();

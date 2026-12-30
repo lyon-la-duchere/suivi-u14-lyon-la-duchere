@@ -1,6 +1,9 @@
-const CACHE = 'wellness-u14-v72';
+const CACHE = 'wellness-u14-v73';
+// Corps en 3D : le plus gros fichier, jamais installé d'avance. Téléchargé la première fois qu'on ouvre la silhouette, puis
+// gardé d'une version à l'autre. Changer ce numéro seulement si corps3d-modele.js change.
+const BODY = 'suivi-corps-1';
 // Fichiers de l'appli, tous servis depuis le site (y compris la bibliothèque Supabase, version figée).
-const SHELL = ['./', 'index.html', 'confidentialite.html', 'guide.html', 'demarrage.js', 'base.js', 'maj.js', 'calculs.js', 'excel.js', 'secure-app.js', 'corps3d.js', 'corps3d-modele.js', 'bureau.css', 'telephone.css', 'bureau.js', 'vendor/supabase-2.120.1.min.js', 'manifest.webmanifest', 'logo.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
+const SHELL = ['./', 'index.html', 'confidentialite.html', 'guide.html', 'demarrage.js', 'base.js', 'maj.js', 'calculs.js', 'excel.js', 'secure-app.js', 'bureau.css', 'telephone.css', 'bureau.js', 'vendor/supabase-2.120.1.min.js', 'manifest.webmanifest', 'logo.svg', 'icon-192.png', 'apple-touch-icon.png'];
 const DEV = ['localhost', '127.0.0.1'].includes(self.location.hostname) && !self.location.search.includes('cache');
 
 // Installation : on télécharge toute la nouvelle version (sans le cache HTTP du navigateur).
@@ -12,7 +15,7 @@ const EXTRAS = { 'planif.js': ['staff.js', 'planif.js', 'bilans.js', 'corps.js']
 const extras = async () => {
   const files = new Set();
   for (const key of await caches.keys()) {
-    if (key === CACHE) continue;
+    if (key === CACHE || key === BODY) continue;
     const cache = await caches.open(key);
     for (const [name, list] of Object.entries(EXTRAS)) if (await cache.match(name, { ignoreSearch: true })) list.forEach(file => files.add(file));
   }
@@ -36,7 +39,7 @@ self.addEventListener('message', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => key !== CACHE && key !== BODY).map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
@@ -53,7 +56,7 @@ self.addEventListener('fetch', event => {
   // Ouverture de l'appli (avec ou sans ?token=… des liens de questionnaire) : la page installée.
   const page = request.mode === 'navigate' && /\/(index\.html)?$/.test(url.pathname);
   event.respondWith(
-    caches.open(CACHE).then(cache => (page ? cache.match('index.html') : cache.match(request, { ignoreSearch: true }))
+    caches.open(url.pathname.endsWith('/corps3d-modele.js') ? BODY : CACHE).then(cache => (page ? cache.match('index.html') : cache.match(request, { ignoreSearch: true }))
       .then(hit => hit || fetch(request).then(response => {
         if (response.ok && !page && request.mode !== 'navigate') cache.put(request, response.clone());
         return response;

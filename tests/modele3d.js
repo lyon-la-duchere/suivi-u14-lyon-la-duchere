@@ -245,10 +245,8 @@
     return bands.map((band, id) => [id, Math.max(...spots.map(([p, n]) => score(band, p, n)))]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => id);
   });
   // Fichier compact : positions au 1/150 cm, directions et ombres sur un octet, triangles, zone et muscles de chaque triangle.
-  const [Pn, Tn] = [points.length, triangles.length], file = new ArrayBuffer(Pn * 10 + Tn * 10), view = new DataView(file);
-  points.forEach((point, i) => { point.forEach((value, axis) => view.setInt16(i * 6 + axis * 2, Math.round(value * 150), true)); skin[i].n.forEach((value, axis) => view.setInt8(Pn * 6 + i * 3 + axis, Math.round(value * 127))); view.setUint8(Pn * 9 + i, Math.round(Math.min(1, skin[i].open) * 255)); });
-  triangles.forEach((t, k) => { t.forEach((p, c) => view.setUint16(Pn * 10 + (k * 3 + c) * 2, p, true)); view.setUint8(Pn * 10 + Tn * 6 + k, owner[k]); three[k].forEach((id, c) => view.setUint8(Pn * 10 + Tn * 7 + k * 3 + c, id)); });
-  let data = ''; new Uint8Array(file).forEach((b) => { data += String.fromCharCode(b); });
+  const [Pn, Tn] = [points.length, triangles.length], whole = (list, k) => list.map((value) => Math.round(value * k));
+  const data = window.rangerCorps({ pos: points.flatMap((point) => whole(point, 150)), dir: skin.slice(0, Pn).flatMap(({ n }) => whole(n, 127)), ombre: skin.slice(0, Pn).map(({ open }) => Math.round(Math.min(1, open) * 255)), bord: points.map((point, i) => (i >= inner ? 1 : 0)), tri: triangles.flat(), zone: owner, trois: three.flat() });
   const short = (v) => +v.toFixed(2), list = PIECES.map(([, place, name], i) => { const { k, shape, a, b, wide } = bands[i]; return `    [${k}, ${shape}, '${place}', '${name}', [${a.map(short)}], [${b.map(short)}], ${wide}],`; });
-  document.querySelector('pre').textContent = `// Fabriqué par tests/modele3d.html : ne pas modifier à la main. Corps de base : MakeHuman, libre de droits (CC0).\nwindow.SuiviCorpsModele = {\n  points: ${Pn}, triangles: ${Tn}, edge: ${inner}, zones: '${ZONES.join(' ')}',\n  // [genre, forme, endroit, structure, de, à, demi-largeur]\n  pieces: [\n${list.join('\n')}\n  ],\n  data: '${btoa(data)}',\n};\n`;
+  document.querySelector('pre').textContent = `// Fabriqué par tests/modele3d.html : ne pas modifier à la main. Corps de base : MakeHuman, libre de droits (CC0).\nwindow.SuiviCorpsModele = {\n  points: ${Pn}, triangles: ${Tn}, zones: '${ZONES.join(' ')}',\n  // [genre, forme, endroit, structure, de, à, demi-largeur]\n  pieces: [\n${list.join('\n')}\n  ],\n  data: ${data},\n};\n`;
 })();

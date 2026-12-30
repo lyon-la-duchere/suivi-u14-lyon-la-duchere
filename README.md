@@ -19,7 +19,7 @@ Frontend statique de suivi wellness. Les donnees et les secrets restent dans Sup
 | `bilans.js` | Page « Bilans » : semaine de l’équipe, bilan d’un joueur (fin de saison, mois, période) et bilan simple des familles. Téléchargé à la demande (`loadTool`). |
 | `corps.js` | Schémas agrandis du corps pour le formulaire de blessure. Téléchargé à la demande. |
 | `corps3d.js` | Corps en 3D à faire tourner (questionnaires, blessures, fiche joueur) et schémas agrandis de chaque zone. Les dessins à plat restent en secours (bouton « À plat », appareil sans 3D, impression). |
-| `corps3d-modele.js` | Corps, zones et muscles, fabriqués : ouvrir `tests/modele3d.html` et copier la page (fichiers de base à remettre dans `tests/makehuman/`, voir le début de `tests/modele3d.js`). Corps de base : [MakeHuman](https://github.com/makehumancommunity/makehuman), libre de droits (CC0). |
+| `corps3d-modele.js` | Corps, zones et muscles, fabriqués : ouvrir `tests/modele3d.html` et copier la page (fichiers de base à remettre dans `tests/makehuman/`, voir le début de `tests/modele3d.js`). Corps de base : [MakeHuman](https://github.com/makehumancommunity/makehuman), libre de droits (CC0). Rangé par `tests/modele3d-ranger.js` pour peser peu ; téléchargé à la première silhouette ouverte, puis gardé d’une version à l’autre (cache `BODY` de sw.js, numéro à changer si ce fichier change). |
 | `qr.js` | Générateur de QR codes (questionnaire de séance, affiche du vestiaire). Téléchargé à la première ouverture d'un QR code. |
 | `tactique.js` | Planche tactique (schémas) et dessin des compositions. Chargé à la demande par `secure-app.js` (`loadTool`). |
 | `fiche.js` | Export de la fiche de séance en PDF et en Excel, sans bibliothèque externe. Chargé à la demande. |

@@ -1634,8 +1634,10 @@
   await check('Joueur : une phrase après le questionnaire, zones douloureuses', async () => {
     await click(doc, '[data-action="portal-questionnaire"]', 400);
     must(doc.querySelector('.bz-ask')?.hidden, 'silhouette absente ou visible avant la réponse');
+    must(!doc.querySelector('script[src*="corps3d"]'), 'corps 3D téléchargé sans douleur signalée');
     doc.querySelectorAll('#portal-questionnaire .scale-list').forEach((list, index) => list.querySelector(`input[value="${index === 1 ? 2 : 4}"]`).click());
     must(!doc.querySelector('.bz-ask').hidden, 'silhouette non proposée');
+    must(doc.querySelector('script[src*="corps3d"]'), 'corps 3D non chargé');
     doc.querySelector('[data-zone="talon_d"]').dispatchEvent(new doc.defaultView.MouseEvent('click', { bubbles: true }));
     doc.querySelector('#portal-questionnaire').elements.note.value = 'Depuis lundi';
     const { client } = doc.defaultView.WellnessRuntime;
@@ -2066,6 +2068,9 @@
     }
     must(/Combien de temps[\s\S]*Mentions légales/.test((await read('../confidentialite.html')).body.textContent), 'page de confidentialité incomplète');
     must(/mailto:/.test((await read('../confidentialite.html')).body.innerHTML), 'adresse de contact absente');
+    const worker = await (await fetch('../sw.js')).text();
+    must(!/corps3d|512/.test(/SHELL = \[.*\]/.exec(worker)[0]) && /corps3d-modele\.js'\) \? BODY/.test(worker), 'corps 3D téléchargé à l’installation');
+    must((await (await fetch('../corps3d-modele.js')).text()).length < 400000, 'modèle 3D trop lourd');
     must(/Installer[\s\S]*Créer ton compte[\s\S]*notifications[\s\S]*Répondre/.test((await read('../guide.html')).body.textContent), 'guide incomplet');
   });
 
