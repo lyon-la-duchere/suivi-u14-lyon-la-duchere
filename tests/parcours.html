@@ -1594,6 +1594,35 @@
     await click(doc, '[data-action="back-matches"]', 300);
     return 'relances, convocation';
   });
+  await check('Staff : cacher et remettre une question du wellness', async () => {
+    await go(doc, 'questions', 500);
+    const switches = [...doc.querySelectorAll('.q-switch')];
+    must(switches.length === 6 && switches.every((item) => item.getAttribute('aria-checked') === 'true') && /compte ses 6 questions/.test(text(doc, '.question-score')), 'interrupteurs absents');
+    const { client } = doc.defaultView.WellnessRuntime;
+    const { from } = client;
+    const { id } = switches[5].dataset;
+    let active = true;
+    // Le serveur d’essai n’enregistre rien : la question est rendue telle qu’elle vient d’être modifiée.
+    client.from = (table) => {
+      const query = from.call(client, table);
+      if (table !== 'questionnaire_questions') return query;
+      const { then, update } = query;
+      query.update = (values) => { active = values.active; return update.call(query, values); };
+      query.then = (done, fail) => then.call(query, (result) => done({ ...result, data: (result.data || []).map((item) => (item.id === id ? { ...item, active } : item)) }), fail);
+      return query;
+    };
+    try {
+      await click(doc, `.q-switch[data-id="${id}"]`, 1200);
+      must(active === false && doc.querySelector(`.question-card.is-off .q-switch[data-id="${id}"]`)?.getAttribute('aria-checked') === 'false', 'question non cachée');
+      must(/sur 5 questions au lieu de 6/.test(text(doc, '.question-score')), `score : ${text(doc, '.question-score')}`);
+      await click(doc, '[data-action="preview-questionnaire"][data-kind="wellness"]', 400);
+      must(doc.querySelectorAll('dialog .fold-list>*').length === 5 && doc.querySelectorAll('dialog .fold-open').length === 1, 'aperçu joueur incorrect');
+      await click(doc, 'dialog [data-action="close-dialog"]', 200);
+      await click(doc, `.q-switch[data-id="${id}"]`, 1200);
+      must(active === true && !doc.querySelector('.question-card.is-off'), 'question non remise');
+      must(doc.documentElement.scrollWidth <= doc.documentElement.clientWidth, 'la page déborde');
+    } finally { client.from = from; }
+  });
   await check('Staff : QR code de la séance et affiche du vestiaire', async () => {
     await go(doc, 'sessions', 300);
     await click(doc, '[data-action="view-session"]', 400);
@@ -1767,12 +1796,16 @@
   });
   await check('Joueur : une phrase après le questionnaire, zones douloureuses', async () => {
     await click(doc, '[data-action="portal-questionnaire"]', 400);
-    must(doc.querySelector('.bz-ask')?.hidden, 'silhouette absente ou visible avant la réponse');
+    must(doc.querySelectorAll('.fold-open').length === 1 && !doc.querySelector('.bz-map') && doc.querySelector('#portal-questionnaire [type="submit"]').disabled, 'liste mal repliée, silhouette ou envoi visibles trop tôt');
     must(!doc.querySelector('script[src*="corps3d"]'), 'corps 3D téléchargé sans douleur signalée');
-    doc.querySelectorAll('#portal-questionnaire .scale-list').forEach((list, index) => list.querySelector(`input[value="${index === 1 ? 2 : 4}"]`).click());
-    must(!doc.querySelector('.bz-ask').hidden, 'silhouette non proposée');
+    const total = doc.querySelectorAll('#portal-questionnaire .fold-list>*').length;
+    for (let i = 0; i < total && !doc.querySelector('.bz-map'); i += 1) await click(doc, `.fold-open [data-value="${i === 1 ? 2 : 4}"]`, 300);
+    must(doc.querySelector('.fold-open .bz-map'), 'silhouette non proposée');
     must(doc.querySelector('script[src*="corps3d"]'), 'corps 3D non chargé');
     doc.querySelector('[data-zone="talon_d"]').dispatchEvent(new doc.defaultView.MouseEvent('click', { bubbles: true }));
+    await click(doc, '[data-fold="next"]', 100);
+    while (doc.querySelector('.fold-open')) await click(doc, '.fold-open [data-value="4"]', 300);
+    must(/talon droit/i.test(text(doc, '.fold-list')), 'zone absente de la ligne repliée');
     doc.querySelector('#portal-questionnaire').elements.note.value = 'Depuis lundi';
     const { client } = doc.defaultView.WellnessRuntime;
     const { rpc } = client;
@@ -2042,7 +2075,7 @@
     must(JSON.stringify(win.eval('admin.attendance')) === before && doc.querySelector('.session-hero'), 'présence modifiée');
     await click(doc, '.session-hero [data-action="portal-questionnaire"]', 300);
     must(doc.querySelector('#portal-questionnaire'), 'questionnaire non visible');
-    doc.querySelectorAll('#portal-questionnaire .scale-list').forEach((list) => list.querySelector('input').click());
+    for (let i = 0; i < 10 && doc.querySelector('.fold-open'); i += 1) await click(doc, '.fold-open [data-value="5"]', 300);
     await click(doc, '#portal-questionnaire [type="submit"]', 400);
     must(doc.querySelector('dialog[open]'), 'questionnaire envoyé');
     doc.querySelector('dialog[open]').close();
@@ -2079,7 +2112,7 @@
 
   // ——— Questionnaire sans compte ———
   const clearName = () => { try { localStorage.removeItem('wellness-u14-player-id'); } catch { /* rien */ } };
-  const answerAll = async (page, count) => { for (let i = 0; i < count; i += 1) await click(page, `[data-pq="rate"][data-value="${/douleur|courbature/i.test(page.querySelector('h2').textContent) ? 5 : 4}"]`, 300); };
+  const answerAll = async (page) => { for (let i = 0; i < 12 && page.querySelector('.fold-open'); i += 1) await click(page, `.fold-open [data-value="${/douleur|courbature/i.test(page.querySelector('.fold-open h3').textContent) ? 5 : 4}"]`, 300); };
   if (!partie || partie === 'Lien') {
   // La vraie page d’accueil (les autres tests ouvrent des maquettes) : un nom déclaré deux fois y bloquerait l’appli.
   await check('Lien : la vraie page de connexion s’ouvre', async () => {
@@ -2120,35 +2153,38 @@
     await check('Lien : silhouette des douleurs, facultative', async () => {
       const win = doc.defaultView;
       await click(doc, '[data-id="p0"]', 100);
-      const rate = async (value) => click(doc, `[data-pq="rate"][data-value="${value}"]`, 300);
-      while (!/douleur|courbature/i.test(text(doc, 'h2'))) await rate(5);
+      const rate = async (value) => click(doc, `.fold-open [data-value="${value}"]`, 300);
+      while (!/douleur|courbature/i.test(text(doc, '.fold-open h3'))) await rate(5);
       await rate(3);
-      must(/Où as-tu mal/.test(text(doc, 'h2')), 'silhouette non proposée');
+      must(/Où as-tu mal/.test(text(doc, '.fold-where')), 'silhouette non proposée');
       must(doc.documentElement.scrollWidth <= doc.documentElement.clientWidth, 'la page déborde');
       for (const zone of ['genou_d', 'talon_g', 'ventre_g']) doc.querySelector(`[data-zone="${zone}"]`).dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
       doc.querySelector('[data-zone="ventre_g"]').dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
       must(text(doc, '.bz-list').toLowerCase() === 'genou droit, talon gauche', `zones : ${text(doc, '.bz-list')}`);
-      await click(doc, '[data-pq="zones-next"]', 100);
-      while (doc.querySelector('[data-pq="rate"]')) await rate(5);
-      must(/genou droit, talon gauche/.test(text(doc, '.pq-recap')), 'zones absentes de la vérification');
+      await click(doc, '[data-fold="next"]', 100);
+      while (doc.querySelector('.fold-open')) await rate(5);
+      must(/genou droit, talon gauche/.test(text(doc, '.fold-list')), 'zones absentes de la ligne repliée');
       await click(doc, '[data-pq="send"]', 200);
       must(win.__sent[0]?.note === 'Zones : genou droit, talon gauche.', `remarque envoyée : ${win.__sent[0]?.note}`);
     });
     clearName();
     doc = await open('maquettes/questionnaire.html?token=s-essai&h=0001-2359');
-    await check('Lien : wellness en 7 touches, prénom retenu', async () => {
+    await check('Lien : wellness en liste qui se replie, prénom retenu', async () => {
       const win = doc.defaultView;
       const names = [...doc.querySelectorAll('[data-pq="name"]')].map((button) => button.firstChild.textContent);
       must(names.join() === 'Adam,Liam,Lucas M.,Lucas P.,Yanis', `prénoms : ${names}`);
       await click(doc, '[data-id="p1"]', 100);
-      must(/Humeur/.test(text(doc, 'h2')), 'première question absente');
-      await answerAll(doc, 5);
-      must(doc.querySelectorAll('.pq-recap li').length === 5 && doc.querySelector('textarea'), 'vérification absente');
-      await click(doc, '[data-pq="edit"][data-step="2"]', 100);
-      await click(doc, '[data-pq="rate"][data-value="2"]', 300);
+      must(/Humeur/.test(text(doc, '.fold-open h3')) && doc.querySelectorAll('.fold-row').length === 4, 'première question absente');
+      must(doc.querySelector('[data-pq="send"]').disabled && /Encore 5/.test(text(doc, '[data-pq="send"]')), 'envoi possible sans réponse');
+      doc.querySelector('textarea').value = 'Un mot';
+      doc.querySelector('textarea').dispatchEvent(new win.Event('input', { bubbles: true }));
+      await answerAll(doc);
+      must(doc.querySelectorAll('.fold-row .scale-dot:not(.is-empty)').length === 5 && doc.querySelector('textarea').value === 'Un mot', 'réponses repliées absentes ou texte perdu');
+      await click(doc, '.fold-row[data-id="a3"]', 100);
+      await click(doc, '.fold-open [data-value="2"]', 300);
       await click(doc, '[data-pq="send"]', 200);
       const sent = win.__sent[0];
-      must(sent?.playerId === 'p1' && sent.questionnaire === 'wellness' && sent.answers.a3 === 2 && sent.answers.a1 === 4 && !('note' in sent.answers), 'réponse incorrecte');
+      must(sent?.playerId === 'p1' && sent.questionnaire === 'wellness' && sent.answers.a3 === 2 && sent.answers.a1 === 4 && sent.answers.note === 'Un mot', 'réponse incorrecte');
       must(/Merci Liam/.test(text(doc, '.pq-done')), 'remerciement absent');
       must(/énergie/.test(text(doc, '.pq-advice')), 'phrase après l’envoi absente');
       must(localStorage.getItem('wellness-u14-player-id') === 'p1', 'prénom non retenu');

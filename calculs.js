@@ -50,18 +50,21 @@
     '00000000-0000-4000-8000-0000000000a5': 14,
     '00000000-0000-4000-8000-0000000000a6': 14,
   };
+  // Questions cachées par le staff : le score se calcule sur celles qui ont été posées, ramené à 100 %.
   function wellnessScore(session, response) {
     const questions = Array.isArray(session?.form_snapshot) ? session.form_snapshot : [];
     let total = 0;
     let weight = 0;
+    let asked = 0;
     for (const question of questions) {
       const questionWeight = WELLNESS_WEIGHTS[question.id];
       const value = Number(response?.answers?.[question.id]);
+      asked += questionWeight || 0;
       if (!questionWeight || !Number.isFinite(value)) continue;
       total += value * questionWeight;
       weight += questionWeight;
     }
-    return weight === 100 ? Math.round((total / 5) * 10) / 10 : null;
+    return asked && weight === asked ? Math.round(((total * 100) / weight / 5) * 10) / 10 : null;
   }
 
   // ——— Petite phrase après un questionnaire ———
@@ -168,12 +171,13 @@
   // Réponses détaillées des échelles : chaque note a sa phrase et sa pastille de couleur (rouge = mauvais, vert = bien).
   // Les phrases sont choisies d'après l'identifiant de la question, sinon d'après des mots de l'intitulé.
   const SCALE_PRESETS = [
-    { ids: ['a1'], match: /humeur/i, labels: ['Très agacé, irritable, découragé', 'Rancœur envers les coéquipiers, la famille ou les amis', 'Moins intéressé par les autres et les activités que d’habitude', 'Bonne humeur', 'Très positif'] },
-    { ids: ['a2'], match: /sommeil|dormi/i, labels: ['Très peu dormi', 'Agité', 'Raisonnable, juste ok', 'Bon sommeil, je me sens reposé', 'Sommeil excellent, je me sens très reposé'] },
-    { ids: ['a3'], match: /[ée]nergie/i, labels: ['Épuisé, aucune énergie', 'Fatigué, peu d’énergie', 'Normal', 'En forme', 'Plein d’énergie'] },
-    { ids: ['a4'], match: /douleur|courbature|g[êe]ne/i, labels: ['Très douloureux, j’ai du mal à bouger', 'Douleurs importantes', 'Quelques courbatures', 'Légère gêne', 'Aucune douleur'] },
-    { ids: ['a5'], match: /aliment|mang|nutrition|repas/i, labels: ['Très mal mangé ou repas sautés', 'Pas assez ou peu équilibré', 'Correct, sans plus', 'Bien mangé', 'Très bien mangé, repas équilibrés'] },
-    { ids: ['a6'], match: /stress/i, labels: ['Très stressé, je n’arrive pas à me détendre', 'Stressé, nerveux', 'Un peu tendu', 'Plutôt détendu', 'Très détendu, aucun stress'] },
+    { ids: ['a1'], match: /humeur/i, labels: ['Je suis très énervé ou très triste', 'Je suis de mauvaise humeur', 'Ça va, sans plus', 'Je suis de bonne humeur', 'Je suis de très bonne humeur'] },
+    { ids: ['a2'], match: /sommeil|dormi/i, labels: ['Je n’ai presque pas dormi', 'J’ai mal dormi, je me suis réveillé plusieurs fois', 'J’ai dormi moyennement, je suis encore un peu fatigué', 'J’ai bien dormi', 'J’ai très bien dormi, je suis bien reposé'] },
+    { ids: ['a3'], match: /[ée]nergie/i, labels: ['Je suis épuisé, je n’ai plus d’énergie', 'Je suis fatigué', 'Ça va, j’ai un peu d’énergie', 'Je suis en forme', 'J’ai plein d’énergie, je suis à fond'] },
+    { ids: ['a4'], match: /douleur|courbature|g[êe]ne/i, labels: ['J’ai très mal, j’ai du mal à bouger', 'J’ai mal, ça me gêne pour courir', 'J’ai des courbatures, mais je peux courir', 'Je sens une petite gêne', 'Je n’ai mal nulle part'] },
+    { ids: ['a5'], match: /aliment|mang|nutrition|repas/i, labels: ['Je n’ai presque rien mangé', 'Je n’ai pas assez mangé', 'J’ai assez mangé, mais pas très équilibré', 'J’ai bien mangé', 'J’ai très bien mangé, de vrais repas complets'] },
+    { ids: ['a6'], match: /stress/i, labels: ['Je suis très stressé, je n’arrive pas à me calmer', 'Je suis stressé', 'Je suis un peu stressé', 'Je suis plutôt calme', 'Je suis très calme, rien ne me stresse'] },
+    { ids: ['a7'], match: /envie/i, labels: ['Je n’ai pas du tout envie', 'Je n’ai pas très envie', 'J’ai un peu envie', 'J’ai envie', 'J’ai très envie, j’ai hâte de commencer'] },
   ];
   const RPE_LABELS = [
     ['Repos', 'Je n’ai fait aucune activité'],

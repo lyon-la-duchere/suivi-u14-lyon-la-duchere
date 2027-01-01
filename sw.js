@@ -1,4 +1,4 @@
-const CACHE = 'wellness-u14-v75';
+const CACHE = 'wellness-u14-v76';
 // Corps en 3D : le plus gros fichier, jamais installé d'avance. Téléchargé la première fois qu'on ouvre la silhouette, puis
 // gardé d'une version à l'autre. Changer ce numéro seulement si corps3d-modele.js change.
 const BODY = 'suivi-corps-1';

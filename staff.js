@@ -2982,6 +2982,8 @@
   };
   const activeQuestions = (kind) => QUESTION_KINDS[kind].list().filter((question) => question.active)
     .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+  // Toutes les questions dans leur ordre, cachées comprises (page Questionnaires).
+  const orderedQuestions = (kind) => [...QUESTION_KINDS[kind].list()].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
   const templateSnapshot = (kind) => activeQuestions(kind).map(snapshotOf);
   // Séances à venir, ouvertes, sans aucune réponse à ce questionnaire, dont la version diffère du modèle actuel.
   function outdatedSessions(kind) {
@@ -3009,23 +3011,30 @@
 
   function renderQuestionList(kind) {
     const config = QUESTION_KINDS[kind];
+    const wellness = kind === 'wellness';
     const active = activeQuestions(kind);
-    const retired = config.list().filter((question) => !question.active);
+    const shown = wellness ? orderedQuestions(kind) : active;
+    const retired = wellness ? [] : config.list().filter((question) => !question.active);
     const editAction = kind === 'wellness' ? 'edit-question' : 'edit-workload-question';
     const card = (question, index) => {
       const protectedNote = kind === 'wellness'
         ? (isScoredQuestion(question) ? 'Comptée dans le score wellness' : '')
         : (question.metric_key ? 'Indispensable au calcul de la charge' : '');
-      const removeButton = protectedNote ? '' : `<button class="btn button-secondary secure-small" data-action="${kind === 'wellness' ? 'archive-question' : 'archive-workload-question'}" data-id="${html(question.id)}">Retirer</button>`;
-      return `<article class="question-card"><div class="question-order"><span>${index + 1}</span><button class="btn button-secondary secure-small" data-action="move-question" data-kind="${kind}" data-id="${html(question.id)}" data-direction="-1" ${index === 0 ? 'disabled' : ''} aria-label="Monter la question">↑</button><button class="btn button-secondary secure-small" data-action="move-question" data-kind="${kind}" data-id="${html(question.id)}" data-direction="1" ${index === active.length - 1 ? 'disabled' : ''} aria-label="Descendre la question">↓</button></div><div class="question-body"><h3>${html(question.prompt)}</h3>${question.help_text ? `<p class="secure-muted">${html(question.help_text)}</p>` : ''}<div class="question-meta"><span class="secure-tag">${html(questionTypeLabel(question))}</span><span class="secure-tag">${question.required ? 'Obligatoire' : 'Facultative'}</span>${protectedNote ? `<span class="secure-tag question-protected">${protectedNote}</span>` : ''}</div>${question.metric_key === 'duration_minutes' ? '' : questionAnswersPreview(question)}</div><div class="secure-actions question-actions"><button class="btn secure-small" data-action="${editAction}" data-id="${html(question.id)}">Modifier</button>${removeButton}</div></article>`;
+      // Wellness : un interrupteur par question. Éteinte, elle reste ici mais les joueurs ne la voient plus.
+      const removeButton = wellness
+        ? `<button class="q-switch" type="button" role="switch" aria-checked="${question.active}" aria-label="Envoyer « ${html(question.prompt)} » aux joueurs" data-action="${question.active ? 'archive-question' : 'restore-question'}" data-id="${html(question.id)}"><i></i><span>${question.active ? 'Affichée' : 'Cachée'}</span></button>`
+        : protectedNote ? '' : `<button class="btn button-secondary secure-small" data-action="archive-workload-question" data-id="${html(question.id)}">Retirer</button>`;
+      return `<article class="question-card${question.active ? '' : ' is-off'}"><div class="question-order"><span>${question.active ? active.indexOf(question) + 1 : '–'}</span><button class="btn button-secondary secure-small" data-action="move-question" data-kind="${kind}" data-id="${html(question.id)}" data-direction="-1" ${index === 0 ? 'disabled' : ''} aria-label="Monter la question">↑</button><button class="btn button-secondary secure-small" data-action="move-question" data-kind="${kind}" data-id="${html(question.id)}" data-direction="1" ${index === shown.length - 1 ? 'disabled' : ''} aria-label="Descendre la question">↓</button></div><div class="question-body"><h3>${html(question.prompt)}</h3>${question.help_text ? `<p class="secure-muted">${html(question.help_text)}</p>` : ''}<div class="question-meta"><span class="secure-tag">${html(questionTypeLabel(question))}</span><span class="secure-tag">${question.required ? 'Obligatoire' : 'Facultative'}</span>${protectedNote ? `<span class="secure-tag question-protected">${protectedNote}</span>` : ''}</div>${question.metric_key === 'duration_minutes' || !question.active ? '' : questionAnswersPreview(question)}</div><div class="secure-actions question-actions"><button class="btn secure-small" data-action="${editAction}" data-id="${html(question.id)}">Modifier</button>${removeButton}</div></article>`;
     };
     const retiredBlock = retired.length
-      ? `<details class="retired-questions"><summary>Questions retirées (${retired.length})</summary>${retired.map((question) => `<div class="retired-question"><span>${html(question.prompt)}</span><button class="btn button-secondary secure-small" data-action="${kind === 'wellness' ? 'restore-question' : 'restore-workload-question'}" data-id="${html(question.id)}">Remettre dans le questionnaire</button></div>`).join('')}</details>`
+      ? `<details class="retired-questions"><summary>Questions retirées (${retired.length})</summary>${retired.map((question) => `<div class="retired-question"><span>${html(question.prompt)}</span><button class="btn button-secondary secure-small" data-action="restore-workload-question" data-id="${html(question.id)}">Remettre dans le questionnaire</button></div>`).join('')}</details>`
       : '';
     const intro = kind === 'wellness'
-      ? 'Rempli avant la séance. Les 6 questions du score wellness gardent leur échelle de 1 à 5 (5 = meilleur état) ; leur texte et leurs réponses restent modifiables.'
+      ? 'Rempli avant la séance. Éteins une question pour la cacher aux joueurs, rallume-la pour la remettre. Les 6 questions du score gardent leur échelle de 1 à 5 (5 = meilleur état).'
       : 'Rempli après la séance. Le RPE et la durée servent au calcul de la charge (RPE × durée).';
-    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">${kind === 'wellness' ? 'Avant la séance' : 'Après la séance'}</p><h2>${config.title}</h2><p class="help-text">${intro}</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="preview-questionnaire" data-kind="${kind}">Aperçu joueur</button><button class="btn" data-action="${kind === 'wellness' ? 'new-question' : 'new-workload-question'}">+ Ajouter une question</button></div></div><div class="question-cards">${active.map(card).join('') || '<p class="secure-muted">Ajoute au moins une question pour créer une séance.</p>'}</div>${retiredBlock}</section>`;
+    const scored = active.filter(isScoredQuestion).length;
+    const scoreNote = !wellness ? '' : `<p class="question-score" role="status">${plural(active.length, 'question')} ${active.length > 1 ? 'envoyées' : 'envoyée'} aux joueurs. ${scored === 6 ? 'Le score wellness compte ses 6 questions.' : scored ? `Le score wellness se calcule sur ${plural(scored, 'question')} au lieu de 6 : il est moins comparable aux anciens.` : 'Pas de score wellness : ses 6 questions sont cachées.'}</p>`;
+    return `<section class="secure-panel"><div class="secure-title"><div><p class="eyebrow">${kind === 'wellness' ? 'Avant la séance' : 'Après la séance'}</p><h2>${config.title}</h2><p class="help-text">${intro}</p></div><div class="secure-actions"><button class="btn button-secondary" data-action="preview-questionnaire" data-kind="${kind}">Aperçu joueur</button><button class="btn" data-action="${kind === 'wellness' ? 'new-question' : 'new-workload-question'}">+ Ajouter une question</button></div></div>${scoreNote}<div class="question-cards">${shown.map(card).join('') || '<p class="secure-muted">Ajoute au moins une question pour créer une séance.</p>'}</div>${retiredBlock}</section>`;
   }
 
   function renderQuestions() {
@@ -3048,14 +3057,16 @@
       if (question.type === 'single_choice') return `<select><option>Choisir</option>${(question.options || []).map((option) => `<option>${html(option)}</option>`).join('')}</select>`;
       return '<textarea rows="2" placeholder="Réponse libre"></textarea>';
     };
-    const fields = questions.map((question, index) => `<fieldset class="pq-question"><legend>${index + 1}. ${html(question.metricKey === 'rpe' ? 'Effort ressenti pendant la séance (RPE)' : question.prompt)}${question.required ? '' : ' <span class="secure-muted">(facultatif)</span>'}</legend>${question.helpText ? `<p class="secure-muted">${html(question.helpText)}</p>` : ''}${field(question)}</fieldset>`).join('');
+    const fold = kind === 'wellness';
+    const fields = (fold ? '<div class="fold-list"></div>' : '') + questions.filter((question) => !fold || question.type !== 'scale').map((question, index) => `<fieldset class="pq-question"><legend>${fold ? '' : `${index + 1}. `}${html(question.metricKey === 'rpe' ? 'Effort ressenti pendant la séance (RPE)' : question.prompt)}${question.required ? '' : ' <span class="secure-muted">(facultatif)</span>'}</legend>${question.helpText ? `<p class="secure-muted">${html(question.helpText)}</p>` : ''}${field(question)}</fieldset>`).join('');
     const dialog = openDialog(`<form class="portal-questionnaire questionnaire-preview"><p class="secure-tag">Aperçu · rien n’est enregistré</p><h2>${QUESTION_KINDS[kind].title}</h2>${fields || '<p class="secure-muted">Aucune question.</p>'}<div class="secure-dialog-actions"><button class="btn" type="button" data-action="close-dialog">Fermer l’aperçu</button></div></form>`);
     one('.questionnaire-preview', dialog).onsubmit = (event) => event.preventDefault();
+    if (fold) foldQuestions(one('.fold-list', dialog), questions, {});
   }
 
-  async function applyQuestionsToSessions() {
+  async function applyQuestionsToSessions(kinds = ['wellness', 'workload']) {
     const updates = new Map();
-    for (const kind of ['wellness', 'workload']) {
+    for (const kind of kinds) {
       const snapshot = templateSnapshot(kind);
       for (const session of outdatedSessions(kind)) {
         updates.set(session.id, { ...(updates.get(session.id) || {}), [QUESTION_KINDS[kind].snapshot]: snapshot });
@@ -4583,9 +4594,16 @@
       if (error) toast(reopen ? 'Impossible de rouvrir la séance.' : 'Impossible de clôturer la séance.');
       else { await loadAdmin(); renderAdmin(); toast(reopen ? 'Séance rouverte.' : 'Séance clôturée.'); }
     } else if (action === 'archive-question' || action === 'restore-question') {
-      const { error } = await client.from('questionnaire_questions').update({ active: action === 'restore-question' }).eq('id', id);
-      if (error) toast('Impossible de modifier la question.');
-      else { await loadAdmin(); renderAdmin(); }
+      const showIt = action === 'restore-question';
+      if (!showIt && activeQuestions('wellness').filter((question) => question.question_type === 'scale' && question.id !== id).length === 0) { toast('Garde au moins une question notée.'); return; }
+      button.disabled = true;
+      const { error } = await client.from('questionnaire_questions').update({ active: showIt }).eq('id', id);
+      if (error) { button.disabled = false; toast('Impossible de modifier la question.'); return; }
+      await loadAdmin();
+      // Les séances à venir sans réponse suivent tout de suite ; celles qui ont déjà des réponses ne changent pas.
+      if (outdatedSessions('wellness').length) await applyQuestionsToSessions(['wellness']);
+      else { renderAdmin(); toast(showIt ? 'Question affichée aux joueurs.' : 'Question cachée aux joueurs.'); }
+      one(`.q-switch[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
     } else if (action === 'preview-questionnaire') {
       openQuestionnairePreview(button.dataset.kind === 'workload' ? 'workload' : 'wellness');
     } else if (action === 'apply-questions') {
@@ -4593,7 +4611,7 @@
       await applyQuestionsToSessions();
     } else if (action === 'move-question') {
       const moveKind = button.dataset.kind === 'workload' ? 'workload' : 'wellness';
-      const active = activeQuestions(moveKind);
+      const active = moveKind === 'wellness' ? orderedQuestions(moveKind) : activeQuestions(moveKind);
       const index = active.findIndex((item) => item.id === id);
       const other = active[index + Number(button.dataset.direction)];
       if (!other) return;

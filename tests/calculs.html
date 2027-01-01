@@ -96,6 +96,14 @@
     eq(C.wellnessScore({ form_snapshot: [] }, answers([5, 5, 5, 5, 5, 5])), null);
   });
 
+  test('Score wellness : question cachée, calcul sur les autres', () => {
+    const shown = { form_snapshot: session.form_snapshot.filter((question) => !/a[56]$/.test(question.id)) };
+    eq(C.wellnessScore(shown, answers([5, 5, 5, 5])), 100);
+    // (3×14 + 4×19 + 5×20 + 2×19) / 72 / 5 = 256 / 360 = 71,1 %.
+    eq(C.wellnessScore(shown, answers([3, 4, 5, 2])), 71.1);
+    eq(C.wellnessScore(shown, answers([3, 4, 5, undefined])), null);
+  });
+
   // ——— Indicateurs de charge ———
   const today = '2026-12-06';
   test('Charge : semaine plus dure que d’habitude = risque élevé (ratio 1,6)', () => {
@@ -161,7 +169,7 @@
   test('Échelles : phrases prédéfinies d’une question wellness', () => {
     const options = C.scaleOptions({ id: '00000000-0000-4000-8000-0000000000a1', prompt: 'Humeur', scaleMin: 1, scaleMax: 5 });
     eq(options.map((option) => option.value), [1, 2, 3, 4, 5]);
-    eq(options[4].label, 'Très positif');
+    eq(options[4].label, 'Je suis de très bonne humeur');
   });
   test('Échelles : phrases saisies par le staff (« Titre | précision »)', () => {
     const options = C.scaleOptions({ scaleMin: 1, scaleMax: 3, options: ['Mal', 'Moyen | Ça va', 'Bien'] });
