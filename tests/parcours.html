@@ -1198,6 +1198,10 @@
     await click(doc, '[data-tool="player"]', 50);
     fire('pointerdown', 0.3, 0.6); fire('pointerup', 0.3, 0.6);
     fire('pointerdown', 0.7, 0.6); fire('pointerup', 0.7, 0.6);
+    must([...doc.querySelectorAll('.tb [data-i] text')].every((node) => !node.textContent), 'joueur posé avec un numéro');
+    const shirt = doc.querySelector('.tb-edit [data-e="n"]');
+    shirt.value = '9'; shirt.dispatchEvent(new win.Event('input', { bubbles: true }));
+    must([...doc.querySelectorAll('.tb [data-i] text')].map((node) => node.textContent).join('') === '9', 'numéro non ajouté');
     await click(doc, '[data-tool="pass"]', 50);
     fire('pointerdown', 0.35, 0.6); fire('pointermove', 0.5, 0.55); fire('pointermove', 0.65, 0.6); fire('pointerup', 0.65, 0.6);
     must(count() === 3, `objets dessinés : ${count()}`);
@@ -1315,6 +1319,136 @@
     must(/Étape 2 \/ 2/.test(play.innerText) && /translate\((49|50)/.test(play.querySelector(`[data-k="${kept[1].i}"]`).getAttribute('transform')), 'lecture incorrecte');
     play.querySelector('[data-p="close"]').click();
     must(!doc.querySelector('dialog.tb-play'), 'lecture non fermée');
+  });
+  await check('Staff : schéma, choisir plusieurs éléments et les dupliquer', async () => {
+    const win = doc.defaultView;
+    let saved = null;
+    win.SVGElement.prototype.setPointerCapture = () => {};
+    const open = (items, more = {}) => win.SuiviTactique.openBoard({ board: { v: 1, field: 'half', grass: 'gazon', items, ...more }, save: async (value) => { saved = value.board; return true; } });
+    const drill = () => [{ t: 'player', x: 120, y: 150, c: '#d7263d', n: '1' }, { t: 'cone', x: 250, y: 90, c: '#f57c1f' }, { t: 'pass', c: '#111111', p: [[120, 150], [180, 110], [250, 200]] }, { t: 'text', x: 700, y: 520, c: '#111111', n: 'Loin' }];
+    let board = open(drill());
+    const tap = (selector) => { const button = board.querySelector(selector); must(button, `bouton absent : ${selector}`); button.click(); };
+    const count = () => board.querySelectorAll('.tb-canvas [data-i]').length;
+    const label = () => board.querySelector('.tb-edit strong')?.textContent || '';
+    const drag = (...points) => { const svg = board.querySelector('.tb-canvas svg'); points.forEach(([x, y], index) => { const at = new win.DOMPoint(x, y).matrixTransform(svg.getScreenCTM()); const under = index ? svg : doc.elementFromPoint(at.x, at.y); const target = svg.contains(under) ? under : svg; const fire = (type) => (type === 'pointerdown' ? target : svg).dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, button: 0, clientX: at.x, clientY: at.y })); if (!index) fire('pointerdown'); else fire('pointermove'); if (index === points.length - 1) fire('pointerup'); }); };
+    const finish = async () => { saved = null; tap('[data-tb="save"]'); for (let i = 0; i < 50 && board.isConnected; i += 1) await wait(100); must(saved && !board.isConnected, 'schéma non enregistré'); return saved; };
+    // Entourer, puis dupliquer : la copie se place à côté, à l'identique.
+    drag([40, 40], [330, 260]);
+    must(label() === '3 éléments', `entourés : ${label()}`);
+    tap('[data-tb="copy"]');
+    must(count() === 7 && label() === '3 éléments', 'copie incomplète');
+    drag([500, 150], [520, 170]);
+    tap('[data-tb="undo"]');
+    tap('[data-tb="undo"]');
+    must(count() === 4, 'annulation de la copie');
+    tap('[data-tb="redo"]');
+    // Choisir un par un.
+    tap('[data-tool="multi"]');
+    drag([106, 158]); drag([250, 90]); drag([700, 520]); drag([250, 90]);
+    must(label() === '2 éléments', `choisis un par un : ${label()}`);
+    tap('.tb-edit [data-tool="select"]');
+    tap('[data-tb="store"]');
+    let result = (await finish()).items;
+    const [a, b, p] = result.slice(4);
+    const dx = a.x - 120;
+    must(result.length === 7 && dx > 150 && a.y === 150 && b.x - 250 === dx && p.p.every(([x], index) => Math.abs(x - result[2].p[index][0] - dx) < 0.2) && result[0].x === 120, `copie mal placée : ${JSON.stringify(result.slice(4))}`);
+    // Coller dans un autre schéma, tout choisir, réduire, retourner, supprimer.
+    board = open([]);
+    tap('[data-tb="paste"]');
+    must(count() === 2, 'collage impossible dans un autre schéma');
+    tap('[data-tb="less"]'); tap('[data-tb="flipX"]');
+    result = (await finish()).items;
+    must(result[0].s === 0.9 && result[0].x > result[1].x && Math.abs(result[0].x - result[1].x) < 580, `réduction ou miroir : ${JSON.stringify(result)}`);
+    board = open(drill());
+    tap('[data-tb="all"]');
+    must(label() === '4 éléments', 'tout sélectionner');
+    tap('[data-tb="remove"]');
+    must(count() === 0, 'suppression du groupe');
+    // Grouper : un appui choisit tout, la copie forme son propre groupe, puis on dégroupe.
+    board = open(drill());
+    drag([40, 40], [330, 260]);
+    tap('[data-tb="join"]'); tap('[data-tb="none"]');
+    drag([250, 90]);
+    must(label() === 'Groupe de 3', `groupe : ${label()}`);
+    tap('[data-tb="none"]');
+    drag([250, 90], [270, 100], [290, 130]);
+    tap('[data-tb="copy"]');
+    must(label() === 'Groupe de 3' && count() === 7, 'copie du groupe');
+    tap('[data-tb="split"]'); tap('[data-tb="none"]');
+    result = (await finish()).items;
+    must(result[0].x === 160 && result[0].y === 190 && result[1].x === 290 && result[3].x === 700 && result.filter((item) => item.g === 1).length === 3 && result.slice(4).every((item) => !item.g), `groupe : ${JSON.stringify(result)}`);
+    board = open(result);
+    drag([290, 130]);
+    must(label() === 'Groupe de 3', 'groupe perdu après l’enregistrement');
+    tap('[data-tb="remove"]');
+    must(count() === 4, 'suppression du groupe choisi');
+    await finish();
+    // Couleurs : cinq de base, flèches noires, zones blanches, et une couleur du cercle gardée pour ce dessin.
+    board = open([]);
+    const color = () => [...board.querySelectorAll('.tb-colors [data-color]')].map((button) => button.dataset.color);
+    const slide = (selector, value) => { const field = board.querySelector(selector); field.value = value; ['input', 'change'].forEach((type) => field.dispatchEvent(new win.Event(type, { bubbles: true }))); };
+    must(color().join() === '#d7263d,#1f6fd1,#f2c230,#111111,#ffffff', `couleurs : ${color()}`);
+    tap('[data-tool="pass"]'); drag([100, 300], [200, 300], [300, 300]);
+    tap('[data-tool="rect"]'); drag([400, 300], [500, 350], [600, 450]);
+    tap('[data-color="#1f6fd1"]');
+    tap('[data-tool="cone"]'); slide('[data-size]', 150); drag([700, 100]); tap('[data-tool="select"]');
+    drag([700, 100]);
+    tap('[data-tb="wheel"]');
+    const wheel = board.querySelector('[data-wheel]').getBoundingClientRect();
+    const press = (type, x, target) => target.dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, button: 0, clientX: wheel.left + wheel.width * x, clientY: wheel.top + wheel.height / 2 }));
+    press('pointerdown', 0.6, board.querySelector('[data-wheel]')); press('pointermove', 0.1, win); press('pointermove', 0, win); press('pointerup', 0, win);
+    must(color().length === 6 && color()[5] === '#00f5f5', `couleur du cercle : ${color()}`);
+    slide('[data-light]', 50);
+    must(color().length === 6 && color()[5] === '#008080', `luminosité : ${color()}`);
+    const colored = await finish();
+    must(colored.items.map((item) => item.c).join() === '#111111,#1f6fd1,#008080' && colored.items[2].s === 1.5 && colored.colors.join() === '#008080', `couleurs enregistrées : ${JSON.stringify(colored)}`);
+    board = open([], { colors: colored.colors });
+    must(color().length === 6, 'couleur du dessin perdue');
+    tap('[data-tool="ellipse"]'); drag([100, 100], [200, 150], [300, 200]);
+    must((await finish()).items[0].c === '#ffffff', 'zone blanche par défaut');
+    // Zoom : deux doigts agrandissent le schéma seul, sans poser ni déplacer d'objet.
+    board = open([]);
+    must(color().length === 5, 'couleur passée dans un autre dessin');
+    const field = board.querySelector('.tb-canvas svg');
+    const finger = (type, id, x, y) => { const box = field.getBoundingClientRect(); field.dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, button: 0, clientX: box.left + box.width * x, clientY: box.top + box.height * y })); };
+    const before = field.getBoundingClientRect().width;
+    tap('[data-tool="player"]');
+    finger('pointerdown', 1, 0.4, 0.5); finger('pointerdown', 2, 0.6, 0.5); finger('pointermove', 1, 0.3, 0.5); finger('pointermove', 2, 0.7, 0.5); finger('pointerup', 1, 0.3, 0.5); finger('pointerup', 2, 0.7, 0.5);
+    const [vx, vy, vw] = field.getAttribute('viewBox').split(' ').map(Number);
+    must(Math.abs(vw - 450) < 2 && Math.abs(vx - 225) < 2 && Math.abs(vy - 150) < 2 && count() === 0 && field.getBoundingClientRect().width === before, `zoom : ${field.getAttribute('viewBox')}, ${count()} objet(s)`);
+    drag([300, 200]);
+    must(count() === 1, 'objet non posé après le zoom');
+    // Zoomé : glisser une zone vide déplace le schéma, glisser un objet déplace l'objet ; « Sélectionner plusieurs » entoure.
+    tap('[data-tool="select"]');
+    finger('pointerdown', 1, 0.6, 0.6); finger('pointermove', 1, 0.5, 0.5); finger('pointerup', 1, 0.5, 0.5);
+    const [px, py] = field.getAttribute('viewBox').split(' ').map(Number);
+    must(Math.abs(px - vx - 45) < 2 && Math.abs(py - vy - 30) < 2, `schéma déplacé : ${field.getAttribute('viewBox')}`);
+    tap('[data-tool="multi"]');
+    finger('pointerdown', 1, 0.9, 0.9); finger('pointermove', 1, 0.5, 0.5); finger('pointermove', 1, 0, 0); finger('pointerup', 1, 0, 0);
+    must(label() === '1 élément' && Number(field.getAttribute('viewBox').split(' ')[0]) === px, `entourer en zoom : ${label()}`);
+    tap('[data-tb="zoomAll"]');
+    must(field.getAttribute('viewBox') === '0 0 900 600', 'retour à 100 %');
+    result = (await finish()).items;
+    must(Math.abs(result[0].x - 300) < 1 && Math.abs(result[0].y - 200) < 1, 'objet posé au mauvais endroit en zoom');
+    // Terrains en images, dont le demi-terrain avec le but en bas.
+    board = open([]);
+    must([...board.querySelectorAll('button[data-field]')].map((button) => button.dataset.field).join() === 'half,halfDown,full,box,square,blank' && [...board.querySelectorAll('button[data-field]')].every((button) => button.querySelector('svg') && button.getAttribute('aria-label')), 'terrains en images');
+    tap('[data-field="halfDown"]');
+    must(/scale\(10\.7 -10\.7\)/.test(board.querySelector('.tb-canvas svg').innerHTML) && board.querySelector('[data-field="halfDown"]').getAttribute('aria-pressed') === 'true', 'but en bas');
+    tap('[data-tb="undo"]');
+    must(board.querySelector('[data-field="half"]').getAttribute('aria-pressed') === 'true', 'annulation du terrain');
+    tap('[data-field="halfDown"]');
+    must((await finish()).field === 'halfDown', 'terrain non enregistré');
+    // « Équipe entière » : le gardien est devant le but, en haut ou en bas.
+    const team = async (side) => { board = win.SuiviTactique.openBoard({ board: { v: 1, field: side, grass: 'gazon', items: [] }, formations: { Test: [{ x: 50, y: 89 }, { x: 20, y: 30 }] }, save: async (value) => { saved = value.board; return true; } }); tap('[data-tb="team"]'); return (await finish()).items; };
+    const [up, down] = [await team('half'), await team('halfDown')];
+    must(up[0].y < 100 && up[1].y > 400 && down[0].y > 500 && down[1].y < 200 && Math.abs(up[1].x + down[1].x - 900) < 2, `équipe entière : ${JSON.stringify([up, down])}`);
+    // Animation : la copie suit le même parcours, avec les flèches de chaque étape.
+    board = open([{ t: 'player', x: 100, y: 100, c: '#d7263d', n: '1', i: 1 }, { t: 'ball', x: 130, y: 120, c: '#ffffff', i: 2 }, { t: 'run', c: '#111111', p: [[200, 100], [200, 150], [200, 200]], e: 1 }], { steps: [{ 1: [100, 100], 2: [130, 120] }, { 1: [200, 100], 2: [220, 120] }] });
+    tap('[data-tb="all"]'); tap('[data-tb="copy"]');
+    const move = await finish();
+    const [c] = move.items.slice(3);
+    must(move.items.length === 6 && move.items[5].e === 1 && c.i > 2 && move.steps[1][c.i][0] - move.steps[0][c.i][0] === 100 && move.items[5].p[0][0] === move.steps[1][c.i][0], 'animation mal dupliquée');
   });
   await check('Staff : programme montré aux joueurs et charges de musculation', async () => {
     const win = doc.defaultView;
