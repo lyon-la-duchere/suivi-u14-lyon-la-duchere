@@ -2983,7 +2983,9 @@
   const activeQuestions = (kind) => QUESTION_KINDS[kind].list().filter((question) => question.active)
     .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
   // Toutes les questions dans leur ordre, cachées comprises (page Questionnaires).
-  const orderedQuestions = (kind) => [...QUESTION_KINDS[kind].list()].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+  // Les 4 questions des débuts (désactivées, échelle inversée) ne sont plus proposées.
+  const FIRST_QUESTIONS = /^0{8}-0000-4000-8000-0{10}0[1-4]$/;
+  const orderedQuestions = (kind) => QUESTION_KINDS[kind].list().filter((question) => question.active || !FIRST_QUESTIONS.test(question.id)).sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
   const templateSnapshot = (kind) => activeQuestions(kind).map(snapshotOf);
   // Séances à venir, ouvertes, sans aucune réponse à ce questionnaire, dont la version diffère du modèle actuel.
   function outdatedSessions(kind) {

@@ -1612,6 +1612,10 @@
       return query;
     };
     try {
+      const old = { ...doc.defaultView.eval('admin.questions')[0], id: '00000000-0000-4000-8000-000000000001', active: false };
+      doc.defaultView.eval('admin.questions').push(old);
+      await go(doc, 'questions', 300);
+      must(doc.querySelectorAll('.q-switch').length === 6, 'question des débuts proposée');
       await click(doc, `.q-switch[data-id="${id}"]`, 1200);
       must(active === false && doc.querySelector(`.question-card.is-off .q-switch[data-id="${id}"]`)?.getAttribute('aria-checked') === 'false', 'question non cachée');
       must(/sur 5 questions au lieu de 6/.test(text(doc, '.question-score')), `score : ${text(doc, '.question-score')}`);
